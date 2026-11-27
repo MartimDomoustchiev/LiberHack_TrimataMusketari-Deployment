@@ -86,7 +86,13 @@ export default async function CvPage({ searchParams }: PageProps<"/cv">) {
           <h2 className="text-lg font-bold">{cv ? C.regenTitle : C.genTitle}</h2>
         </div>
         {cv && <p className="text-sm text-muted">{C.regenNote}</p>}
-        <ActionForm action={generateCvAction} submitLabel={cv ? C.regen : C.generate} pendingLabel={C.writing}>
+        <ActionForm
+          action={generateCvAction}
+          submitLabel={cv ? C.regen : C.generate}
+          pendingLabel={C.writing}
+          disabled={!hasAchievements}
+          note={C.needAchievements}
+        >
           <span className="sr-only">{C.genTitle}</span>
         </ActionForm>
       </Card>

@@ -1,7 +1,8 @@
 import { ActionForm } from "@/components/action-form";
 import { updatePassword } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
-import { input, label, hint } from "@/components/ui";
+import { label, hint } from "@/components/ui";
+import { PasswordInput } from "@/components/password-input";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 
@@ -19,12 +20,12 @@ export default async function ResetPasswordPage() {
       <ActionForm action={updatePassword} submitLabel={t.auth.saveNewPassword} pendingLabel={t.common.saving}>
         <div>
           <label htmlFor="password" className={label}>{t.auth.newPassword}</label>
-          <input id="password" name="password" type="password" minLength={8} autoComplete="new-password" required className={input} />
+          <PasswordInput id="password" name="password" minLength={8} autoComplete="new-password" showLabel={t.common.showPassword} />
           <p className={hint}>{t.auth.passwordHint}</p>
         </div>
         <div>
           <label htmlFor="confirm" className={label}>{t.auth.repeatPassword}</label>
-          <input id="confirm" name="confirm" type="password" minLength={8} autoComplete="new-password" required className={input} />
+          <PasswordInput id="confirm" name="confirm" minLength={8} autoComplete="new-password" showLabel={t.common.showPassword} />
         </div>
       </ActionForm>
     </AuthShell>

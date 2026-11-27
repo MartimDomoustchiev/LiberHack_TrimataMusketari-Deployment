@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
 import { signIn } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
+import { PasswordInput } from "@/components/password-input";
 import { input, label } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
 import { safeNext } from "@/lib/safe-next";
@@ -33,7 +34,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               {t.auth.forgot}
             </Link>
           </div>
-          <input id="password" name="password" type="password" autoComplete="current-password" required className={input} />
+          <PasswordInput id="password" name="password" autoComplete="current-password" showLabel={t.common.showPassword} />
         </div>
       </ActionForm>
       <p className="mt-6 text-sm text-muted">

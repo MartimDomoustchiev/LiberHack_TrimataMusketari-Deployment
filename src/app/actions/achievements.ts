@@ -21,7 +21,7 @@ export async function addAchievement(_prev: ActionState, formData: FormData): Pr
   if (profile.role === "employer") return { error: t.log.err.employer };
 
   const title = str(formData, "title", 100);
-  if (title.length < 3) return { error: t.log.err.title };
+  if (title.length < 2) return { error: t.log.err.title };
 
   const proofRaw = str(formData, "proof_url", 300);
   const proof_url = httpUrlOrNull(proofRaw);
@@ -77,7 +77,7 @@ export async function updateAchievement(_prev: ActionState, formData: FormData):
   const { t } = await getT();
   const id = str(formData, "id", 60);
   const title = str(formData, "title", 100);
-  if (title.length < 3) return { error: t.log.err.title };
+  if (title.length < 2) return { error: t.log.err.title };
 
   const proofRaw = str(formData, "proof_url", 300);
   const proof_url = httpUrlOrNull(proofRaw);

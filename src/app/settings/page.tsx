@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
@@ -7,6 +8,7 @@ import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
 import { setTheme } from "@/app/actions/preferences";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { PasswordInput } from "@/components/password-input";
 import { ProfileFields } from "@/components/profile-fields";
 import { Avatar, Card, PageHeader, btn, btnGhost, chip, hint, input, label } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
@@ -54,7 +56,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <PageHeader icon={Settings} tone="night" title={S.title} subtitle={S.sub} />
+      <PageHeader
+        icon={Settings}
+        tone="night"
+        title={S.title}
+        subtitle={S.sub}
+        action={
+          <Link href={`/profile/${user.id}`} className={btnGhost}>
+            {S.viewProfile}
+          </Link>
+        }
+      />
 
       {deleteFailed && (
         <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
@@ -89,7 +101,21 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       </Section>
 
       <Section id="profile-title" title={S.profile} sub={S.profileSub}>
-        <ActionForm action={updateSettings} submitLabel={t.common.save} pendingLabel={t.common.saving}>
+        <ActionForm
+          action={updateSettings}
+          submitLabel={t.common.save}
+          pendingLabel={t.common.saving}
+          secondary={
+            <button type="reset" className={btnGhost}>
+              {t.common.cancel}
+            </button>
+          }
+          successExtra={
+            <Link href={`/profile/${user.id}`} className="inline-block text-sm font-bold text-brand">
+              {S.seeAsOthers} →
+            </Link>
+          }
+        >
           <ProfileFields profile={profile} t={t} />
         </ActionForm>
       </Section>
@@ -106,7 +132,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </div>
           <div>
             <label htmlFor="email-password" className={label}>{S.passwordCurrent}</label>
-            <input id="email-password" name="password" type="password" autoComplete="current-password" required className={input} />
+            <PasswordInput id="email-password" name="password" autoComplete="current-password" showLabel={t.common.showPassword} />
             <p className={hint}>{S.emailHint}</p>
           </div>
         </ActionForm>
@@ -114,15 +140,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <p className="text-sm font-bold text-heading">{S.passwordTitle}</p>
           <div>
             <label htmlFor="current_password" className={label}>{S.passwordCurrent}</label>
-            <input id="current_password" name="current_password" type="password" autoComplete="current-password" required className={input} />
+            <PasswordInput id="current_password" name="current_password" autoComplete="current-password" showLabel={t.common.showPassword} />
           </div>
           <div>
             <label htmlFor="new_password" className={label}>{S.passwordNew}</label>
-            <input id="new_password" name="new_password" type="password" autoComplete="new-password" minLength={8} required className={input} />
+            <PasswordInput id="new_password" name="new_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
           </div>
           <div>
             <label htmlFor="confirm_password" className={label}>{S.passwordConfirm}</label>
-            <input id="confirm_password" name="confirm_password" type="password" autoComplete="new-password" minLength={8} required className={input} />
+            <PasswordInput id="confirm_password" name="confirm_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
           </div>
         </ActionForm>
       </Section>

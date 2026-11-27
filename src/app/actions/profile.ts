@@ -130,5 +130,5 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
   if (error) return { error: t.profileActions.errSettings };
   await syncProfileSkills(supabase, user.id);
   revalidatePath("/", "layout");
-  return { ok: true, message: t.common.saved };
+  return { ok: true, message: t.settings.profileUpdated };
 }

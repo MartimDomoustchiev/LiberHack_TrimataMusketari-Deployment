@@ -7,6 +7,7 @@ import { Card } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { LISTING_COLUMNS, isLive, type Listing } from "@/lib/listings";
+import { MAX_LETTER } from "@/lib/ai/cover";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -85,7 +86,9 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
             aiReplaceHint: J.aiReplaceHint,
             send: J.send,
             sending: J.sending,
+            tooLong: J.coverTooLong,
           }}
+          max={MAX_LETTER}
         />
       </Card>
     </div>

@@ -24,7 +24,8 @@
   --brand: #b84e00;        /* deep orange: buttons and links (5.1:1 with white) */
   --brand-fg: #ffffff;
   --brand-soft: #fff1e6;
-  --accent: #ec7000;       /* bright orange: big words, dots, the "+" in stats */
+  --accent: #ec7000;       /* bright orange: dots, borders, fills (not for text: 2.9:1) */
+  --accent-text: #c95800;  /* orange for words: 4.1:1 on the page, 4.3:1 on white */
   --accent-2: #ff9a3d;
   --sand: #ffc58f;         /* light orange for progress fills */
   --sand-soft: #fbf5ef;    /* cream panel */
@@ -77,6 +78,7 @@
     --brand-fg: #1a1206;
     --brand-soft: #3a2616;
     --accent: #ff8a2b;
+    --accent-text: #ff8a2b;
     --accent-2: #ffb06b;
     --sand: #c46a1c;
     --sand-soft: #2a2230;
@@ -120,6 +122,7 @@
   --brand-fg: #1a1206;
   --brand-soft: #3a2616;
   --accent: #ff8a2b;
+  --accent-text: #ff8a2b;
   --accent-2: #ffb06b;
   --sand: #c46a1c;
   --sand-soft: #2a2230;
@@ -160,6 +163,7 @@
   --color-brand-fg: var(--brand-fg);
   --color-brand-soft: var(--brand-soft);
   --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
   --color-accent-2: var(--accent-2);
   --color-sand: var(--sand);
   --color-sand-soft: var(--sand-soft);

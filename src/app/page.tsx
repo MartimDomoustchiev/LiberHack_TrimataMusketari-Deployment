@@ -197,7 +197,7 @@ export default async function Home() {
       <section className="grid items-center gap-10 pb-12 pt-2 sm:pt-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-20 lg:pt-14">
         <div className="min-w-0">
           <h1 className="text-[clamp(2.4rem,9vw,4.25rem)] font-bold leading-[1.04] tracking-tight">
-            {L.h1a} <span className="text-accent">{L.h1highlight}</span> {L.h1b}
+            {L.h1a} <span className="text-accent-text">{L.h1highlight}</span> {L.h1b}
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-foreground sm:text-xl">{L.sub}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
@@ -225,7 +225,7 @@ export default async function Home() {
       <section aria-labelledby="latest" className="pb-16 sm:pb-24">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 id="latest" className="text-3xl font-bold sm:text-5xl">
-            {L.postedTitleA} <span className="text-accent">{L.postedTitleB}</span>
+            {L.postedTitleA} <span className="text-accent-text">{L.postedTitleB}</span>
           </h2>
           <Link href="/internships" className="inline-flex items-center gap-1.5 font-bold text-brand hover:underline">
             {L.browseAll} <ArrowRight size={16} aria-hidden="true" />
@@ -259,7 +259,7 @@ export default async function Home() {
       <section id="how" aria-labelledby="how-title" className="scroll-mt-24 pb-16 sm:pb-24">
         <p className="eyebrow text-muted">{L.howEyebrow}</p>
         <h2 id="how-title" className="mt-3 max-w-xl text-4xl font-bold leading-[1.08] sm:text-5xl">
-          {L.howTitleA} <span className="text-accent">{L.howTitleB}</span>
+          {L.howTitleA} <span className="text-accent-text">{L.howTitleB}</span>
         </h2>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground">{L.howSub}</p>
 

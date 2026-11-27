@@ -61,7 +61,7 @@ export async function updateStep(_prev: ActionState, formData: FormData): Promis
   const stepId = str(formData, "step_id", 60);
   const title = str(formData, "title", 80);
   const description = str(formData, "description", 400);
-  if (title.length < 3) return { error: t.path.err.title };
+  if (title.length < 2) return { error: t.path.err.title };
   const blockedEdit = await moderationError(t, [title, description]);
   if (blockedEdit) return { error: blockedEdit };
   const { supabase, step } = await ownStep(stepId);
@@ -76,7 +76,7 @@ export async function addStep(_prev: ActionState, formData: FormData): Promise<A
   const { supabase, user } = await requireUser();
   const { t } = await getT();
   const title = str(formData, "title", 80);
-  if (title.length < 3) return { error: t.path.err.title };
+  if (title.length < 2) return { error: t.path.err.title };
   const blockedAdd = await moderationError(t, [title, str(formData, "description", 400)]);
   if (blockedAdd) return { error: blockedAdd };
   const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).single();

@@ -17,14 +17,19 @@ type Labels = {
   aiReplaceHint: string;
   send: string;
   sending: string;
+  /** "{n}" is replaced by how many characters are over the limit */
+  tooLong: string;
 };
 
 /** Cover letter + send. The AI draft only fills the box when it succeeds; otherwise the text stays. */
-export function ApplyForm({ listingId, labels }: { listingId: string; labels: Labels }) {
+export function ApplyForm({ listingId, labels, max }: { listingId: string; labels: Labels; max: number }) {
   const [letter, setLetter] = useState("");
   const [aiNote, setAiNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [drafting, startDraft] = useTransition();
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => applyToListing(prev, fd), undefined as ActionState);
+
+  const over = letter.length > max;
+  const near = !over && letter.length >= max * 0.95;
 
   function draft() {
     startDraft(async () => {
@@ -66,16 +71,24 @@ export function ApplyForm({ listingId, labels }: { listingId: string; labels: La
           id="cover_letter"
           name="cover_letter"
           rows={10}
-          maxLength={3000}
           value={letter}
           onChange={(e) => setLetter(e.target.value)}
           placeholder={labels.coverPh}
           className={input}
           aria-describedby="cover-hint"
+          aria-invalid={over}
         />
         <p id="cover-hint" className={hint}>
-          {labels.coverHint} <span className="tabular-nums">({letter.length}/3000)</span>
+          {labels.coverHint}{" "}
+          <span className={`tabular-nums ${over ? "font-bold text-danger" : near ? "font-bold text-sun-ink" : ""}`}>
+            ({letter.length}/{max})
+          </span>
         </p>
+        {over && (
+          <p role="alert" className="mt-2 rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+            {labels.tooLong.replace("{n}", String(letter.length - max))}
+          </p>
+        )}
         {aiNote && (
           <p role={aiNote.ok ? "status" : "alert"} className={`mt-2 rounded-lg px-3 py-2 text-sm ${aiNote.ok ? "bg-lavender text-lagoon-ink" : "bg-danger-soft text-danger"}`}>
             {aiNote.text}
@@ -83,7 +96,7 @@ export function ApplyForm({ listingId, labels }: { listingId: string; labels: La
         )}
       </div>
       <FormMessage state={state} />
-      <button type="submit" disabled={pending || drafting} aria-busy={pending} className={`${btnLg} w-full sm:w-auto`}>
+      <button type="submit" disabled={pending || drafting || over} aria-busy={pending} className={`${btnLg} w-full sm:w-auto`}>
         {pending ? labels.sending : labels.send}
       </button>
     </form>

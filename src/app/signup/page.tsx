@@ -1,3 +1,4 @@
+import { PasswordInput } from "@/components/password-input";
 import Link from "next/link";
 import { Briefcase, Building, GraduationCap } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
@@ -54,7 +55,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         </div>
         <div>
           <label htmlFor="password" className={label}>{t.common.password}</label>
-          <input id="password" name="password" type="password" minLength={8} autoComplete="new-password" required className={input} />
+          <PasswordInput id="password" name="password" minLength={8} autoComplete="new-password" showLabel={t.common.showPassword} />
           <p className={hint}>{t.auth.passwordHint}</p>
         </div>
       </ActionForm>
