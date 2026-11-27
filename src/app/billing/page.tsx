@@ -1,0 +1,165 @@
+import { redirect } from "next/navigation";
+import { CircleCheck, CreditCard, Crown, MessageCircle, Search, TriangleAlert } from "lucide-react";
+import { requireOnboarded } from "@/lib/session";
+import { openBillingPortal, setCancelAtPeriodEnd, startCheckout } from "@/app/actions/billing";
+import { Card, IconTile, PageHeader, btn, btnGhost } from "@/components/ui";
+import { applySubscription, getStripe, isTestMode } from "@/lib/stripe";
+import { FREE_LIMITS, isPremium } from "@/lib/types";
+import { formatDate, getT } from "@/lib/i18n/server";
+
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.billing };
+}
+
+export default async function BillingPage({ searchParams }: PageProps<"/billing">) {
+  const { supabase, user, profile } = await requireOnboarded();
+  if (profile.role !== "employer") redirect("/pricing");
+  const [sp, { t }] = await Promise.all([searchParams, getT()]);
+  const B = t.billing;
+  const stripe = getStripe();
+
+  // Returning from Stripe Checkout: confirm the payment with Stripe directly (works without webhooks).
+  let notice: { tone: "ok" | "warn"; text: string } | null = null;
+  if (typeof sp.session_id === "string" && stripe) {
+    try {
+      const session = await stripe.checkout.sessions.retrieve(sp.session_id, { expand: ["subscription"] });
+      if (session.client_reference_id === user.id && session.status === "complete" && session.subscription && typeof session.subscription !== "string") {
+        const saved = await applySubscription(session.subscription, user.id);
+        notice = saved.ok ? { tone: "ok", text: B.success } : { tone: "warn", text: B.saveFailed };
+      } else {
+        notice = { tone: "warn", text: B.successPending };
+      }
+    } catch (err) {
+      console.error("checkout session check failed", err);
+      notice = { tone: "warn", text: B.successPending };
+    }
+  }
+  if (sp.portal === "unavailable") notice = { tone: "warn", text: B.portalUnavailable };
+
+  // Paid but never came back (closed the tab)? Find the active subscription in Stripe and sync it.
+  if (!notice && !isPremium(profile) && stripe) {
+    try {
+      const found = await stripe.subscriptions.search({ query: `metadata['user_id']:'${user.id}' AND status:'active'`, limit: 1 });
+      if (found.data[0]) {
+        const saved = await applySubscription(found.data[0], user.id);
+        if (!saved.ok) notice = { tone: "warn", text: B.saveFailed };
+      }
+    } catch (err) {
+      console.error("subscription lookup failed", err);
+    }
+  }
+
+  // fresh profile after a possible plan change
+  const { data: fresh } = await supabase.from("profiles").select("*").eq("id", user.id).single();
+  const me = fresh ?? profile;
+  const premium = isPremium(me);
+
+  let cancelAt: number | null = null;
+  if (premium && stripe && me.stripe_subscription_id) {
+    try {
+      const sub = await stripe.subscriptions.retrieve(me.stripe_subscription_id);
+      cancelAt = sub.cancel_at_period_end ? (sub.items.data[0]?.current_period_end ?? null) : null;
+    } catch {
+      cancelAt = null;
+    }
+  }
+
+  const { data: contacts } = await supabase.rpc("contacts_this_month");
+  const since = hoursAgo(24);
+  const { count: searches } = await supabase
+    .from("ai_usage")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .eq("route", "match")
+    .gte("called_at", since);
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader icon={CreditCard} tone="sun" title={B.title} subtitle={B.sub} />
+
+      {notice && (
+        <p
+          role="status"
+          className={`flex items-start gap-2 rounded-2xl px-4 py-3 text-sm font-semibold ${notice.tone === "ok" ? "bg-success-soft text-success" : "bg-sun-soft text-sun-ink"}`}
+        >
+          {notice.tone === "ok" ? <CircleCheck size={18} aria-hidden="true" /> : <TriangleAlert size={18} aria-hidden="true" />} {notice.text}
+        </p>
+      )}
+
+      {premium ? (
+        <div className="relative overflow-hidden rounded-[2rem] bg-[#264653] p-6 text-white shadow-lift">
+          <span className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-[#e76f51]/40 blur-3xl" aria-hidden="true" />
+          <div className="relative flex items-center gap-4">
+            <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-[#e9c46a]" aria-hidden="true">
+              <Crown size={26} />
+            </span>
+            <div>
+              <p className="font-heading text-2xl font-bold text-white">{B.premiumActive}</p>
+              {me.plan_renews_at && (
+                <p className="text-sm text-[#d8e6e8]">
+                  {cancelAt ? B.cancelsOn(formatDate(t, new Date(cancelAt * 1000).toISOString())) : B.renews(formatDate(t, me.plan_renews_at))}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="relative mt-6 flex flex-wrap gap-2">
+            <form action={openBillingPortal}>
+              <button className="rounded-full bg-[#f4a261] px-5 py-2.5 text-sm font-bold text-[#264653]">{B.manage}</button>
+            </form>
+            <form action={setCancelAtPeriodEnd.bind(null, !cancelAt)}>
+              <button className="rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10">{cancelAt ? B.resume : B.cancel}</button>
+            </form>
+          </div>
+        </div>
+      ) : (
+        <Card className="space-y-5">
+          <div className="flex items-center gap-3">
+            <IconTile icon={Crown} tone="sun" />
+            <div>
+              <p className="font-heading text-xl font-bold text-heading">{B.freeActive}</p>
+              <p className="text-sm text-muted">{B.premiumNote}</p>
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-bold text-heading">{B.usage}</p>
+            <ul className="grid gap-3 sm:grid-cols-2">
+              <Usage icon={MessageCircle} label={B.contactsUsed(Number(contacts ?? 0))} used={Number(contacts ?? 0)} max={FREE_LIMITS.contactsPerMonth} />
+              <Usage icon={Search} label={B.searchesUsed(searches ?? 0)} used={searches ?? 0} max={FREE_LIMITS.aiSearchesPerDay} />
+            </ul>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <form action={startCheckout.bind(null, "monthly")}>
+              <button className={btn}>
+                <Crown size={16} aria-hidden="true" /> {B.upgradeMonthly}
+              </button>
+            </form>
+            <form action={startCheckout.bind(null, "yearly")}>
+              <button className={btnGhost}>{B.upgradeYearly}</button>
+            </form>
+          </div>
+          {isTestMode() && <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">{B.testMode}</p>}
+        </Card>
+      )}
+    </div>
+  );
+}
+
+/** Timestamp N hours ago (a helper, so the page component itself stays pure). */
+function hoursAgo(hours: number): string {
+  return new Date(Date.now() - hours * 60 * 60 * 1000).toISOString();
+}
+
+function Usage({ icon: Icon, label, used, max }: { icon: typeof Search; label: string; used: number; max: number }) {
+  const pct = Math.min(100, Math.round((used / max) * 100));
+  return (
+    <li className="rounded-2xl bg-surface-2 p-3">
+      <p className="flex items-center gap-2 text-sm font-semibold text-heading">
+        <Icon size={15} aria-hidden="true" /> {label}
+      </p>
+      <div className="mt-2 h-2 overflow-hidden rounded-full bg-sand-soft" aria-hidden="true">
+        <div className={`h-full rounded-full ${pct >= 100 ? "bg-flame" : "bg-lagoon"}`} style={{ width: `${pct}%` }} />
+      </div>
+    </li>
+  );
+}

@@ -33,7 +33,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <footer className="no-print hidden border-t border-border py-6 text-center text-sm text-muted md:block">
-          <span className="font-heading font-semibold">OneForAll</span> · {t.common.appTagline}
+          <span className="font-heading font-semibold">OneForAll</span> · {t.common.appTagline} ·{" "}
+          <a href="/pricing" className="font-semibold hover:text-brand">
+            {t.nav.pricing}
+          </a>
         </footer>
       </body>
     </html>

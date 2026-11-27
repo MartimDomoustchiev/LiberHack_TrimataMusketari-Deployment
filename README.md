@@ -11,7 +11,8 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
    [20261125000001_init.sql](supabase/migrations/20261125000001_init.sql) and then
    [20261125000002_grants.sql](supabase/migrations/20261125000002_grants.sql) (table privileges for the API roles), then
    [20261125000003_hardening.sql](supabase/migrations/20261125000003_hardening.sql) (security fixes), then
-   [20261125000004_verification.sql](supabase/migrations/20261125000004_verification.sql) (employer and mentor verification) in the
+   [20261125000004_verification.sql](supabase/migrations/20261125000004_verification.sql) (employer and mentor verification), then
+   [20261125000005_premium.sql](supabase/migrations/20261125000005_premium.sql) (premium plan and free-plan limits) in the
    Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`). Check the rules with `npm run test:rls`.
 3. **Auth settings** (Supabase dashboard → Authentication):
    - Providers → Email: **Confirm email = on**.
@@ -32,6 +33,19 @@ The service-role key is for server code and the seed script only. Never prefix i
 The site is in **Bulgarian by default** with a БГ / EN switch in the header (saved in a `lang` cookie). All text lives in
 [src/lib/i18n/dictionaries.ts](src/lib/i18n/dictionaries.ts). The AI writes paths, CVs and match reasons in the chosen language.
 Supabase's own emails (verification, password reset) are edited in Supabase → Authentication → Email Templates.
+
+## Premium plan (Stripe)
+
+Young people are always free. Employers: free plan (3 AI searches a day, 3 new conversations a month) or
+**Premium €29/month or €290/year** (excl. VAT) via Stripe Checkout. Business case: [docs/ECONOMICS.md](docs/ECONOMICS.md).
+
+- `STRIPE_SECRET_KEY`: use an `sk_test_` key until launch. The Premium product and prices are created automatically on first checkout.
+- Test card: `4242 4242 4242 4242`, any future date, any CVC.
+- After paying, `/billing` confirms the payment with Stripe directly, so it works without webhooks.
+- For renewals and cancellations, add a webhook in Stripe → Developers → Webhooks: endpoint `https://<your-domain>/api/stripe/webhook`,
+  events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
+  and put its signing secret in `STRIPE_WEBHOOK_SECRET`.
+- Optional: turn on the customer portal (Stripe → Settings → Billing → Customer portal) for the "Invoices and payment method" button.
 
 ## Verification (admins)
 
@@ -60,7 +74,8 @@ Creates already-confirmed demo users, with Bulgarian demo content (admin `admin@
    |---|---|
    | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publishable key (`sb_publishable_…`) |
-   | `SUPABASE_SERVICE_ROLE_KEY` | secret key. Needed only for the seed script, so you can leave it out of Vercel |
+   | `SUPABASE_SERVICE_ROLE_KEY` | secret key. **Needed on Vercel** for Premium (saving the plan after payment) |
+   | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe (test key until launch) |
    | `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini key (used when set) |
    | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite`, `gemini-3.5-flash,gemini-3.6-flash` (backups, comma-separated) |
    | `AI_GATEWAY_API_KEY`, `AI_MODEL` | only if you use the AI Gateway instead of Gemini |

@@ -28,6 +28,7 @@ function links(t: Dict): Record<"youth" | "experienced" | "employer", NavItem[]>
       { href: "/dashboard", label: t.nav.home, icon: "home" },
       { href: "/discover", label: t.nav.findTalent, icon: "discover" },
       { href: "/messages", label: t.nav.messages, icon: "messages" },
+      { href: "/billing", label: t.billing.navLabel, icon: "premium" },
     ],
   };
 }

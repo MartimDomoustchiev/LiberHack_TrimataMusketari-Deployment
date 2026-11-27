@@ -17,7 +17,19 @@ export type Profile = {
   is_verified?: boolean;
   is_admin?: boolean;
   verification_note?: string;
+  // premium plan (migration 20261125000005); optional so the app still works before it runs
+  plan?: "free" | "premium";
+  plan_renews_at?: string | null;
+  stripe_customer_id?: string | null;
+  stripe_subscription_id?: string | null;
 };
+
+export function isPremium(p: Pick<Profile, "plan">): boolean {
+  return p.plan === "premium";
+}
+
+/** Free-plan limits for employers (also enforced in the database). */
+export const FREE_LIMITS = { contactsPerMonth: 3, aiSearchesPerDay: 3 } as const;
 
 /** Before the verification migration runs, every account counts as verified (the old behaviour). */
 export function isVerified(p: Pick<Profile, "is_verified">): boolean {

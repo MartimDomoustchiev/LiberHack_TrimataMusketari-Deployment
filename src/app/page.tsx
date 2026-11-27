@@ -6,6 +6,7 @@ import {
   Briefcase,
   Building,
   Check,
+  Crown,
   FileText,
   GraduationCap,
   HeartHandshake,
@@ -218,6 +219,18 @@ export default async function Home() {
         <p className="flex items-center justify-center gap-2 text-center text-sm font-semibold text-muted">
           <ShieldCheck size={16} className="text-lagoon" aria-hidden="true" /> {L.safety}
         </p>
+      </section>
+
+      {/* pricing teaser */}
+      <section className="flex flex-col items-center gap-4 rounded-[2rem] border border-border bg-surface p-8 text-center shadow-card sm:flex-row sm:text-left">
+        <IconTile icon={Crown} tone="sun" size="lg" />
+        <div className="flex-1">
+          <p className="font-heading text-2xl font-bold text-heading">{t.billing.pricingTitle}</p>
+          <p className="text-muted">{t.billing.pricingSub}</p>
+        </div>
+        <Link href="/pricing" className={btn}>
+          {t.billing.seePlans} <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </section>
 
       {/* skills strip */}

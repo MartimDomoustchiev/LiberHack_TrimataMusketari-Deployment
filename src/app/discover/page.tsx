@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BadgeCheck, Clock, MapPin, Search, Star, Telescope, Users } from "lucide-react";
+import { BadgeCheck, Clock, Crown, Lock, MapPin, Search, Star, Telescope, Users } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { keywordRanking, keywordScore, rankCandidates, type Candidate, type RankedCandidate } from "@/lib/ai/match";
 import { Avatar, Card, EmptyState, PageHeader, Tag, btn, btnGhost, input, label } from "@/components/ui";
-import { OPEN_TO_OPTIONS, isVerified, needsVerification, type Profile } from "@/lib/types";
+import { OPEN_TO_OPTIONS, isPremium, isVerified, needsVerification, type Profile } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -29,6 +29,8 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
   // experienced members browse young talent (to endorse and mentor); employers can search everyone
   const level = isEmployer ? get("level") : "youth";
   const openTo = isEmployer ? get("open_to") : "";
+  const premium = isEmployer && isPremium(profile);
+  const endorsedOnly = premium && get("endorsed") === "1";
 
   // 1) SQL filters: only discoverable people
   let query = supabase
@@ -70,11 +72,12 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
       achievements: mine.map((a) => ({ id: a.id as string, title: a.title as string, skills: a.skills as string[] })),
       endorsement_count: (endorsements ?? []).filter((e) => mineIds.has(e.achievement_id as string)).length,
     };
-  });
+  }).filter((c) => !endorsedOnly || c.endorsement_count > 0);
 
   // 2) With a description: keyword pre-filter (max 20), then AI ranks and explains
   let ranked: RankedCandidate[] = [];
   let note = "";
+  let limitHit = false;
   let list = candidates;
   if (q) {
     const scored = candidates.map((c) => ({ c, s: keywordScore(q, c) })).sort((a, b) => b.s - a.s);
@@ -84,7 +87,8 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
     const quota = await takeAiQuota(supabase, user.id, "match", t);
     if (!quota.ok) {
       ranked = keywordRanking(q, list, D.keywordReason);
-      note = D.keywordNote(quota.message);
+      limitHit = isEmployer && !premium;
+      note = limitHit ? t.billing.searchLimit : D.keywordNote(quota.message);
     } else {
       const result = await rankCandidates(q, list, t);
       ranked = result.ranked;
@@ -164,6 +168,18 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
               </>
             )}
           </div>
+          {isEmployer &&
+            (premium ? (
+              <label className="flex w-fit cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
+                <input type="checkbox" name="endorsed" value="1" defaultChecked={endorsedOnly} />
+                <Star size={14} aria-hidden="true" /> {t.billing.endorsedOnly}
+              </label>
+            ) : (
+              <a href="/pricing" className="flex w-fit items-center gap-2 rounded-full border border-dashed border-border px-3 py-1.5 text-sm font-semibold text-muted hover:text-heading">
+                <Lock size={14} aria-hidden="true" /> {t.billing.endorsedOnly}
+                <span className="rounded-full bg-sun-soft px-2 py-0.5 text-[10px] font-bold text-sun-ink">{t.billing.premiumOnly}</span>
+              </a>
+            ))}
           <button className={btn}>
             <Search size={16} aria-hidden="true" /> {t.common.search}
           </button>
@@ -171,8 +187,13 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
       </Card>
 
       {note && (
-        <p role="status" className="rounded-xl bg-sand-soft px-3 py-2 text-sm">
+        <p role="status" className="flex flex-wrap items-center gap-2 rounded-xl bg-sand-soft px-3 py-2 text-sm">
           {note}
+          {limitHit && (
+            <a href="/pricing" className="inline-flex items-center gap-1 font-bold text-brand">
+              <Crown size={14} aria-hidden="true" /> {t.billing.seePlans}
+            </a>
+          )}
         </p>
       )}
 

@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { Award, BadgeCheck, Clock, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
+import { Award, BadgeCheck, Clock, Crown, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
 import { Avatar, Card, IconTile, ProgressBar, Tag, input, label, type Tone } from "@/components/ui";
-import { isVerified, needsVerification, type Achievement, type Endorsement, type PathStep, type Profile } from "@/lib/types";
+import { FREE_LIMITS, isPremium, isVerified, needsVerification, type Achievement, type Endorsement, type PathStep, type Profile } from "@/lib/types";
 import { formatDate, getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -49,6 +49,16 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   const title = p.role === "employer" ? p.company_name || p.full_name : p.full_name;
   const showVerified = p.role !== "youth" && isVerified(p);
 
+  // free employers: how many new conversations are left this month
+  let contactsLeft: number | null = null;
+  if (canMessage && !isPremium(viewer)) {
+    const { count: existing } = await supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", p.id);
+    if (!existing) {
+      const { data: started, error } = await supabase.rpc("contacts_this_month");
+      if (!error) contactsLeft = Math.max(0, FREE_LIMITS.contactsPerMonth - Number(started ?? 0));
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="overflow-hidden rounded-[2rem] border border-border bg-surface shadow-card">
@@ -62,6 +72,11 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               <Avatar name={title} size={96} />
             </span>
             <div className="flex flex-wrap gap-2">
+              {p.role === "employer" && isPremium(p) && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-0.5 text-xs font-bold text-sun-ink">
+                  <Crown size={13} aria-hidden="true" /> {t.billing.badge}
+                </span>
+              )}
               {showVerified && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-lagoon-soft px-2.5 py-0.5 text-xs font-bold text-lagoon-ink">
                   <BadgeCheck size={13} aria-hidden="true" /> {t.common.verified}
@@ -120,6 +135,14 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
           <h2 className="mb-3 flex items-center gap-2 text-xl font-bold">
             <Send size={18} className="text-brand" aria-hidden="true" /> {P.sendMessage}
           </h2>
+          {contactsLeft !== null && (
+            <p className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
+              {t.billing.contactsLeft(contactsLeft)}
+              <a href="/pricing" className="inline-flex items-center gap-1 font-bold text-brand">
+                <Crown size={12} aria-hidden="true" /> {t.billing.seePlans}
+              </a>
+            </p>
+          )}
           <ActionForm action={sendMessage} submitLabel={P.sendMessage} pendingLabel={t.common.sending} resetOnSuccess>
             <input type="hidden" name="recipient_id" value={p.id} />
             <div>

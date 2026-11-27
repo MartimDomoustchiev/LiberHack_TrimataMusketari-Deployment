@@ -21,7 +21,8 @@ await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/2026112
 const hardening = readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000003_hardening.sql", import.meta.url)), "utf8");
 await db.exec(hardening);
 await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000004_verification.sql", import.meta.url)), "utf8"));
-console.log("✓ migrations applied (schema + grants + hardening + verification)");
+await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000005_premium.sql", import.meta.url)), "utf8"));
+console.log("✓ migrations applied (schema + grants + hardening + verification + premium)");
 
 const user = async (role, name) =>
   (await db.query(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
@@ -139,5 +140,31 @@ r = await as(E, `update public.profiles set is_verified = false where id = '${E2
 check(r.affectedRows === 0, "a non-admin cannot change someone else's verification");
 r = await as(E2, `update public.profiles set verification_note = 'https://company.bg, EIK 123456789' where id = '${E2}'`);
 check(r.affectedRows === 1, "users can fill in their own verification note");
+
+
+// ---------------- premium (migration 5)
+const EF = await user("employer", "Free Co"), EP = await user("employer", "Premium Co");
+await asService(`update public.profiles set onboarded = true, is_verified = true where id in ('${EF}', '${EP}')`);
+await asService(`update public.profiles set plan = 'premium' where id = '${EP}'`);
+const kids = [];
+for (let i = 0; i < 5; i++) { const k = await user("youth", `Kid ${i}`); kids.push(k); }
+await asService(`update public.profiles set onboarded = true, is_discoverable = true where id in (${kids.map((k) => `'${k}'`).join(",")})`);
+for (let i = 0; i < 3; i++) await as(EF, `insert into public.messages (sender_id, recipient_id, body) values ('${EF}', '${kids[i]}', 'hi')`);
+check(true, "free employer can start 3 conversations this month");
+check(await fails(() => as(EF, `insert into public.messages (sender_id, recipient_id, body) values ('${EF}', '${kids[3]}', 'hi')`)), "free employer is blocked at the 4th new conversation");
+await as(EF, `insert into public.messages (sender_id, recipient_id, body) values ('${EF}', '${kids[0]}', 'follow-up')`);
+check(true, "free employer can keep writing in an existing conversation");
+for (let i = 0; i < 5; i++) await as(EP, `insert into public.messages (sender_id, recipient_id, body) values ('${EP}', '${kids[i]}', 'hi')`);
+check(true, "premium employer can start more than 3 conversations");
+check(await fails(() => as(EF, `update public.profiles set plan = 'premium' where id = '${EF}'`)), "users cannot make themselves premium");
+check(await fails(() => as(EF, `update public.profiles set stripe_customer_id = 'cus_x' where id = '${EF}'`)), "users cannot change their Stripe ids");
+let freeSearches = 0;
+for (let i = 0; i < 5; i++) { const q = await as(EF, `select public.take_ai_quota('match') as ok`); if (q.rows[0].ok) freeSearches++; }
+check(freeSearches === 3, `free employer gets 3 AI searches per day (got ${freeSearches})`);
+let premiumSearches = 0;
+for (let i = 0; i < 5; i++) { const q = await as(EP, `select public.take_ai_quota('match') as ok`); if (q.rows[0].ok) premiumSearches++; }
+check(premiumSearches === 5, `premium employer is not limited to 3 searches (got ${premiumSearches})`);
+const c = (await as(EF, `select public.contacts_this_month() as n`)).rows[0].n;
+check(c === 3, `contacts_this_month counts only the caller's own new contacts (got ${c})`);
 
 console.log("\nRLS checks finished.");

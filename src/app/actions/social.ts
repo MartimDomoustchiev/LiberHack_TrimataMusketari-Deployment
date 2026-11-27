@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
 import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
+import { FREE_LIMITS, isPremium } from "@/lib/types";
 
 export async function endorse(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
@@ -34,6 +35,19 @@ export async function sendMessage(_prev: ActionState, formData: FormData): Promi
   const body = str(formData, "body", 2000);
   if (!body) return { error: t.social.errEmpty };
   if (recipient === user.id) return { error: t.social.errSelf };
+
+  // Free employers: at most 3 NEW conversations a month (also enforced in the database)
+  if (profile.role === "employer" && !isPremium(profile)) {
+    const { count: existing } = await supabase
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("sender_id", user.id)
+      .eq("recipient_id", recipient);
+    if (!existing) {
+      const { data: started, error: countError } = await supabase.rpc("contacts_this_month");
+      if (!countError && Number(started) >= FREE_LIMITS.contactsPerMonth) return { error: t.billing.contactLimit };
+    }
+  }
 
   // RLS enforces: verified employers may start conversations with discoverable people; others only reply
   const { error } = await supabase.from("messages").insert({ sender_id: user.id, recipient_id: recipient, body });
