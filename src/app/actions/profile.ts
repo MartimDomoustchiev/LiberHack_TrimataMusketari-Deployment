@@ -139,10 +139,7 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
     .map(([next]) => next as string);
   const blocked = await moderationError(t, changed);
   if (blocked) return { error: blocked };
-  if (profile.role !== "employer") {
-    update.is_discoverable = formData.get("is_discoverable") === "on";
-    update.is_anonymous = formData.get("is_anonymous") === "on";
-  }
+  if (profile.role !== "employer") update.is_discoverable = formData.get("is_discoverable") === "on";
 
   const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
   if (error) return { error: t.profileActions.errSettings };

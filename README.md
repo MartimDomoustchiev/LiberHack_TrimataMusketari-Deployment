@@ -16,7 +16,7 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
    [20261125000006_connections.sql](supabase/migrations/20261125000006_connections.sql) (network: connection requests), then
    [20261125000007_bugfixes.sql](supabase/migrations/20261125000007_bugfixes.sql) (limits that can't be bypassed, private profile fields, AI cache, email rate limit), then
    [20261126000008_internships.sql](supabase/migrations/20261126000008_internships.sql) (internship board: listings, applications, saved listings), then
-   [20261127000009_account.sql](supabase/migrations/20261127000009_account.sql) (profile photos, anonymous mode) in the
+   [20261127000009_account.sql](supabase/migrations/20261127000009_account.sql) (profile photos) in the
    Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`). Check the rules with `npm run test:rls`.
    **Shortcut:** after the first two files, paste [supabase/run-all-pending.sql](supabase/run-all-pending.sql) once. It contains files 3 to 6 and is safe to run again; then run file 7.
    **Easier:** put a Supabase personal access token in `.env` as `SUPABASE_ACCESS_TOKEN` (supabase.com/dashboard/account/tokens), then run `npm run db:push`. It applies only the migrations the project has not run yet and records each one, so you never run SQL by hand again.

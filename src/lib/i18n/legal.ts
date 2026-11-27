@@ -47,7 +47,7 @@ const bgPrivacy: LegalDoc = {
       heading: "Защо ги обработваме",
       body: [
         "За да ти предоставим услугата (договор): профил, път, CV, кандидатури и съобщения.",
-        "Със съгласието ти: показване на профила ти на работодатели и менторите, когато включиш „Видим в търсенето“, и снимката ти.",
+        "Със съгласието ти: показване на профила ти на работодатели и менторите, когато включиш „Видим за работодатели“, и снимката ти.",
         "За сигурност и безопасност (законен интерес): проверка на текстове за неподходящо съдържание, преглед на подадени доклади, ограничения срещу злоупотреби.",
       ],
     },
@@ -55,7 +55,7 @@ const bgPrivacy: LegalDoc = {
       heading: "Кой какво вижда",
       body: [
         "Другите членове и проверените работодатели виждат публичните части на профила ти: име, град, заглавие, описание, умения, снимка, постижения и препоръки.",
-        "„Видим в търсенето“ определя дали работодатели и ментори могат да те намерят. „Анонимен режим“ скрива името и снимката ти в сайта и показва анонимен профил на другите. Това работи само в сайта и не е пълна анонимност пред нас и пред доставчиците ни.",
+        "„Видим за работодатели“ определя дали работодатели и ментори могат да те намерят в търсенето.",
         "Съобщенията се виждат само от участниците в разговора. Администраторите виждат подадените доклади и съдържанието, за което са подадени.",
       ],
     },
@@ -127,7 +127,7 @@ const enPrivacy: LegalDoc = {
       heading: "Why we process it",
       body: [
         "To provide the service (contract): profile, path, CV, applications and messages.",
-        "With your consent: showing your profile to employers and mentors when you turn on “Visible in search”, and your photo.",
+        "With your consent: showing your profile to employers and mentors when you turn on “Visible to employers”, and your photo.",
         "For safety and security (legitimate interest): checking texts for inappropriate content, reviewing reports, limits against abuse.",
       ],
     },
@@ -135,7 +135,7 @@ const enPrivacy: LegalDoc = {
       heading: "Who sees what",
       body: [
         "Other members and verified employers see the public parts of your profile: name, city, headline, about text, skills, photo, achievements and endorsements.",
-        "“Visible in search” decides whether employers and mentors can find you. “Anonymous mode” hides your name and photo on the site and shows an anonymous profile to others. It works on the site only and is not full anonymity towards us and our providers.",
+        "“Visible to employers” decides whether employers and mentors can find you in search.",
         "Messages are seen only by the people in the conversation. Admins see reports and the content they are about.",
       ],
     },

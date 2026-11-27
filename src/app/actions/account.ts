@@ -8,8 +8,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
 import type { ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
+import { IMAGE_EXTENSION, IMAGE_HEAD_BYTES, detectImageType } from "@/lib/image";
 
-const AVATAR_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_BUCKET = "avatars";
 
@@ -20,22 +20,24 @@ async function removeAvatarFiles(supabase: SupabaseClient, userId: string, keep?
   if (stale.length > 0) await supabase.storage.from(AVATAR_BUCKET).remove(stale);
 }
 
-/** Uploads a new profile photo (JPG, PNG or WebP, up to 2 MB) and makes it the profile photo. */
+/** Uploads a new profile photo (a real JPEG, PNG or WebP image, up to 2 MB) and makes it the profile photo. */
 export async function uploadAvatar(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
   const { t } = await getT();
 
   const file = formData.get("avatar");
   if (!(file instanceof File) || file.size === 0) return { error: t.settings.errPhotoType };
-  const ext = AVATAR_TYPES[file.type];
-  if (!ext) return { error: t.settings.errPhotoType };
   if (file.size > AVATAR_MAX_BYTES) return { error: t.settings.errPhotoSize };
+  // what the file IS, from its content: the name and the type the browser reports can be faked
+  const type = detectImageType(new Uint8Array(await file.slice(0, IMAGE_HEAD_BYTES).arrayBuffer()));
+  if (!type) return { error: t.settings.errPhotoType };
+  const ext = IMAGE_EXTENSION[type];
 
   // a new file name each time, so browsers never show an old photo from cache
   const path = `${user.id}/${Date.now()}.${ext}`;
   const { error: uploadError } = await supabase.storage
     .from(AVATAR_BUCKET)
-    .upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+    .upload(path, file, { contentType: type, cacheControl: "3600", upsert: false });
   if (uploadError) {
     console.error("avatar upload failed", uploadError.message);
     return { error: t.settings.errPhotoFailed };

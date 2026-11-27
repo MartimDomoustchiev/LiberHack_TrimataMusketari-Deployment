@@ -125,14 +125,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </p>
       )}
 
-      <Section id="photo-title" title={S.photo} sub={S.photoHint}>
+      <Section id="photo-title" title={S.photo}>
         <AvatarEditor
           name={profile.full_name}
           src={avatarUrl(profile.avatar_path)}
           labels={{
             change: S.photoChange,
             choose: S.photoChoose,
-            preview: S.photoPreview,
+            adjust: S.photoAdjust,
+            zoom: S.photoZoom,
             none: S.photoNone,
             done: S.photoDone,
             saving: t.common.saving,
