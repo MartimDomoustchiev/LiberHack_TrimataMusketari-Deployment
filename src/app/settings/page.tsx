@@ -233,7 +233,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </div>
           <div>
             <label htmlFor="new_password" className={label}>{S.passwordNew}</label>
-            <PasswordInput id="new_password" name="new_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
+            <PasswordInput id="new_password" name="new_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} strength={t.auth.strength} />
+            <p className={hint}>{t.auth.passwordHint}</p>
           </div>
           <div>
             <label htmlFor="confirm_password" className={label}>{S.passwordConfirm}</label>

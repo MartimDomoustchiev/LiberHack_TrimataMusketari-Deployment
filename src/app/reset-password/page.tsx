@@ -25,7 +25,7 @@ export default async function ResetPasswordPage() {
       <ActionForm action={updatePassword} submitLabel={t.auth.saveNewPassword} pendingLabel={t.common.saving}>
         <div>
           <label htmlFor="password" className={label}>{t.auth.newPassword}</label>
-          <PasswordInput id="password" name="password" minLength={8} autoComplete="new-password" showLabel={t.common.showPassword} />
+          <PasswordInput id="password" name="password" minLength={8} autoComplete="new-password" showLabel={t.common.showPassword} strength={t.auth.strength} />
           <p className={hint}>{t.auth.passwordHint}</p>
         </div>
         <div>

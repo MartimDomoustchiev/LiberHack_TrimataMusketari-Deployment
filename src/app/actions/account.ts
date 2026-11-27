@@ -9,6 +9,7 @@ import { getStripe } from "@/lib/stripe";
 import type { ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
 import { IMAGE_EXTENSION, IMAGE_HEAD_BYTES, detectImageType } from "@/lib/image";
+import { passwordProblem } from "@/lib/password";
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_BUCKET = "avatars";
@@ -73,6 +74,8 @@ export async function changePassword(_prev: ActionState, formData: FormData): Pr
   const current = rawPassword(formData, "current_password");
   const next = rawPassword(formData, "new_password");
   if (next.length < 8 || next.length > 72) return { error: t.auth.err.password };
+  const problem = passwordProblem(next);
+  if (problem) return { error: problem === "common" ? t.auth.err.passwordCommon : t.auth.err.passwordWeak };
   if (next !== rawPassword(formData, "confirm_password")) return { error: t.auth.err.mismatch };
 
   const { supabase, user } = await requireUser();

@@ -55,7 +55,7 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
         </div>
         <div>
           <label htmlFor="password" className={label}>{t.common.password}</label>
-          <PasswordInput id="password" name="password" minLength={8} autoComplete="new-password" showLabel={t.common.showPassword} />
+          <PasswordInput id="password" name="password" minLength={8} autoComplete="new-password" showLabel={t.common.showPassword} strength={t.auth.strength} />
           <p className={hint}>{t.auth.passwordHint}</p>
         </div>
       </ActionForm>

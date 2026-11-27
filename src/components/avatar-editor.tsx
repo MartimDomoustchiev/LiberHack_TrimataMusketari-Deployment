@@ -24,6 +24,7 @@ const TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024;
 const PREVIEW = 224; // the circle on screen, in pixels
 const OUTPUT = 512; // the cropped picture that is uploaded, in pixels
+const MIN_ZOOM = 0.5; // below 1 the whole photo can be seen inside the circle, with white around it
 const MAX_ZOOM = 4;
 
 /**
@@ -63,7 +64,7 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
   }
 
   function changeZoom(z: number) {
-    const next = Math.min(MAX_ZOOM, Math.max(1, z));
+    const next = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
     setZoom(next);
     setOffset((o) => clamp(o, next));
   }
@@ -200,7 +201,7 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
                   onPointerCancel={() => (dragRef.current = null)}
                   onKeyDown={onKeyDown}
                   onWheel={onWheel}
-                  className="relative cursor-grab touch-none select-none overflow-hidden rounded-full bg-surface-2 shadow-card outline-offset-4 active:cursor-grabbing"
+                  className="relative cursor-grab touch-none select-none overflow-hidden rounded-full bg-white shadow-card outline-offset-4 active:cursor-grabbing"
                   style={{ width: PREVIEW, height: PREVIEW }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the chosen file (a blob: address) */}
@@ -226,7 +227,7 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
                   <ZoomOut size={16} aria-hidden="true" />
                   <input
                     type="range"
-                    min={1}
+                    min={MIN_ZOOM}
                     max={MAX_ZOOM}
                     step={0.01}
                     value={zoom}

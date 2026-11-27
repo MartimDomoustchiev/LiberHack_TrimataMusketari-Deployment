@@ -13,6 +13,7 @@ import { RECOVERY_COOKIE } from "@/lib/recovery";
 import { signEmailChange } from "@/lib/email-change";
 import { moderationError } from "@/lib/moderation";
 import { checkFullName, cleanName } from "@/lib/names";
+import { passwordProblem } from "@/lib/password";
 import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { authUserStatus, emailAllowed } from "@/lib/email/limits";
 import { renderAuthEmail, type AuthEmailKind } from "@/lib/email/templates";
@@ -91,6 +92,8 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, full_name, role } = parsed.data;
+  const pwProblem = passwordProblem(parsed.data.password);
+  if (pwProblem) return { error: pwProblem === "common" ? t.auth.err.passwordCommon : t.auth.err.passwordWeak };
   const nameCheck = checkFullName(full_name);
   if (nameCheck !== "ok") return { error: nameCheck === "words" ? t.auth.err.nameWords : t.auth.err.nameLetters };
   const blockedName = await moderationError(t, [full_name]);
@@ -221,6 +224,8 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
   const { t } = await getT();
   const pw = password(formData);
   if (pw.length < 8 || pw.length > 72) return { error: t.auth.err.password };
+  const pwProblem = passwordProblem(pw);
+  if (pwProblem) return { error: pwProblem === "common" ? t.auth.err.passwordCommon : t.auth.err.passwordWeak };
   if (pw !== password(formData, "confirm")) return { error: t.auth.err.mismatch };
 
   // only after a password-reset link was used (Settings has its own form that asks for the current password)
