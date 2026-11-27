@@ -30,6 +30,10 @@
   --on-sand: #2e2a40;
   --lavender: #f1effe;     /* lavender panel */
   --ink-band: #2e2a40;     /* dark closing band */
+  --lagoon-fg: #ffffff;    /* text on violet buttons */
+  --line-warm: #f7d9bf;    /* border of cream panels */
+  --line-cool: #d9d2fb;    /* border of lavender panels */
+  --line-accent: #f3b27a;  /* orange outline cards */
 
   /* tones for icons, tags and tiles */
   --flame: #ec7000;  --flame-soft: #fff0e3;  --flame-ink: #a84500;
@@ -70,6 +74,10 @@
     --on-sand: #f4f2fa;
     --lavender: #25213d;
     --ink-band: #0f0d17;
+    --lagoon-fg: #16141f;
+    --line-warm: #4d3626;
+    --line-cool: #3f3769;
+    --line-accent: #7a4a22;
 
     --flame: #ff8a2b;  --flame-soft: #3a2616;  --flame-ink: #ffb27a;
     --lagoon: #8f7bff; --lagoon-soft: #2a2550; --lagoon-ink: #b3a6ff;
@@ -107,6 +115,10 @@
   --color-on-sand: var(--on-sand);
   --color-lavender: var(--lavender);
   --color-ink-band: var(--ink-band);
+  --color-lagoon-fg: var(--lagoon-fg);
+  --color-line-warm: var(--line-warm);
+  --color-line-cool: var(--line-cool);
+  --color-line-accent: var(--line-accent);
   --color-flame: var(--flame);
   --color-flame-soft: var(--flame-soft);
   --color-flame-ink: var(--flame-ink);

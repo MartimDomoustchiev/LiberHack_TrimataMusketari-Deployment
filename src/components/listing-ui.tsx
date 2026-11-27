@@ -62,11 +62,11 @@ export function ListingRow({ l, t, match }: { l: ListingCard; t: Dict; match?: n
         <p className="mt-0.5 text-sm text-muted">{listingMeta(l, t)}</p>
         <p className="mt-2 flex flex-wrap gap-1.5 sm:hidden">
           {fresh && <span className="text-xs font-bold text-flame-ink">{t.jobs.isNew}</span>}
-          {typeof match === "number" && <MatchPill pct={match} t={t} />}
+          {typeof match === "number" && match > 0 && <MatchPill pct={match} t={t} />}
         </p>
       </div>
       <div className="hidden shrink-0 items-center gap-3 sm:flex">
-        {typeof match === "number" && <MatchPill pct={match} t={t} />}
+        {typeof match === "number" && match > 0 && <MatchPill pct={match} t={t} />}
         {fresh && <span className="text-sm font-bold text-flame-ink">{t.jobs.isNew}</span>}
         <span aria-hidden="true" className="rounded-full border border-border px-3.5 py-1.5 text-sm font-semibold text-heading">
           {t.jobs.viewRole}
@@ -79,7 +79,7 @@ export function ListingRow({ l, t, match }: { l: ListingCard; t: Dict; match?: n
 /** Card for the home page row of fresh listings. */
 export function ListingTile({ l, t }: { l: ListingCard; t: Dict }) {
   return (
-    <article className="relative flex w-[17.5rem] shrink-0 flex-col rounded-2xl border border-border bg-surface p-4 transition hover:border-heading/30 hover:shadow-card sm:w-[19rem]">
+    <article className="relative flex w-[18.5rem] shrink-0 flex-col rounded-2xl border border-border bg-surface p-4 transition hover:border-heading/30 hover:shadow-card sm:w-[20rem]">
       <div className="flex flex-1 items-start gap-3">
         <CompanyLogo name={l.company} size={40} />
         <div className="min-w-0">
@@ -93,12 +93,12 @@ export function ListingTile({ l, t }: { l: ListingCard; t: Dict }) {
         </div>
       </div>
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
-        <span className="flex items-center gap-1.5 text-xs font-bold text-flame-ink">
-          <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs font-bold text-flame-ink">
+          <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
           {postedLabel(l.created_at, t)}
         </span>
-        <span aria-hidden="true" className="inline-flex items-center gap-1 rounded-lg border border-border px-3 py-1.5 text-sm font-semibold text-heading">
-          {t.jobs.viewRole} <ArrowRight size={14} />
+        <span aria-hidden="true" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-border px-2.5 py-1.5 text-xs font-semibold text-heading">
+          {t.jobs.viewRole} <ArrowRight size={13} />
         </span>
       </div>
     </article>

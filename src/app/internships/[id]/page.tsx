@@ -175,7 +175,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
         </article>
 
         <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
-          <section className="overflow-hidden rounded-2xl border-2 border-[#f3b27a] bg-surface">
+          <section className="overflow-hidden rounded-2xl border-2 border-line-accent bg-surface">
             <div className="p-6">
               <p className="eyebrow text-heading">{J.companyProfile}</p>
               <p className="mt-2 font-heading text-2xl font-bold text-heading">{l.company}</p>
@@ -192,7 +192,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
           </section>
 
           {!isOwner && (
-            <section className="rounded-2xl border-2 border-[#f3b27a] bg-surface p-6">
+            <section className="rounded-2xl border-2 border-line-accent bg-surface p-6">
               <h2 className="text-xl font-bold">{J.matchTitle}</h2>
               {!user ? (
                 <>
@@ -271,7 +271,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
       )}
 
       {!user && live && (
-        <div className="mt-12 flex flex-col items-start gap-4 rounded-2xl border border-[#f7d9bf] bg-sand-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+        <div className="mt-12 flex flex-col items-start gap-4 rounded-2xl border border-line-warm bg-sand-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div>
             <p className="font-heading text-2xl font-bold text-heading">{J.promoTitle}</p>
             <p className="mt-1 text-foreground">{J.promoBody}</p>

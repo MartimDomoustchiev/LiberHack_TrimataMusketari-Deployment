@@ -183,7 +183,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
           )}
           {contactsLeft === 0 ? (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-accent bg-sun-soft p-4">
-              <p className="min-w-0 flex-1 text-sm font-semibold text-sun-ink">{t.billing.limitReached}</p>
+              <p className="min-w-0 flex-[1_1_14rem] text-sm font-semibold text-sun-ink">{t.billing.limitReached}</p>
               <a href="/pricing" className={btn}>
                 <Crown size={16} aria-hidden="true" /> {t.billing.upgrade}
               </a>

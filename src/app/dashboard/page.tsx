@@ -69,7 +69,7 @@ export default async function DashboardPage() {
     ? await supabase.from("endorsements").select("id", { count: "exact", head: true }).in("achievement_id", ids)
     : { count: 0 };
 
-  const [{ count: requests }, { data: openRoles }, { count: myApplications }] = await Promise.all([
+  const [{ count: requests }, { data: openRoles }, { data: appliedRows, count: myApplications }] = await Promise.all([
     supabase.from("connections").select("id", { count: "exact", head: true }).eq("addressee_id", user.id).eq("status", "pending"),
     profile.role === "youth"
       ? supabase
@@ -81,10 +81,12 @@ export default async function DashboardPage() {
           .limit(40)
           .returns<ListingCard[]>()
       : Promise.resolve({ data: [] as ListingCard[] }),
-    supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", user.id),
+    supabase.from("applications").select("listing_id", { count: "exact" }).eq("applicant_id", user.id),
   ]);
-  // best matches first, then the newest
+  // best matches first, then the newest; roles already applied to are in the tracker instead
+  const appliedTo = new Set((appliedRows ?? []).map((a) => a.listing_id as string));
   const forYou = (openRoles ?? [])
+    .filter((l) => !appliedTo.has(l.id))
     .map((l) => ({ l, pct: l.skills.length ? skillMatch(l.skills, profile.skills).pct : 0 }))
     .sort((a, b) => b.pct - a.pct)
     .slice(0, 3);
@@ -107,7 +109,7 @@ export default async function DashboardPage() {
           className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-lagoon/40 bg-lagoon-soft p-4 transition hover:shadow-lift"
         >
           <IconTile icon={UserPlus} tone="lagoon" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_14rem]">
             <p className="font-bold text-heading">{t.network.dashTitle(requests ?? 0)}</p>
             <p className="text-sm text-muted">{t.network.dashBody}</p>
           </div>
@@ -118,7 +120,7 @@ export default async function DashboardPage() {
       {!profile.is_discoverable && (
         <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">
           <IconTile icon={EyeOff} tone="peach" />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-[1_1_14rem]">
             <p className="font-bold text-heading">{d.hiddenTitle}</p>
             <p className="text-sm text-muted">{d.hiddenBody}</p>
           </div>
@@ -245,7 +247,7 @@ function PendingVerification({ profile, t }: { profile: Profile; t: Dict }) {
   return (
     <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-sand bg-sun-soft p-4">
       <IconTile icon={Clock} tone="sun" />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_14rem]">
         <p className="font-bold text-heading">{d.pendingTitle}</p>
         <p className="text-sm text-muted">{profile.role === "employer" ? d.pendingEmployer : d.pendingExperienced}</p>
         {!profile.verification_note && <p className="mt-1 text-xs font-semibold text-sun-ink">{d.pendingNoteMissing}</p>}

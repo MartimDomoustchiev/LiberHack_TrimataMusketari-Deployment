@@ -56,7 +56,7 @@ export default async function EmployersPage() {
           <h2 className="text-xl font-bold">{E.alsoTitle}</h2>
           <p className="mt-1 text-foreground">{E.alsoBody}</p>
         </div>
-        <Link href={isEmployer ? "/discover" : "/signup?role=employer"} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-lagoon px-5 font-bold text-white hover:brightness-110">
+        <Link href={isEmployer ? "/discover" : "/signup?role=employer"} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-lagoon px-5 font-bold text-lagoon-fg hover:brightness-110">
           {E.alsoCta} <ArrowRight size={16} aria-hidden="true" />
         </Link>
       </section>

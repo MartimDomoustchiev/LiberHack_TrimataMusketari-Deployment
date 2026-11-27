@@ -42,7 +42,7 @@ export default async function AdminPage() {
   const Person = ({ r }: { r: Row }) => (
     <Card className="flex flex-wrap items-center gap-4">
       <Avatar name={r.role === "employer" ? r.company_name || r.full_name : r.full_name} size={48} />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_14rem]">
         <p className="flex flex-wrap items-center gap-2 font-heading text-lg font-bold text-heading">
           {r.role === "employer" && r.company_name ? `${r.company_name} · ${r.full_name}` : r.full_name}
           <Tag tone={r.role === "employer" ? "sun" : "lagoon"}>{t.common.roles[r.role]}</Tag>

@@ -56,6 +56,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
       .from("listings")
       .select("id", { count: "exact", head: true })
       .eq("status", "open")
+      .eq("kind", f.kind)
       .gte("created_at", hoursAgoIso(24)),
   ]);
   if (error && !isMissingTable(error)) console.error("[board]", error.code, error.message);
@@ -210,7 +211,7 @@ function Fragmentish({ children, showPromo, t }: { children: ReactNode; showProm
     <>
       {children}
       {showPromo && (
-        <li className="flex flex-col gap-4 rounded-2xl border border-[#f7d9bf] bg-sand-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+        <li className="flex flex-col gap-4 rounded-2xl border border-line-warm bg-sand-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
           <div>
             <p className="font-heading text-2xl font-bold text-heading sm:text-3xl">{t.jobs.promoTitle}</p>
             <p className="mt-1 text-foreground">{t.jobs.promoBody}</p>

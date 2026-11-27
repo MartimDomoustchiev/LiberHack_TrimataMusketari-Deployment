@@ -55,7 +55,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
         </div>
 
         {/* employer free */}
-        <div className="flex flex-col rounded-2xl border border-[#f7d9bf] bg-sand-soft p-6 sm:p-7">
+        <div className="flex flex-col rounded-2xl border border-line-warm bg-sand-soft p-6 sm:p-7">
           <IconTile icon={Briefcase} tone="night" size="lg" />
           <p className="mt-4 font-heading text-2xl font-bold text-heading">{B.freePlan}</p>
           <p className="mt-2 font-heading text-4xl font-bold text-heading">€0</p>
@@ -74,8 +74,8 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
         </div>
 
         {/* employer premium */}
-        <div className="relative flex flex-col rounded-2xl border border-[#d9d2fb] bg-lavender p-6 sm:p-7">
-          <span className="absolute right-5 top-6 rounded-full bg-lagoon px-3 py-1 text-xs font-bold text-white">{B.popular}</span>
+        <div className="relative flex flex-col rounded-2xl border border-line-cool bg-lavender p-6 sm:p-7">
+          <span className="absolute right-5 top-6 rounded-full bg-lagoon px-3 py-1 text-xs font-bold text-lagoon-fg">{B.popular}</span>
           <IconTile icon={Crown} tone="lagoon" size="lg" />
           <p className="mt-4 font-heading text-2xl font-bold text-heading">{B.premiumPlan}</p>
           <p className="mt-2 font-heading text-4xl font-bold text-heading">
@@ -94,7 +94,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
             {isEmployer && !premium && (
               <>
                 <form action={startCheckout.bind(null, "monthly")}>
-                  <SubmitButton className="w-full rounded-xl bg-lagoon px-5 py-3 font-bold text-white transition hover:brightness-110 disabled:opacity-60">{B.upgradeMonthly}</SubmitButton>
+                  <SubmitButton className="w-full rounded-xl bg-lagoon px-5 py-3 font-bold text-lagoon-fg transition hover:brightness-110 disabled:opacity-60">{B.upgradeMonthly}</SubmitButton>
                 </form>
                 <form action={startCheckout.bind(null, "yearly")}>
                   <SubmitButton className="w-full rounded-xl border border-lagoon/40 bg-surface px-5 py-2.5 text-sm font-bold text-lagoon-ink transition hover:border-lagoon disabled:opacity-60">{B.upgradeYearly}</SubmitButton>
@@ -102,12 +102,12 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
               </>
             )}
             {isEmployer && premium && (
-              <Link href="/billing" className="block rounded-xl bg-lagoon px-5 py-3 text-center font-bold text-white">
+              <Link href="/billing" className="block rounded-xl bg-lagoon px-5 py-3 text-center font-bold text-lagoon-fg">
                 {B.currentPlan} ✓
               </Link>
             )}
             {!profile && (
-              <Link href="/signup?role=employer" className="block rounded-xl bg-lagoon px-5 py-3 text-center font-bold text-white">
+              <Link href="/signup?role=employer" className="block rounded-xl bg-lagoon px-5 py-3 text-center font-bold text-lagoon-fg">
                 {B.signupEmployer}
               </Link>
             )}

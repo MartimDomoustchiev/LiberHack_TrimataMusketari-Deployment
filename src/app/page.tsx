@@ -86,7 +86,7 @@ function FeatureMock({ i, L }: { i: number; L: Dict["landing"] }) {
     return (
       <div className="space-y-3">
         <p className="eyebrow text-heading">{M.matchLabel}</p>
-        <div className="rounded-xl border border-[#f7d9bf] bg-surface p-4">
+        <div className="rounded-xl border border-line-warm bg-surface p-4">
           <div className="flex items-start gap-3">
             <CompanyLogo name="Pixel Studio" size={36} />
             <div className="min-w-0 flex-1">
@@ -97,7 +97,7 @@ function FeatureMock({ i, L }: { i: number; L: Dict["landing"] }) {
           </div>
           <p className="mt-3 text-sm text-foreground">{M.matchMeta}</p>
         </div>
-        <p className="flex items-center gap-2 rounded-xl border border-[#d9d2fb] bg-lavender px-4 py-3 text-sm text-lagoon-ink">
+        <p className="flex items-center gap-2 rounded-xl border border-line-cool bg-lavender px-4 py-3 text-sm text-lagoon-ink">
           <Sparkles size={15} /> {M.coverLabel}
         </p>
       </div>
@@ -120,7 +120,7 @@ function FeatureMock({ i, L }: { i: number; L: Dict["landing"] }) {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {[[M.pathStep1, M.pathStep1Meta], [M.pathStep2, M.pathStep2Meta]].map(([a, b]) => (
-            <div key={a} className="flex items-center gap-3 rounded-xl border border-[#f7d9bf] bg-surface p-3">
+            <div key={a} className="flex items-center gap-3 rounded-xl border border-line-warm bg-surface p-3">
               <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-flame-soft text-accent"><Play size={14} fill="currentColor" /></span>
               <span className="min-w-0">
                 <span className="block text-sm font-bold text-heading">{a}</span>
@@ -136,7 +136,7 @@ function FeatureMock({ i, L }: { i: number; L: Dict["landing"] }) {
       <div className="space-y-3">
         <p className="eyebrow text-heading">{M.logLabel}</p>
         {[M.logItem1, M.logItem2].map((x, k) => (
-          <div key={x} className="flex items-center gap-3 rounded-xl border border-[#f7d9bf] bg-surface p-3.5">
+          <div key={x} className="flex items-center gap-3 rounded-xl border border-line-warm bg-surface p-3.5">
             <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white"><Check size={14} strokeWidth={3} /></span>
             <span className="text-sm font-semibold text-heading">{x}</span>
             {k === 0 && <BadgeCheck size={18} className="ml-auto shrink-0 text-lagoon-ink" />}
@@ -160,7 +160,7 @@ function FeatureMock({ i, L }: { i: number; L: Dict["landing"] }) {
         </div>
         <p className="mt-3 text-sm text-foreground">{M.netNote}</p>
         <div className="mt-4 flex items-center gap-3">
-          <span className="rounded-lg bg-lagoon px-4 py-2 text-sm font-bold text-white">{M.netConnect}</span>
+          <span className="rounded-lg bg-lagoon px-4 py-2 text-sm font-bold text-lagoon-fg">{M.netConnect}</span>
           <span className="text-sm text-muted">{M.netLater}</span>
         </div>
       </div>

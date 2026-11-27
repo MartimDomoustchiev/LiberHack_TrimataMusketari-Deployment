@@ -179,7 +179,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
       {!profile.is_discoverable && (
         <div className="flex flex-wrap items-center gap-3 rounded-3xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">
           <IconTile icon={Eye} tone="peach" />
-          <p className="min-w-0 flex-1 text-sm text-heading">{N.hiddenNote}</p>
+          <p className="min-w-0 flex-[1_1_14rem] text-sm text-heading">{N.hiddenNote}</p>
           <Link href="/settings" className={btn}>
             {t.common.settings}
           </Link>

@@ -79,7 +79,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
                   title={s.done ? P.markNotDone(s.title) : P.markDone(s.title)}
                   className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold shadow-card transition hover:scale-105 ${
                     s.done
-                      ? "bg-lagoon text-white"
+                      ? "bg-lagoon text-lagoon-fg"
                       : isNext
                         ? "animate-soft-pulse bg-accent text-white"
                         : "border-2 border-border bg-surface text-muted hover:border-brand hover:text-brand"
