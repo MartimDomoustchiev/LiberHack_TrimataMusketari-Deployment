@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Settings } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { changeName, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount, removeAvatar, uploadAvatar } from "@/app/actions/account";
@@ -12,7 +12,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { PasswordInput } from "@/components/password-input";
 import { PhotoInput } from "@/components/photo-input";
 import { ProfileFields } from "@/components/profile-fields";
-import { Avatar, Card, PageHeader, btn, btnGhost, chip, hint, input, label } from "@/components/ui";
+import { Avatar, Card, PageHeader, btnGhost, chip, hint, input, label } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
@@ -230,14 +230,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       <Section id="session-title" title={S.session} sub={S.sessionBody}>
         <form action={signOut}>
-          <SubmitButton className={`${btn} w-full sm:w-auto`} pendingLabel={t.common.loading}>
-            {t.common.signOut}
+          <SubmitButton
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-danger bg-transparent px-5 text-sm font-bold text-danger transition hover:bg-danger-soft active:scale-[.98]"
+            pendingLabel={t.common.loading}
+          >
+            <LogOut size={18} aria-hidden="true" /> {t.common.signOut}
           </SubmitButton>
         </form>
       </Section>
 
       <Section id="danger-title" title={S.danger} sub={S.dangerBody}>
-        <ConfirmDelete action={deleteAccount} label={S.deleteBtn} confirmLabel={S.deleteConfirm} text={S.deleteBtn} />
+        <ConfirmDelete action={deleteAccount} label={S.deleteBtn} confirmLabel={S.deleteConfirm} text={S.deleteBtn} block />
       </Section>
     </div>
   );
