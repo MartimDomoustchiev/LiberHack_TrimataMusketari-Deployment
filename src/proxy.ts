@@ -61,5 +61,5 @@ export async function proxy(request: NextRequest) {
 export const config = {
   // Skipped: static files, Stripe webhooks (signed by Stripe), CSP reports, robots.txt and sitemap.xml.
   // None of them needs a session, so they skip the Supabase round trip.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|api/stripe|api/csp-report|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|api/stripe|api/csp-report|api/mobile|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
