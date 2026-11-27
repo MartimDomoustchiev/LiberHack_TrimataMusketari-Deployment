@@ -125,13 +125,13 @@
   body {
     background: var(--background);
     color: var(--foreground);
-    font-family: var(--font-body), system-ui, sans-serif;
+    font-family: var(--font-body), system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
   }
 
   h1,
   h2,
   h3 {
-    font-family: var(--font-heading), Georgia, serif;
+    font-family: var(--font-heading), Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
     color: var(--heading);
     letter-spacing: -0.015em;
   }
@@ -154,7 +154,7 @@
 
 /* font only: never sets colour, so it combines with any text-* class */
 @utility font-heading {
-  font-family: var(--font-heading), Georgia, serif;
+  font-family: var(--font-heading), Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
   letter-spacing: -0.015em;
 }
 

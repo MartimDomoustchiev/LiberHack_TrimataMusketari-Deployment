@@ -12,9 +12,9 @@ export const btnGhost =
 export const btnSoft =
   "inline-flex items-center justify-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-1.5 text-xs font-bold text-brand transition hover:brightness-95";
 export const iconBtn =
-  "inline-flex h-8 w-8 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading disabled:opacity-30";
+  "inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading disabled:opacity-30 sm:h-8 sm:w-8";
 export const input =
-  "w-full rounded-xl border border-border bg-surface-2 px-3.5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted/70 focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/15";
+  "w-full rounded-xl border border-border bg-surface-2 px-3.5 py-2.5 text-base text-foreground outline-none transition placeholder:text-muted/70 focus:border-brand focus:bg-surface focus:ring-4 focus:ring-brand/15 sm:text-sm";
 export const label = "mb-1.5 block text-sm font-bold text-heading";
 export const hint = "mt-1 text-xs text-muted";
 
@@ -39,7 +39,7 @@ export function toneFor(text: string): Tone {
 
 /* ------------------------------------------------------------------ building blocks */
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-3xl border border-border bg-surface p-5 shadow-card ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl border border-border bg-surface p-4 shadow-card sm:p-5 ${className}`}>{children}</div>;
 }
 
 export function IconTile({ icon: Icon, tone = "flame", size = "md" }: { icon: IconType; tone?: Tone; size?: "sm" | "md" | "lg" }) {
@@ -67,12 +67,21 @@ export function PageHeader({
   tone?: Tone;
 }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
-      <div className="flex items-start gap-4">
-        {icon && <IconTile icon={icon} tone={tone} size="lg" />}
-        <div>
-          <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
-          {subtitle && <p className="mt-1.5 max-w-2xl text-muted">{subtitle}</p>}
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 sm:mb-7">
+      <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+        {icon && (
+          <>
+            <span className="sm:hidden">
+              <IconTile icon={icon} tone={tone} size="md" />
+            </span>
+            <span className="hidden sm:block">
+              <IconTile icon={icon} tone={tone} size="lg" />
+            </span>
+          </>
+        )}
+        <div className="min-w-0">
+          <h1 className="text-[1.75rem] leading-tight font-bold sm:text-4xl">{title}</h1>
+          {subtitle && <p className="mt-1.5 max-w-2xl text-[0.95rem] text-muted sm:text-base">{subtitle}</p>}
         </div>
       </div>
       {action}

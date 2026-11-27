@@ -113,7 +113,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
                 )}
 
                 <div className="mt-4 flex flex-wrap items-center gap-1">
-                  <Link href={`/log?step=${s.id}`} className={`${btnSoft} mr-2`}>
+                  <Link href={`/log?step=${s.id}`} className={`${btnSoft} mb-1 w-full justify-center py-2.5 text-sm sm:mb-0 sm:mr-2 sm:w-auto sm:py-1.5 sm:text-xs`}>
                     <Plus size={14} aria-hidden="true" /> {P.logAchievement}
                   </Link>
                   <form action={moveStep.bind(null, s.id, "up")}>
@@ -131,7 +131,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
                       <Trash size={16} aria-hidden="true" />
                     </button>
                   </form>
-                  <details className="group ml-1">
+                  <details className="group ml-1 [&[open]]:basis-full">
                     <summary className={`${iconBtn} cursor-pointer list-none`} aria-label={P.editStep(s.title)} title={P.editStep(s.title)}>
                       <Pencil size={15} aria-hidden="true" />
                     </summary>

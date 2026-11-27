@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Lora, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/nav";
@@ -8,12 +8,22 @@ import { getT } from "@/lib/i18n/server";
 const heading = Lora({ variable: "--font-heading", subsets: ["latin", "cyrillic"], weight: ["600", "700"] });
 const body = Nunito_Sans({ variable: "--font-body", subsets: ["latin", "cyrillic"] });
 
+// Colours the phone's browser bar to match the page; lets content use the full screen on iPhone.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#fbf6ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f2229" },
+  ],
+  viewportFit: "cover",
+};
+
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   return {
     metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
     title: { default: `OneForAll — ${t.auth.shellTitle}`, template: "%s · OneForAll" },
     description: t.landing.sub,
+    appleWebApp: { capable: true, title: "OneForAll", statusBarStyle: "default" },
   };
 }
 

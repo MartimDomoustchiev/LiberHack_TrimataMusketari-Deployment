@@ -57,12 +57,12 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
         })}
         {(messages ?? []).length === 0 && <p className="text-sm text-muted">{M.none}</p>}
       </ul>
-      <Card>
+      <Card className="sticky bottom-3 z-10 shadow-lift">
         <ActionForm action={sendMessage} submitLabel={t.common.send} pendingLabel={t.common.sending} resetOnSuccess>
           <input type="hidden" name="recipient_id" value={id} />
           <div>
             <label htmlFor="body" className={label}>{M.reply}</label>
-            <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} />
+            <textarea id="body" name="body" rows={2} maxLength={2000} required className={input} />
           </div>
         </ActionForm>
       </Card>

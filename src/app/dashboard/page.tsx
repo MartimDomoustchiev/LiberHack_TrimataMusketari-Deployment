@@ -163,9 +163,9 @@ export default async function DashboardPage() {
       </div>
 
       <Card>
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold">{d.recent}</h2>
-          <Link href="/log" className="inline-flex items-center gap-1 text-sm font-bold text-brand">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold sm:text-xl">{d.recent}</h2>
+          <Link href="/log" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-bold text-brand">
             {t.common.seeAll} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
@@ -217,7 +217,7 @@ function Hello({ name, title, subtitle }: { name: string; title: string; subtitl
     <div className="flex items-center gap-4">
       <Avatar name={name || "Me"} size={56} />
       <div>
-        <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
+        <h1 className="text-2xl font-bold leading-tight sm:text-4xl">{title}</h1>
         {subtitle && <p className="text-muted">{subtitle}</p>}
       </div>
     </div>

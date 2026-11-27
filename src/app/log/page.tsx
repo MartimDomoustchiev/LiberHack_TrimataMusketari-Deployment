@@ -85,7 +85,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                   <div className="flex items-start justify-between gap-3">
                     <IconTile icon={Award} tone={(["lagoon", "flame", "sun", "peach"] as Tone[])[i % 4]} />
                     <div className="min-w-0 flex-1">
-                      <p className="font-heading text-lg font-bold text-heading">{a.title}</p>
+                      <p className="font-heading text-base font-bold leading-snug text-heading sm:text-lg">{a.title}</p>
                       <p className="text-xs text-muted">
                         {formatDate(t, a.achieved_on)}
                         {a.step_id && stepTitle.get(a.step_id) ? ` · ${L.stepLabel(stepTitle.get(a.step_id)!)}` : ""}

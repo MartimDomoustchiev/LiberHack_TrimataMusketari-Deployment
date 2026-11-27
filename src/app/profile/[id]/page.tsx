@@ -80,7 +80,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
         </div>
         <div className="space-y-4 px-5 pb-6 sm:px-8">
           <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
-            <span className="rounded-full ring-4 ring-surface">
+            <span className="relative z-10 rounded-full ring-4 ring-surface">
               <Avatar name={title} size={96} />
             </span>
             <div className="flex flex-wrap gap-2">

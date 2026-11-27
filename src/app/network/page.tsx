@@ -125,7 +125,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
     .slice(0, 24);
 
   const PersonCard = ({ p, tags }: { p: Person; tags?: string[] }) => (
-    <Card className="flex h-full flex-col gap-3 transition hover:shadow-lift">
+    <Card className="flex h-full min-w-0 flex-col gap-3 overflow-hidden transition hover:shadow-lift">
       <div className="flex items-center gap-3">
         <Avatar name={p.full_name} size={52} />
         <div className="min-w-0">
@@ -184,7 +184,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
           <h2 id="incoming" className="flex items-center gap-2 text-2xl font-bold">
             <UserPlus size={22} className="text-accent" aria-hidden="true" /> {N.requests} ({incoming.length})
           </h2>
-          <ul className="grid gap-3 sm:grid-cols-2">
+          <ul className="grid gap-3 [&>li]:min-w-0 sm:grid-cols-2">
             {incoming.map((c) => {
               const p = byId.get(c.requester_id);
               return p ? (
@@ -204,7 +204,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
         {accepted.length === 0 ? (
           <p className="text-sm text-muted">{N.noConnections}</p>
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 [&>li]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
             {accepted.map((c) => {
               const p = byId.get(c.requester_id === user.id ? c.addressee_id : c.requester_id);
               return p ? (
@@ -265,7 +265,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
         {ranked.length === 0 ? (
           <EmptyState icon={Users} title={N.noResults} body="" />
         ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-3 [&>li]:min-w-0 sm:grid-cols-2 lg:grid-cols-3">
             {ranked.map(({ p, tags }) => (
               <li key={p.id}>
                 <PersonCard p={p} tags={tags} />
