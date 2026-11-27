@@ -13,6 +13,7 @@ import { InlineEditor } from "@/components/inline-editor";
 import { PasswordInput } from "@/components/password-input";
 import { AvatarEditor } from "@/components/avatar-editor";
 import { ProfileFields } from "@/components/profile-fields";
+import { DiscoverableSwitch } from "@/components/discoverable-switch";
 import { Card, PageHeader, btnGhost, chip, hint, input, label } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
 import { requireOnboarded } from "@/lib/session";
@@ -288,15 +289,12 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </div>
         </div>
         {profile.role !== "employer" && (
-          <ActionForm action={updateDiscoverable} submitLabel={t.common.save} pendingLabel={t.common.saving}>
-            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border bg-surface-2 p-4 transition has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
-              <input type="checkbox" name="is_discoverable" defaultChecked={profile.is_discoverable} className="mt-1 h-5 w-5" />
-              <span>
-                <span className="block text-sm font-bold text-heading">{t.fields.discoverTitle}</span>
-                <span className="block text-xs text-muted">{t.fields.discoverBody}</span>
-              </span>
-            </label>
-          </ActionForm>
+          <DiscoverableSwitch
+            action={updateDiscoverable}
+            defaultChecked={profile.is_discoverable}
+            title={t.fields.discoverTitle}
+            body={t.fields.discoverBody}
+          />
         )}
       </Section>
 
