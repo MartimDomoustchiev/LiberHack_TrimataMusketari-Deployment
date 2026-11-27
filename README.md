@@ -15,9 +15,11 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
    [20261125000005_premium.sql](supabase/migrations/20261125000005_premium.sql) (premium plan and free-plan limits), then
    [20261125000006_connections.sql](supabase/migrations/20261125000006_connections.sql) (network: connection requests), then
    [20261125000007_bugfixes.sql](supabase/migrations/20261125000007_bugfixes.sql) (limits that can't be bypassed, private profile fields, AI cache, email rate limit), then
-   [20261126000008_internships.sql](supabase/migrations/20261126000008_internships.sql) (internship board: listings, applications, saved listings) in the
+   [20261126000008_internships.sql](supabase/migrations/20261126000008_internships.sql) (internship board: listings, applications, saved listings), then
+   [20261127000009_account.sql](supabase/migrations/20261127000009_account.sql) (profile photos) in the
    Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`). Check the rules with `npm run test:rls`.
    **Shortcut:** after the first two files, paste [supabase/run-all-pending.sql](supabase/run-all-pending.sql) once. It contains files 3 to 6 and is safe to run again; then run file 7.
+   **Easier:** put a Supabase personal access token in `.env` as `SUPABASE_ACCESS_TOKEN` (supabase.com/dashboard/account/tokens), then run `npm run db:push`. It applies only the migrations the project has not run yet and records each one, so you never run SQL by hand again.
    **Upgrading a live site to file 7:** deploy the new app code first, check the site works, and only then run file 7. It hides private profile columns, and older app versions read every column.
 3. **Auth settings** (Supabase dashboard → Authentication):
    - Providers → Email: **Confirm email = on**.
@@ -58,7 +60,13 @@ Young people and mentors find each other at `/network` (search by name, skill, c
 suggestions), send a connection request with an optional note, and can message each other once it is accepted.
 Employers are not part of the network. Max 30 requests a day.
 
-## Premium plan (Stripe)
+## Premium plan (demo billing, or Stripe)
+
+**With no `STRIPE_SECRET_KEY` the app runs in demo billing:** the Premium buttons open a pretend checkout page (`/billing/demo-checkout`)
+that asks for no card and charges nothing; one tap starts Premium, `/billing` shows renewal and cancellation, and a cancelled plan lapses
+to free when its period ends. Nothing calls Stripe. `BILLING_MODE=demo` forces this even when a key is set. To go real, set the keys below and
+remove `BILLING_MODE`.
+
 
 Young people are always free. Employers: free plan (3 AI searches a day, 3 new conversations a month) or
 **Premium €29/month or €290/year** (excl. VAT) via Stripe Checkout. Business case: [docs/ECONOMICS.md](docs/ECONOMICS.md).

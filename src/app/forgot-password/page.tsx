@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ActionForm } from "@/components/action-form";
+import { ClearNotice } from "@/components/clear-notice";
 import { requestPasswordReset } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { input, label } from "@/components/ui";
@@ -10,10 +11,18 @@ export async function generateMetadata() {
   return { title: t.titles.forgot };
 }
 
-export default async function ForgotPasswordPage() {
-  const { t } = await getT();
+export default async function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-password">) {
+  const [sp, { t }] = await Promise.all([searchParams, getT()]);
   return (
     <AuthShell title={t.auth.forgotTitle} subtitle={t.auth.forgotSub}>
+      {sp.error === "expired" && (
+        <>
+          <ClearNotice param="error" />
+          <p role="alert" className="mb-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+            {t.auth.err.resetExpired}
+          </p>
+        </>
+      )}
       <ActionForm action={requestPasswordReset} submitLabel={t.auth.sendReset} pendingLabel={t.common.sending}>
         <div>
           <label htmlFor="email" className={label}>{t.common.email}</label>

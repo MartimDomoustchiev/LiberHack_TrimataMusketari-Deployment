@@ -3,7 +3,7 @@ import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
 import type { Dict } from "@/lib/i18n/dictionaries";
 
 /** Shared field set for onboarding and settings. */
-export function ProfileFields({ profile, t, onboarding = false }: { profile: Profile; t: Dict; onboarding?: boolean }) {
+export function ProfileFields({ profile, t, onboarding = false, showName = true }: { profile: Profile; t: Dict; onboarding?: boolean; showName?: boolean }) {
   const isEmployer = profile.role === "employer";
   const isExperienced = profile.role === "experienced";
   const f = t.fields;
@@ -14,10 +14,22 @@ export function ProfileFields({ profile, t, onboarding = false }: { profile: Pro
           {isEmployer ? f.reverifyEmployer : f.reverify}
         </p>
       )}
-      <div>
-        <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
-        <input id="full_name" name="full_name" defaultValue={profile.full_name} required className={input} />
-      </div>
+      {showName && (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="first_name" className={label}>{t.common.firstName}</label>
+            <input id="first_name" name="first_name" defaultValue={profile.first_name ?? ""} autoComplete="given-name" required minLength={2} maxLength={40} className={input} />
+          </div>
+          <div>
+            <label htmlFor="middle_name" className={label}>{t.common.middleName}</label>
+            <input id="middle_name" name="middle_name" defaultValue={profile.middle_name ?? ""} autoComplete="additional-name" maxLength={40} className={input} />
+          </div>
+          <div>
+            <label htmlFor="last_name" className={label}>{t.common.lastName}</label>
+            <input id="last_name" name="last_name" defaultValue={profile.last_name ?? ""} autoComplete="family-name" required minLength={2} maxLength={40} className={input} />
+          </div>
+        </div>
+      )}
       {isEmployer && (
         <div>
           <label htmlFor="company_name" className={label}>{f.company}</label>
@@ -59,7 +71,7 @@ export function ProfileFields({ profile, t, onboarding = false }: { profile: Pro
                 key={o}
                 className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft has-[:checked]:text-lagoon-ink"
               >
-                <input type="checkbox" name="open_to" value={o} defaultChecked={profile.open_to.includes(o)} />
+                <input type="checkbox" name="open_to" value={o} defaultChecked={profile.open_to.includes(o)} className="h-5 w-5" />
                 {t.common.openTo[o]}
               </label>
             ))}

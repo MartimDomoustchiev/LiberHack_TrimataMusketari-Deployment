@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BadgeCheck, Eye, MapPin, Search, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
+import { shownAvatar, shownName } from "@/lib/anonymous";
+
 import { ConnectionControls } from "@/components/connection-controls";
 import { Avatar, Card, EmptyState, IconTile, PageHeader, Tag, btn, input, label } from "@/components/ui";
 import { canNetwork, connectionState, isVerified, type Connection, type Profile } from "@/lib/types";
@@ -115,7 +117,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
   if (role === "youth" || role === "experienced") found = found.filter((p) => p.role === role);
   if (tokens.length) {
     found = found.filter((p) => {
-      const hay = [p.full_name, p.headline, p.city, p.dream ?? "", ...p.skills].join(" ").toLowerCase();
+      const hay = [shownName(p, user.id, ""), p.headline, p.city, p.dream ?? "", ...p.skills].join(" ").toLowerCase();
       return tokens.every((w) => hay.includes(w));
     });
   }
@@ -132,10 +134,10 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
   const PersonCard = ({ p, tags }: { p: Person; tags?: string[] }) => (
     <Card className="flex h-full min-w-0 flex-col gap-3 overflow-hidden transition hover:shadow-lift">
       <div className="flex items-center gap-3">
-        <Avatar name={p.full_name} size={52} />
+        <Avatar name={shownName(p, user.id, t.common.anonymousProfile)} size={52} src={shownAvatar(p, user.id)} />
         <div className="min-w-0">
           <Link href={`/profile/${p.id}`} className="flex items-center gap-1.5 font-heading text-lg font-bold text-heading hover:text-brand">
-            <span className="truncate">{p.full_name}</span>
+            <span className="truncate">{shownName(p, user.id, t.common.anonymousProfile)}</span>
             {p.role === "experienced" && isVerified(p) && <BadgeCheck size={16} className="shrink-0 text-lagoon" role="img" aria-label={t.common.verified} />}
           </Link>
           <p className="truncate text-sm text-muted">{p.headline || t.common.roles[p.role]}</p>
@@ -234,8 +236,8 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
               const p = byId.get(c.addressee_id);
               return (
                 <li key={c.id} className="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 text-sm">
-                  <Avatar name={p?.full_name ?? "?"} size={26} />
-                  <span className="font-semibold text-heading">{p?.full_name ?? t.messages.someone}</span>
+                  <Avatar name={p ? shownName(p, user.id, t.common.anonymousProfile) : "?"} size={26} src={p ? shownAvatar(p, user.id) : null} />
+                  <span className="font-semibold text-heading">{p ? shownName(p, user.id, t.common.anonymousProfile) : t.messages.someone}</span>
                   <ConnectionControls state={{ kind: "sent", id: c.id, cancellable: c.status === "pending" }} otherId={c.addressee_id} t={t} compact />
                 </li>
               );

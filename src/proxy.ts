@@ -1,25 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-
-const PROTECTED = [
-  "/dashboard",
-  "/onboarding",
-  "/path",
-  "/log",
-  "/cv",
-  "/discover",
-  "/messages",
-  "/settings",
-  "/network",
-  "/billing",
-  "/admin",
-  "/profile",
-  "/applications",
-  "/listings",
-];
-
-// pages inside public sections that still need an account
-const PROTECTED_PATTERNS = [/^\/internships\/[^/]+\/apply\/?$/];
+import { PROTECTED, PROTECTED_PATTERNS } from "@/lib/routes";
+import { afterSignInTarget } from "@/lib/safe-next";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -51,18 +33,33 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isProtected = PROTECTED.some((p) => path === p || path.startsWith(p + "/")) || PROTECTED_PATTERNS.some((re) => re.test(path));
 
+  // a redirect must carry the session cookies refreshed above, or the person is signed out at random
+  const redirectTo = (target: URL) => {
+    const redirect = NextResponse.redirect(target);
+    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
+    return redirect;
+  };
+
   if (!user && isProtected) {
     // come back to this page after signing in
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
     url.searchParams.set("next", path + request.nextUrl.search);
-    return NextResponse.redirect(url);
+    return redirectTo(url);
+  }
+
+  // already signed in: the sign-in and sign-up forms have no use (/forgot-password stays open: it is
+  // the only way to recover a forgotten current password from Settings)
+  if (user && (path === "/login" || path === "/signup")) {
+    return redirectTo(new URL(afterSignInTarget(request.nextUrl.searchParams.get("next")), request.url));
   }
 
   return response;
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // Skipped: static files, Stripe webhooks (signed by Stripe), CSP reports, robots.txt and sitemap.xml.
+  // None of them needs a session, so they skip the Supabase round trip.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|api/stripe|api/csp-report|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };

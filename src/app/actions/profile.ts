@@ -9,7 +9,9 @@ import { takeAiQuota } from "@/lib/ai/usage";
 import { fallbackPath, generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
 import { replacePath } from "@/lib/paths";
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
-import { getT } from "@/lib/i18n/server";
+import { getT, type Dict } from "@/lib/i18n/server";
+import { moderationError } from "@/lib/moderation";
+import { NAME_PART_MAX, checkNameParts, joinName, type NamePart } from "@/lib/names";
 
 function openTo(formData: FormData): string[] {
   return formData
@@ -22,15 +24,37 @@ function verificationNote(profile: Profile, formData: FormData): Record<string, 
   return "verification_note" in profile && profile.role !== "youth" ? { verification_note: str(formData, "verification_note", 300) } : {};
 }
 
+/** The message for a name part that is not acceptable. */
+function nameError(t: Dict, part: NamePart): string {
+  return part === "first" ? t.profileActions.errNameFirst : part === "middle" ? t.profileActions.errNameMiddle : t.profileActions.errNameLast;
+}
+
 export async function completeOnboarding(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
 
-  const full_name = str(formData, "full_name", 80) || profile.full_name;
-  if (full_name.length < 2) return { error: t.profileActions.errName };
+  const nameCheck = checkNameParts({
+    first: str(formData, "first_name", NAME_PART_MAX + 1),
+    middle: str(formData, "middle_name", NAME_PART_MAX + 1),
+    last: str(formData, "last_name", NAME_PART_MAX + 1),
+  });
+  if (!nameCheck.ok) return { error: nameError(t, nameCheck.part) };
+  const blockedProfile = await moderationError(t, [
+    joinName(nameCheck.parts),
+    str(formData, "city", 80),
+    str(formData, "headline", 120),
+    str(formData, "bio", 1000),
+    str(formData, "skills", 600),
+    str(formData, "company_name", 100),
+    str(formData, "dream", MAX_DREAM_LENGTH),
+    str(formData, "verification_note", 300),
+  ]);
+  if (blockedProfile) return { error: blockedProfile };
 
   const base = {
-    full_name,
+    first_name: nameCheck.parts.first,
+    middle_name: nameCheck.parts.middle,
+    last_name: nameCheck.parts.last,
     city: str(formData, "city", 80),
     headline: str(formData, "headline", 120),
     bio: str(formData, "bio", 1000),
@@ -81,11 +105,39 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   redirect(usedFallback ? "/path?notice=fallback" : "/path");
 }
 
+/**
+ * Changes the whole name at once: first, middle (optional) and last name come from one form in Settings.
+ * The database joins the parts into full_name. A verified employer or mentor must be verified again,
+ * as with any name change.
+ */
+export async function changeName(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user, profile } = await requireUser();
+  const { t } = await getT();
+  const check = checkNameParts({
+    first: str(formData, "first_name", NAME_PART_MAX + 1),
+    middle: str(formData, "middle_name", NAME_PART_MAX + 1),
+    last: str(formData, "last_name", NAME_PART_MAX + 1),
+  });
+  if (!check.ok) return { error: nameError(t, check.part) };
+  const { first, middle, last } = check.parts;
+  const unchanged =
+    first === (profile.first_name ?? "") && middle === (profile.middle_name ?? "") && last === (profile.last_name ?? "");
+  if (unchanged) return { ok: true, message: t.settings.nameSaved };
+  const blocked = await moderationError(t, [joinName(check.parts)]);
+  if (blocked) return { error: blocked };
+  const { error } = await supabase
+    .from("profiles")
+    .update({ first_name: first, middle_name: middle, last_name: last })
+    .eq("id", user.id);
+  if (error) return { error: t.profileActions.errSettings };
+  revalidatePath("/", "layout");
+  return { ok: true, message: t.settings.nameSaved };
+}
+
 export async function updateSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
   const update: Record<string, unknown> = {
-    full_name: str(formData, "full_name", 80) || profile.full_name,
     city: str(formData, "city", 80),
     headline: str(formData, "headline", 120),
     bio: str(formData, "bio", 1000),
@@ -94,11 +146,25 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
   };
   if (profile.role === "employer") update.company_name = str(formData, "company_name", 100);
   if (profile.role === "experienced") update.open_to = openTo(formData);
+
+  // only texts that changed are checked, so saving an unchanged profile never costs an AI call
+  const changed = [
+    [update.city, profile.city],
+    [update.headline, profile.headline],
+    [update.bio, profile.bio],
+    [(update.declared_skills as string[]).join(", "), profile.declared_skills.join(", ")],
+    [update.company_name, profile.company_name],
+    [update.verification_note, profile.verification_note],
+  ]
+    .filter(([next, prev]) => typeof next === "string" && next !== (prev ?? ""))
+    .map(([next]) => next as string);
+  const blocked = await moderationError(t, changed);
+  if (blocked) return { error: blocked };
   if (profile.role !== "employer") update.is_discoverable = formData.get("is_discoverable") === "on";
 
   const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
   if (error) return { error: t.profileActions.errSettings };
   await syncProfileSkills(supabase, user.id);
   revalidatePath("/", "layout");
-  return { ok: true, message: t.common.saved };
+  return { ok: true, message: t.settings.profileUpdated };
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -7,7 +8,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site-url";
-import { safeNext } from "@/lib/safe-next";
+import { afterSignInTarget } from "@/lib/safe-next";
+import { RECOVERY_COOKIE } from "@/lib/recovery";
+import { signEmailChange } from "@/lib/email-change";
+import { moderationError } from "@/lib/moderation";
+import { NAME_PART_MAX, checkNameParts, joinName } from "@/lib/names";
+import { passwordProblem } from "@/lib/password";
 import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { authUserStatus, emailAllowed } from "@/lib/email/limits";
 import { renderAuthEmail, type AuthEmailKind } from "@/lib/email/templates";
@@ -75,17 +81,31 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const schema = z.object({
     email: z.string().email(t.auth.err.email),
     password: z.string().min(8, t.auth.err.password).max(72, t.auth.err.password),
-    full_name: z.string().min(2, t.auth.err.name).max(80),
     role: z.enum(["youth", "experienced", "employer"], { message: t.auth.err.role }),
   });
   const parsed = schema.safeParse({
     email: str(formData, "email", 200).toLowerCase(),
     password: password(formData),
-    full_name: str(formData, "full_name", 80),
     role: str(formData, "role", 20),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { email, full_name, role } = parsed.data;
+  const { email, role } = parsed.data;
+  const pwProblem = passwordProblem(parsed.data.password);
+  if (pwProblem) return { error: pwProblem === "common" ? t.auth.err.passwordCommon : t.auth.err.passwordWeak };
+  // first, middle (optional) and last name, each checked on its own
+  const nameCheck = checkNameParts({
+    first: str(formData, "first_name", NAME_PART_MAX + 1),
+    middle: str(formData, "middle_name", NAME_PART_MAX + 1),
+    last: str(formData, "last_name", NAME_PART_MAX + 1),
+  });
+  if (!nameCheck.ok) {
+    const p = t.profileActions;
+    return { error: nameCheck.part === "first" ? p.errNameFirst : nameCheck.part === "middle" ? p.errNameMiddle : p.errNameLast };
+  }
+  const full_name = joinName(nameCheck.parts);
+  const nameMeta = { first_name: nameCheck.parts.first, middle_name: nameCheck.parts.middle, last_name: nameCheck.parts.last };
+  const blockedName = await moderationError(t, [full_name]);
+  if (blockedName) return { error: blockedName };
 
   if (emailConfigured()) {
     if (!(await emailAllowed(email))) return { error: t.auth.err.tooMany };
@@ -105,7 +125,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
       type: "signup",
       email,
       password: parsed.data.password,
-      options: { data: { role, full_name } },
+      options: { data: { role, full_name, ...nameMeta } },
     });
     if (error) {
       // (before migration 7 we can't check first) email already registered: send a sign-in link instead
@@ -130,7 +150,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const { error } = await supabase.auth.signUp({
     email,
     password: parsed.data.password,
-    options: { data: { role, full_name }, emailRedirectTo: `${siteUrl()}/auth/callback` },
+    options: { data: { role, full_name, ...nameMeta }, emailRedirectTo: `${siteUrl()}/auth/callback` },
   });
   if (error) return { error: authError(t, error) };
   redirect(checkEmailPage(email));
@@ -150,13 +170,15 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
     return { error: t.auth.err.credentials };
   }
   // back to the page the person wanted to open before signing in
-  const next = safeNext(str(formData, "next", 300));
-  redirect(/^\/(login|signup|auth)\b/.test(next) ? "/dashboard" : next);
+  // a reset-link permission from an earlier session must not carry over to this one
+  (await cookies()).delete(RECOVERY_COOKIE);
+  redirect(afterSignInTarget(str(formData, "next", 400)));
 }
 
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(RECOVERY_COOKIE);
   redirect("/");
 }
 
@@ -210,7 +232,13 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
   const { t } = await getT();
   const pw = password(formData);
   if (pw.length < 8 || pw.length > 72) return { error: t.auth.err.password };
+  const pwProblem = passwordProblem(pw);
+  if (pwProblem) return { error: pwProblem === "common" ? t.auth.err.passwordCommon : t.auth.err.passwordWeak };
   if (pw !== password(formData, "confirm")) return { error: t.auth.err.mismatch };
+
+  // only after a password-reset link was used (Settings has its own form that asks for the current password)
+  const jar = await cookies();
+  if (!jar.get(RECOVERY_COOKIE)) return { error: t.auth.err.resetExpired };
 
   const supabase = await createClient();
   const {
@@ -220,5 +248,57 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
 
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) return { error: authError(t, error) };
+  jar.delete(RECOVERY_COOKIE);
+  // anyone who had this account open elsewhere (for example with the old password) is signed out
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/dashboard");
+}
+
+/**
+ * Changes the sign-in email. The confirmation link goes to the NEW address, as our branded email
+ * (not Supabase's). The current password is asked again, so a stolen session alone can't move the account.
+ */
+export async function requestEmailChange(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { lang, t } = await getT();
+  const newEmail = str(formData, "email", 200).toLowerCase();
+  if (!z.string().email().safeParse(newEmail).success) return { error: t.auth.err.email };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) redirect("/login");
+  const currentEmail = user.email.toLowerCase();
+  if (newEmail === currentEmail) return { error: t.settings.errEmailSame };
+
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email: currentEmail, password: password(formData) });
+  if (signInError) return { error: t.settings.errWrongPassword };
+
+  if (!emailConfigured()) {
+    // local development without Resend: Supabase's own email (never on the live site)
+    if (!supabaseFallbackAllowed()) return { error: t.auth.err.emailFailed };
+    const { error } = await supabase.auth.updateUser({ email: newEmail });
+    if (error) return { error: authError(t, error) };
+    return { ok: true, message: t.settings.emailSent };
+  }
+
+  if (!(await emailAllowed(newEmail))) return { error: t.auth.err.tooMany };
+  const taken = await authUserStatus(newEmail);
+  if (taken && taken !== "none") return { error: t.settings.errEmailTaken };
+  // Our own signed link (see lib/email-change.ts): Supabase's change links need a second confirmation from the
+  // old address on projects with "Secure email change", and cannot be finished from a single email.
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) {
+    console.error("email change: SUPABASE_SERVICE_ROLE_KEY is not set");
+    return { error: t.auth.err.generic };
+  }
+  const token = signEmailChange({ uid: user.id, from: currentEmail, to: newEmail }, secret);
+  const link = `${siteUrl()}/auth/email-change?token=${encodeURIComponent(token)}`;
+  const name = (user.user_metadata?.full_name as string | undefined) ?? "";
+  const sent = await sendAuthEmail("email_change", lang, newEmail, name, link);
+  if (!sent.ok) {
+    console.error("email change email failed", sent.error);
+    return { error: t.auth.err.emailFailed };
+  }
+  return { ok: true, message: t.settings.emailSent };
 }

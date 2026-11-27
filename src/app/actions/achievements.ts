@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { csv, httpUrlOrNull, str, type ActionState } from "@/lib/form";
 import { syncProfileSkills } from "@/lib/skills";
+import { moderationError } from "@/lib/moderation";
 
 function refresh() {
   revalidatePath("/log");
@@ -20,11 +21,14 @@ export async function addAchievement(_prev: ActionState, formData: FormData): Pr
   if (profile.role === "employer") return { error: t.log.err.employer };
 
   const title = str(formData, "title", 100);
-  if (title.length < 3) return { error: t.log.err.title };
+  if (title.length < 2) return { error: t.log.err.title };
 
   const proofRaw = str(formData, "proof_url", 300);
   const proof_url = httpUrlOrNull(proofRaw);
   if (proofRaw && !proof_url) return { error: t.log.err.proof };
+
+  const blocked = await moderationError(t, [title, str(formData, "description", 600), str(formData, "skills", 400)]);
+  if (blocked) return { error: blocked };
 
   const dateRaw = str(formData, "achieved_on", 10);
   const achieved_on = pastOrToday(dateRaw) ?? todayInSofia();
@@ -73,11 +77,14 @@ export async function updateAchievement(_prev: ActionState, formData: FormData):
   const { t } = await getT();
   const id = str(formData, "id", 60);
   const title = str(formData, "title", 100);
-  if (title.length < 3) return { error: t.log.err.title };
+  if (title.length < 2) return { error: t.log.err.title };
 
   const proofRaw = str(formData, "proof_url", 300);
   const proof_url = httpUrlOrNull(proofRaw);
   if (proofRaw && !proof_url) return { error: t.log.err.proof };
+
+  const blocked = await moderationError(t, [title, str(formData, "description", 600), str(formData, "skills", 400)]);
+  if (blocked) return { error: blocked };
 
   const dateRaw = str(formData, "achieved_on", 10);
   const update: Record<string, unknown> = {

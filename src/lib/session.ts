@@ -17,7 +17,8 @@ export async function requireUser() {
     .select(PROFILE_COLUMNS)
     .eq("id", user.id)
     .single<Profile>();
-  if (!publicFields) redirect("/login");
+  // signed in but no profile row: sign out first, or /login would send them straight back here
+  if (!publicFields) redirect("/auth/signout");
   const profile: Profile = { ...publicFields, ...(await loadPrivateFields(supabase, user.id)) };
 
   return { supabase, user, profile };

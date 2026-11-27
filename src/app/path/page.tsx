@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Award, Check, ChevronDown, ChevronUp, Pencil, Plus, Route, Sparkles } from "lucide-react";
+import { Award, ChevronDown, ChevronUp, Pencil, Plus, Route, Sparkles } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm, SubmitButton } from "@/components/action-form";
+import { InlineEditor } from "@/components/inline-editor";
+import { StepToggle } from "@/components/step-toggle";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
-import { addStep, deleteStep, moveStep, regeneratePath, toggleStep, updateStep } from "@/app/actions/path";
+import { addStep, deleteStep, dismissPathTranslation, moveStep, regeneratePath, translatePathAction, updateStep } from "@/app/actions/path";
+import { stepsToTranslate } from "@/lib/paths";
+import { cookies } from "next/headers";
 import { Card, IconTile, PageHeader, ProgressBar, btnGhost, btnSoft, iconBtn, input, label } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -19,7 +23,7 @@ export async function generateMetadata() {
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
   const sp = await searchParams;
   const { supabase, user, profile } = await requireOnboarded();
-  const { t } = await getT();
+  const { lang, t } = await getT();
   const P = t.path;
   if (profile.role !== "youth") redirect("/dashboard");
 
@@ -36,6 +40,9 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
   const list = steps ?? [];
   const done = list.filter((s) => s.done).length;
   const nextId = list.find((s) => !s.done)?.id;
+  // steps in another language than the site (AI steps and steps added from listings can differ)
+  const dismissed = (await cookies()).get("path_translate_dismissed")?.value === lang;
+  const toTranslate = dismissed ? 0 : stepsToTranslate(list, lang).length;
 
   return (
     <div className="space-y-6">
@@ -51,6 +58,20 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
           <ClearNotice />
           {P.fallback}
         </p>
+      )}
+
+      {toTranslate > 0 && (
+        <div role="region" aria-label={P.translate.banner} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-lavender px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm font-semibold text-lagoon-ink">{P.translate.banner}</p>
+          <div className="flex items-center gap-2">
+            <ActionForm action={translatePathAction} submitLabel={P.translate.button} pendingLabel={P.translate.translating} className="">
+              <span className="sr-only">{P.translate.banner}</span>
+            </ActionForm>
+            <form action={dismissPathTranslation}>
+              <SubmitButton className={btnGhost}>{P.translate.dismiss}</SubmitButton>
+            </form>
+          </div>
+        </div>
       )}
 
       {list.length > 0 && (
@@ -73,21 +94,14 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
                   aria-hidden="true"
                 />
               )}
-              <form action={toggleStep.bind(null, s.id, !s.done)} className="relative z-10">
-                <button
-                  aria-label={s.done ? P.markNotDone(s.title) : P.markDone(s.title)}
-                  title={s.done ? P.markNotDone(s.title) : P.markDone(s.title)}
-                  className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold shadow-card transition hover:scale-105 ${
-                    s.done
-                      ? "bg-lagoon text-lagoon-fg"
-                      : isNext
-                        ? "animate-soft-pulse bg-accent text-white"
-                        : "border-2 border-border bg-surface text-muted hover:border-brand hover:text-brand"
-                  }`}
-                >
-                  {s.done ? <Check size={18} strokeWidth={3} /> : i + 1}
-                </button>
-              </form>
+              <StepToggle
+                stepId={s.id}
+                done={s.done}
+                isNext={isNext}
+                index={i}
+                markDoneLabel={P.markDone(s.title)}
+                markNotDoneLabel={P.markNotDone(s.title)}
+              />
 
               <div
                 className={`min-w-0 flex-1 rounded-3xl border bg-surface p-5 shadow-card transition ${
@@ -120,32 +134,37 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
                     <Plus size={14} aria-hidden="true" /> {P.logAchievement}
                   </Link>
                   <form action={moveStep.bind(null, s.id, "up")}>
-                    <button className={iconBtn} disabled={i === 0} aria-label={P.moveUp(s.title)} title={P.moveUp(s.title)}>
+                    <SubmitButton className={iconBtn} disabled={i === 0} aria-label={P.moveUp(s.title)} title={P.moveUp(s.title)}>
                       <ChevronUp size={18} aria-hidden="true" />
-                    </button>
+                    </SubmitButton>
                   </form>
                   <form action={moveStep.bind(null, s.id, "down")}>
-                    <button className={iconBtn} disabled={last} aria-label={P.moveDown(s.title)} title={P.moveDown(s.title)}>
+                    <SubmitButton className={iconBtn} disabled={last} aria-label={P.moveDown(s.title)} title={P.moveDown(s.title)}>
                       <ChevronDown size={18} aria-hidden="true" />
-                    </button>
+                    </SubmitButton>
                   </form>
                   <ConfirmDelete action={deleteStep.bind(null, s.id)} label={P.deleteStep(s.title)} confirmLabel={t.common.confirmDelete} />
-                  <details className="group ml-1 [&[open]]:basis-full">
-                    <summary className={`${iconBtn} cursor-pointer list-none`} aria-label={P.editStep(s.title)} title={P.editStep(s.title)}>
-                      <Pencil size={15} aria-hidden="true" />
-                    </summary>
-                    <ActionForm action={updateStep} submitLabel={P.saveStep} pendingLabel={t.common.saving} className="mt-3 w-full space-y-3">
-                      <input type="hidden" name="step_id" value={s.id} />
-                      <div>
-                        <label htmlFor={`t-${s.id}`} className={label}>{P.stepTitle}</label>
-                        <input id={`t-${s.id}`} name="title" defaultValue={s.title} required maxLength={80} className={input} />
-                      </div>
-                      <div>
-                        <label htmlFor={`d-${s.id}`} className={label}>{P.stepDescription}</label>
-                        <textarea id={`d-${s.id}`} name="description" rows={2} defaultValue={s.description} maxLength={400} className={input} />
-                      </div>
-                    </ActionForm>
-                  </details>
+                  <InlineEditor
+                    className="group ml-1 [&[open]]:basis-full"
+                    summaryClassName={`${iconBtn} cursor-pointer list-none`}
+                    summaryLabel={P.editStep(s.title)}
+                    summary={<Pencil size={15} aria-hidden="true" />}
+                    action={updateStep}
+                    submitLabel={P.saveStep}
+                    pendingLabel={t.common.saving}
+                    cancelLabel={t.common.cancel}
+                    formClassName="mt-3 w-full space-y-3"
+                  >
+                    <input type="hidden" name="step_id" value={s.id} />
+                    <div>
+                      <label htmlFor={`t-${s.id}`} className={label}>{P.stepTitle}</label>
+                      <input id={`t-${s.id}`} name="title" defaultValue={s.title} required maxLength={80} pattern="\s*\S.*\S\s*" title={P.err.title} className={input} />
+                    </div>
+                    <div>
+                      <label htmlFor={`d-${s.id}`} className={label}>{P.stepDescription}</label>
+                      <textarea id={`d-${s.id}`} name="description" rows={2} defaultValue={s.description} maxLength={400} className={input} />
+                    </div>
+                  </InlineEditor>
                 </div>
               </div>
             </li>
@@ -162,7 +181,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
           <ActionForm action={addStep} submitLabel={P.addStep} pendingLabel={P.adding} resetOnSuccess>
             <div>
               <label htmlFor="new-title" className={label}>{P.step}</label>
-              <input id="new-title" name="title" required maxLength={80} placeholder={P.stepPh} className={input} />
+              <input id="new-title" name="title" required maxLength={80} pattern="\s*\S.*\S\s*" title={P.err.title} placeholder={P.stepPh} className={input} />
             </div>
           </ActionForm>
         </Card>

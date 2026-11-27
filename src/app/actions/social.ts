@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
 import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
+import { moderationError } from "@/lib/moderation";
 import { FREE_LIMITS, isPremium } from "@/lib/types";
 
 export async function endorse(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -12,6 +13,8 @@ export async function endorse(_prev: ActionState, formData: FormData): Promise<A
   const achievementId = str(formData, "achievement_id", 60);
   const comment = str(formData, "comment", 500);
   if (comment.length < 3) return { error: t.social.errComment };
+  const blockedComment = await moderationError(t, [comment]);
+  if (blockedComment) return { error: blockedComment };
 
   // RLS enforces: verified experienced members only, not your own work, owner must be visible
   const { error } = await supabase
@@ -35,6 +38,8 @@ export async function sendMessage(_prev: ActionState, formData: FormData): Promi
   const body = str(formData, "body", 2000);
   if (!body) return { error: t.social.errEmpty };
   if (recipient === user.id) return { error: t.social.errSelf };
+  const blockedBody = await moderationError(t, [body]);
+  if (blockedBody) return { error: blockedBody };
 
   // Free employers: at most 3 NEW conversations a month (also enforced in the database).
   // Writing to someone who applied to one of your listings is free.

@@ -183,8 +183,13 @@ export default async function Home() {
   const statCards =
     stats.open && stats.open > 0
       ? [
-          { value: stats.open, label: L.statOpen },
-          stats.paid && stats.paid > 0 ? { value: stats.paid, label: L.statPaid } : { value: stats.companies, label: L.statCompanies },
+          // internships and jobs are counted apart, like the two tabs on the board, so the numbers match what people click into
+          stats.internships && stats.internships > 0 ? { value: stats.internships, label: L.statInternships } : { value: stats.open, label: L.statOpen },
+          stats.jobs && stats.jobs > 0 && stats.jobs !== stats.open
+            ? { value: stats.jobs, label: L.statJobs }
+            : stats.paid && stats.paid > 0 && stats.paid !== stats.open
+              ? { value: stats.paid, label: L.statPaid }
+              : { value: stats.companies, label: L.statCompanies },
         ]
       : [
           { value: stats.people, label: L.statPeople },
@@ -197,7 +202,7 @@ export default async function Home() {
       <section className="grid items-center gap-10 pb-12 pt-2 sm:pt-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-20 lg:pt-14">
         <div className="min-w-0">
           <h1 className="text-[clamp(2.4rem,9vw,4.25rem)] font-bold leading-[1.04] tracking-tight">
-            {L.h1a} <span className="text-accent">{L.h1highlight}</span> {L.h1b}
+            {L.h1a} <span className="text-accent-text">{L.h1highlight}</span> {L.h1b}
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-foreground sm:text-xl">{L.sub}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
@@ -225,16 +230,16 @@ export default async function Home() {
       <section aria-labelledby="latest" className="pb-16 sm:pb-24">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 id="latest" className="text-3xl font-bold sm:text-5xl">
-            {L.postedTitleA} <span className="text-accent">{L.postedTitleB}</span>
+            {L.postedTitleA} <span className="text-accent-text">{L.postedTitleB}</span>
           </h2>
           <Link href="/internships" className="inline-flex items-center gap-1.5 font-bold text-brand hover:underline">
             {L.browseAll} <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
         <nav aria-label={L.browseByField} className="scroll-row -mx-4 mt-6 flex gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          <Link href="/internships" className={chip(true)}>{L.all}</Link>
+          <Link href="/internships" prefetch={false} className={chip(true)}>{L.all}</Link>
           {TOP_CATEGORIES.map((c) => (
-            <Link key={c} href={`/internships?category=${c}`} className={chip()}>
+            <Link key={c} href={`/internships?category=${c}`} prefetch={false} className={chip()}>
               {J.categories[c]}
             </Link>
           ))}
@@ -259,7 +264,7 @@ export default async function Home() {
       <section id="how" aria-labelledby="how-title" className="scroll-mt-24 pb-16 sm:pb-24">
         <p className="eyebrow text-muted">{L.howEyebrow}</p>
         <h2 id="how-title" className="mt-3 max-w-xl text-4xl font-bold leading-[1.08] sm:text-5xl">
-          {L.howTitleA} <span className="text-accent">{L.howTitleB}</span>
+          {L.howTitleA} <span className="text-accent-text">{L.howTitleB}</span>
         </h2>
         <p className="mt-4 max-w-2xl text-lg leading-relaxed text-foreground">{L.howSub}</p>
 
@@ -306,7 +311,7 @@ export default async function Home() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-6 sm:px-6">
           <p className="eyebrow mr-3 text-heading">{L.browseByField}</p>
           {CATEGORIES.slice(0, 6).map((c) => (
-            <Link key={c} href={`/internships?category=${c}`} className={chip()}>
+            <Link key={c} href={`/internships?category=${c}`} prefetch={false} className={chip()}>
               {J.categories[c]}
             </Link>
           ))}

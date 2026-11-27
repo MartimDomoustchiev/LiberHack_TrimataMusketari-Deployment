@@ -1,96 +1,116 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { Award, BadgeCheck, BriefcaseBusiness, Clock, Crown, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
-import { requireOnboarded } from "@/lib/session";
+import { getOptionalUser, requireOnboarded } from "@/lib/session";
+import { isAnonymousTo, shownAvatar, shownName } from "@/lib/anonymous";
+
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
 import { Avatar, Card, IconTile, ProgressBar, Tag, btn, input, label, type Tone } from "@/components/ui";
 import { FREE_LIMITS, canNetwork, connectionState, isPremium, isVerified, needsVerification, type Achievement, type Connection, type Endorsement, type PathStep, type Profile } from "@/lib/types";
 import { ConnectionControls } from "@/components/connection-controls";
+import { ReportButton } from "@/components/report-button";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
 
-export async function generateMetadata() {
-  const { t } = await getT();
-  return { title: t.titles.profile };
+const UUID = /^[0-9a-f-]{36}$/i;
+
+type EndorserInfo = { id: string; role: Profile["role"]; full_name: string; headline: string; avatar_path: string | null; is_anonymous: boolean };
+type AchievementRow = Achievement & { endorsements: (Endorsement & { endorser: EndorserInfo | null })[] };
+type PathRow = { id: string; dream: string; path_steps: Pick<PathStep, "id" | "done">[] };
+
+/** Cached per request: the page and its metadata both need the profile. */
+const loadProfile = cache(async (id: string) => {
+  if (!UUID.test(id)) return null;
+  const { supabase } = await getOptionalUser();
+  const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle<Profile>();
+  return data;
+});
+
+export async function generateMetadata({ params }: PageProps<"/profile/[id]">) {
+  const [{ id }, { t }] = await Promise.all([params, getT()]);
+  return { title: (await loadProfile(id)) ? t.titles.profile : t.titles.notFound };
 }
 
 export default async function ProfilePage({ params }: PageProps<"/profile/[id]">) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!UUID.test(id)) notFound();
 
   const { supabase, user, profile: viewer } = await requireOnboarded();
   const { t } = await getT();
   const P = t.profile;
-  const { data: p } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle<Profile>();
+  const p = await loadProfile(id);
   if (!p) notFound();
 
   const isOwner = p.id === user.id;
-  const [{ data: path }, { data: achievements }] = await Promise.all([
-    supabase.from("paths").select("id, dream").eq("user_id", p.id).maybeSingle(),
-    supabase.from("achievements").select("*").eq("user_id", p.id).order("achieved_on", { ascending: false }).returns<Achievement[]>(),
-  ]);
-  const { data: steps } = path
-    ? await supabase.from("path_steps").select("id, done").eq("path_id", path.id).returns<Pick<PathStep, "id" | "done">[]>()
-    : { data: [] as Pick<PathStep, "id" | "done">[] };
-
-  const achievementIds = (achievements ?? []).map((a) => a.id);
-  const { data: endorsements } = achievementIds.length
-    ? await supabase.from("endorsements").select("*").in("achievement_id", achievementIds).returns<Endorsement[]>()
-    : { data: [] as Endorsement[] };
-  const endorserIds = [...new Set((endorsements ?? []).map((e) => e.endorser_id))];
-  const { data: endorsers } = endorserIds.length
-    ? await supabase.from("profiles").select("id, full_name, headline").in("id", endorserIds)
-    : { data: [] };
-  const endorserById = new Map((endorsers ?? []).map((e) => [e.id as string, e]));
-
   const viewerPending = needsVerification(viewer);
   const isExperiencedViewer = viewer.role === "experienced" && !isOwner && p.role !== "employer";
   const canEndorse = isExperiencedViewer && !viewerPending;
   const isEmployerViewer = viewer.role === "employer" && !isOwner;
   const canMessage = isEmployerViewer && !viewerPending;
-  const title = p.role === "employer" ? p.company_name || p.full_name : p.full_name;
+  const title = p.role === "employer" ? p.company_name || p.full_name : shownName(p, user.id, t.common.anonymousProfile);
   const showVerified = p.role !== "youth" && isVerified(p);
 
   // network: young people and mentors can connect with each other
   // (mentors take part once an admin verified them)
   const networkable = !isOwner && canNetwork(viewer) && canNetwork(p);
-  const { data: links, error: linksError } = networkable
-    ? await supabase
-        .from("connections")
-        .select("*")
-        .or(`and(requester_id.eq.${user.id},addressee_id.eq.${p.id}),and(requester_id.eq.${p.id},addressee_id.eq.${user.id})`)
-        .returns<Connection[]>()
-    : { data: [] as Connection[], error: null };
-  const connection = networkable && !linksError ? connectionState(user.id, p.id, links ?? []) : null;
 
   // free employers: how many new conversations are left this month (writing to an applicant is free)
-  let contactsLeft: number | null = null;
-  if (canMessage && !isPremium(viewer)) {
+  async function loadContactsLeft(): Promise<number | null> {
+    if (!canMessage || isPremium(viewer)) return null;
     const [{ count: existing }, { count: applied }] = await Promise.all([
-      supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", p.id),
-      supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", p.id).neq("status", "withdrawn"),
+      supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", p!.id),
+      supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", p!.id).neq("status", "withdrawn"),
     ]);
-    if (!existing && !applied) {
-      const { data: started, error } = await supabase.rpc("contacts_this_month");
-      if (!error) contactsLeft = Math.max(0, FREE_LIMITS.contactsPerMonth - Number(started ?? 0));
-    }
+    if (existing || applied) return null;
+    const { data: started, error } = await supabase.rpc("contacts_this_month");
+    return error ? null : Math.max(0, FREE_LIMITS.contactsPerMonth - Number(started ?? 0));
   }
 
-  // company page: the employer's open roles
-  const { data: roleRows } = p.role === "employer"
-    ? await supabase
-        .from("listings")
-        .select(LISTING_CARD_COLUMNS)
-        .eq("employer_id", p.id)
-        .eq("status", "open")
-        .or(`closes_at.is.null,closes_at.gte.${todayInSofia()}`)
-        .order("created_at", { ascending: false })
-        .returns<ListingCard[]>()
-    : { data: [] as ListingCard[] };
-  const roles = roleRows ?? [];
+  // Everything below depends only on who this profile is, so it all starts at once. The path with its
+  // steps, and each achievement with its endorsements and the people who gave them, come back in one
+  // query each (PostgREST embedding) instead of one query after another.
+  const [pathRes, achievementsRes, linksRes, contactsLeft, rolesRes] = await Promise.all([
+    supabase.from("paths").select("id, dream, path_steps(id, done)").eq("user_id", p.id).maybeSingle<PathRow>(),
+    supabase
+      .from("achievements")
+      .select("*, endorsements(*, endorser:profiles!endorser_id(id, role, full_name, headline, avatar_path, is_anonymous))")
+      .eq("user_id", p.id)
+      .order("achieved_on", { ascending: false })
+      .returns<AchievementRow[]>(),
+    networkable
+      ? supabase
+          .from("connections")
+          .select("*")
+          .or(`and(requester_id.eq.${user.id},addressee_id.eq.${p.id}),and(requester_id.eq.${p.id},addressee_id.eq.${user.id})`)
+          .returns<Connection[]>()
+      : Promise.resolve({ data: [] as Connection[], error: null }),
+    loadContactsLeft(),
+    // company page: the employer's open roles
+    p.role === "employer"
+      ? supabase
+          .from("listings")
+          .select(LISTING_CARD_COLUMNS)
+          .eq("employer_id", p.id)
+          .eq("status", "open")
+          .or(`closes_at.is.null,closes_at.gte.${todayInSofia()}`)
+          .order("created_at", { ascending: false })
+          .returns<ListingCard[]>()
+      : Promise.resolve({ data: [] as ListingCard[] }),
+  ]);
+
+  const path = pathRes.data ? { id: pathRes.data.id, dream: pathRes.data.dream } : null;
+  const steps = pathRes.data?.path_steps ?? [];
+  const achievements = achievementsRes.data ?? [];
+  const endorsements: Endorsement[] = achievements.flatMap((a) => a.endorsements ?? []);
+  const endorserById = new Map(
+    achievements.flatMap((a) => a.endorsements ?? []).flatMap((e) => (e.endorser ? [[e.endorser_id, e.endorser] as const] : [])),
+  );
+  const connection = networkable && !linksRes.error ? connectionState(user.id, p.id, linksRes.data ?? []) : null;
+  const roles = rolesRes.data ?? [];
 
   return (
     <div className="space-y-6">
@@ -102,7 +122,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
         <div className="space-y-4 px-5 pb-6 sm:px-8">
           <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
             <span className="relative z-10 rounded-full ring-4 ring-surface">
-              <Avatar name={title} size={96} />
+              <Avatar name={title} size={96} src={shownAvatar(p, user.id)} />
             </span>
             <div className="flex flex-wrap gap-2">
               {p.role === "employer" && isPremium(p) && (
@@ -118,6 +138,13 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               <Tag tone={p.role === "youth" ? "flame" : p.role === "experienced" ? "lagoon" : "sun"}>{t.common.roles[p.role]}</Tag>
             </div>
           </div>
+          {!isOwner && (
+            <ReportButton
+              reportedId={p.id}
+              target="profile"
+              labels={{ button: t.report.button, title: t.report.title, reason: t.report.reason, placeholder: t.report.placeholder, submit: t.report.submit, sending: t.report.sending }}
+            />
+          )}
           <div>
             <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
             {p.headline && <p className="mt-0.5 text-lg text-muted">{p.headline}</p>}
@@ -193,7 +220,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               <input type="hidden" name="recipient_id" value={p.id} />
               <div>
                 <label htmlFor="body" className={label}>{P.message}</label>
-                <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={P.messagePh(p.full_name.split(" ")[0])} />
+                <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={P.messagePh(shownName(p, user.id, t.common.anonymousProfile).split(" ")[0])} />
               </div>
             </ActionForm>
           )}
@@ -268,10 +295,10 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                             </div>
                             <footer className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
                               <span className="flex items-center gap-2">
-                                <Avatar name={who?.full_name ?? "Member"} size={26} />
+                                <Avatar name={who ? shownName(who, user.id, t.common.anonymousProfile) : P.endorsedByMember} size={26} src={who ? shownAvatar(who, user.id) : null} />
                                 <span>
                                   <BadgeCheck size={13} className="mr-1 inline text-lagoon" aria-hidden="true" />
-                                  {who ? `${who.full_name}${who.headline ? `, ${who.headline}` : ""}` : P.endorsedByMember}
+                                  {who ? `${shownName(who, user.id, t.common.anonymousProfile)}${who.headline && !isAnonymousTo(who, user.id) ? `, ${who.headline}` : ""}` : P.endorsedByMember}
                                 </span>
                               </span>
                               {e.endorser_id === user.id && (

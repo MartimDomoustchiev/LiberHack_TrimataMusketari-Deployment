@@ -1,6 +1,7 @@
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { InlineEditor } from "@/components/inline-editor";
 import { todayInSofia } from "@/lib/dates";
 import { addAchievement, deleteAchievement, updateAchievement } from "@/app/actions/achievements";
 import { Award, ExternalLink, NotebookPen, Pencil, Sparkles } from "lucide-react";
@@ -40,7 +41,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
           <ActionForm action={addAchievement} submitLabel={L.save} pendingLabel={t.common.saving} resetOnSuccess>
             <div>
               <label htmlFor="title" className={label}>{L.what}</label>
-              <input id="title" name="title" required maxLength={100} placeholder={L.whatPh} className={input} />
+              <input id="title" name="title" required maxLength={100} pattern="\s*\S.*\S\s*" title={L.err.title} placeholder={L.whatPh} className={input} />
             </div>
             <div>
               <label htmlFor="description" className={label}>{L.details}</label>
@@ -78,7 +79,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
       </div>
 
       <div>
-        <PageHeader icon={Award} tone="lagoon" title={L.yourLog} subtitle={L.count(achievements?.length ?? 0)} />
+        <PageHeader as="h2" icon={Award} tone="lagoon" title={L.yourLog} subtitle={L.count(achievements?.length ?? 0)} />
         {achievements && achievements.length > 0 ? (
           <ul className="space-y-3">
             {achievements.map((a, i) => (
@@ -102,18 +103,27 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                       <ExternalLink size={14} aria-hidden="true" /> {L.viewProof}
                     </a>
                   )}
-                  <details className="mt-3">
-                    <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-muted hover:text-heading">
-                      <Pencil size={13} aria-hidden="true" /> {t.common.edit}
-                    </summary>
-                    <ActionForm action={updateAchievement} submitLabel={L.saveChanges} pendingLabel={t.common.saving} className="mt-3 space-y-3">
+                  <InlineEditor
+                    className="mt-3"
+                    summaryClassName="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-muted hover:text-heading"
+                    summary={
+                      <>
+                        <Pencil size={13} aria-hidden="true" /> {t.common.edit}
+                      </>
+                    }
+                    action={updateAchievement}
+                    submitLabel={L.saveChanges}
+                    pendingLabel={t.common.saving}
+                    cancelLabel={t.common.cancel}
+                    formClassName="mt-3 space-y-3"
+                  >
                       <input type="hidden" name="id" value={a.id} />
                       <p className="rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
                         {L.editWarning}
                       </p>
                       <div>
                         <label htmlFor={`et-${a.id}`} className={label}>{L.what}</label>
-                        <input id={`et-${a.id}`} name="title" defaultValue={a.title} required maxLength={100} className={input} />
+                        <input id={`et-${a.id}`} name="title" defaultValue={a.title} required maxLength={100} pattern="\s*\S.*\S\s*" title={L.err.title} className={input} />
                       </div>
                       <div>
                         <label htmlFor={`ed-${a.id}`} className={label}>{L.details}</label>
@@ -133,8 +143,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                           <input id={`ep-${a.id}`} name="proof_url" type="url" defaultValue={a.proof_url ?? ""} className={input} />
                         </div>
                       </div>
-                    </ActionForm>
-                  </details>
+                  </InlineEditor>
                 </Card>
               </li>
             ))}

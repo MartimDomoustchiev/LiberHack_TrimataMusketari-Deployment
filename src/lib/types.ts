@@ -4,6 +4,10 @@ export type Profile = {
   id: string;
   role: Role;
   full_name: string;
+  // the three parts of the name (migration 20261128000014); full_name is these, joined
+  first_name?: string;
+  middle_name?: string;
+  last_name?: string;
   headline: string;
   bio: string;
   city: string;
@@ -13,6 +17,9 @@ export type Profile = {
   open_to: string[];
   is_discoverable: boolean;
   onboarded: boolean;
+  // account settings (migration 20261127000009)
+  avatar_path?: string | null;
+  is_anonymous?: boolean;
   // verification (migration 20261125000004); optional so the app still works before it runs
   is_verified?: boolean;
   is_admin?: boolean;

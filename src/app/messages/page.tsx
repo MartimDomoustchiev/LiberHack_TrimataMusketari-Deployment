@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requireOnboarded } from "@/lib/session";
+import { shownName } from "@/lib/anonymous";
+
 import { MessageCircle } from "lucide-react";
 import { Avatar, Card, EmptyState, PageHeader } from "@/components/ui";
 import type { Message } from "@/lib/types";
@@ -30,11 +32,11 @@ export default async function MessagesPage() {
   }
   const partnerIds = [...latest.keys()];
   const { data: partners } = partnerIds.length
-    ? await supabase.from("profiles").select("id, full_name, company_name, role").in("id", partnerIds)
+    ? await supabase.from("profiles").select("id, full_name, company_name, role, is_anonymous").in("id", partnerIds)
     : { data: [] };
   const nameOf = (id: string) => {
     const p = (partners ?? []).find((x) => x.id === id);
-    return p ? (p.role === "employer" && p.company_name ? `${p.full_name} · ${p.company_name}` : p.full_name) : M.someone;
+    return p ? (p.role === "employer" && p.company_name ? `${p.full_name} · ${p.company_name}` : shownName(p, user.id, t.common.anonymousProfile)) : M.someone;
   };
 
   return (

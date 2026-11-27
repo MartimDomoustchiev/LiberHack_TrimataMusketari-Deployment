@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/safe-next";
+import { RECOVERY_COOKIE, recoveryCookieOptions } from "@/lib/recovery";
 
 const TYPES: EmailOtpType[] = ["signup", "invite", "magiclink", "recovery", "email_change", "email"];
 
@@ -20,9 +21,14 @@ export async function POST(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.verifyOtp({ type: type as EmailOtpType, token_hash: tokenHash });
     if (!error) {
-      return NextResponse.redirect(new URL(safeNext(typeof next === "string" ? next : null), request.url), 303);
+      const response = NextResponse.redirect(new URL(safeNext(typeof next === "string" ? next : null), request.url), 303);
+      // a used reset link lets this browser set a new password once, without the old one
+      if (type === "recovery") response.cookies.set(RECOVERY_COOKIE, "1", recoveryCookieOptions);
+      return response;
     }
     console.warn("[auth] verify failed:", error.code ?? error.message);
   }
+  // an expired or used reset link: say so on the page where a new one is requested
+  if (type === "recovery") return NextResponse.redirect(new URL("/forgot-password?error=expired", request.url), 303);
   return NextResponse.redirect(new URL("/login?verify=failed", request.url), 303);
 }

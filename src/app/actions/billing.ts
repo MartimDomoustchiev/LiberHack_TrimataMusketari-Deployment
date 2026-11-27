@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
 import { ensureCustomer, getStripe, isBillingInterval, premiumPriceId, syncCustomer, syncSubscription } from "@/lib/stripe";
 import { isPremium } from "@/lib/types";
+import { isDemoBilling, isDemoInterval, parseDemoSub } from "@/lib/billing-demo";
+import { activateDemoPremium, setDemoCancel } from "@/lib/billing-demo-server";
 import { getLang } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site-url";
 
@@ -14,6 +16,8 @@ export async function startCheckout(interval: string) {
   const { user, profile } = await requireUser();
   if (profile.role !== "employer") redirect("/pricing");
   if (isPremium(profile)) redirect("/billing");
+  // no Stripe keys: a pretend checkout page, nothing is charged
+  if (isDemoBilling()) redirect(`/billing/demo-checkout?interval=${interval}`);
   const stripe = getStripe();
   if (!stripe) redirect("/pricing?error=1");
 
@@ -52,6 +56,17 @@ export async function startCheckout(interval: string) {
   redirect(url ?? "/pricing?error=1");
 }
 
+/** Demo billing: the "Pay" button of the pretend checkout page. Charges nothing and starts Premium. */
+export async function confirmDemoPayment(interval: string) {
+  const { user, profile } = await requireUser();
+  if (!isDemoBilling() || profile.role !== "employer" || !isDemoInterval(interval)) redirect("/pricing");
+  if (isPremium(profile)) redirect("/billing");
+  const ok = await activateDemoPremium(user.id, interval);
+  revalidatePath("/billing");
+  revalidatePath("/pricing");
+  redirect(ok ? "/billing?demo=paid" : "/billing?error=1");
+}
+
 /** Stripe's hosted page for invoices and payment methods. */
 export async function openBillingPortal() {
   const { profile } = await requireUser();
@@ -74,6 +89,13 @@ export async function openBillingPortal() {
 /** Cancel (or undo cancelling) at the end of the paid period. */
 export async function setCancelAtPeriodEnd(cancel: boolean) {
   const { user, profile } = await requireUser();
+  if (isDemoBilling()) {
+    if (!parseDemoSub(profile.stripe_subscription_id)) redirect("/billing?portal=unavailable");
+    const ok = await setDemoCancel(user.id, profile.stripe_subscription_id, cancel);
+    revalidatePath("/billing");
+    if (!ok) redirect("/billing?error=1");
+    return;
+  }
   const stripe = getStripe();
   if (!stripe || !profile.stripe_subscription_id) redirect("/billing?portal=unavailable");
   let failed = false;

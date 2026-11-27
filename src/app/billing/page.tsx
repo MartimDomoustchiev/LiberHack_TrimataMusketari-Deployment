@@ -5,6 +5,8 @@ import { openBillingPortal, setCancelAtPeriodEnd, startCheckout } from "@/app/ac
 import { Card, IconTile, PageHeader, btn, btnGhost } from "@/components/ui";
 import { SubmitButton } from "@/components/action-form";
 import { endsAt, getStripe, isTestMode, syncCustomer } from "@/lib/stripe";
+import { isDemoBilling, parseDemoSub } from "@/lib/billing-demo";
+import { settleDemoPlan } from "@/lib/billing-demo-server";
 import { FREE_LIMITS, isPremium } from "@/lib/types";
 import { loadPrivateFields } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
@@ -16,10 +18,14 @@ export async function generateMetadata() {
 
 export default async function BillingPage({ searchParams }: PageProps<"/billing">) {
   const { supabase, user, profile } = await requireOnboarded();
-  if (profile.role !== "employer") redirect("/pricing");
+  if (profile.role !== "employer") redirect("/pricing?notice=employers");
   const [sp, { t }] = await Promise.all([searchParams, getT()]);
   const B = t.billing;
   const stripe = getStripe();
+  const demo = isDemoBilling();
+
+  // Demo billing (no Stripe keys): renewals and cancellations are applied here, when the page is opened
+  if (demo) await settleDemoPlan(user.id, profile.stripe_subscription_id, profile.plan_renews_at);
 
   // Returning from Stripe Checkout: confirm the payment with Stripe directly (works without webhooks).
   let notice: { tone: "ok" | "warn"; text: string } | null = null;
@@ -41,6 +47,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
       notice = { tone: "warn", text: B.successPending };
     }
   }
+  if (demo && sp.demo === "paid") notice = { tone: "ok", text: B.success };
   if (sp.portal === "unavailable") notice = { tone: "warn", text: B.portalUnavailable };
   if (sp.error) notice = { tone: "warn", text: B.error };
 
@@ -65,6 +72,8 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
   const premium = isPremium(me);
 
   let cancelAt: number | null = null;
+  const demoSub = parseDemoSub(me.stripe_subscription_id);
+  if (premium && demo && demoSub?.ending && me.plan_renews_at) cancelAt = Math.floor(new Date(me.plan_renews_at).getTime() / 1000);
   if (premium && stripe && me.stripe_subscription_id) {
     try {
       cancelAt = endsAt(await stripe.subscriptions.retrieve(me.stripe_subscription_id));
@@ -112,9 +121,11 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
             </div>
           </div>
           <div className="relative mt-6 flex flex-wrap gap-2">
-            <form action={openBillingPortal}>
-              <SubmitButton className="rounded-full bg-[#ec7000] px-5 py-2.5 text-sm font-bold text-[#1a1206] disabled:opacity-60">{B.manage}</SubmitButton>
-            </form>
+            {!demo && (
+              <form action={openBillingPortal}>
+                <SubmitButton className="rounded-full bg-[#ec7000] px-5 py-2.5 text-sm font-bold text-[#1a1206] disabled:opacity-60">{B.manage}</SubmitButton>
+              </form>
+            )}
             <form action={setCancelAtPeriodEnd.bind(null, !cancelAt)}>
               <SubmitButton className="rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">{cancelAt ? B.resume : B.cancel}</SubmitButton>
             </form>
@@ -156,7 +167,11 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
               <SubmitButton className={btnGhost}>{B.upgradeYearly}</SubmitButton>
             </form>
           </div>
-          {isTestMode() && <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">{B.testMode}</p>}
+          {demo ? (
+            <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">{B.demoNote}</p>
+          ) : (
+            isTestMode() && <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">{B.testMode}</p>
+          )}
         </Card>
       )}
     </div>

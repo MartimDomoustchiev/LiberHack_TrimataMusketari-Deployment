@@ -1,18 +1,22 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { str, type ActionState } from "@/lib/form";
 import { takeAiQuota } from "@/lib/ai/usage";
-import { generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
-import { replacePath } from "@/lib/paths";
+import { generatePath, MAX_DREAM_LENGTH, translateSteps } from "@/lib/ai/path";
+import { replacePath, stepsToTranslate } from "@/lib/paths";
+import { moderationError } from "@/lib/moderation";
 
 export async function regeneratePath(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
   const { t } = await getT();
   const dream = str(formData, "dream", MAX_DREAM_LENGTH);
   if (dream.length < 3) return { error: t.path.err.dream };
+  const blockedDream = await moderationError(t, [dream]);
+  if (blockedDream) return { error: blockedDream };
 
   const quota = await takeAiQuota(supabase, user.id, "path", t);
   if (!quota.ok) return { error: quota.message };
@@ -32,6 +36,38 @@ export async function regeneratePath(_prev: ActionState, formData: FormData): Pr
     ok: true,
     message: usedFallback ? t.path.createdFallback : t.path.created,
   };
+}
+
+/** Translates the steps that are in another language than the site, keeping progress and attached achievements. */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the (prev state, form data) signature is what useActionState passes
+export async function translatePathAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const { lang, t } = await getT();
+  const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).maybeSingle();
+  if (!path) return { error: t.path.err.noPath };
+  const { data: steps } = await supabase.from("path_steps").select("id, title, description").eq("path_id", path.id);
+  const todo = stepsToTranslate(steps ?? [], lang).slice(0, 12);
+  if (todo.length === 0) return { ok: true, message: t.path.translate.done };
+
+  const quota = await takeAiQuota(supabase, user.id, "path", t);
+  if (!quota.ok) return { error: quota.message };
+  const out = await translateSteps(todo, t);
+  if (!out) return { error: t.path.translate.busy };
+
+  // only the steps that were sent are changed, and only inside this person's own path
+  const saves = await Promise.all(
+    out.map((s) => supabase.from("path_steps").update({ title: s.title, description: s.description }).eq("id", s.id).eq("path_id", path.id)),
+  );
+  revalidatePath("/path");
+  if (saves.every((r) => r.error)) return { error: t.path.err.save };
+  return { ok: true, message: t.path.translate.done };
+}
+
+/** "Not now" on the translate banner: hidden until the site language changes. */
+export async function dismissPathTranslation() {
+  const { lang } = await getT();
+  (await cookies()).set("path_translate_dismissed", lang, { path: "/", maxAge: 60 * 60 * 24 * 365, sameSite: "lax" });
+  revalidatePath("/path");
 }
 
 async function ownStep(stepId: string) {
@@ -58,7 +94,9 @@ export async function updateStep(_prev: ActionState, formData: FormData): Promis
   const stepId = str(formData, "step_id", 60);
   const title = str(formData, "title", 80);
   const description = str(formData, "description", 400);
-  if (title.length < 3) return { error: t.path.err.title };
+  if (title.length < 2) return { error: t.path.err.title };
+  const blockedEdit = await moderationError(t, [title, description]);
+  if (blockedEdit) return { error: blockedEdit };
   const { supabase, step } = await ownStep(stepId);
   if (!step) return { error: t.path.err.notFound };
   const { error } = await supabase.from("path_steps").update({ title, description }).eq("id", step.id);
@@ -71,7 +109,9 @@ export async function addStep(_prev: ActionState, formData: FormData): Promise<A
   const { supabase, user } = await requireUser();
   const { t } = await getT();
   const title = str(formData, "title", 80);
-  if (title.length < 3) return { error: t.path.err.title };
+  if (title.length < 2) return { error: t.path.err.title };
+  const blockedAdd = await moderationError(t, [title, str(formData, "description", 400)]);
+  if (blockedAdd) return { error: blockedAdd };
   const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).single();
   if (!path) return { error: t.path.err.noPath };
   const { data: last } = await supabase
