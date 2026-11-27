@@ -8,8 +8,9 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
 
 1. **Node 22+** (`node -v`), then `npm install`.
 2. **Supabase project:** create one at supabase.com (or via the Vercel Marketplace). Then run the SQL in
-   [supabase/migrations/20261125000001_init.sql](supabase/migrations/20261125000001_init.sql) in the Supabase **SQL editor**
-   (or `supabase link` + `supabase db push`).
+   [20261125000001_init.sql](supabase/migrations/20261125000001_init.sql) and then
+   [20261125000002_grants.sql](supabase/migrations/20261125000002_grants.sql) (table privileges for the API roles) in the
+   Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`).
 3. **Auth settings** (Supabase dashboard → Authentication):
    - Providers → Email: **Confirm email = on**.
    - URL Configuration: Site URL = your site URL; add `http://localhost:3000/auth/callback` and your Vercel URL `/auth/callback` to Redirect URLs.

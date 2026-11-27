@@ -9,16 +9,16 @@ const migration = readFileSync(fileURLToPath(new URL("../supabase/migrations/202
 const db = new PGlite();
 
 await db.exec(`
-  create role anon nologin; create role authenticated nologin;
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
   create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb default '{}'::jsonb);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth to authenticated, anon;
-  alter default privileges in schema public grant all on tables to authenticated;
-  alter default privileges in schema public grant usage, select on sequences to authenticated;
 `);
 await db.exec(migration);
-console.log("✓ migration applied");
+// like a new Supabase project: no automatic table privileges, so the grants migration must provide them
+await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000002_grants.sql", import.meta.url)), "utf8"));
+console.log("✓ migrations applied (schema + grants)");
 
 const user = async (role, name) =>
   (await db.query(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
