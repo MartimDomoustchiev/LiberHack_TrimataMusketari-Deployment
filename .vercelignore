@@ -1,2 +1,6 @@
 # The React Native app (top-level folder only; src/app/api/mobile is part of the website)
 /mobile/
+
+# local-only folders kept out of iCloud (Vercel installs its own dependencies)
+/node_modules.nosync/
+/.next.nosync/
