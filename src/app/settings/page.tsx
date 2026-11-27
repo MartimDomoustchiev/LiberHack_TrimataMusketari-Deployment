@@ -29,7 +29,7 @@ export async function generateMetadata() {
 /** A bubble for one thing the person can change: closed it shows the value, open it shows the form. */
 const bubble = "group/bubble rounded-2xl border border-border bg-surface-2 transition open:bg-surface open:shadow-card";
 const bubbleSummary =
-  "flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 transition hover:bg-surface sm:px-5 [&::-webkit-details-marker]:hidden";
+  "relative flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 pr-11 transition hover:bg-surface sm:px-5 sm:pr-12 [&::-webkit-details-marker]:hidden";
 const bubbleForm = "space-y-4 border-t border-border p-4 sm:p-5";
 
 /** `value` is left out for the password: it is never shown, not even as dots. The pencil is the universal "edit" sign. */
@@ -46,8 +46,8 @@ function BubbleRow({ label: text, value, change }: { label: string; value?: stri
           </>
         )}
       </span>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted transition group-hover/bubble:border-heading/40 group-hover/bubble:text-heading">
-        <Pencil size={17} aria-hidden="true" />
+      <span className="absolute right-3 top-3 text-muted transition group-hover/bubble:text-heading sm:right-4">
+        <Pencil size={16} aria-hidden="true" />
         <span className="sr-only">{change}</span>
       </span>
     </>
