@@ -60,7 +60,13 @@ Young people and mentors find each other at `/network` (search by name, skill, c
 suggestions), send a connection request with an optional note, and can message each other once it is accepted.
 Employers are not part of the network. Max 30 requests a day.
 
-## Premium plan (Stripe)
+## Premium plan (demo billing, or Stripe)
+
+**With no `STRIPE_SECRET_KEY` the app runs in demo billing:** the Premium buttons open a pretend checkout page (`/billing/demo-checkout`)
+that asks for no card and charges nothing; one tap starts Premium, `/billing` shows renewal and cancellation, and a cancelled plan lapses
+to free when its period ends. Nothing calls Stripe. `BILLING_MODE=demo` forces this even when a key is set. To go real, set the keys below and
+remove `BILLING_MODE`.
+
 
 Young people are always free. Employers: free plan (3 AI searches a day, 3 new conversations a month) or
 **Premium €29/month or €290/year** (excl. VAT) via Stripe Checkout. Business case: [docs/ECONOMICS.md](docs/ECONOMICS.md).

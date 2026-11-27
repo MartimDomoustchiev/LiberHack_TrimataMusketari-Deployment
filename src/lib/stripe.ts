@@ -1,6 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { billingMode } from "@/lib/billing-demo";
 
 /** Premium for employers. Prices exclude VAT. Amounts in euro cents. */
 export const PREMIUM = {
@@ -11,9 +12,10 @@ export type BillingInterval = keyof typeof PREMIUM;
 
 const PRODUCT_ID = "oneforall_premium";
 
+/** The Stripe client, or null in demo billing (no key, or BILLING_MODE=demo): then nothing calls Stripe at all. */
 export function getStripe(): Stripe | null {
-  const key = process.env.STRIPE_SECRET_KEY;
-  return key ? new Stripe(key) : null;
+  if (billingMode() === "demo") return null;
+  return new Stripe(process.env.STRIPE_SECRET_KEY!);
 }
 
 export function isTestMode(): boolean {
