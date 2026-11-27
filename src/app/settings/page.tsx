@@ -168,7 +168,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       <Card>
         <section aria-labelledby="profile-title">
-          {/* one pencil for the whole section: pressing it opens every field; the values show while closed */}
+          {/* one pencil for the whole section: pressing it puts the fields in place of the values, at the top */}
           <InlineEditor
             className="group/profile"
             summaryClassName="relative block cursor-pointer list-none space-y-4 pr-12 [&::-webkit-details-marker]:hidden"
@@ -178,7 +178,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                   <h2 id="profile-title" className="font-heading text-lg font-bold text-heading">{S.profile}</h2>
                   <span className="mt-0.5 block text-sm text-muted">{S.profileSub}</span>
                 </span>
-                <span className="block space-y-3">
+                <span className="block space-y-3 group-open/profile:hidden">
                   {profileRows.map(({ label: text, value }) => (
                     <span key={text} className="block">
                       <span className="block text-sm font-bold text-heading">{text}</span>
