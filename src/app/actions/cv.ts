@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
+import { getT } from "@/lib/i18n/server";
 import { csv, httpUrlOrNull, str, type ActionState } from "@/lib/form";
 import { syncProfileSkills } from "@/lib/skills";
 import { takeAiQuota } from "@/lib/ai/usage";
@@ -11,7 +12,8 @@ import type { Achievement, CvBullet } from "@/lib/types";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export async function generateCvAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
-  if (profile.role === "employer") return { error: "CVs are for job seekers." };
+  const { t } = await getT();
+  if (profile.role === "employer") return { error: t.cv.err.employer };
 
   const { data: achievements } = await supabase
     .from("achievements")
@@ -20,14 +22,14 @@ export async function generateCvAction(_prev: ActionState, _formData: FormData):
     .order("achieved_on", { ascending: false })
     .returns<Achievement[]>();
   if (!achievements || achievements.length === 0) {
-    return { error: "Log at least one achievement first, or answer the questions below." };
+    return { error: t.cv.err.noAchievements };
   }
 
-  const quota = await takeAiQuota(supabase, user.id, "cv");
+  const quota = await takeAiQuota(supabase, user.id, "cv", t);
   if (!quota.ok) return { error: quota.message };
 
   const { data: path } = await supabase.from("paths").select("dream").eq("user_id", user.id).maybeSingle();
-  const { cv, usedFallback } = await generateCv(profile, path?.dream ?? null, achievements);
+  const { cv, usedFallback } = await generateCv(profile, path?.dream ?? null, achievements, t);
 
   const { error } = await supabase.from("cvs").upsert({
     user_id: user.id,
@@ -36,21 +38,17 @@ export async function generateCvAction(_prev: ActionState, _formData: FormData):
     skills: cv.skills,
     updated_at: new Date().toISOString(),
   });
-  if (error) return { error: "Could not save your CV. Try again." };
+  if (error) return { error: t.cv.err.save };
 
   revalidatePath("/cv");
-  return {
-    ok: true,
-    message: usedFallback
-      ? "The AI is busy, so we built a simple CV from your own words. You can edit it."
-      : "CV generated. Review and edit it before you share it.",
-  };
+  return { ok: true, message: usedFallback ? t.cv.generatedFallback : t.cv.generated };
 }
 
 export async function saveCvAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
+  const { t } = await getT();
   const summary = str(formData, "summary", 600);
-  if (summary.length < 10) return { error: "Write a short summary (at least 10 characters)." };
+  if (summary.length < 10) return { error: t.cv.err.summary };
 
   const { data: own } = await supabase.from("achievements").select("id").eq("user_id", user.id);
   const ownIds = new Set((own ?? []).map((a) => a.id as string));
@@ -69,26 +67,27 @@ export async function saveCvAction(_prev: ActionState, formData: FormData): Prom
     skills: csv(str(formData, "skills", 600), 20),
     updated_at: new Date().toISOString(),
   });
-  if (error) return { error: "Could not save your CV. Try again." };
+  if (error) return { error: t.cv.err.save };
   revalidatePath("/cv");
-  return { ok: true, message: "CV saved." };
+  return { ok: true, message: t.cv.cvSaved };
 }
 
 /** For users with nothing logged yet: three guided questions become their first achievements. */
 export async function guidedAnswersAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
-  if (profile.role === "employer") return { error: "CVs are for job seekers." };
+  const { t } = await getT();
+  if (profile.role === "employer") return { error: t.cv.err.employer };
 
   const rows = (["school", "help", "proud"] as const)
     .map((k) => str(formData, k, 200))
     .filter((v) => v.length >= 3)
     .map((title) => ({ user_id: user.id, title, description: "", skills: [] as string[], proof_url: httpUrlOrNull("") }));
 
-  if (rows.length === 0) return { error: "Answer at least one question." };
+  if (rows.length === 0) return { error: t.cv.err.answer };
   const { error } = await supabase.from("achievements").insert(rows);
-  if (error) return { error: "Could not save your answers. Try again." };
+  if (error) return { error: t.cv.err.answersSave };
   await syncProfileSkills(supabase, user.id);
   revalidatePath("/cv");
   revalidatePath("/log");
-  return { ok: true, message: "Saved as your first achievements. Now generate your CV." };
+  return { ok: true, message: t.cv.answersSaved };
 }

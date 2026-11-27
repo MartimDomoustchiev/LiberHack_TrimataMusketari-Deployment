@@ -4,10 +4,17 @@ import { MessageCircle } from "lucide-react";
 import { Avatar, Card, EmptyState, PageHeader } from "@/components/ui";
 import type { Message } from "@/lib/types";
 
-export const metadata = { title: "Messages" };
+import { formatDate, getT } from "@/lib/i18n/server";
+
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.messages };
+}
 
 export default async function MessagesPage() {
   const { supabase, user } = await requireOnboarded();
+  const { t } = await getT();
+  const M = t.messages;
   const { data: messages } = await supabase
     .from("messages")
     .select("*")
@@ -27,14 +34,14 @@ export default async function MessagesPage() {
     : { data: [] };
   const nameOf = (id: string) => {
     const p = (partners ?? []).find((x) => x.id === id);
-    return p ? (p.role === "employer" && p.company_name ? `${p.full_name} · ${p.company_name}` : p.full_name) : "Someone";
+    return p ? (p.role === "employer" && p.company_name ? `${p.full_name} · ${p.company_name}` : p.full_name) : M.someone;
   };
 
   return (
     <div>
-      <PageHeader icon={MessageCircle} tone="peach" title="Messages" subtitle="Employers start conversations. You can reply to anyone who writes to you." />
+      <PageHeader icon={MessageCircle} tone="peach" title={M.title} subtitle={M.sub} />
       {partnerIds.length === 0 ? (
-        <EmptyState icon={MessageCircle} tone="peach" title="No messages yet" body="When an employer writes to you (or you write to a candidate), the conversation shows up here." />
+        <EmptyState icon={MessageCircle} tone="peach" title={M.emptyTitle} body={M.emptyBody} />
       ) : (
         <ul className="space-y-2">
           {partnerIds.map((id) => {
@@ -47,14 +54,14 @@ export default async function MessagesPage() {
                     <div className="min-w-0 flex-1">
                       <div className="flex justify-between gap-3">
                         <p className="font-bold text-heading">{nameOf(id)}</p>
-                        <p className="shrink-0 text-xs text-muted">{new Date(m.created_at).toLocaleDateString()}</p>
+                        <p className="shrink-0 text-xs text-muted">{formatDate(t, m.created_at)}</p>
                       </div>
                       <p className="mt-0.5 truncate text-sm text-muted">
-                        {m.sender_id === user.id ? "You: " : ""}
+                        {m.sender_id === user.id ? M.you : ""}
                         {m.body}
                       </p>
                     </div>
-                    {m.sender_id !== user.id && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-label="Latest message is from them" />}
+                    {m.sender_id !== user.id && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-label={M.latestFromThem} />}
                   </Card>
                 </Link>
               </li>

@@ -10,7 +10,8 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
 2. **Supabase project:** create one at supabase.com (or via the Vercel Marketplace). Then run the SQL in
    [20261125000001_init.sql](supabase/migrations/20261125000001_init.sql) and then
    [20261125000002_grants.sql](supabase/migrations/20261125000002_grants.sql) (table privileges for the API roles), then
-   [20261125000003_hardening.sql](supabase/migrations/20261125000003_hardening.sql) (security fixes) in the
+   [20261125000003_hardening.sql](supabase/migrations/20261125000003_hardening.sql) (security fixes), then
+   [20261125000004_verification.sql](supabase/migrations/20261125000004_verification.sql) (employer and mentor verification) in the
    Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`). Check the rules with `npm run test:rls`.
 3. **Auth settings** (Supabase dashboard → Authentication):
    - Providers → Email: **Confirm email = on**.
@@ -26,13 +27,25 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
 
 The service-role key is for server code and the seed script only. Never prefix it with `NEXT_PUBLIC_`.
 
+## Language
+
+The site is in **Bulgarian by default** with a БГ / EN switch in the header (saved in a `lang` cookie). All text lives in
+[src/lib/i18n/dictionaries.ts](src/lib/i18n/dictionaries.ts). The AI writes paths, CVs and match reasons in the chosen language.
+Supabase's own emails (verification, password reset) are edited in Supabase → Authentication → Email Templates.
+
+## Verification (admins)
+
+Employers and experienced members must be **verified** before they can message young people or endorse their work.
+Admins verify accounts at `/admin`. To make yourself an admin, run once in the SQL editor:
+`update public.profiles set is_admin = true, is_verified = true where id = (select id from auth.users where email = 'you@example.com');`
+
 ## Demo data
 
 ```bash
 SEED_PASSWORD='pick-a-password' npm run seed -- --yes
 ```
 
-Creates already-confirmed demo users (employer `pixel@demo.oneforall.test`, senior `petar@demo.oneforall.test`, endorser `ivana@demo.oneforall.test`, youth `teodora@demo.oneforall.test`, and a fresh youth account `maria@demo.oneforall.test` that starts at onboarding) with paths, achievements and an endorsement. For the demo, sign in as `maria@…` in one window (starts at onboarding, no email needed) and as the employer in an incognito window. A live sign-up is optional and needs Resend working.
+Creates already-confirmed demo users, with Bulgarian demo content (admin `admin@demo.oneforall.test`, unverified employer `technova@demo.oneforall.test` to show verification, employer `pixel@demo.oneforall.test`, senior `petar@demo.oneforall.test`, endorser `ivana@demo.oneforall.test`, youth `teodora@demo.oneforall.test`, and a fresh youth account `maria@demo.oneforall.test` that starts at onboarding) with paths, achievements and an endorsement. For the demo, sign in as `maria@…` in one window (starts at onboarding, no email needed) and as the employer in an incognito window. A live sign-up is optional and needs Resend working.
 
 ## Scripts
 

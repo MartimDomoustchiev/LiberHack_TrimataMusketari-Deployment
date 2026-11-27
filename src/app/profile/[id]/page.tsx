@@ -1,18 +1,24 @@
 import { notFound } from "next/navigation";
+import { Award, BadgeCheck, Clock, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
-import { Award, BadgeCheck, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
 import { Avatar, Card, IconTile, ProgressBar, Tag, input, label, type Tone } from "@/components/ui";
-import type { Achievement, Endorsement, PathStep, Profile } from "@/lib/types";
+import { isVerified, needsVerification, type Achievement, type Endorsement, type PathStep, type Profile } from "@/lib/types";
+import { formatDate, getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Profile" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.profile };
+}
 
 export default async function ProfilePage({ params }: PageProps<"/profile/[id]">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const { supabase, user, profile: viewer } = await requireOnboarded();
+  const { t } = await getT();
+  const P = t.profile;
   const { data: p } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>();
   if (!p) notFound();
 
@@ -35,9 +41,13 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
     : { data: [] };
   const endorserById = new Map((endorsers ?? []).map((e) => [e.id as string, e]));
 
-  const canEndorse = viewer.role === "experienced" && !isOwner;
-  const canMessage = !isOwner && (viewer.role === "employer" || false);
+  const viewerPending = needsVerification(viewer);
+  const isExperiencedViewer = viewer.role === "experienced" && !isOwner && p.role !== "employer";
+  const canEndorse = isExperiencedViewer && !viewerPending;
+  const isEmployerViewer = viewer.role === "employer" && !isOwner;
+  const canMessage = isEmployerViewer && !viewerPending;
   const title = p.role === "employer" ? p.company_name || p.full_name : p.full_name;
+  const showVerified = p.role !== "youth" && isVerified(p);
 
   return (
     <div className="space-y-6">
@@ -51,9 +61,14 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
             <span className="rounded-full ring-4 ring-surface">
               <Avatar name={title} size={96} />
             </span>
-            <Tag tone={p.role === "youth" ? "flame" : p.role === "experienced" ? "lagoon" : "sun"}>
-              {p.role === "youth" ? "Starting out" : p.role === "experienced" ? "Experienced" : "Employer"}
-            </Tag>
+            <div className="flex flex-wrap gap-2">
+              {showVerified && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-lagoon-soft px-2.5 py-0.5 text-xs font-bold text-lagoon-ink">
+                  <BadgeCheck size={13} aria-hidden="true" /> {t.common.verified}
+                </span>
+              )}
+              <Tag tone={p.role === "youth" ? "flame" : p.role === "experienced" ? "lagoon" : "sun"}>{t.common.roles[p.role]}</Tag>
+            </div>
           </div>
           <div>
             <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
@@ -65,12 +80,20 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
             )}
           </div>
           {p.bio && <p className="leading-relaxed">{p.bio}</p>}
-          {p.skills.length > 0 && <div className="flex flex-wrap gap-1.5">{p.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>}
+          {p.skills.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {p.skills.map((s) => (
+                <Tag key={s}>{s}</Tag>
+              ))}
+            </div>
+          )}
           {p.open_to.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-sm">
-              <span className="font-bold text-heading">Open to:</span>
+              <span className="font-bold text-heading">{P.openTo}</span>
               {p.open_to.map((o) => (
-                <Tag key={o} tone="lagoon">{o}</Tag>
+                <Tag key={o} tone="lagoon">
+                  {t.common.openTo[o] ?? o}
+                </Tag>
               ))}
             </div>
           )}
@@ -78,15 +101,15 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
             <div className="flex items-center gap-4 rounded-3xl bg-sun-soft p-4">
               <IconTile icon={Target} tone="flame" />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-sun-ink">Career goal</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-sun-ink">{P.careerGoal}</p>
                 <p className="mb-2 font-heading text-lg font-bold text-heading">{path.dream}</p>
-                {steps && steps.length > 0 && <ProgressBar done={steps.filter((s) => s.done).length} total={steps.length} />}
+                {steps && steps.length > 0 && <ProgressBar done={steps.filter((s) => s.done).length} total={steps.length} t={t} />}
               </div>
             </div>
           )}
           {isOwner && !p.is_discoverable && p.role !== "employer" && (
             <p className="inline-flex items-center gap-2 rounded-2xl bg-surface-2 px-3 py-2 text-sm text-muted">
-              <Lock size={14} aria-hidden="true" /> Employers can&apos;t find you in search yet. Turn on “discoverable” in settings when you&apos;re ready.
+              <Lock size={14} aria-hidden="true" /> {P.hiddenOwner}
             </p>
           )}
         </div>
@@ -95,23 +118,33 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
       {canMessage && (
         <Card>
           <h2 className="mb-3 flex items-center gap-2 text-xl font-bold">
-            <Send size={18} className="text-brand" aria-hidden="true" /> Send a message
+            <Send size={18} className="text-brand" aria-hidden="true" /> {P.sendMessage}
           </h2>
-          <ActionForm action={sendMessage} submitLabel="Send message" pendingLabel="Sending…" resetOnSuccess>
+          <ActionForm action={sendMessage} submitLabel={P.sendMessage} pendingLabel={t.common.sending} resetOnSuccess>
             <input type="hidden" name="recipient_id" value={p.id} />
             <div>
-              <label htmlFor="body" className={label}>Message</label>
-              <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={`Hi ${p.full_name.split(" ")[0]}, …`} />
+              <label htmlFor="body" className={label}>{P.message}</label>
+              <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={P.messagePh(p.full_name.split(" ")[0])} />
             </div>
           </ActionForm>
         </Card>
+      )}
+      {isEmployerViewer && viewerPending && (
+        <p className="flex items-start gap-2 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">
+          <Clock size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {P.lockedMessage}
+        </p>
       )}
 
       {p.role !== "employer" && (
         <section aria-labelledby="ach" className="space-y-3">
           <h2 id="ach" className="flex items-center gap-2 text-2xl font-bold">
-            <Award size={22} className="text-lagoon" aria-hidden="true" /> Achievements
+            <Award size={22} className="text-lagoon" aria-hidden="true" /> {P.achievements}
           </h2>
+          {isExperiencedViewer && viewerPending && (
+            <p className="flex items-start gap-2 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">
+              <Clock size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {P.lockedEndorse}
+            </p>
+          )}
           {achievements && achievements.length > 0 ? (
             <ul className="space-y-3">
               {achievements.map((a, i) => {
@@ -124,14 +157,20 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                         <IconTile icon={Award} tone={(["lagoon", "flame", "sun", "peach"] as Tone[])[i % 4]} />
                         <div>
                           <p className="font-heading text-lg font-bold text-heading">{a.title}</p>
-                          <p className="text-xs font-semibold text-muted">{a.achieved_on}</p>
+                          <p className="text-xs font-semibold text-muted">{formatDate(t, a.achieved_on)}</p>
                         </div>
                       </div>
                       {a.description && <p className="text-sm">{a.description}</p>}
-                      {a.skills.length > 0 && <div className="flex flex-wrap gap-1">{a.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>}
+                      {a.skills.length > 0 && (
+                        <div className="flex flex-wrap gap-1">
+                          {a.skills.map((s) => (
+                            <Tag key={s}>{s}</Tag>
+                          ))}
+                        </div>
+                      )}
                       {a.proof_url && (
                         <a href={a.proof_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand">
-                          <ExternalLink size={14} aria-hidden="true" /> View proof
+                          <ExternalLink size={14} aria-hidden="true" /> {t.log.viewProof}
                         </a>
                       )}
                       {mine.map((e) => {
@@ -147,12 +186,12 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                                 <Avatar name={who?.full_name ?? "Member"} size={26} />
                                 <span>
                                   <BadgeCheck size={13} className="mr-1 inline text-lagoon" aria-hidden="true" />
-                                  {who ? `${who.full_name}${who.headline ? `, ${who.headline}` : ""}` : "Endorsed by an experienced member"}
+                                  {who ? `${who.full_name}${who.headline ? `, ${who.headline}` : ""}` : P.endorsedByMember}
                                 </span>
                               </span>
                               {e.endorser_id === user.id && (
                                 <form action={removeEndorsement.bind(null, e.id)}>
-                                  <button className="hover:text-danger">Remove</button>
+                                  <button className="hover:text-danger">{P.remove}</button>
                                 </form>
                               )}
                             </footer>
@@ -162,11 +201,11 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                       {canEndorse && !alreadyEndorsed && (
                         <details>
                           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-lagoon-soft px-3.5 py-1.5 text-xs font-bold text-lagoon-ink">
-                            <Star size={13} aria-hidden="true" /> Endorse this
+                            <Star size={13} aria-hidden="true" /> {P.endorse}
                           </summary>
-                          <ActionForm action={endorse} submitLabel="Add endorsement" pendingLabel="Saving…" className="mt-3 space-y-3" resetOnSuccess>
+                          <ActionForm action={endorse} submitLabel={P.addEndorsement} pendingLabel={t.common.saving} className="mt-3 space-y-3" resetOnSuccess>
                             <input type="hidden" name="achievement_id" value={a.id} />
-                            <textarea name="comment" rows={2} maxLength={500} required className={input} placeholder="What did you see that makes this solid?" aria-label="Endorsement comment" />
+                            <textarea name="comment" rows={2} maxLength={500} required className={input} placeholder={P.endorsePh} aria-label={P.endorseAria} />
                           </ActionForm>
                         </details>
                       )}
@@ -176,7 +215,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               })}
             </ul>
           ) : (
-            <p className="text-sm text-muted">No achievements to show.</p>
+            <p className="text-sm text-muted">{P.none}</p>
           )}
         </section>
       )}

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
+import { getT } from "@/lib/i18n/server";
 import { str, type ActionState } from "@/lib/form";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
@@ -9,23 +10,22 @@ import { replacePath } from "@/lib/paths";
 
 export async function regeneratePath(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
+  const { t } = await getT();
   const dream = str(formData, "dream", MAX_DREAM_LENGTH);
-  if (dream.length < 3) return { error: "Tell us your dream career, for example “graphic designer”." };
+  if (dream.length < 3) return { error: t.path.err.dream };
 
-  const quota = await takeAiQuota(supabase, user.id, "path");
+  const quota = await takeAiQuota(supabase, user.id, "path", t);
   if (!quota.ok) return { error: quota.message };
 
-  const { steps, usedFallback } = await generatePath(dream);
+  const { steps, usedFallback } = await generatePath(dream, t);
   const saved = await replacePath(supabase, user.id, dream, steps);
-  if (!saved.ok) return { error: saved.message };
+  if (!saved.ok) return { error: t.path.err.save };
 
   revalidatePath("/path");
   revalidatePath("/dashboard");
   return {
     ok: true,
-    message: usedFallback
-      ? "The AI is busy, so we made a starter path you can edit. Try again later for a tailored one."
-      : "New path created.",
+    message: usedFallback ? t.path.createdFallback : t.path.created,
   };
 }
 
@@ -49,24 +49,26 @@ export async function toggleStep(stepId: string, done: boolean) {
 }
 
 export async function updateStep(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getT();
   const stepId = str(formData, "step_id", 60);
   const title = str(formData, "title", 80);
   const description = str(formData, "description", 400);
-  if (title.length < 3) return { error: "Give the step a title." };
+  if (title.length < 3) return { error: t.path.err.title };
   const { supabase, step } = await ownStep(stepId);
-  if (!step) return { error: "Step not found." };
+  if (!step) return { error: t.path.err.notFound };
   const { error } = await supabase.from("path_steps").update({ title, description }).eq("id", step.id);
-  if (error) return { error: "Could not save the step." };
+  if (error) return { error: t.path.err.save };
   revalidatePath("/path");
   return { ok: true };
 }
 
 export async function addStep(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
+  const { t } = await getT();
   const title = str(formData, "title", 80);
-  if (title.length < 3) return { error: "Give the step a title." };
+  if (title.length < 3) return { error: t.path.err.title };
   const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).single();
-  if (!path) return { error: "Create a path first." };
+  if (!path) return { error: t.path.err.noPath };
   const { data: last } = await supabase
     .from("path_steps")
     .select("position")
@@ -80,7 +82,7 @@ export async function addStep(_prev: ActionState, formData: FormData): Promise<A
     title,
     description: str(formData, "description", 400),
   });
-  if (error) return { error: "Could not add the step." };
+  if (error) return { error: t.path.err.add };
   revalidatePath("/path");
   return { ok: true };
 }

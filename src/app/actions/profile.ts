@@ -8,7 +8,8 @@ import { syncProfileSkills } from "@/lib/skills";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
 import { replacePath } from "@/lib/paths";
-import { OPEN_TO_OPTIONS } from "@/lib/types";
+import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
+import { getT } from "@/lib/i18n/server";
 
 function openTo(formData: FormData): string[] {
   return formData
@@ -16,11 +17,17 @@ function openTo(formData: FormData): string[] {
     .filter((v): v is string => typeof v === "string" && (OPEN_TO_OPTIONS as readonly string[]).includes(v));
 }
 
+/** The verification note is only saved once the verification migration has added the column. */
+function verificationNote(profile: Profile, formData: FormData): Record<string, string> {
+  return "verification_note" in profile && profile.role !== "youth" ? { verification_note: str(formData, "verification_note", 300) } : {};
+}
+
 export async function completeOnboarding(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
+  const { t } = await getT();
 
   const full_name = str(formData, "full_name", 80) || profile.full_name;
-  if (full_name.length < 2) return { error: "Enter your name." };
+  if (full_name.length < 2) return { error: t.profileActions.errName };
 
   const base = {
     full_name,
@@ -29,68 +36,70 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
     bio: str(formData, "bio", 1000),
     declared_skills: csv(str(formData, "skills", 600)),
     onboarded: true,
+    ...verificationNote(profile, formData),
   };
 
   if (profile.role === "employer") {
     const company_name = str(formData, "company_name", 100);
-    if (!company_name) return { error: "Enter your company or organisation name." };
+    if (!company_name) return { error: t.profileActions.errCompany };
     const { error } = await supabase
       .from("profiles")
       .update({ ...base, company_name, declared_skills: [] })
       .eq("id", user.id);
-    if (error) return { error: "Could not save your profile. Try again." };
+    if (error) return { error: t.profileActions.errSave };
     revalidatePath("/", "layout"); // refresh the nav for the new role
     redirect("/dashboard");
   }
 
   if (profile.role === "experienced") {
-    const skills = base.declared_skills;
-    if (skills.length === 0) return { error: "Add at least one key skill." };
+    if (base.declared_skills.length === 0) return { error: t.profileActions.errSkill };
     const { error } = await supabase
       .from("profiles")
       .update({ ...base, open_to: openTo(formData) })
       .eq("id", user.id);
-    if (error) return { error: "Could not save your profile. Try again." };
+    if (error) return { error: t.profileActions.errSave };
     await syncProfileSkills(supabase, user.id);
-    revalidatePath("/", "layout"); // refresh the nav for the new role
+    revalidatePath("/", "layout");
     redirect("/dashboard");
   }
 
   // youth: needs a dream, which becomes the first career path
   const dream = str(formData, "dream", MAX_DREAM_LENGTH);
-  if (dream.length < 3) return { error: "Tell us your dream career, for example “graphic designer”." };
+  if (dream.length < 3) return { error: t.profileActions.errDream };
 
   // Build the path first, and only then mark onboarding done, so a failure never leaves
   // someone "onboarded" without a path.
-  const quota = await takeAiQuota(supabase, user.id, "path");
+  const quota = await takeAiQuota(supabase, user.id, "path", t);
   if (!quota.ok) return { error: quota.message };
-  const { steps, usedFallback } = await generatePath(dream);
+  const { steps, usedFallback } = await generatePath(dream, t);
   const saved = await replacePath(supabase, user.id, dream, steps);
-  if (!saved.ok) return { error: saved.message };
+  if (!saved.ok) return { error: t.profileActions.errSave };
 
   const { error } = await supabase.from("profiles").update(base).eq("id", user.id);
-  if (error) return { error: "Could not save your profile. Try again." };
+  if (error) return { error: t.profileActions.errSave };
   await syncProfileSkills(supabase, user.id);
-  revalidatePath("/", "layout"); // refresh the nav for the new role
+  revalidatePath("/", "layout");
   redirect(usedFallback ? "/path?notice=fallback" : "/path");
 }
 
 export async function updateSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
+  const { t } = await getT();
   const update: Record<string, unknown> = {
     full_name: str(formData, "full_name", 80) || profile.full_name,
     city: str(formData, "city", 80),
     headline: str(formData, "headline", 120),
     bio: str(formData, "bio", 1000),
     declared_skills: csv(str(formData, "skills", 600)),
+    ...verificationNote(profile, formData),
   };
   if (profile.role === "employer") update.company_name = str(formData, "company_name", 100);
   if (profile.role === "experienced") update.open_to = openTo(formData);
   if (profile.role !== "employer") update.is_discoverable = formData.get("is_discoverable") === "on";
 
   const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
-  if (error) return { error: "Could not save your settings. Try again." };
+  if (error) return { error: t.profileActions.errSettings };
   await syncProfileSkills(supabase, user.id);
   revalidatePath("/", "layout");
-  return { ok: true, message: "Saved." };
+  return { ok: true, message: t.common.saved };
 }

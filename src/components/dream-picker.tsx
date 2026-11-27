@@ -3,14 +3,18 @@
 import { useState } from "react";
 import { input, label, hint } from "@/components/ui";
 
-const IDEAS = ["Graphic designer", "Web developer", "Nurse", "Electrician", "Social media manager", "Chef", "Teacher", "Mechanic"];
-
-/** Dream-career input with one-tap suggestions. */
-export function DreamPicker({ defaultValue = "" }: { defaultValue?: string }) {
+/** Dream-career input with one-tap suggestions. Text comes from the server dictionary. */
+export function DreamPicker({
+  text,
+  defaultValue = "",
+}: {
+  text: { label: string; placeholder: string; ideas: string[]; hint: string; suggestions: string };
+  defaultValue?: string;
+}) {
   const [value, setValue] = useState(defaultValue);
   return (
     <div>
-      <label htmlFor="dream" className={label}>Your dream career</label>
+      <label htmlFor="dream" className={label}>{text.label}</label>
       <input
         id="dream"
         name="dream"
@@ -18,11 +22,11 @@ export function DreamPicker({ defaultValue = "" }: { defaultValue?: string }) {
         maxLength={120}
         value={value}
         onChange={(e) => setValue(e.target.value)}
-        placeholder="Type any job, or tap one below"
+        placeholder={text.placeholder}
         className={`${input} text-base`}
       />
-      <div className="mt-2.5 flex flex-wrap gap-2" aria-label="Suggestions">
-        {IDEAS.map((idea) => (
+      <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label={text.suggestions}>
+        {text.ideas.map((idea) => (
           <button
             type="button"
             key={idea}
@@ -36,7 +40,7 @@ export function DreamPicker({ defaultValue = "" }: { defaultValue?: string }) {
           </button>
         ))}
       </div>
-      <p className={hint}>You can change it later.</p>
+      <p className={hint}>{text.hint}</p>
     </div>
   );
 }

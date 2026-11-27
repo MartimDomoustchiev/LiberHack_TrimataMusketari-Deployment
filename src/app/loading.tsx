@@ -1,7 +1,7 @@
 /** Shown while a page's data loads: a soft skeleton instead of a frozen screen. */
 export default function Loading() {
   return (
-    <div className="animate-pulse space-y-6" aria-busy="true" aria-label="Loading">
+    <div className="animate-pulse space-y-6" aria-busy="true">
       <div className="flex items-center gap-4">
         <div className="h-14 w-14 rounded-2xl bg-sand-soft" />
         <div className="space-y-2">
@@ -15,7 +15,7 @@ export default function Loading() {
         <div className="h-24 rounded-3xl bg-surface shadow-card" />
         <div className="h-24 rounded-3xl bg-surface shadow-card" />
       </div>
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">…</span>
     </div>
   );
 }

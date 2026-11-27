@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { BadgeCheck, Clock, MapPin, Search, Star, Telescope, Users } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { keywordRanking, keywordScore, rankCandidates, type Candidate, type RankedCandidate } from "@/lib/ai/match";
-import { MapPin, Search, Star, Telescope, Users } from "lucide-react";
 import { Avatar, Card, EmptyState, PageHeader, Tag, btn, btnGhost, input, label } from "@/components/ui";
+import { OPEN_TO_OPTIONS, isVerified, needsVerification, type Profile } from "@/lib/types";
+import { getT } from "@/lib/i18n/server";
 
-const SUGGESTIONS = ["Junior designer in Sofia, part-time", "Web developer intern", "Senior DevOps advisor", "Social media helper"];
-import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
-
-export const metadata = { title: "Find talent" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.discover };
+}
 
 const MAX_CANDIDATES = 20;
 
@@ -17,6 +19,8 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
   const { supabase, user, profile } = await requireOnboarded();
   if (profile.role === "youth") redirect("/dashboard");
   const isEmployer = profile.role === "employer";
+  const { t } = await getT();
+  const D = t.discover;
 
   const sp = await searchParams;
   const get = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim().slice(0, 300) : "");
@@ -73,27 +77,25 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
   let note = "";
   let list = candidates;
   if (q) {
-    const scored = candidates
-      .map((c) => ({ c, s: keywordScore(q, c) }))
-      .sort((a, b) => b.s - a.s);
+    const scored = candidates.map((c) => ({ c, s: keywordScore(q, c) })).sort((a, b) => b.s - a.s);
     const strong = scored.filter((x) => x.s > 0);
     list = (strong.length >= 5 ? strong : scored).slice(0, MAX_CANDIDATES).map((x) => x.c);
 
-    const quota = await takeAiQuota(supabase, user.id, "match");
+    const quota = await takeAiQuota(supabase, user.id, "match", t);
     if (!quota.ok) {
-      ranked = keywordRanking(q, list);
-      note = `${quota.message} Showing matches by keywords for now.`;
+      ranked = keywordRanking(q, list, D.keywordReason);
+      note = D.keywordNote(quota.message);
     } else {
-      const result = await rankCandidates(q, list);
+      const result = await rankCandidates(q, list, t);
       ranked = result.ranked;
-      if (result.usedFallback) note = "The AI is busy, so these are matched by keywords only.";
+      if (result.usedFallback) note = D.aiBusy;
     }
   }
 
   const byId = new Map(candidates.map((c) => [c.id, c]));
-  const nameById = new Map((profiles ?? []).map((p) => [p.id, p]));
-  const display: { c: Candidate; reason?: string; score?: number; evidence?: string[] }[] = q
-    ? ranked.map((r) => ({ c: byId.get(r.candidateId)!, reason: r.reason, score: r.score, evidence: r.evidence }))
+  const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
+  const display: { c: Candidate; reason?: string; score?: number; evidence?: string[]; byKeywords?: boolean }[] = q
+    ? ranked.map((r) => ({ c: byId.get(r.candidateId)!, reason: r.reason, score: r.score, evidence: r.evidence, byKeywords: r.byKeywords }))
     : candidates.slice(0, MAX_CANDIDATES).map((c) => ({ c }));
 
   return (
@@ -101,22 +103,32 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
       <PageHeader
         icon={isEmployer ? Search : Telescope}
         tone={isEmployer ? "lagoon" : "sun"}
-        title={isEmployer ? "Find talent" : "Discover young talent"}
-        subtitle={isEmployer ? "Describe who you need in plain words. Only people who chose to be discoverable appear here." : "Find young people on their path, see what they have done, and endorse their work."}
+        title={isEmployer ? D.titleEmployer : D.titleExperienced}
+        subtitle={isEmployer ? D.subEmployer : D.subExperienced}
       />
+
+      {isEmployer && needsVerification(profile) && (
+        <p role="status" className="flex items-start gap-2 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">
+          <Clock size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {D.pendingNote}
+        </p>
+      )}
 
       <Card>
         <form className="space-y-4" action="/discover">
           <div>
-            <label htmlFor="q" className={label}>{isEmployer ? "Who do you need?" : "What field are you interested in?"}</label>
+            <label htmlFor="q" className={label}>{isEmployer ? D.qEmployer : D.qExperienced}</label>
             <div className="relative">
               <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-              <input id="q" name="q" defaultValue={q} placeholder="Junior designer in Sofia, can start part-time" className={`${input} pl-11 text-base`} />
+              <input id="q" name="q" defaultValue={q} placeholder={D.placeholder} className={`${input} pl-11 text-base`} />
             </div>
             {isEmployer && (
               <div className="mt-2.5 flex flex-wrap gap-2">
-                {SUGGESTIONS.map((sug) => (
-                  <a key={sug} href={`/discover?q=${encodeURIComponent(sug)}`} className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-bold text-heading transition hover:border-brand hover:text-brand">
+                {D.suggestions.map((sug) => (
+                  <a
+                    key={sug}
+                    href={`/discover?q=${encodeURIComponent(sug)}`}
+                    className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-bold text-heading transition hover:border-brand hover:text-brand"
+                  >
                     {sug}
                   </a>
                 ))}
@@ -125,45 +137,51 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <label htmlFor="city" className={label}>City</label>
+              <label htmlFor="city" className={label}>{D.city}</label>
               <input id="city" name="city" defaultValue={city} className={input} />
             </div>
-            {isEmployer && (<>
-            <div>
-              <label htmlFor="level" className={label}>Level</label>
-              <select id="level" name="level" defaultValue={level} className={input}>
-                <option value="">Anyone</option>
-                <option value="youth">Starting out</option>
-                <option value="experienced">Experienced</option>
-              </select>
-            </div>
-            <div>
-              <label htmlFor="open_to" className={label}>Open to</label>
-              <select id="open_to" name="open_to" defaultValue={openTo} className={input}>
-                <option value="">Any</option>
-                {OPEN_TO_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-              </select>
-            </div>
-            </>)}
+            {isEmployer && (
+              <>
+                <div>
+                  <label htmlFor="level" className={label}>{D.level}</label>
+                  <select id="level" name="level" defaultValue={level} className={input}>
+                    <option value="">{D.anyone}</option>
+                    <option value="youth">{t.common.roles.youth}</option>
+                    <option value="experienced">{t.common.roles.experienced}</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="open_to" className={label}>{D.openTo}</label>
+                  <select id="open_to" name="open_to" defaultValue={openTo} className={input}>
+                    <option value="">{D.any}</option>
+                    {OPEN_TO_OPTIONS.map((o) => (
+                      <option key={o} value={o}>
+                        {t.common.openTo[o]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
+            )}
           </div>
           <button className={btn}>
-            <Search size={16} aria-hidden="true" /> Search
+            <Search size={16} aria-hidden="true" /> {t.common.search}
           </button>
         </form>
       </Card>
 
-      {note && <p role="status" className="rounded-xl bg-sand-soft px-3 py-2 text-sm">{note}</p>}
+      {note && (
+        <p role="status" className="rounded-xl bg-sand-soft px-3 py-2 text-sm">
+          {note}
+        </p>
+      )}
 
       {display.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="No one matches yet"
-          body={q ? "Try fewer or different words, or remove a filter." : "Nobody has made themselves discoverable yet."}
-        />
+        <EmptyState icon={Users} title={D.noMatch} body={q ? D.noMatchQ : D.noMatchEmpty} />
       ) : (
         <ul className="space-y-3">
-          {display.map(({ c, reason, score, evidence }) => {
-            const p = nameById.get(c.id)!;
+          {display.map(({ c, reason, score, evidence, byKeywords }) => {
+            const p = profileById.get(c.id)!;
             return (
               <li key={c.id}>
                 <Card className="space-y-3 transition hover:shadow-lift">
@@ -171,8 +189,13 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
                     <div className="flex items-center gap-3">
                       <Avatar name={p.full_name} size={52} />
                       <div>
-                        <p className="font-heading text-lg font-bold text-heading">{p.full_name}</p>
-                        <p className="text-sm text-muted">{c.headline || (c.role === "youth" ? "Starting out" : "Experienced")}</p>
+                        <p className="flex items-center gap-1.5 font-heading text-lg font-bold text-heading">
+                          {p.full_name}
+                          {c.role === "experienced" && isVerified(p) && (
+                            <BadgeCheck size={17} className="text-lagoon" aria-label={t.common.verified} />
+                          )}
+                        </p>
+                        <p className="text-sm text-muted">{c.headline || t.common.roles[c.role]}</p>
                         {c.city && (
                           <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-muted">
                             <MapPin size={12} aria-hidden="true" /> {c.city}
@@ -181,28 +204,42 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {typeof score === "number" && <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-on-sand">{score}% match</span>}
-                      <Tag tone={c.role === "youth" ? "flame" : "lagoon"}>{c.role === "youth" ? "Starting out" : "Experienced"}</Tag>
+                      {typeof score === "number" && <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-on-sand">{D.match(score)}</span>}
+                      <Tag tone={c.role === "youth" ? "flame" : "lagoon"}>{t.common.roles[c.role]}</Tag>
                     </div>
                   </div>
                   {reason && (
                     <p className="rounded-2xl bg-surface-2 px-3 py-2 text-sm">
-                      <span className="mr-1 font-bold text-brand">✨ AI summary:</span>
+                      {byKeywords ? (
+                        <span className="mr-1 font-bold text-muted">{D.keywordLabel}</span>
+                      ) : (
+                        <span className="mr-1 font-bold text-brand">✨ {D.aiSummary}</span>
+                      )}
                       {reason}
                     </p>
                   )}
                   {evidence && evidence.length > 0 && (
                     <p className="text-xs text-muted">
-                      Based on: {evidence.map((e) => c.achievements.find((a) => a.id === e)?.title ?? e).join(", ")}
+                      {D.basedOn} {evidence.map((e) => c.achievements.find((a) => a.id === e)?.title ?? D.field[e] ?? e).join(", ")}
                     </p>
                   )}
-                  <div className="flex flex-wrap gap-1">{c.skills.slice(0, 6).map((s) => <Tag key={s}>{s}</Tag>)}</div>
-                  {c.open_to.length > 0 && <p className="text-xs text-muted">Open to: {c.open_to.join(", ")}</p>}
+                  <div className="flex flex-wrap gap-1">
+                    {c.skills.slice(0, 6).map((s) => (
+                      <Tag key={s}>{s}</Tag>
+                    ))}
+                  </div>
+                  {c.open_to.length > 0 && (
+                    <p className="text-xs text-muted">
+                      {D.openTo}: {c.open_to.map((o) => t.common.openTo[o] ?? o).join(", ")}
+                    </p>
+                  )}
                   <div className="flex gap-2 pt-1">
-                    <Link href={`/profile/${c.id}`} className={btn}>View profile{isEmployer ? " & message" : ""}</Link>
+                    <Link href={`/profile/${c.id}`} className={btn}>
+                      {isEmployer ? t.common.viewProfileMessage : t.common.viewProfile}
+                    </Link>
                     {c.endorsement_count > 0 && (
                       <span className="inline-flex items-center gap-1 self-center rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun-ink">
-                        <Star size={12} aria-hidden="true" /> {c.endorsement_count} endorsement{c.endorsement_count === 1 ? "" : "s"}
+                        <Star size={12} aria-hidden="true" /> {D.endorsements(c.endorsement_count)}
                       </span>
                     )}
                   </div>
@@ -212,7 +249,9 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
           })}
         </ul>
       )}
-      <Link href="/dashboard" className={btnGhost}>Back</Link>
+      <Link href="/dashboard" className={btnGhost}>
+        {t.common.back}
+      </Link>
     </div>
   );
 }

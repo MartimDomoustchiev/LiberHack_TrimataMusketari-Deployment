@@ -13,7 +13,21 @@ export type Profile = {
   open_to: string[];
   is_discoverable: boolean;
   onboarded: boolean;
+  // verification (migration 20261125000004); optional so the app still works before it runs
+  is_verified?: boolean;
+  is_admin?: boolean;
+  verification_note?: string;
 };
+
+/** Before the verification migration runs, every account counts as verified (the old behaviour). */
+export function isVerified(p: Pick<Profile, "is_verified">): boolean {
+  return p.is_verified ?? true;
+}
+
+/** Employers and experienced members need verification before they message or endorse. */
+export function needsVerification(p: Profile): boolean {
+  return p.role !== "youth" && !isVerified(p);
+}
 
 export type Path = { id: string; user_id: string; dream: string; created_at: string };
 export type PathStep = {

@@ -10,67 +10,41 @@ import {
   GraduationCap,
   HeartHandshake,
   Search,
+  ShieldCheck,
   Sparkles,
   Target,
   WandSparkles,
 } from "lucide-react";
 import { Avatar, IconTile, Tag, btn, btnGhost, type IconType, type Tone } from "@/components/ui";
+import { getT } from "@/lib/i18n/server";
+import type { Dict } from "@/lib/i18n/dictionaries";
 
-const STEPS: { icon: IconType; tone: Tone; title: string; body: string }[] = [
-  { icon: Target, tone: "flame", title: "Pick a dream", body: "Type the job you want. AI builds a clear, step-by-step path for you." },
-  { icon: Award, tone: "lagoon", title: "Log what you do", body: "Projects, courses, volunteering. Each one moves your path forward." },
-  { icon: FileText, tone: "sun", title: "Get a real CV", body: "One click turns your log into a CV. Every line is something you really did." },
-  { icon: Search, tone: "peach", title: "Get found", body: "Employers search by proof and progress, then message you directly." },
+const STEP_ICONS: { icon: IconType; tone: Tone }[] = [
+  { icon: Target, tone: "flame" },
+  { icon: Award, tone: "lagoon" },
+  { icon: FileText, tone: "sun" },
+  { icon: Search, tone: "peach" },
 ];
 
-const ROLES: { icon: IconType; tone: Tone; title: string; body: string; cta: string; role: string; points: string[] }[] = [
-  {
-    icon: GraduationCap,
-    tone: "flame",
-    title: "I'm starting out",
-    body: "No experience yet? Perfect. Start here.",
-    cta: "Start my path",
-    role: "youth",
-    points: ["AI career path", "Achievement log", "AI CV builder"],
-  },
-  {
-    icon: Briefcase,
-    tone: "lagoon",
-    title: "I'm experienced",
-    body: "Be found for the right role, and help young people grow.",
-    cta: "Create my profile",
-    role: "experienced",
-    points: ["Show what you're open to", "Get found by employers", "Endorse young talent"],
-  },
-  {
-    icon: Building,
-    tone: "sun",
-    title: "I'm hiring",
-    body: "Describe who you need. See proof, not just CVs.",
-    cta: "Find talent",
-    role: "employer",
-    points: ["Plain-language search", "Explained AI matches", "Message candidates"],
-  },
+const ROLE_META: { icon: IconType; tone: Tone; role: string }[] = [
+  { icon: GraduationCap, tone: "flame", role: "youth" },
+  { icon: Briefcase, tone: "lagoon", role: "experienced" },
+  { icon: Building, tone: "sun", role: "employer" },
 ];
 
-const PREVIEW = [
-  ["Learn design basics", "done"],
-  ["Master a design tool", "done"],
-  ["Design your first logo", "done"],
-  ["Build a small portfolio", "next"],
-  ["Apply for an internship", "todo"],
-] as const;
+const PREVIEW_STATES = ["done", "done", "done", "next", "todo"] as const;
 
 /** Static product preview: floating cards showing the path, an endorsement, the AI CV and a match. */
-function HeroPreview() {
+function HeroPreview({ t }: { t: Dict }) {
+  const pv = t.landing.preview;
   return (
     <div className="relative mx-auto h-[430px] w-full max-w-md" aria-hidden="true">
       <div className="absolute left-0 right-6 top-4 rounded-3xl border border-border bg-surface p-5 shadow-lift">
         <div className="flex items-center gap-3">
           <IconTile icon={Target} tone="flame" size="sm" />
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-muted">My path</p>
-            <p className="font-heading text-lg font-bold leading-tight text-heading">Graphic designer</p>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-muted">{pv.myPath}</p>
+            <p className="font-heading text-lg font-bold leading-tight text-heading">{pv.dream}</p>
           </div>
           <span className="ml-auto rounded-full bg-lagoon-soft px-2 py-0.5 text-xs font-bold text-lagoon-ink">60%</span>
         </div>
@@ -78,7 +52,9 @@ function HeroPreview() {
           <div className="h-full w-3/5 rounded-full bg-linear-to-r from-accent via-accent-2 to-sand" />
         </div>
         <ol className="mt-4 space-y-2.5 text-sm">
-          {PREVIEW.map(([title, state], i) => (
+          {pv.steps.map((title, i) => {
+            const state = PREVIEW_STATES[i];
+            return (
             <li key={title} className="flex items-center gap-3">
               <span
                 className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
@@ -94,22 +70,23 @@ function HeroPreview() {
               <span className={state === "done" ? "text-muted line-through" : state === "next" ? "font-bold text-heading" : "text-muted"}>
                 {title}
               </span>
-              {state === "next" && <span className="ml-auto rounded-full bg-flame-soft px-2 py-0.5 text-[10px] font-bold text-flame-ink">NEXT</span>}
+              {state === "next" && <span className="ml-auto rounded-full bg-flame-soft px-2 py-0.5 text-[10px] font-bold text-flame-ink">{pv.next}</span>}
             </li>
-          ))}
+            );
+          })}
         </ol>
       </div>
 
       <div className="absolute -right-2 top-0 rotate-6 rounded-2xl bg-sand px-3 py-2 text-sm font-bold text-on-sand shadow-lift">
-        92% match ✨
+        {pv.match}
       </div>
 
       <div className="absolute bottom-16 left-6 right-0 -rotate-2 rounded-2xl border border-border bg-surface p-3.5 shadow-lift">
         <div className="flex items-center gap-2.5">
           <Avatar name="Ivana Koleva" size={34} />
           <div className="min-w-0">
-            <p className="text-sm font-bold text-heading">Ivana endorsed your logo</p>
-            <p className="truncate text-xs text-muted">“Clean concepts, readable at small sizes.”</p>
+            <p className="text-sm font-bold text-heading">{pv.endorsed}</p>
+            <p className="truncate text-xs text-muted">{pv.quote}</p>
           </div>
           <BadgeCheck className="ml-auto shrink-0 text-lagoon" size={20} />
         </div>
@@ -117,13 +94,15 @@ function HeroPreview() {
 
       <div className="absolute bottom-0 left-0 flex rotate-1 items-center gap-2.5 rounded-2xl bg-[#264653] px-4 py-3 text-sm font-bold text-white shadow-lift">
         <WandSparkles size={18} className="text-[#e9c46a]" />
-        Your CV is ready
+        {pv.cvReady}
       </div>
     </div>
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const { t } = await getT();
+  const L = t.landing;
   return (
     <div className="space-y-24">
       {/* hero */}
@@ -136,21 +115,20 @@ export default function Home() {
           <div>
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1.5 text-sm font-bold text-heading shadow-card">
               <Sparkles size={15} className="text-accent" aria-hidden="true" />
-              AI-powered first-job platform
+              {L.badge}
             </p>
             <h1 className="text-5xl font-bold leading-[1.04] sm:text-6xl lg:text-7xl">
-              Your <span className="text-gradient">progress</span> is your CV.
+              {L.h1a} <span className="text-gradient">{L.h1highlight}</span> {L.h1b}
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-              Pick a dream job, follow a step-by-step path, log what you actually do, and get discovered by employers who
-              see real progress.
+              {L.sub}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="/signup?role=youth" className={`${btn} px-6 py-3 text-base`}>
-                Start my path <ArrowRight size={18} aria-hidden="true" />
+                {L.ctaStart} <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <Link href="/signup?role=employer" className={`${btnGhost} px-6 py-3 text-base`}>
-                I&apos;m hiring
+                {L.ctaHiring}
               </Link>
             </div>
             <div className="mt-8 flex items-center gap-3">
@@ -162,25 +140,27 @@ export default function Home() {
                 ))}
               </div>
               <p className="text-sm text-muted">
-                <strong className="text-heading">1 in 7</strong> young Bulgarians neither work nor study.
-                <br className="hidden sm:block" /> We help them take the first step.
+                <strong className="text-heading">{L.statStrong}</strong> {L.statText}
+                <br className="hidden sm:block" /> {L.statText2}
               </p>
             </div>
           </div>
-          <HeroPreview />
+          <HeroPreview t={t} />
         </div>
       </section>
 
       {/* how it works */}
       <section aria-labelledby="how" className="space-y-8">
         <div className="text-center">
-          <p className="text-sm font-bold uppercase tracking-wider text-brand">How it works</p>
+          <p className="text-sm font-bold uppercase tracking-wider text-brand">{L.howEyebrow}</p>
           <h2 id="how" className="mt-2 text-4xl font-bold">
-            From dream to first job in 4 steps
+            {L.howTitle}
           </h2>
         </div>
         <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {STEPS.map((s, i) => (
+          {L.steps.map((step, i) => {
+            const s = { ...step, ...STEP_ICONS[i] };
+            return (
             <li key={s.title} className="group relative rounded-3xl border border-border bg-surface p-6 shadow-card transition hover:-translate-y-1 hover:shadow-lift">
               <span className="absolute right-5 top-4 font-heading text-5xl font-bold text-border transition group-hover:text-sand" aria-hidden="true">
                 {i + 1}
@@ -189,20 +169,23 @@ export default function Home() {
               <p className="mt-4 font-heading text-xl font-bold text-heading">{s.title}</p>
               <p className="mt-1.5 text-sm leading-relaxed text-muted">{s.body}</p>
             </li>
-          ))}
+            );
+          })}
         </ol>
       </section>
 
       {/* who it's for */}
       <section aria-labelledby="who" className="space-y-8">
         <div className="text-center">
-          <p className="text-sm font-bold uppercase tracking-wider text-lagoon-ink">For everyone</p>
+          <p className="text-sm font-bold uppercase tracking-wider text-lagoon-ink">{L.whoEyebrow}</p>
           <h2 id="who" className="mt-2 text-4xl font-bold">
-            Who it&apos;s for
+            {L.whoTitle}
           </h2>
         </div>
         <div className="grid gap-5 md:grid-cols-3">
-          {ROLES.map((r) => (
+          {L.roles.map((roleText, i) => {
+            const r = { ...roleText, ...ROLE_META[i] };
+            return (
             <div
               key={r.role}
               className={`flex flex-col rounded-3xl p-6 shadow-card transition hover:-translate-y-1 hover:shadow-lift ${
@@ -229,17 +212,19 @@ export default function Home() {
                 {r.cta} <ArrowRight size={16} aria-hidden="true" />
               </Link>
             </div>
-          ))}
+            );
+          })}
         </div>
+        <p className="flex items-center justify-center gap-2 text-center text-sm font-semibold text-muted">
+          <ShieldCheck size={16} className="text-lagoon" aria-hidden="true" /> {L.safety}
+        </p>
       </section>
 
       {/* skills strip */}
-      <section className="flex flex-wrap justify-center gap-2" aria-label="Example skills people log">
-        {["Figma", "Teamwork", "JavaScript", "First aid", "Social media", "Photoshop", "Video editing", "Public speaking", "Excel", "Customer service", "Python", "Illustration"].map(
-          (s) => (
-            <Tag key={s}>{s}</Tag>
-          ),
-        )}
+      <section className="flex flex-wrap justify-center gap-2" aria-label={L.skillsLabel}>
+        {L.skills.map((s) => (
+          <Tag key={s}>{s}</Tag>
+        ))}
       </section>
 
       {/* closing band */}
@@ -248,15 +233,13 @@ export default function Home() {
         <span className="absolute -bottom-20 -right-10 h-64 w-64 rounded-full bg-[#2a9d8f]/50 blur-3xl" aria-hidden="true" />
         <span className="absolute left-1/2 top-0 h-40 w-40 -translate-x-1/2 rounded-full bg-[#e9c46a]/25 blur-3xl" aria-hidden="true" />
         <HeartHandshake size={40} className="relative mx-auto text-[#e9c46a]" aria-hidden="true" />
-        <h2 className="relative mt-4 text-4xl font-bold text-[#fbf6ec] sm:text-5xl">All for one, one for all.</h2>
-        <p className="relative mx-auto mt-4 max-w-xl text-lg text-[#e9dfcf]">
-          Young people get a path. Experienced people get found and pass on what they know. Employers get proof.
-        </p>
+        <h2 className="relative mt-4 text-4xl font-bold text-[#fbf6ec] sm:text-5xl">{L.bandTitle}</h2>
+        <p className="relative mx-auto mt-4 max-w-xl text-lg text-[#e9dfcf]">{L.bandText}</p>
         <Link
           href="/signup"
           className="relative mt-8 inline-flex items-center gap-2 rounded-full bg-[#f4a261] px-7 py-3.5 font-bold text-[#264653] shadow-lift transition hover:-translate-y-0.5 hover:brightness-105"
         >
-          Join free <ArrowRight size={18} aria-hidden="true" />
+          {t.common.joinFree} <ArrowRight size={18} aria-hidden="true" />
         </Link>
       </section>
     </div>

@@ -1,40 +1,39 @@
 import { redirect } from "next/navigation";
+import { Briefcase, Building, Sparkles } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
 import { completeOnboarding } from "@/app/actions/profile";
 import { ProfileFields } from "@/components/profile-fields";
-import { Briefcase, Building, Sparkles } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
 import { DreamPicker } from "@/components/dream-picker";
 import { requireUser } from "@/lib/session";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Get started" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.onboarding };
+}
 
 export default async function OnboardingPage() {
   const { profile } = await requireUser();
   if (profile.onboarded) redirect("/dashboard");
-
-  const copy = {
-    youth: ["Let's build your path", "Tell us a bit about you and the job you dream of. We'll create your step-by-step path."],
-    experienced: ["Set up your profile", "Show what you're good at and what you're open to, so the right people can find you."],
-    employer: ["Tell us about your company", "Candidates will see this when you message them."],
-  }[profile.role];
+  const { t } = await getT();
+  const o = t.onboarding;
+  const isYouth = profile.role === "youth";
 
   return (
     <div className="mx-auto max-w-xl">
       <PageHeader
-        title={copy[0]}
-        subtitle={copy[1]}
-        icon={profile.role === "youth" ? Sparkles : profile.role === "experienced" ? Briefcase : Building}
-        tone={profile.role === "youth" ? "flame" : profile.role === "experienced" ? "lagoon" : "sun"}
+        title={o.title[profile.role]}
+        subtitle={o.sub[profile.role]}
+        icon={isYouth ? Sparkles : profile.role === "experienced" ? Briefcase : Building}
+        tone={isYouth ? "flame" : profile.role === "experienced" ? "lagoon" : "sun"}
       />
       <Card>
-        <ActionForm
-          action={completeOnboarding}
-          submitLabel={profile.role === "youth" ? "Create my path" : "Finish"}
-          pendingLabel={profile.role === "youth" ? "Building your path…" : "Saving…"}
-        >
-          {profile.role === "youth" && <DreamPicker />}
-          <ProfileFields profile={profile} onboarding />
+        <ActionForm action={completeOnboarding} submitLabel={isYouth ? o.createPath : o.finish} pendingLabel={isYouth ? o.building : t.common.saving}>
+          {isYouth && (
+            <DreamPicker text={{ label: o.dreamLabel, placeholder: o.dreamPlaceholder, ideas: o.dreamIdeas, hint: o.dreamHint, suggestions: o.suggestions }} />
+          )}
+          <ProfileFields profile={profile} t={t} onboarding />
         </ActionForm>
       </Card>
     </div>

@@ -4,12 +4,18 @@ import { addAchievement, deleteAchievement, updateAchievement } from "@/app/acti
 import { Award, ExternalLink, NotebookPen, Pencil, Sparkles, Trash } from "lucide-react";
 import { Card, EmptyState, IconTile, PageHeader, Tag, iconBtn, input, label, hint, type Tone } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
+import { formatDate, getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Achievements" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.log };
+}
 
 export default async function LogPage({ searchParams }: PageProps<"/log">) {
   const { supabase, user, profile } = await requireOnboarded();
-  if (profile.role === "employer") return <EmptyState icon={Award} title="Achievements are for job seekers" body="Use “Find talent” to discover people." href="/discover" cta="Find talent" />;
+  const { t } = await getT();
+  const L = t.log;
+  if (profile.role === "employer") return <EmptyState icon={Award} title={L.employerTitle} body={L.employerBody} href="/discover" cta={t.nav.findTalent} />;
 
   const sp = await searchParams;
   const presetStep = typeof sp.step === "string" ? sp.step : "";
@@ -27,41 +33,41 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
       <div>
-        <PageHeader icon={NotebookPen} tone="flame" title="Log an achievement" subtitle="A project, a course, a competition, a volunteer task, a job. Small things count." />
+        <PageHeader icon={NotebookPen} tone="flame" title={L.title} subtitle={L.sub} />
         <Card>
-          <ActionForm action={addAchievement} submitLabel="Save achievement" pendingLabel="Saving…" resetOnSuccess>
+          <ActionForm action={addAchievement} submitLabel={L.save} pendingLabel={t.common.saving} resetOnSuccess>
             <div>
-              <label htmlFor="title" className={label}>What did you do?</label>
-              <input id="title" name="title" required maxLength={100} placeholder="Designed a logo for the school club" className={input} />
+              <label htmlFor="title" className={label}>{L.what}</label>
+              <input id="title" name="title" required maxLength={100} placeholder={L.whatPh} className={input} />
             </div>
             <div>
-              <label htmlFor="description" className={label}>Details</label>
-              <textarea id="description" name="description" rows={3} maxLength={600} placeholder="What was your part? What was the result?" className={input} />
+              <label htmlFor="description" className={label}>{L.details}</label>
+              <textarea id="description" name="description" rows={3} maxLength={600} placeholder={L.detailsPh} className={input} />
             </div>
             <div>
-              <label htmlFor="skills" className={label}>Skills used</label>
-              <input id="skills" name="skills" placeholder="Figma, Teamwork" className={input} />
-              <p className={hint}>Separate with commas.</p>
+              <label htmlFor="skills" className={label}>{L.skills}</label>
+              <input id="skills" name="skills" placeholder={L.skillsPh} className={input} />
+              <p className={hint}>{t.common.skillsHint}</p>
             </div>
             {steps && steps.length > 0 && (
               <div>
-                <label htmlFor="step_id" className={label}>Path step (optional)</label>
+                <label htmlFor="step_id" className={label}>{L.pathStep}</label>
                 <select id="step_id" name="step_id" defaultValue={presetStep} className={input}>
-                  <option value="">Not linked to a step</option>
+                  <option value="">{L.notLinked}</option>
                   {steps.map((s) => (
                     <option key={s.id} value={s.id}>{s.position}. {s.title}</option>
                   ))}
                 </select>
-                <p className={hint}>Linking marks the step as done.</p>
+                <p className={hint}>{L.linkHint}</p>
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label htmlFor="achieved_on" className={label}>Date</label>
+                <label htmlFor="achieved_on" className={label}>{L.date}</label>
                 <input id="achieved_on" name="achieved_on" type="date" defaultValue={today} max={today} className={input} />
               </div>
               <div>
-                <label htmlFor="proof_url" className={label}>Proof link (optional)</label>
+                <label htmlFor="proof_url" className={label}>{L.proof}</label>
                 <input id="proof_url" name="proof_url" type="url" placeholder="https://…" className={input} />
               </div>
             </div>
@@ -70,7 +76,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
       </div>
 
       <div>
-        <PageHeader icon={Award} tone="lagoon" title="Your log" subtitle={`${achievements?.length ?? 0} logged so far`} />
+        <PageHeader icon={Award} tone="lagoon" title={L.yourLog} subtitle={L.count(achievements?.length ?? 0)} />
         {achievements && achievements.length > 0 ? (
           <ul className="space-y-3">
             {achievements.map((a, i) => (
@@ -81,12 +87,12 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                     <div className="min-w-0 flex-1">
                       <p className="font-heading text-lg font-bold text-heading">{a.title}</p>
                       <p className="text-xs text-muted">
-                        {a.achieved_on}
-                        {a.step_id && stepTitle.get(a.step_id) ? ` · Step: ${stepTitle.get(a.step_id)}` : ""}
+                        {formatDate(t, a.achieved_on)}
+                        {a.step_id && stepTitle.get(a.step_id) ? ` · ${L.stepLabel(stepTitle.get(a.step_id)!)}` : ""}
                       </p>
                     </div>
                     <form action={deleteAchievement.bind(null, a.id)}>
-                      <button className={`${iconBtn} hover:text-danger`} aria-label={`Delete ${a.title}`} title="Delete">
+                      <button className={`${iconBtn} hover:text-danger`} aria-label={L.deleteAria(a.title)} title={t.common.delete}>
                         <Trash size={16} aria-hidden="true" />
                       </button>
                     </form>
@@ -95,37 +101,37 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                   {a.skills.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{a.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>}
                   {a.proof_url && (
                     <a href={a.proof_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-brand">
-                      <ExternalLink size={14} aria-hidden="true" /> View proof
+                      <ExternalLink size={14} aria-hidden="true" /> {L.viewProof}
                     </a>
                   )}
                   <details className="mt-3">
                     <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-muted hover:text-heading">
-                      <Pencil size={13} aria-hidden="true" /> Edit
+                      <Pencil size={13} aria-hidden="true" /> {t.common.edit}
                     </summary>
-                    <ActionForm action={updateAchievement} submitLabel="Save changes" pendingLabel="Saving…" className="mt-3 space-y-3">
+                    <ActionForm action={updateAchievement} submitLabel={L.saveChanges} pendingLabel={t.common.saving} className="mt-3 space-y-3">
                       <input type="hidden" name="id" value={a.id} />
                       <p className="rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
-                        Changing the title or details removes endorsements on this achievement, so they always match what was endorsed.
+                        {L.editWarning}
                       </p>
                       <div>
-                        <label htmlFor={`et-${a.id}`} className={label}>Title</label>
+                        <label htmlFor={`et-${a.id}`} className={label}>{L.what}</label>
                         <input id={`et-${a.id}`} name="title" defaultValue={a.title} required maxLength={100} className={input} />
                       </div>
                       <div>
-                        <label htmlFor={`ed-${a.id}`} className={label}>Details</label>
+                        <label htmlFor={`ed-${a.id}`} className={label}>{L.details}</label>
                         <textarea id={`ed-${a.id}`} name="description" rows={2} defaultValue={a.description} maxLength={600} className={input} />
                       </div>
                       <div>
-                        <label htmlFor={`es-${a.id}`} className={label}>Skills</label>
+                        <label htmlFor={`es-${a.id}`} className={label}>{L.skills}</label>
                         <input id={`es-${a.id}`} name="skills" defaultValue={a.skills.join(", ")} className={input} />
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <div>
-                          <label htmlFor={`edt-${a.id}`} className={label}>Date</label>
+                          <label htmlFor={`edt-${a.id}`} className={label}>{L.date}</label>
                           <input id={`edt-${a.id}`} name="achieved_on" type="date" defaultValue={a.achieved_on} max={today} className={input} />
                         </div>
                         <div>
-                          <label htmlFor={`ep-${a.id}`} className={label}>Proof link</label>
+                          <label htmlFor={`ep-${a.id}`} className={label}>{L.proofShort}</label>
                           <input id={`ep-${a.id}`} name="proof_url" type="url" defaultValue={a.proof_url ?? ""} className={input} />
                         </div>
                       </div>
@@ -136,7 +142,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
             ))}
           </ul>
         ) : (
-          <EmptyState icon={Sparkles} title="Nothing logged yet" body="Add your first achievement. It builds your profile and your CV." />
+          <EmptyState icon={Sparkles} title={L.emptyTitle} body={L.emptyBody} />
         )}
       </div>
     </div>

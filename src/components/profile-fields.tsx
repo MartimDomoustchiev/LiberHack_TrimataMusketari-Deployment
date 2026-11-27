@@ -1,80 +1,86 @@
 import { input, label, hint } from "@/components/ui";
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
+import type { Dict } from "@/lib/i18n/dictionaries";
 
 /** Shared field set for onboarding and settings. */
-export function ProfileFields({ profile, onboarding = false }: { profile: Profile; onboarding?: boolean }) {
+export function ProfileFields({ profile, t, onboarding = false }: { profile: Profile; t: Dict; onboarding?: boolean }) {
   const isEmployer = profile.role === "employer";
   const isExperienced = profile.role === "experienced";
+  const f = t.fields;
   return (
     <>
       <div>
-        <label htmlFor="full_name" className={label}>Full name</label>
+        <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
         <input id="full_name" name="full_name" defaultValue={profile.full_name} required className={input} />
       </div>
       {isEmployer && (
         <div>
-          <label htmlFor="company_name" className={label}>Company or organisation</label>
+          <label htmlFor="company_name" className={label}>{f.company}</label>
           <input id="company_name" name="company_name" defaultValue={profile.company_name} required className={input} />
         </div>
       )}
       <div>
-        <label htmlFor="headline" className={label}>
-          {isEmployer ? "What do you do?" : "Headline"}
-        </label>
-        <input
-          id="headline"
-          name="headline"
-          defaultValue={profile.headline}
-          placeholder={isExperienced ? "Senior DevOps engineer, 12 years" : isEmployer ? "Design studio hiring juniors" : "Aspiring graphic designer"}
-          className={input}
-        />
+        <label htmlFor="headline" className={label}>{isEmployer ? f.headlineEmployer : f.headline}</label>
+        <input id="headline" name="headline" defaultValue={profile.headline} placeholder={f.headlinePh[profile.role]} className={input} />
       </div>
       <div>
-        <label htmlFor="city" className={label}>City</label>
-        <input id="city" name="city" defaultValue={profile.city} placeholder="Sofia" className={input} />
+        <label htmlFor="city" className={label}>{f.city}</label>
+        <input id="city" name="city" defaultValue={profile.city} placeholder={f.cityPh} className={input} />
       </div>
       <div>
-        <label htmlFor="bio" className={label}>About</label>
+        <label htmlFor="bio" className={label}>{f.about}</label>
         <textarea id="bio" name="bio" rows={3} defaultValue={profile.bio} className={input} />
       </div>
       {!isEmployer && (
         <div>
-          <label htmlFor="skills" className={label}>
-            {isExperienced ? "Key skills (required)" : "Skills you already have (optional)"}
-          </label>
+          <label htmlFor="skills" className={label}>{isExperienced ? f.skillsExperienced : f.skillsYouth}</label>
           <input
             id="skills"
             name="skills"
             defaultValue={profile.declared_skills.join(", ")}
-            placeholder="Figma, Illustration, Teamwork"
+            placeholder={f.skillsPh}
             required={isExperienced}
             className={input}
           />
-          <p className={hint}>Separate with commas. Skills from your logged achievements are added automatically.</p>
+          <p className={hint}>{f.skillsAuto}</p>
         </div>
       )}
       {isExperienced && (
         <fieldset>
-          <legend className={label}>I&apos;m open to</legend>
-          <div className="flex flex-wrap gap-3">
+          <legend className={label}>{f.openTo}</legend>
+          <div className="flex flex-wrap gap-2">
             {OPEN_TO_OPTIONS.map((o) => (
-              <label key={o} className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft has-[:checked]:text-lagoon-ink">
+              <label
+                key={o}
+                className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft has-[:checked]:text-lagoon-ink"
+              >
                 <input type="checkbox" name="open_to" value={o} defaultChecked={profile.open_to.includes(o)} />
-                {o}
+                {t.common.openTo[o]}
               </label>
             ))}
           </div>
         </fieldset>
       )}
+      {profile.role !== "youth" && "verification_note" in profile && (
+        <div>
+          <label htmlFor="verification_note" className={label}>{f.verifyLabel}</label>
+          <input
+            id="verification_note"
+            name="verification_note"
+            maxLength={300}
+            defaultValue={profile.verification_note ?? ""}
+            placeholder={f.verifyPh}
+            className={input}
+          />
+          <p className={hint}>{f.verifyHint}</p>
+        </div>
+      )}
       {!onboarding && profile.role !== "employer" && (
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border bg-surface-2 p-4 transition has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
           <input type="checkbox" name="is_discoverable" defaultChecked={profile.is_discoverable} className="mt-1 h-5 w-5" />
           <span>
-            <span className="block text-sm font-semibold">Make me discoverable to employers</span>
-            <span className="block text-xs text-muted">
-              Off by default. When on, signed-in employers can find your profile, path progress and achievements, and message you.
-              Your CV stays private.
-            </span>
+            <span className="block text-sm font-bold text-heading">{f.discoverTitle}</span>
+            <span className="block text-xs text-muted">{f.discoverBody}</span>
           </span>
         </label>
       )}

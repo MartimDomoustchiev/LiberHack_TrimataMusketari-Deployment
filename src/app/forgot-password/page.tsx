@@ -3,22 +3,27 @@ import { ActionForm } from "@/components/action-form";
 import { requestPasswordReset } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { input, label } from "@/components/ui";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Forgot password" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.forgot };
+}
 
-export default function ForgotPasswordPage() {
+export default async function ForgotPasswordPage() {
+  const { t } = await getT();
   return (
-    <AuthShell title="Forgot your password?" subtitle="Enter your email and we'll send you a link to set a new one.">
-      <ActionForm action={requestPasswordReset} submitLabel="Send reset link" pendingLabel="Sending…">
+    <AuthShell title={t.auth.forgotTitle} subtitle={t.auth.forgotSub}>
+      <ActionForm action={requestPasswordReset} submitLabel={t.auth.sendReset} pendingLabel={t.common.sending}>
         <div>
-          <label htmlFor="email" className={label}>Email</label>
+          <label htmlFor="email" className={label}>{t.common.email}</label>
           <input id="email" name="email" type="email" autoComplete="email" required className={input} />
         </div>
       </ActionForm>
       <p className="mt-6 text-sm text-muted">
-        Remembered it?{" "}
+        {t.auth.remembered}{" "}
         <Link href="/login" className="font-bold text-brand">
-          Sign in
+          {t.common.signIn}
         </Link>
       </p>
     </AuthShell>

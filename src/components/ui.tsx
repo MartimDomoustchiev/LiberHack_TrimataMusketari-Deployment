@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ComponentType, ReactNode, SVGProps } from "react";
+import type { Dict } from "@/lib/i18n/dictionaries";
 
 export type IconType = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string; strokeWidth?: number | string }>;
 
@@ -85,20 +86,18 @@ export function Tag({ children, tone }: { children: ReactNode; tone?: Tone }) {
   return <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${t.soft} ${t.ink}`}>{children}</span>;
 }
 
-export function ProgressBar({ done, total }: { done: number; total: number }) {
+export function ProgressBar({ done, total, t }: { done: number; total: number; t: Dict }) {
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
   return (
     <div>
       <div className="mb-1.5 flex justify-between text-xs font-semibold text-muted">
-        <span>
-          {done} of {total} steps
-        </span>
+        <span>{t.progress.steps(done, total)}</span>
         <span className="text-brand">{pct}%</span>
       </div>
       <div
         className="h-3 overflow-hidden rounded-full bg-sand-soft"
         role="progressbar"
-        aria-label={`Path progress: ${done} of ${total} steps`}
+        aria-label={t.progress.aria(done, total)}
         aria-valuenow={pct}
         aria-valuemin={0}
         aria-valuemax={100}

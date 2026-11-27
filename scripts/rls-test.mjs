@@ -20,7 +20,8 @@ await db.exec(migration);
 await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000002_grants.sql", import.meta.url)), "utf8"));
 const hardening = readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000003_hardening.sql", import.meta.url)), "utf8");
 await db.exec(hardening);
-console.log("✓ migrations applied (schema + grants + hardening)");
+await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000004_verification.sql", import.meta.url)), "utf8"));
+console.log("✓ migrations applied (schema + grants + hardening + verification)");
 
 const user = async (role, name) =>
   (await db.query(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
@@ -29,6 +30,8 @@ const n = (await db.query("select count(*)::int c from public.profiles")).rows[0
 console.log(n === 4 ? "✓ trigger created 4 profiles" : "✗ profiles: " + n);
 
 await db.exec(`update public.profiles set onboarded = true`);
+const asService = async (sql) => { await db.exec(`select set_config('request.jwt.claim.sub', '', false)`); return db.query(sql); };
+await asService(`update public.profiles set is_verified = true where id in ('${E}', '${S}')`);
 const as = async (id, sql, params) => {
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${id}', false)`);
   try { return await db.query(sql, params); } finally { await db.exec(`reset role`); }
@@ -115,5 +118,26 @@ check(await fails(() => as(B, `select public.take_ai_quota('cv', 1000)`)), "call
 // signed-out visitors cannot call helper functions
 const anonCan = (await db.query(`select has_function_privilege('anon', 'public.current_role_of(uuid)', 'execute') as can`)).rows[0].can;
 check(!anonCan, "signed-out visitors cannot call helper functions");
+
+
+// ---------------- verification (migration 4)
+const E2 = await user("employer", "Unverified Co"), S2 = await user("experienced", "Unverified Senior"), ADM = await user("experienced", "Admin");
+await asService(`update public.profiles set onboarded = true, is_admin = true, is_verified = true where id = '${ADM}'`);
+await asService(`update public.profiles set onboarded = true where id in ('${E2}', '${S2}')`);
+check(await fails(() => as(E2, `insert into public.messages (sender_id, recipient_id, body) values ('${E2}', '${A}', 'hi')`)), "UNVERIFIED employer cannot start a conversation");
+const poster = (await asService(`insert into public.achievements (user_id, title) values ('${A}', 'Poster') returning id`)).rows[0].id;
+check(await fails(() => as(S2, `insert into public.endorsements (achievement_id, endorser_id, comment) values ('${poster}', '${S2}', 'nice')`)), "UNVERIFIED experienced member cannot endorse");
+await as(S, `insert into public.endorsements (achievement_id, endorser_id, comment) values ('${poster}', '${S}', 'solid poster')`);
+check(true, "a VERIFIED experienced member can endorse");
+check(await fails(() => as(E2, `update public.profiles set is_verified = true where id = '${E2}'`)), "users cannot verify themselves");
+check(await fails(() => as(E2, `update public.profiles set is_admin = true where id = '${E2}'`)), "users cannot make themselves admin");
+r = await as(ADM, `update public.profiles set is_verified = true where id = '${E2}'`);
+check(r.affectedRows === 1, "an admin can verify an employer");
+await as(E2, `insert into public.messages (sender_id, recipient_id, body) values ('${E2}', '${A}', 'hello after verification')`);
+check(true, "after verification the employer can message a discoverable user");
+r = await as(E, `update public.profiles set is_verified = false where id = '${E2}'`);
+check(r.affectedRows === 0, "a non-admin cannot change someone else's verification");
+r = await as(E2, `update public.profiles set verification_note = 'https://company.bg, EIK 123456789' where id = '${E2}'`);
+check(r.affectedRows === 1, "users can fill in their own verification note");
 
 console.log("\nRLS checks finished.");

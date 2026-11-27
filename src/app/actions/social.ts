@@ -3,23 +3,22 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
 import { str, type ActionState } from "@/lib/form";
+import { getT } from "@/lib/i18n/server";
 
 export async function endorse(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
+  const { t } = await getT();
   const achievementId = str(formData, "achievement_id", 60);
   const comment = str(formData, "comment", 500);
-  if (comment.length < 3) return { error: "Write a short comment." };
+  if (comment.length < 3) return { error: t.social.errComment };
 
-  // RLS enforces: experienced users only, not your own work, owner must be visible
+  // RLS enforces: verified experienced members only, not your own work, owner must be visible
   const { error } = await supabase
     .from("endorsements")
     .insert({ achievement_id: achievementId, endorser_id: user.id, comment });
-  if (error) {
-    if (error.code === "23505") return { error: "You already endorsed this." };
-    return { error: "You can't endorse this achievement." };
-  }
+  if (error) return { error: error.code === "23505" ? t.social.errDuplicate : t.social.errEndorse };
   revalidatePath("/profile/[id]", "page");
-  return { ok: true, message: "Endorsement added." };
+  return { ok: true, message: t.social.added };
 }
 
 export async function removeEndorsement(id: string) {
@@ -30,22 +29,15 @@ export async function removeEndorsement(id: string) {
 
 export async function sendMessage(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
+  const { t } = await getT();
   const recipient = str(formData, "recipient_id", 60);
   const body = str(formData, "body", 2000);
-  if (!body) return { error: "Write a message first." };
-  if (recipient === user.id) return { error: "You can't message yourself." };
+  if (!body) return { error: t.social.errEmpty };
+  if (recipient === user.id) return { error: t.social.errSelf };
 
-  const { error } = await supabase
-    .from("messages")
-    .insert({ sender_id: user.id, recipient_id: recipient, body });
-  if (error) {
-    return {
-      error:
-        profile.role === "employer"
-          ? "Could not send the message."
-          : "You can only reply to someone who has written to you first.",
-    };
-  }
+  // RLS enforces: verified employers may start conversations with discoverable people; others only reply
+  const { error } = await supabase.from("messages").insert({ sender_id: user.id, recipient_id: recipient, body });
+  if (error) return { error: profile.role === "employer" ? t.social.errEmployer : t.social.errReply };
   revalidatePath("/messages", "layout");
-  return { ok: true, message: "Sent." };
+  return { ok: true, message: t.social.sent };
 }

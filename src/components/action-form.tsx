@@ -5,7 +5,7 @@ import { useFormStatus } from "react-dom";
 import { btn } from "@/components/ui";
 import type { ActionState } from "@/lib/form";
 
-export function SubmitButton({ children, pendingLabel = "Working…", className = btn }: { children: ReactNode; pendingLabel?: string; className?: string }) {
+export function SubmitButton({ children, pendingLabel = "…", className = btn }: { children: ReactNode; pendingLabel?: string; className?: string }) {
   const { pending } = useFormStatus();
   return (
     <button type="submit" disabled={pending} className={className}>

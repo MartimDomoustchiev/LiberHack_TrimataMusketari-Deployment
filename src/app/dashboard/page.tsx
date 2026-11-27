@@ -1,14 +1,21 @@
 import Link from "next/link";
-import { ArrowRight, Award, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, Users } from "lucide-react";
+import { ArrowRight, Award, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, Users } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
-import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input } from "@/components/ui";
-import type { Achievement, PathStep } from "@/lib/types";
+import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input, type Tone } from "@/components/ui";
+import { needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
+import { getT } from "@/lib/i18n/server";
+import type { Dict } from "@/lib/i18n/dictionaries";
 
-export const metadata = { title: "Home" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.home };
+}
 
 export default async function DashboardPage() {
   const { supabase, user, profile } = await requireOnboarded();
-  const firstName = profile.full_name.split(" ")[0] || "there";
+  const { t } = await getT();
+  const d = t.dashboard;
+  const firstName = profile.full_name.split(" ")[0] || "";
 
   if (profile.role === "employer") {
     const [{ count: candidates }, { count: received }] = await Promise.all([
@@ -17,23 +24,24 @@ export default async function DashboardPage() {
     ]);
     return (
       <div className="space-y-6">
-        <Hello name={profile.full_name} title={`Hi, ${firstName} 👋`} subtitle={profile.company_name || profile.headline} />
+        <Hello name={profile.full_name} title={d.hi(firstName)} subtitle={profile.company_name || profile.headline} />
+        {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
         <div className="relative overflow-hidden rounded-[2rem] bg-[#264653] p-6 sm:p-8">
           <span className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-[#e76f51]/40 blur-3xl" aria-hidden="true" />
           <span className="absolute -bottom-16 left-10 h-48 w-48 rounded-full bg-[#2a9d8f]/40 blur-3xl" aria-hidden="true" />
-          <h2 className="relative text-2xl font-bold text-[#fbf6ec] sm:text-3xl">Who are you looking for?</h2>
-          <p className="relative mt-1 text-[#e9dfcf]">Describe the person in plain words. AI ranks people by their real progress.</p>
+          <h2 className="relative text-2xl font-bold text-[#fbf6ec] sm:text-3xl">{d.employerTitle}</h2>
+          <p className="relative mt-1 text-[#e9dfcf]">{d.employerSub}</p>
           <form action="/discover" className="relative mt-5 flex flex-col gap-2 sm:flex-row">
-            <label htmlFor="dq" className="sr-only">Who do you need?</label>
-            <input id="dq" name="q" placeholder="Junior designer in Sofia, can start part-time" className={`${input} bg-white text-[#264653]`} />
+            <label htmlFor="dq" className="sr-only">{d.employerTitle}</label>
+            <input id="dq" name="q" placeholder={d.employerPh} className={`${input} bg-white text-[#264653]`} />
             <button className="inline-flex items-center justify-center gap-2 rounded-full bg-[#f4a261] px-6 py-2.5 font-bold text-[#264653] transition hover:brightness-105">
-              <Search size={18} aria-hidden="true" /> Search
+              <Search size={18} aria-hidden="true" /> {t.common.search}
             </button>
           </form>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <StatTile icon={Users} tone="lagoon" value={candidates ?? 0} label="People open to being found" href="/discover" />
-          <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label="Replies received" href="/messages" />
+          <StatTile icon={Users} tone="lagoon" value={candidates ?? 0} label={d.stat.candidates} href="/discover" />
+          <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.replies} href="/messages" />
         </div>
       </div>
     );
@@ -60,17 +68,19 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <Hello name={profile.full_name} title={`Hi, ${firstName} 👋`} subtitle={profile.headline || "Let's keep going."} />
+      <Hello name={profile.full_name} title={d.hi(firstName)} subtitle={profile.headline || d.keepGoing} />
+
+      {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
 
       {!profile.is_discoverable && (
         <div className="flex flex-wrap items-center gap-4 rounded-3xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">
           <IconTile icon={EyeOff} tone="peach" />
           <div className="min-w-0 flex-1">
-            <p className="font-bold text-heading">Employers can&apos;t see you yet</p>
-            <p className="text-sm text-muted">Turn on “discoverable” when you&apos;re ready. It&apos;s off by default.</p>
+            <p className="font-bold text-heading">{d.hiddenTitle}</p>
+            <p className="text-sm text-muted">{d.hiddenBody}</p>
           </div>
           <Link href="/settings" className={btn}>
-            <Eye size={16} aria-hidden="true" /> Make me visible
+            <Eye size={16} aria-hidden="true" /> {d.makeVisible}
           </Link>
         </div>
       )}
@@ -81,84 +91,103 @@ export default async function DashboardPage() {
             <span className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#e76f51]/35 blur-3xl" aria-hidden="true" />
             <span className="absolute -bottom-14 right-24 h-40 w-40 rounded-full bg-[#e9c46a]/25 blur-3xl" aria-hidden="true" />
             <div className="relative flex items-center gap-4">
-              <ProgressRing pct={pct} size={76} label={`${pct}% of your path done`} />
+              <ProgressRing pct={pct} size={76} label={t.progress.ring(pct)} />
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#e9c46a]">Your dream</p>
-                <p className="font-heading text-2xl font-bold text-white sm:text-3xl">{path?.dream ?? "Not set yet"}</p>
-                <p className="text-sm text-[#d8e6e8]">
-                  {done} of {total} steps done
-                </p>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#e9c46a]">{d.yourDream}</p>
+                <p className="font-heading text-2xl font-bold text-white sm:text-3xl">{path?.dream ?? d.notSet}</p>
+                <p className="text-sm text-[#d8e6e8]">{d.stepsDone(done, total)}</p>
               </div>
             </div>
             {next ? (
               <div className="relative mt-6 rounded-2xl bg-white/10 p-4 backdrop-blur">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#f4a261]">Next step</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#f4a261]">{d.nextStep}</p>
                 <p className="mt-1 font-heading text-xl font-bold text-white">{next.title}</p>
                 {next.description && <p className="mt-1 text-sm text-[#d8e6e8]">{next.description}</p>}
                 <Link
                   href={`/log?step=${next.id}`}
                   className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#f4a261] px-5 py-2.5 text-sm font-bold text-[#264653] transition hover:brightness-105"
                 >
-                  <Plus size={16} aria-hidden="true" /> Log something for this step
+                  <Plus size={16} aria-hidden="true" /> {d.logForStep}
                 </Link>
               </div>
             ) : (
-              <p className="relative mt-6 rounded-2xl bg-white/10 p-4 text-sm">
-                {total ? "Every step done. Amazing! Time to apply and keep logging." : "Create your path to see your next step."}
-              </p>
+              <p className="relative mt-6 rounded-2xl bg-white/10 p-4 text-sm">{total ? d.allDone : d.createPathHint}</p>
             )}
           </div>
           <div className="grid grid-cols-2 gap-4">
-            <StatTile icon={Award} tone="lagoon" value={achievements?.length ?? 0} label="Achievements" href="/log" />
-            <StatTile icon={Star} tone="sun" value={endorsements ?? 0} label="Endorsements" href={`/profile/${user.id}`} />
-            <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label="Messages" href="/messages" />
-            <StatTile icon={Route} tone="flame" value={`${done}/${total}`} label="Path steps" href="/path" />
+            <StatTile icon={Award} tone="lagoon" value={achievements?.length ?? 0} label={d.stat.achievements} href="/log" />
+            <StatTile icon={Star} tone="sun" value={endorsements ?? 0} label={d.stat.endorsements} href={`/profile/${user.id}`} />
+            <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.messages} href="/messages" />
+            <StatTile icon={Route} tone="flame" value={`${done}/${total}`} label={d.stat.pathSteps} href="/path" />
           </div>
         </div>
       )}
 
       {profile.role === "experienced" && (
         <div className="grid gap-4 sm:grid-cols-3">
-          <StatTile icon={Award} tone="lagoon" value={achievements?.length ?? 0} label="Achievements" href="/log" />
-          <StatTile icon={Star} tone="sun" value={endorsements ?? 0} label="Endorsements received" href={`/profile/${user.id}`} />
-          <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label="Messages" href="/messages" />
+          <StatTile icon={Award} tone="lagoon" value={achievements?.length ?? 0} label={d.stat.achievements} href="/log" />
+          <StatTile icon={Star} tone="sun" value={endorsements ?? 0} label={d.stat.endorsementsReceived} href={`/profile/${user.id}`} />
+          <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.messages} href="/messages" />
         </div>
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <QuickAction href="/log" icon={Plus} tone="flame" title="Log an achievement" body="Small things count." />
-        <QuickAction href="/cv" icon={FileText} tone="lagoon" title="Build my CV" body="AI writes it from your log." />
+        <QuickAction href="/log" icon={Plus} tone="flame" text={d.quick.log} />
+        <QuickAction href="/cv" icon={FileText} tone="lagoon" text={d.quick.cv} />
         {profile.role === "experienced" ? (
-          <QuickAction href="/discover" icon={Telescope} tone="sun" title="Discover youth" body="Endorse young talent." />
+          <QuickAction href="/discover" icon={Telescope} tone="sun" text={d.quick.youth} />
         ) : (
-          <QuickAction href="/path" icon={Target} tone="sun" title="My path" body="See every step." />
+          <QuickAction href="/path" icon={Target} tone="sun" text={d.quick.path} />
         )}
-        <QuickAction href={`/profile/${user.id}`} icon={User} tone="peach" title="My public profile" body="What employers see." />
+        <QuickAction href={`/profile/${user.id}`} icon={User} tone="peach" text={d.quick.profile} />
       </div>
 
       <Card>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold">Recent achievements</h2>
+          <h2 className="text-xl font-bold">{d.recent}</h2>
           <Link href="/log" className="inline-flex items-center gap-1 text-sm font-bold text-brand">
-            See all <ArrowRight size={15} aria-hidden="true" />
+            {t.common.seeAll} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
         {recent.length > 0 ? (
           <ul className="space-y-3">
             {recent.map((a, i) => (
               <li key={a.id} className="flex items-start gap-3 rounded-2xl bg-surface-2 p-3">
-                <IconTile icon={Award} tone={(["lagoon", "flame", "sun"] as const)[i % 3]} size="sm" />
+                <IconTile icon={Award} tone={(["lagoon", "flame", "sun"] as Tone[])[i % 3]} size="sm" />
                 <div className="min-w-0">
                   <p className="font-bold text-heading">{a.title}</p>
-                  <div className="mt-1 flex flex-wrap gap-1">{a.skills.slice(0, 4).map((s) => <Tag key={s}>{s}</Tag>)}</div>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {a.skills.slice(0, 4).map((s) => (
+                      <Tag key={s}>{s}</Tag>
+                    ))}
+                  </div>
                 </div>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">Nothing logged yet. Log your first one. Even small things count.</p>
+          <p className="text-sm text-muted">{d.nothing}</p>
         )}
       </Card>
+    </div>
+  );
+}
+
+function PendingVerification({ profile, t }: { profile: Profile; t: Dict }) {
+  const d = t.dashboard;
+  return (
+    <div className="flex flex-wrap items-center gap-4 rounded-3xl border-2 border-dashed border-sand bg-sun-soft p-4">
+      <IconTile icon={Clock} tone="sun" />
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-heading">{d.pendingTitle}</p>
+        <p className="text-sm text-muted">{profile.role === "employer" ? d.pendingEmployer : d.pendingExperienced}</p>
+        {!profile.verification_note && <p className="mt-1 text-xs font-semibold text-sun-ink">{d.pendingNoteMissing}</p>}
+      </div>
+      {!profile.verification_note && (
+        <Link href="/settings" className={btn}>
+          {t.common.settings}
+        </Link>
+      )}
     </div>
   );
 }
@@ -175,13 +204,13 @@ function Hello({ name, title, subtitle }: { name: string; title: string; subtitl
   );
 }
 
-function QuickAction({ href, icon, tone, title, body }: { href: string; icon: typeof Plus; tone: "flame" | "lagoon" | "sun" | "peach"; title: string; body: string }) {
+function QuickAction({ href, icon, tone, text }: { href: string; icon: typeof Plus; tone: Tone; text: [string, string] }) {
   return (
     <Link href={href} className="group flex items-center gap-3 rounded-3xl border border-border bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
       <IconTile icon={icon} tone={tone} />
       <div className="min-w-0 flex-1">
-        <p className="font-bold text-heading">{title}</p>
-        <p className="text-xs text-muted">{body}</p>
+        <p className="font-bold text-heading">{text[0]}</p>
+        <p className="text-xs text-muted">{text[1]}</p>
       </div>
       <ArrowRight size={18} className="text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden="true" />
     </Link>

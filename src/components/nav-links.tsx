@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, FileText, House, MessageCircle, Route, Search, Telescope } from "lucide-react";
+import { Award, FileText, House, MessageCircle, Route, Search, ShieldCheck, Telescope } from "lucide-react";
 
-const ICONS = { home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search, youth: Telescope };
+const ICONS = { home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search, youth: Telescope, admin: ShieldCheck };
 export type NavIcon = keyof typeof ICONS;
 export type NavItem = { href: string; label: string; icon: NavIcon };
 
@@ -44,14 +44,14 @@ export function NavLinks({ items }: { items: NavItem[] }) {
  * Phone: a fixed bottom tab bar. Rendered outside the header, because the header's
  * backdrop blur would otherwise become the containing block for position: fixed.
  */
-export function MobileTabBar({ items }: { items: NavItem[] }) {
+export function MobileTabBar({ items, label }: { items: NavItem[]; label: string }) {
   const pathname = usePathname();
   if (items.length === 0) return null;
 
   return (
       <div
         className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur md:hidden"
-        aria-label="Main"
+        aria-label={label}
         role="navigation"
       >
         <div className="mx-auto flex max-w-md justify-around">

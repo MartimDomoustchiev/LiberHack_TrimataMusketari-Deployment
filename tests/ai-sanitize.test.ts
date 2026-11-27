@@ -155,3 +155,11 @@ describe("withKeywordExtras", () => {
     expect(withKeywordExtras("designer Sofia", ai, candidates).map((r) => r.candidateId)).toEqual(["c2", "c1"]);
   });
 });
+
+describe("keyword matches are labelled", () => {
+  it("marks keyword results so the UI never calls them AI", () => {
+    expect(keywordRanking("designer Sofia", candidates).every((r) => r.byKeywords)).toBe(true);
+    const ranked = sanitizeRanking([{ candidateId: "c1", score: 90, reason: "Logged a logo project", evidence: ["x1"] }], candidates);
+    expect(ranked[0].byKeywords).toBeUndefined();
+  });
+});

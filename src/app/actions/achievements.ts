@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
+import { getT } from "@/lib/i18n/server";
 import { csv, httpUrlOrNull, str, type ActionState } from "@/lib/form";
 import { syncProfileSkills } from "@/lib/skills";
 
@@ -14,14 +15,15 @@ function refresh() {
 
 export async function addAchievement(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
-  if (profile.role === "employer") return { error: "Only job seekers log achievements." };
+  const { t } = await getT();
+  if (profile.role === "employer") return { error: t.log.err.employer };
 
   const title = str(formData, "title", 100);
-  if (title.length < 3) return { error: "Give your achievement a short title." };
+  if (title.length < 3) return { error: t.log.err.title };
 
   const proofRaw = str(formData, "proof_url", 300);
   const proof_url = httpUrlOrNull(proofRaw);
-  if (proofRaw && !proof_url) return { error: "Proof link must start with http:// or https://" };
+  if (proofRaw && !proof_url) return { error: t.log.err.proof };
 
   const dateRaw = str(formData, "achieved_on", 10);
   const achieved_on = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : new Date().toISOString().slice(0, 10);
@@ -36,7 +38,7 @@ export async function addAchievement(_prev: ActionState, formData: FormData): Pr
       .eq("id", stepRaw)
       .eq("paths.user_id", user.id)
       .single();
-    if (!step) return { error: "That path step was not found." };
+    if (!step) return { error: t.log.err.step };
     step_id = step.id;
   }
 
@@ -49,13 +51,13 @@ export async function addAchievement(_prev: ActionState, formData: FormData): Pr
     achieved_on,
     proof_url,
   });
-  if (error) return { error: "Could not save your achievement. Try again." };
+  if (error) return { error: t.log.err.save };
 
   // attaching to a step moves the path forward
   if (step_id) await supabase.from("path_steps").update({ done: true }).eq("id", step_id);
   await syncProfileSkills(supabase, user.id);
   refresh();
-  return { ok: true, message: step_id ? "Logged. Your path moved forward!" : "Logged." };
+  return { ok: true, message: step_id ? t.log.loggedMoved : t.log.logged };
 }
 
 export async function deleteAchievement(id: string) {
@@ -67,13 +69,14 @@ export async function deleteAchievement(id: string) {
 
 export async function updateAchievement(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
+  const { t } = await getT();
   const id = str(formData, "id", 60);
   const title = str(formData, "title", 100);
-  if (title.length < 3) return { error: "Give your achievement a short title." };
+  if (title.length < 3) return { error: t.log.err.title };
 
   const proofRaw = str(formData, "proof_url", 300);
   const proof_url = httpUrlOrNull(proofRaw);
-  if (proofRaw && !proof_url) return { error: "Proof link must start with http:// or https://" };
+  if (proofRaw && !proof_url) return { error: t.log.err.proof };
 
   const dateRaw = str(formData, "achieved_on", 10);
   const update: Record<string, unknown> = {
@@ -86,9 +89,9 @@ export async function updateAchievement(_prev: ActionState, formData: FormData):
 
   // .eq("user_id") as well as RLS: only your own achievements can change
   const { data, error } = await supabase.from("achievements").update(update).eq("id", id).eq("user_id", user.id).select("id");
-  if (error || !data?.length) return { error: "Could not save your changes. Try again." };
+  if (error || !data?.length) return { error: t.log.err.save };
 
   await syncProfileSkills(supabase, user.id);
   refresh();
-  return { ok: true, message: "Saved." };
+  return { ok: true, message: t.common.saved };
 }

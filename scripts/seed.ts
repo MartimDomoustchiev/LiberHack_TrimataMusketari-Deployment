@@ -35,75 +35,82 @@ type Person = {
   steps?: [string, string][];
   doneSteps?: number;
   fresh?: boolean; // confirmed account that has not onboarded yet (for the live demo)
+  verified?: boolean; // employers / experienced: checked by the team (default true)
+  admin?: boolean;
+  note?: string; // how the team can verify them
   achievements?: Ach[];
 };
 
+// Demo data is in Bulgarian, the app's default language.
 const DESIGN_STEPS: [string, string][] = [
-  ["Learn design basics", "Colour, type and layout. Finish one beginner course."],
-  ["Master a design tool", "Get comfortable with Figma or Photoshop."],
-  ["Design your first logo", "Make a logo for a friend, club or imaginary brand."],
-  ["Build a small portfolio", "Collect 3 pieces with a short note on each."],
-  ["Get feedback from a pro", "Show your work to a working designer."],
-  ["Apply for an internship", "Message studios and apply for junior roles."],
+  ["Научи основите на дизайна", "Цветове, шрифтове и композиция. Завърши един курс за начинаещи."],
+  ["Овладей дизайн програма", "Свикни с Figma или Photoshop."],
+  ["Направи първото си лого", "Създай лого за приятел, клуб или измислена марка."],
+  ["Събери малко портфолио", "Събери 3 проекта с кратка бележка към всеки."],
+  ["Поискай обратна връзка от професионалист", "Покажи работата си на дизайнер от практиката."],
+  ["Кандидатствай за стаж", "Пиши на студия и кандидатствай за начални позиции."],
 ];
 const WEB_STEPS: [string, string][] = [
-  ["Learn HTML, CSS and JavaScript", "Finish a beginner web course."],
-  ["Build a personal website", "Publish a simple site about you."],
-  ["Learn a framework", "Pick React and build a small app."],
-  ["Contribute to a project", "Fix a bug or help on an open-source project."],
-  ["Build a portfolio project", "Ship one app you are proud of."],
-  ["Apply for junior roles", "Apply and practise interview questions."],
+  ["Научи HTML, CSS и JavaScript", "Завърши курс по уеб за начинаещи."],
+  ["Направи личен сайт", "Публикувай прост сайт за себе си."],
+  ["Научи framework", "Избери React и направи малко приложение."],
+  ["Включи се в проект", "Поправи грешка или помогни в open-source проект."],
+  ["Направи проект за портфолиото", "Пусни едно приложение, с което се гордееш."],
+  ["Кандидатствай за junior позиции", "Кандидатствай и се упражнявай за интервюта."],
 ];
 const CARE_STEPS: [string, string][] = [
-  ["Explore nursing careers", "Talk to a nurse and read about the training."],
-  ["Complete first-aid training", "Get a first-aid certificate."],
-  ["Volunteer in a care setting", "Help at a clinic, hospice or charity."],
-  ["Apply to a nursing programme", "Prepare documents and apply."],
+  ["Разбери повече за професията на медицинска сестра", "Поговори с медицинска сестра и прочети за обучението."],
+  ["Мини курс по първа помощ", "Вземи сертификат за първа помощ."],
+  ["Стани доброволец в грижата за хора", "Помагай в клиника, хоспис или благотворителна организация."],
+  ["Кандидатствай за програма по здравни грижи", "Подготви документите и кандидатствай."],
 ];
 
 const people: Person[] = [
-  { email: "teodora@demo.oneforall.test", name: "Teodora Marinova", role: "youth", headline: "Aspiring graphic designer", city: "Sofia",
-    bio: "17, loves posters and branding.", skills: ["Teamwork"], dream: "Graphic designer", steps: DESIGN_STEPS, doneSteps: 3,
+  { email: "teodora@demo.oneforall.test", name: "Теодора Маринова", role: "youth", headline: "Бъдещ графичен дизайнер", city: "София",
+    bio: "На 17 години, обича плакати и брандинг.", skills: ["Работа в екип"], dream: "Графичен дизайнер", steps: DESIGN_STEPS, doneSteps: 3,
     achievements: [
-      { title: "Designed a logo for the school robotics club", description: "Made 3 concepts, the club voted for mine and now uses it on shirts.", skills: ["Figma", "Logo design"], days: 40, step: 3 },
-      { title: "Poster for the charity concert", description: "Designed the A3 poster, printed 50 copies.", skills: ["Photoshop", "Illustration"], days: 20 },
-      { title: "Finished a 6-week Figma course", description: "Completed all exercises.", skills: ["Figma", "UI design"], days: 70, step: 2 },
+      { title: "Лого за училищния клуб по роботика", description: "Направих 3 идеи, клубът избра моята и вече я носи на тениските си.", skills: ["Figma", "Лого дизайн"], days: 40, step: 3 },
+      { title: "Плакат за благотворителен концерт", description: "Направих плакат формат A3, отпечатани бяха 50 броя.", skills: ["Photoshop", "Илюстрация"], days: 20 },
+      { title: "Завърших 6-седмичен курс по Figma", description: "Направих всички упражнения.", skills: ["Figma", "UI дизайн"], days: 70, step: 2 },
     ] },
-  { email: "georgi@demo.oneforall.test", name: "Georgi Petrov", role: "youth", headline: "Learning web development", city: "Plovdiv",
-    skills: ["HTML"], dream: "Web developer", steps: WEB_STEPS, doneSteps: 2,
+  { email: "georgi@demo.oneforall.test", name: "Георги Петров", role: "youth", headline: "Уча уеб програмиране", city: "Пловдив",
+    skills: ["HTML"], dream: "Уеб програмист", steps: WEB_STEPS, doneSteps: 2,
     achievements: [
-      { title: "Built a personal website", description: "Plain HTML and CSS, hosted for free.", skills: ["HTML", "CSS"], days: 55, step: 2 },
-      { title: "Completed a JavaScript course", description: "Finished all 40 lessons.", skills: ["JavaScript"], days: 30, step: 1 },
+      { title: "Направих личен сайт", description: "Само с HTML и CSS, публикуван безплатно.", skills: ["HTML", "CSS"], days: 55, step: 2 },
+      { title: "Завърших курс по JavaScript", description: "Минах всичките 40 урока.", skills: ["JavaScript"], days: 30, step: 1 },
     ] },
-  { email: "elena@demo.oneforall.test", name: "Elena Dimitrova", role: "youth", headline: "Future nurse", city: "Varna",
-    dream: "Nurse", steps: CARE_STEPS, doneSteps: 2,
+  { email: "elena@demo.oneforall.test", name: "Елена Димитрова", role: "youth", headline: "Бъдеща медицинска сестра", city: "Варна",
+    dream: "Медицинска сестра", steps: CARE_STEPS, doneSteps: 2,
     achievements: [
-      { title: "First-aid certificate", description: "Two-day course with the Red Cross.", skills: ["First aid"], days: 90, step: 2 },
-      { title: "Volunteered at a care home", description: "Weekly visits, helped with activities.", skills: ["Empathy", "Communication"], days: 25, step: 3 },
+      { title: "Сертификат по първа помощ", description: "Двудневен курс с Българския Червен кръст.", skills: ["Първа помощ"], days: 90, step: 2 },
+      { title: "Доброволец в дом за възрастни хора", description: "Посещения всяка седмица, помагах в заниманията.", skills: ["Емпатия", "Комуникация"], days: 25, step: 3 },
     ] },
-  { email: "viktor@demo.oneforall.test", name: "Viktor Angelov", role: "youth", headline: "Video editing and social media", city: "Sofia",
-    dream: "Social media manager", steps: DESIGN_STEPS.slice(0, 4), doneSteps: 1,
+  { email: "viktor@demo.oneforall.test", name: "Виктор Ангелов", role: "youth", headline: "Видео монтаж и социални мрежи", city: "София",
+    dream: "Мениджър социални мрежи", steps: DESIGN_STEPS.slice(0, 4), doneSteps: 1,
     achievements: [
-      { title: "Ran the school Instagram for a term", description: "Posted 3 times a week, followers grew from 200 to 650.", skills: ["Social media", "Content creation"], days: 35 },
-      { title: "Edited 5 short videos", description: "Used CapCut for the school sports day.", skills: ["Video editing", "CapCut"], days: 15 },
+      { title: "Водих училищния Instagram цял срок", description: "Публикувах 3 пъти седмично, последователите станаха от 200 на 650.", skills: ["Социални мрежи", "Съдържание"], days: 35 },
+      { title: "Монтирах 5 кратки видеа", description: "С CapCut, за спортния празник на училището.", skills: ["Видео монтаж", "CapCut"], days: 15 },
     ] },
 
-  { email: "petar@demo.oneforall.test", name: "Petar Stoyanov", role: "experienced", headline: "Senior DevOps engineer, 15 years", city: "Sofia",
-    bio: "Built and ran infrastructure for fintech and e-commerce teams.", skills: ["Kubernetes", "AWS", "CI/CD", "Terraform"], open_to: ["advisory", "part-time", "mentoring"],
+  { email: "petar@demo.oneforall.test", name: "Петър Стоянов", role: "experienced", headline: "Senior DevOps инженер, 15 години опит", city: "София",
+    bio: "Изграждал и поддържал инфраструктура за финтех и онлайн търговия.", skills: ["Kubernetes", "AWS", "CI/CD", "Terraform"], open_to: ["advisory", "part-time", "mentoring"],
     achievements: [
-      { title: "Migrated a payment platform to Kubernetes", description: "Zero-downtime migration of 40 services.", skills: ["Kubernetes", "AWS"], days: 400 },
-      { title: "Cut deploy time from 40 to 6 minutes", description: "Rebuilt the CI/CD pipeline.", skills: ["CI/CD"], days: 250 },
+      { title: "Преместих платежна платформа в Kubernetes", description: "Миграция на 40 услуги без прекъсване.", skills: ["Kubernetes", "AWS"], days: 400 },
+      { title: "Съкратих времето за деплой от 40 на 6 минути", description: "Изградих наново CI/CD процеса.", skills: ["CI/CD"], days: 250 },
     ] },
-  { email: "ivana@demo.oneforall.test", name: "Ivana Koleva", role: "experienced", headline: "Senior UX designer", city: "Sofia",
-    bio: "10 years designing products. Happy to review juniors' work.", skills: ["UX design", "Figma", "User research"], open_to: ["mentoring", "part-time"],
-    achievements: [{ title: "Redesigned a banking app", description: "Task success rate up 28% in user tests.", skills: ["UX design", "User research"], days: 300 }] },
-  { email: "nikolay@demo.oneforall.test", name: "Nikolay Hristov", role: "experienced", headline: "Marketing director, hospitality", city: "Varna",
-    skills: ["Marketing strategy", "Social media", "Branding"], open_to: ["full-time", "advisory"] },
+  { email: "ivana@demo.oneforall.test", name: "Ивана Колева", role: "experienced", headline: "Senior UX дизайнер", city: "София",
+    bio: "10 години създавам продукти. С удоволствие преглеждам работата на начинаещи.", skills: ["UX дизайн", "Figma", "Потребителски проучвания"], open_to: ["mentoring", "part-time"],
+    achievements: [{ title: "Нов дизайн на банково приложение", description: "Успеваемостта на задачите в тестовете с потребители се повиши с 28%.", skills: ["UX дизайн", "Потребителски проучвания"], days: 300 }] },
+  { email: "nikolay@demo.oneforall.test", name: "Николай Христов", role: "experienced", headline: "Маркетинг директор, туризъм и хотелиерство", city: "Варна",
+    skills: ["Маркетинг стратегия", "Социални мрежи", "Брандинг"], open_to: ["full-time", "advisory"] },
 
-  { email: "maria@demo.oneforall.test", name: "Maria Ivanova", role: "youth", headline: "", city: "", fresh: true },
+  { email: "maria@demo.oneforall.test", name: "Мария Иванова", role: "youth", headline: "", city: "", fresh: true },
 
-  { email: "pixel@demo.oneforall.test", name: "Daniela Todorova", role: "employer", headline: "Design studio hiring juniors", city: "Sofia", company: "Pixel Studio" },
-  { email: "technova@demo.oneforall.test", name: "Stefan Iliev", role: "employer", headline: "Software company", city: "Plovdiv", company: "TechNova" },
+  { email: "pixel@demo.oneforall.test", name: "Даниела Тодорова", role: "employer", headline: "Дизайн студио, търсим начинаещи", city: "София", company: "Pixel Studio" },
+  { email: "technova@demo.oneforall.test", name: "Стефан Илиев", role: "employer", headline: "Софтуерна компания", city: "Пловдив", company: "TechNova",
+    verified: false, note: "technova.bg, ЕИК 204512345" },
+  { email: "admin@demo.oneforall.test", name: "Екипът на OneForAll", role: "experienced", headline: "Проверява работодатели и ментори", city: "София",
+    skills: ["Общност"], admin: true },
 ];
 
 async function findUserId(email: string): Promise<string | null> {
@@ -135,6 +142,8 @@ function must<T>(r: { data: unknown; error: { message: string } | null }, what: 
   if (r.error || r.data === null || r.data === undefined) throw new Error(`${what}: ${r.error?.message ?? "no data"}`);
   return r.data as T;
 }
+
+let warnedFlags = false;
 
 async function seedPerson(p: Person): Promise<{ id: string; achievementIds: string[] }> {
   const id = await ensureUser(p);
@@ -168,7 +177,7 @@ async function seedPerson(p: Person): Promise<{ id: string; achievementIds: stri
       declared_skills: p.skills ?? [],
       skills: p.skills ?? [],
       open_to: p.open_to ?? [],
-      is_discoverable: p.role !== "employer",
+      is_discoverable: p.role !== "employer" && !p.admin,
       onboarded: true,
     })
     .eq("id", id);
@@ -209,6 +218,18 @@ async function seedPerson(p: Person): Promise<{ id: string; achievementIds: stri
     achievementIds.push(row.id as string);
   }
 
+  // verification flags (migration 20261125000004). Skipped with a note if that migration hasn't run yet.
+  if (p.role !== "youth") {
+    const { error: flagError } = await admin
+      .from("profiles")
+      .update({ is_verified: p.verified ?? true, is_admin: p.admin ?? false, verification_note: p.note ?? "" })
+      .eq("id", id);
+    if (flagError && !warnedFlags) {
+      warnedFlags = true;
+      console.warn(`  (verification columns not found, run supabase/migrations/20261125000004_verification.sql: ${flagError.message})`);
+    }
+  }
+
   // derived skills = declared + achievement skills
   const all = [...new Set([...(p.skills ?? []), ...(p.achievements ?? []).flatMap((a) => a.skills)])];
   if (all.length) await admin.from("profiles").update({ skills: all }).eq("id", id);
@@ -229,11 +250,11 @@ async function main() {
   const { error } = await admin.from("endorsements").insert({
     achievement_id: logo,
     endorser_id: ivana.id,
-    comment: "I reviewed the three concepts. Clean, readable at small sizes, and she explained her choices well.",
+    comment: "Прегледах трите идеи. Изчистени, четими и в малък размер, а тя добре обясни избора си.",
   });
   if (error) throw error;
   console.log("✓ endorsement: Ivana → Teodora's logo");
-  console.log(`\nDone. Demo logins use the SEED_PASSWORD you provided. Fresh youth (starts at onboarding): maria@demo.oneforall.test. Employer: pixel@demo.oneforall.test`);
+  console.log(`\nDone. Demo logins use the SEED_PASSWORD you provided. Fresh youth (starts at onboarding): maria@demo.oneforall.test. Employer: pixel@demo.oneforall.test. Admin: admin@demo.oneforall.test (TechNova waits for verification)`);
 }
 
 main().catch((e) => {

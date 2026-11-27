@@ -3,37 +3,41 @@ import { ActionForm } from "@/components/action-form";
 import { signIn } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { input, label } from "@/components/ui";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata = { title: "Sign in" };
+export async function generateMetadata() {
+  const { t } = await getT();
+  return { title: t.titles.signIn };
+}
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
-  const sp = await searchParams;
+  const [sp, { t }] = await Promise.all([searchParams, getT()]);
   return (
-    <AuthShell title="Welcome back 👋" subtitle="Sign in to keep building your path.">
+    <AuthShell title={t.auth.welcome} subtitle={t.auth.welcomeSub}>
       {sp.verify === "failed" && (
         <p role="alert" className="mb-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
-          That verification link didn&apos;t work. If you already clicked it, your email may be confirmed, so try signing in. Otherwise request a new link.
+          {t.auth.verifyFailed}
         </p>
       )}
-      <ActionForm action={signIn} submitLabel="Sign in" pendingLabel="Signing in…">
+      <ActionForm action={signIn} submitLabel={t.common.signIn} pendingLabel={t.common.signingIn}>
         <div>
-          <label htmlFor="email" className={label}>Email</label>
+          <label htmlFor="email" className={label}>{t.common.email}</label>
           <input id="email" name="email" type="email" autoComplete="email" required className={input} />
         </div>
         <div>
           <div className="flex items-baseline justify-between">
-            <label htmlFor="password" className={label}>Password</label>
+            <label htmlFor="password" className={label}>{t.common.password}</label>
             <Link href="/forgot-password" className="text-xs font-bold text-brand">
-              Forgot password?
+              {t.auth.forgot}
             </Link>
           </div>
           <input id="password" name="password" type="password" autoComplete="current-password" required className={input} />
         </div>
       </ActionForm>
       <p className="mt-6 text-sm text-muted">
-        New here?{" "}
+        {t.auth.newHere}{" "}
         <Link href="/signup" className="font-bold text-brand">
-          Create an account
+          {t.auth.createAccount}
         </Link>
       </p>
     </AuthShell>
