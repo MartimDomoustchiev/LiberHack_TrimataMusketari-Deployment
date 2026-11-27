@@ -13,7 +13,8 @@ export type MobileAction =
   | 'generateCv' | 'saveCv' | 'guidedAnswers'
   | 'sendConnectionRequest' | 'respondToRequest' | 'removeConnection' | 'sendMessage' | 'submitReport'
   | 'completeOnboarding' | 'changeName' | 'updateSettings' | 'updateDiscoverable'
-  | 'uploadAvatar' | 'removeAvatar';
+  | 'uploadAvatar' | 'removeAvatar'
+  | 'startLesson' | 'finishLesson';
 
 /** A file for multipart upload (React Native's FormData accepts this shape). */
 export type BridgeFile = { uri: string; name: string; type: string };

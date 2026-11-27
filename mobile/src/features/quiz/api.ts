@@ -1,16 +1,6 @@
-import { callAction, type BridgeResponse, type MobileAction } from '@/lib/bridge';
+import { callAction, type BridgeResponse } from '@/lib/bridge';
 import type { Language } from '@/lib/i18n';
 import { finalAnswers, readLessonResult, readStartedLesson, type LessonResult, type StartedLesson } from './model';
-
-/**
- * The website's bridge already runs startLesson and finishLesson (src/app/api/mobile/[action]/route.ts),
- * but the app's MobileAction list in src/lib/bridge.ts doesn't name them yet and this feature may not
- * edit that file. TODO when merging: add 'startLesson' | 'finishLesson' to MobileAction and drop the cast.
- */
-type QuizAction = 'startLesson' | 'finishLesson';
-const call = callAction as (
-  name: MobileAction | QuizAction, fields: Record<string, string>, language: Language,
-) => Promise<BridgeResponse>;
 
 export type Outcome<T> =
   | { kind: 'ok'; value: T }
@@ -30,7 +20,7 @@ function outcome<T>(
 export async function startLesson(
   stepId: string, lessonNo: number, language: Language, fallback: string,
 ): Promise<Outcome<StartedLesson>> {
-  const response = await call('startLesson', { step_id: stepId, lesson_no: String(lessonNo) }, language);
+  const response = await callAction('startLesson', { step_id: stepId, lesson_no: String(lessonNo) }, language);
   return outcome(response, readStartedLesson, fallback);
 }
 
@@ -39,6 +29,6 @@ export async function finishLesson(
   lessonId: string, chosen: number[], total: number, language: Language, fallback: string,
 ): Promise<Outcome<LessonResult>> {
   const answers = JSON.stringify(finalAnswers(chosen, total));
-  const response = await call('finishLesson', { lesson_id: lessonId, answers }, language);
+  const response = await callAction('finishLesson', { lesson_id: lessonId, answers }, language);
   return outcome(response, readLessonResult, fallback);
 }
