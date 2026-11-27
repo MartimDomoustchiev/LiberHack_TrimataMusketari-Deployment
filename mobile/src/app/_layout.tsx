@@ -22,6 +22,8 @@ function Routes() {
     <Stack.Protected guard={galleryEnabled}><Stack.Screen name="gallery" /></Stack.Protected>
     <Stack.Protected guard={!!session && data?.profile.role === 'youth'}>
       <Stack.Screen name="(tabs)" />
+      {/* every screen under src/app/(more)/ (log, CV, messages, network, settings…) */}
+      <Stack.Screen name="(more)" />
     </Stack.Protected>
     <Stack.Protected guard={!!session && !!data && data.profile.role !== 'youth'}>
       <Stack.Screen name="employer" />
