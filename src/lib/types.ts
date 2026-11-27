@@ -4,6 +4,10 @@ export type Profile = {
   id: string;
   role: Role;
   full_name: string;
+  // the three parts of the name (migration 20261128000014); full_name is these, joined
+  first_name?: string;
+  middle_name?: string;
+  last_name?: string;
   headline: string;
   bio: string;
   city: string;

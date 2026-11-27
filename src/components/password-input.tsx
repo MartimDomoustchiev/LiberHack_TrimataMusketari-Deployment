@@ -7,7 +7,9 @@ import { passwordStrength, type StrengthLevel } from "@/lib/password";
 
 export type StrengthLabels = { label: string; weak: string; fair: string; good: string; strong: string };
 
-const BAR: Record<StrengthLevel, string> = { weak: "bg-danger", fair: "bg-sun", good: "bg-lagoon", strong: "bg-success" };
+/** Red for weak, yellow for fair, green for good and strong. */
+const BAR: Record<StrengthLevel, string> = { weak: "bg-danger", fair: "bg-sun", good: "bg-success", strong: "bg-success" };
+const TEXT: Record<StrengthLevel, string> = { weak: "text-danger", fair: "text-sun-ink", good: "text-success", strong: "text-success" };
 
 /**
  * Password field with a show/hide button. The button is type="button" so it never submits the form,
@@ -69,7 +71,7 @@ export function PasswordInput({
             ))}
           </div>
           <p className="mt-1 text-xs font-semibold text-muted">
-            {strength.label}: <span className={s.ok ? "text-heading" : "text-danger"}>{strength[s.level]}</span>
+            {strength.label}: <span className={`font-bold ${TEXT[s.level]}`}>{strength[s.level]}</span>
           </p>
         </div>
       )}

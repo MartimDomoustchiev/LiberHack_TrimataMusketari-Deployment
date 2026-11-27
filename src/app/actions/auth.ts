@@ -12,7 +12,7 @@ import { afterSignInTarget } from "@/lib/safe-next";
 import { RECOVERY_COOKIE } from "@/lib/recovery";
 import { signEmailChange } from "@/lib/email-change";
 import { moderationError } from "@/lib/moderation";
-import { checkFullName, cleanName } from "@/lib/names";
+import { NAME_PART_MAX, checkNameParts, joinName } from "@/lib/names";
 import { passwordProblem } from "@/lib/password";
 import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { authUserStatus, emailAllowed } from "@/lib/email/limits";
@@ -81,21 +81,29 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const schema = z.object({
     email: z.string().email(t.auth.err.email),
     password: z.string().min(8, t.auth.err.password).max(72, t.auth.err.password),
-    full_name: z.string().min(2, t.auth.err.name).max(80),
     role: z.enum(["youth", "experienced", "employer"], { message: t.auth.err.role }),
   });
   const parsed = schema.safeParse({
     email: str(formData, "email", 200).toLowerCase(),
     password: password(formData),
-    full_name: cleanName(str(formData, "full_name", 80)),
     role: str(formData, "role", 20),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { email, full_name, role } = parsed.data;
+  const { email, role } = parsed.data;
   const pwProblem = passwordProblem(parsed.data.password);
   if (pwProblem) return { error: pwProblem === "common" ? t.auth.err.passwordCommon : t.auth.err.passwordWeak };
-  const nameCheck = checkFullName(full_name);
-  if (nameCheck !== "ok") return { error: nameCheck === "words" ? t.auth.err.nameWords : t.auth.err.nameLetters };
+  // first, middle (optional) and last name, each checked on its own
+  const nameCheck = checkNameParts({
+    first: str(formData, "first_name", NAME_PART_MAX + 1),
+    middle: str(formData, "middle_name", NAME_PART_MAX + 1),
+    last: str(formData, "last_name", NAME_PART_MAX + 1),
+  });
+  if (!nameCheck.ok) {
+    const p = t.profileActions;
+    return { error: nameCheck.part === "first" ? p.errNameFirst : nameCheck.part === "middle" ? p.errNameMiddle : p.errNameLast };
+  }
+  const full_name = joinName(nameCheck.parts);
+  const nameMeta = { first_name: nameCheck.parts.first, middle_name: nameCheck.parts.middle, last_name: nameCheck.parts.last };
   const blockedName = await moderationError(t, [full_name]);
   if (blockedName) return { error: blockedName };
 
@@ -117,7 +125,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
       type: "signup",
       email,
       password: parsed.data.password,
-      options: { data: { role, full_name } },
+      options: { data: { role, full_name, ...nameMeta } },
     });
     if (error) {
       // (before migration 7 we can't check first) email already registered: send a sign-in link instead
@@ -142,7 +150,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const { error } = await supabase.auth.signUp({
     email,
     password: parsed.data.password,
-    options: { data: { role, full_name }, emailRedirectTo: `${siteUrl()}/auth/callback` },
+    options: { data: { role, full_name, ...nameMeta }, emailRedirectTo: `${siteUrl()}/auth/callback` },
   });
   if (error) return { error: authError(t, error) };
   redirect(checkEmailPage(email));

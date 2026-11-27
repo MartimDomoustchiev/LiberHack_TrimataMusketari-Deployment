@@ -45,9 +45,19 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
             })}
           </div>
         </fieldset>
-        <div>
-          <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
-          <input id="full_name" name="full_name" autoComplete="name" required className={input} />
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label htmlFor="first_name" className={label}>{t.common.firstName}</label>
+            <input id="first_name" name="first_name" autoComplete="given-name" required minLength={2} maxLength={40} className={input} />
+          </div>
+          <div>
+            <label htmlFor="middle_name" className={label}>{t.common.middleName}</label>
+            <input id="middle_name" name="middle_name" autoComplete="additional-name" maxLength={40} className={input} />
+          </div>
+          <div>
+            <label htmlFor="last_name" className={label}>{t.common.lastName}</label>
+            <input id="last_name" name="last_name" autoComplete="family-name" required minLength={2} maxLength={40} className={input} />
+          </div>
         </div>
         <div>
           <label htmlFor="email" className={label}>{t.common.email}</label>
