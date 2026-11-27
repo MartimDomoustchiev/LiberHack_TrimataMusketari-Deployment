@@ -16,6 +16,8 @@ export async function SiteFooter() {
     { href: "/#how", label: J.nav.howItWorks },
     { href: "/employers", label: J.nav.employers },
     { href: "/pricing", label: J.nav.pricing },
+    { href: "/privacy", label: F.privacy },
+    { href: "/terms", label: F.terms },
   ];
 
   return (

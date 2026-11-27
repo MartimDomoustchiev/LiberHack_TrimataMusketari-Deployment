@@ -59,6 +59,17 @@ export default async function SignupPage({ searchParams }: PageProps<"/signup">)
           <p className={hint}>{t.auth.passwordHint}</p>
         </div>
       </ActionForm>
+      <p className="mt-4 text-xs leading-relaxed text-muted">
+        {t.auth.legalPrefix}{" "}
+        <Link href="/terms" className="font-bold text-brand">
+          {t.auth.termsLink}
+        </Link>{" "}
+        {t.auth.legalAnd}{" "}
+        <Link href="/privacy" className="font-bold text-brand">
+          {t.auth.privacyLink}
+        </Link>
+        .
+      </p>
       <p className="mt-6 text-sm text-muted">
         {t.auth.haveAccount}{" "}
         <Link href="/login" className="font-bold text-brand">

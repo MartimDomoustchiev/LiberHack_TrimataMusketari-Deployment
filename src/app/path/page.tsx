@@ -7,7 +7,9 @@ import { InlineEditor } from "@/components/inline-editor";
 import { StepToggle } from "@/components/step-toggle";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
-import { addStep, deleteStep, moveStep, regeneratePath, updateStep } from "@/app/actions/path";
+import { addStep, deleteStep, dismissPathTranslation, moveStep, regeneratePath, translatePathAction, updateStep } from "@/app/actions/path";
+import { stepsToTranslate } from "@/lib/paths";
+import { cookies } from "next/headers";
 import { Card, IconTile, PageHeader, ProgressBar, btnGhost, btnSoft, iconBtn, input, label } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -21,7 +23,7 @@ export async function generateMetadata() {
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
   const sp = await searchParams;
   const { supabase, user, profile } = await requireOnboarded();
-  const { t } = await getT();
+  const { lang, t } = await getT();
   const P = t.path;
   if (profile.role !== "youth") redirect("/dashboard");
 
@@ -38,6 +40,9 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
   const list = steps ?? [];
   const done = list.filter((s) => s.done).length;
   const nextId = list.find((s) => !s.done)?.id;
+  // steps in another language than the site (AI steps and steps added from listings can differ)
+  const dismissed = (await cookies()).get("path_translate_dismissed")?.value === lang;
+  const toTranslate = dismissed ? 0 : stepsToTranslate(list, lang).length;
 
   return (
     <div className="space-y-6">
@@ -53,6 +58,20 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
           <ClearNotice />
           {P.fallback}
         </p>
+      )}
+
+      {toTranslate > 0 && (
+        <div role="region" aria-label={P.translate.banner} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-lavender px-4 py-3">
+          <p className="min-w-0 flex-1 text-sm font-semibold text-lagoon-ink">{P.translate.banner}</p>
+          <div className="flex items-center gap-2">
+            <ActionForm action={translatePathAction} submitLabel={P.translate.button} pendingLabel={P.translate.translating} className="">
+              <span className="sr-only">{P.translate.banner}</span>
+            </ActionForm>
+            <form action={dismissPathTranslation}>
+              <SubmitButton className={btnGhost}>{P.translate.dismiss}</SubmitButton>
+            </form>
+          </div>
+        </div>
       )}
 
       {list.length > 0 && (

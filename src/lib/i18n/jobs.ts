@@ -275,6 +275,8 @@ export const jobsEn = {
   // footer
   footer: {
     navLabel: "Footer links",
+    privacy: "Privacy",
+    terms: "Terms",
     signIn: "Sign in",
     copyright: "© 2026 OneForAll. All rights reserved.",
   },
@@ -546,6 +548,8 @@ export const jobsBg: JobsDict = {
 
   footer: {
     navLabel: "Линкове в долната част",
+    privacy: "Поверителност",
+    terms: "Условия",
     signIn: "Вход",
     copyright: "© 2026 OneForAll. Всички права запазени.",
   },

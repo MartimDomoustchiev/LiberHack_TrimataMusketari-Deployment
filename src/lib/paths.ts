@@ -1,5 +1,29 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { GeneratedStep } from "@/lib/ai/path";
+import type { Lang } from "@/lib/i18n/dictionaries";
+
+/**
+ * The language one step is written in, from its letters: Cyrillic means Bulgarian, plain Latin means
+ * English, and mixed or very short text (such as "HTML") is unknown. A path can mix languages (AI steps
+ * in one, steps added from a listing in another), so this is decided per step, never per path.
+ */
+export function stepLang(s: { title: string; description: string }): Lang | null {
+  const text = `${s.title} ${s.description}`;
+  const cyr = (text.match(/\p{Script=Cyrillic}/gu) ?? []).length;
+  const lat = (text.match(/[A-Za-z]/g) ?? []).length;
+  if (cyr + lat === 0) return null;
+  if (cyr / (cyr + lat) >= 0.4) return "bg";
+  if (cyr === 0 && lat >= 3) return "en";
+  return null;
+}
+
+/** The steps that are clearly written in a language other than the one the site is shown in. */
+export function stepsToTranslate<T extends { title: string; description: string }>(steps: T[], lang: Lang): T[] {
+  return steps.filter((s) => {
+    const l = stepLang(s);
+    return l !== null && l !== lang;
+  });
+}
 
 /**
  * Replaces the user's career path (one path per user). Achievements stay, but lose their step link.

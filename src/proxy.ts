@@ -1,26 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { PROTECTED, PROTECTED_PATTERNS } from "@/lib/routes";
 import { safeNext } from "@/lib/safe-next";
-
-const PROTECTED = [
-  "/dashboard",
-  "/onboarding",
-  "/path",
-  "/log",
-  "/cv",
-  "/discover",
-  "/messages",
-  "/settings",
-  "/network",
-  "/billing",
-  "/admin",
-  "/profile",
-  "/applications",
-  "/listings",
-];
-
-// pages inside public sections that still need an account
-const PROTECTED_PATTERNS = [/^\/internships\/[^/]+\/apply\/?$/];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -80,6 +61,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // (api/stripe: webhooks are signed by Stripe and need no session refresh, so skip the Supabase round trip)
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|api/stripe|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
+  // Skipped: static files, Stripe webhooks (signed by Stripe), CSP reports, robots.txt and sitemap.xml.
+  // None of them needs a session, so they skip the Supabase round trip.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|api/stripe|api/csp-report|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
