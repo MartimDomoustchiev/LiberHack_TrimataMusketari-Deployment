@@ -1,58 +1,113 @@
 @import "tailwindcss";
 
+/*
+ * Theme: Sunset Boulevard (Theme Factory skill)
+ *   Burnt Orange #e76f51 · Coral #f4a261 · Warm Sand #e9c46a · Deep Teal #264653
+ *   Headings: serif bold (Lora) · Body: sans-serif (Nunito Sans)
+ * Interactive orange is deepened to #b4462a in light mode so white button text and orange
+ * link text meet WCAG AA contrast; the original #e76f51 is used for decoration.
+ */
 :root {
-  --background: #f8f9fc;
-  --foreground: #171923;
-  --muted: #5d6478;
+  --background: #fbf6ec;   /* cream, from Warm Sand */
+  --foreground: #264653;   /* Deep Teal: text */
+  --heading: #264653;
+  --muted: #5b6b70;
   --surface: #ffffff;
-  --border: #e3e6ef;
-  --brand: #4f46e5;
+  --border: #eddfc6;
+  --brand: #b4462a;        /* Burnt Orange, deepened for AA */
   --brand-fg: #ffffff;
-  --brand-soft: #eceafd;
-  --success: #15803d;
-  --success-soft: #e3f5ea;
-  --danger: #b91c1c;
-  --danger-soft: #fde8e8;
+  --brand-soft: #fde8de;
+  --accent: #e76f51;       /* Burnt Orange (decorative) */
+  --accent-2: #f4a261;     /* Coral */
+  --sand: #e9c46a;         /* Warm Sand */
+  --sand-soft: #faefd2;
+  --on-sand: #264653;
+  --success: #2f7d5b;
+  --success-soft: #e3f2ea;
+  --danger: #b42318;
+  --danger-soft: #fde8e6;
+  --shadow: 0 1px 2px rgb(38 70 83 / 0.06), 0 4px 16px rgb(38 70 83 / 0.04);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0e1017;
-    --foreground: #eceef5;
-    --muted: #9aa1b5;
-    --surface: #171a24;
-    --border: #2a2f3f;
-    --brand: #8b85ff;
-    --brand-fg: #0e1017;
-    --brand-soft: #25234a;
-    --success: #5fd38a;
-    --success-soft: #14301f;
-    --danger: #ff8a8a;
-    --danger-soft: #3a1818;
+    --background: #0f2229;   /* Deep Teal, darkened */
+    --foreground: #f6efe2;
+    --heading: #fbf3e4;
+    --muted: #a9bcc0;
+    --surface: #163039;
+    --border: #25454f;
+    --brand: #f4a261;        /* Coral reads well on dark teal */
+    --brand-fg: #0f2229;
+    --brand-soft: #3a2a22;
+    --accent: #e76f51;
+    --accent-2: #f4a261;
+    --sand: #e9c46a;
+    --sand-soft: #2e3424;
+    --on-sand: #264653;
+    --success: #6fd19b;
+    --success-soft: #173a2c;
+    --danger: #ff9a8a;
+    --danger-soft: #3d1d1a;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
   }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-heading: var(--heading);
   --color-muted: var(--muted);
   --color-surface: var(--surface);
   --color-border: var(--border);
   --color-brand: var(--brand);
   --color-brand-fg: var(--brand-fg);
   --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-sand: var(--sand);
+  --color-sand-soft: var(--sand-soft);
+  --color-on-sand: var(--on-sand);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-body);
+  --font-serif: var(--font-heading);
+  --shadow-card: var(--shadow);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+/* In the base layer so Tailwind utility classes (text-*, font-*) can still override these. */
+@layer base {
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-body), system-ui, sans-serif;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading), Georgia, serif;
+    color: var(--heading);
+    letter-spacing: -0.01em;
+  }
+
+  ::selection {
+    background: var(--sand);
+    color: #264653;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+/* font only: never sets colour, so it combines with any text-* class */
+@utility font-heading {
+  font-family: var(--font-heading), Georgia, serif;
+  letter-spacing: -0.01em;
 }
 
 /* CV print page: only the CV is printed */
@@ -60,4 +115,5 @@ body {
   .no-print { display: none !important; }
   body { background: #fff !important; color: #000 !important; }
   .print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .print-sheet h1, .print-sheet h2 { color: #000 !important; }
 }

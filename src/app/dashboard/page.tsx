@@ -58,7 +58,7 @@ export default async function DashboardPage() {
               </div>
               {steps && steps.length > 0 && <ProgressBar done={done} total={steps.length} />}
               {next && (
-                <div className="rounded-lg bg-brand-soft p-3">
+                <div className="rounded-xl bg-sand-soft p-4">
                   <p className="text-xs font-semibold uppercase text-brand">Next step</p>
                   <p className="font-medium">{next.title}</p>
                   <Link href={`/log?step=${next.id}`} className="mt-1 inline-block text-sm font-semibold text-brand">

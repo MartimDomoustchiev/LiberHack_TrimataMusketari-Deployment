@@ -31,7 +31,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
       />
 
       {sp.notice === "fallback" && (
-        <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm">
+        <p role="status" className="rounded-xl bg-sand-soft px-3 py-2 text-sm">
           The AI is busy, so we made a starter path you can edit. Use “Change your dream” below to try again for a tailored one.
         </p>
       )}
@@ -53,7 +53,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
                     <button
                       aria-label={s.done ? `Mark “${s.title}” as not done` : `Mark “${s.title}” as done`}
                       className={`mt-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 text-sm font-bold ${
-                        s.done ? "border-success bg-success text-brand-fg" : "border-border hover:border-brand"
+                        s.done ? "border-success bg-success text-surface" : "border-accent-2 text-heading hover:border-brand"
                       }`}
                     >
                       {s.done ? "✓" : i + 1}

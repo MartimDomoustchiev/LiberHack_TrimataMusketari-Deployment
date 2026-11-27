@@ -129,7 +129,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
         </form>
       </Card>
 
-      {note && <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm">{note}</p>}
+      {note && <p role="status" className="rounded-xl bg-sand-soft px-3 py-2 text-sm">{note}</p>}
 
       {display.length === 0 ? (
         <EmptyState
@@ -145,14 +145,14 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
                 <Card className="space-y-2">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-lg font-semibold">{p.full_name}</p>
+                      <p className="font-heading text-lg font-bold text-heading">{p.full_name}</p>
                       <p className="text-sm text-muted">
                         {c.headline || (c.role === "youth" ? "Starting out" : "Experienced")}
                         {c.city ? ` · ${c.city}` : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
-                      {typeof score === "number" && <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">{score}% match</span>}
+                      {typeof score === "number" && <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-on-sand">{score}% match</span>}
                       <Tag>{c.role === "youth" ? "Starting out" : "Experienced"}</Tag>
                     </div>
                   </div>

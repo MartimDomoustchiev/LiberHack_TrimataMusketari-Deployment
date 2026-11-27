@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
-import { btn, btnGhost } from "@/components/ui";
+import { btn, btnGhost, LogoMark } from "@/components/ui";
 
 const LINKS = {
   youth: [
@@ -32,12 +32,15 @@ export async function Nav() {
   return (
     <header className="no-print sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
       <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
-        <Link href={user ? "/dashboard" : "/"} className="text-lg font-bold tracking-tight">
-          One<span className="text-brand">ForAll</span>
+        <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 font-heading text-xl font-bold text-heading">
+          <LogoMark />
+          <span>
+            One<span className="text-brand">ForAll</span>
+          </span>
         </Link>
         <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {links.map(([href, text]) => (
-            <Link key={href} href={href} className="text-muted transition hover:text-foreground">
+            <Link key={href} href={href} className="font-semibold text-muted transition hover:text-brand">
               {text}
             </Link>
           ))}

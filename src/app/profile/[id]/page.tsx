@@ -53,7 +53,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
         {p.skills.length > 0 && <div className="flex flex-wrap gap-1">{p.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>}
         {p.open_to.length > 0 && <p className="text-sm text-muted">Open to: {p.open_to.join(", ")}</p>}
         {path && (
-          <div className="rounded-lg bg-brand-soft p-3">
+          <div className="rounded-xl bg-sand-soft p-4">
             <p className="text-xs font-semibold uppercase text-brand">Career goal</p>
             <p className="mb-2 font-medium">{path.dream}</p>
             {steps && steps.length > 0 && <ProgressBar done={steps.filter((s) => s.done).length} total={steps.length} />}
@@ -100,7 +100,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                       {mine.map((e) => {
                         const who = endorserById.get(e.endorser_id);
                         return (
-                          <blockquote key={e.id} className="rounded-lg border-l-4 border-brand bg-brand-soft p-3 text-sm">
+                          <blockquote key={e.id} className="rounded-xl border-l-4 border-accent bg-brand-soft p-3 text-sm">
                             <p>“{e.comment}”</p>
                             <footer className="mt-1 flex items-center justify-between text-xs text-muted">
                               <span>{who ? `${who.full_name}${who.headline ? `, ${who.headline}` : ""}` : "Endorsed by an experienced member"}</span>
