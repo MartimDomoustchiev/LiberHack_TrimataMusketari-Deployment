@@ -14,7 +14,8 @@ export default function Quests() {
   const today = (new Date(`${sofiaDate(new Date())}T00:00:00Z`).getUTCDay() + 6) % 7;
   const days = language === 'bg' ? ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'] :
     ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-  const icons: IconName[] = ['book-outline', 'briefcase-outline', 'flash-outline'];
+  // lessonsToday, perfectToday, earnToday, logToday (src/lib/progress.ts)
+  const icons: IconName[] = ['school-outline', 'star-outline', 'flash-outline', 'book-outline'];
   return <Screen><StatusPill /><Text style={styles.heading}>{t('quests')}</Text>
     <LinearGradient colors={[theme.lavender, '#e5ddfc']} style={{ borderRadius: 20, padding: 22 }}>
       <View style={{ ...styles.row, justifyContent: 'space-between' }}>

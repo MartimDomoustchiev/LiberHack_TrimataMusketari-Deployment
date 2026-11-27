@@ -27,7 +27,8 @@ export default function Profile() {
   const selectedTheme = careerTheme(data.path?.dream ?? '');
   const career = careerThemes[selectedTheme];
   const p = calculateProgress(data);
-  const icons: IconName[] = ['footsteps', 'flag', 'trophy', 'ribbon', 'star', 'people', 'briefcase', 'flame'];
+  const icons: IconName[] = ['footsteps', 'flag', 'trophy', 'ribbon', 'star', 'people', 'briefcase', 'flame',
+    'school', 'star'];
   return <Screen><StatusPill /><Text style={styles.heading}>
     {language === 'bg' ? 'Награди и профил' : 'Rewards & profile'}</Text>
     <Card style={{ backgroundColor: theme.lavender, alignItems: 'center', padding: 24 }}>
