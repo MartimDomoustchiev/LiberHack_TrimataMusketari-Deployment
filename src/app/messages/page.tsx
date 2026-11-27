@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireOnboarded } from "@/lib/session";
-import { Card, EmptyState, PageHeader } from "@/components/ui";
+import { MessageCircle } from "lucide-react";
+import { Avatar, Card, EmptyState, PageHeader } from "@/components/ui";
 import type { Message } from "@/lib/types";
 
 export default async function MessagesPage() {
@@ -29,9 +30,9 @@ export default async function MessagesPage() {
 
   return (
     <div>
-      <PageHeader title="Messages" subtitle="Employers start conversations. You can reply to anyone who writes to you." />
+      <PageHeader icon={MessageCircle} tone="peach" title="Messages" subtitle="Employers start conversations. You can reply to anyone who writes to you." />
       {partnerIds.length === 0 ? (
-        <EmptyState title="No messages yet" body="When an employer writes to you (or you write to a candidate), the conversation shows up here." />
+        <EmptyState icon={MessageCircle} tone="peach" title="No messages yet" body="When an employer writes to you (or you write to a candidate), the conversation shows up here." />
       ) : (
         <ul className="space-y-2">
           {partnerIds.map((id) => {
@@ -39,15 +40,19 @@ export default async function MessagesPage() {
             return (
               <li key={id}>
                 <Link href={`/messages/${id}`}>
-                  <Card className="transition hover:border-brand">
-                    <div className="flex justify-between gap-3">
-                      <p className="font-semibold">{nameOf(id)}</p>
-                      <p className="text-xs text-muted">{new Date(m.created_at).toLocaleDateString()}</p>
+                  <Card className="flex items-center gap-4 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-lift">
+                    <Avatar name={nameOf(id)} size={48} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex justify-between gap-3">
+                        <p className="font-bold text-heading">{nameOf(id)}</p>
+                        <p className="shrink-0 text-xs text-muted">{new Date(m.created_at).toLocaleDateString()}</p>
+                      </div>
+                      <p className="mt-0.5 truncate text-sm text-muted">
+                        {m.sender_id === user.id ? "You: " : ""}
+                        {m.body}
+                      </p>
                     </div>
-                    <p className="mt-1 truncate text-sm text-muted">
-                      {m.sender_id === user.id ? "You: " : ""}
-                      {m.body}
-                    </p>
+                    {m.sender_id !== user.id && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-label="Latest message is from them" />}
                   </Card>
                 </Link>
               </li>

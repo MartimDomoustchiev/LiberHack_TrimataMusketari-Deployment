@@ -2,7 +2,9 @@ import { redirect } from "next/navigation";
 import { ActionForm } from "@/components/action-form";
 import { completeOnboarding } from "@/app/actions/profile";
 import { ProfileFields } from "@/components/profile-fields";
-import { Card, PageHeader, input, label, hint } from "@/components/ui";
+import { Briefcase, Building, Sparkles } from "lucide-react";
+import { Card, PageHeader } from "@/components/ui";
+import { DreamPicker } from "@/components/dream-picker";
 import { requireUser } from "@/lib/session";
 
 export default async function OnboardingPage() {
@@ -17,20 +19,19 @@ export default async function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <PageHeader title={copy[0]} subtitle={copy[1]} />
+      <PageHeader
+        title={copy[0]}
+        subtitle={copy[1]}
+        icon={profile.role === "youth" ? Sparkles : profile.role === "experienced" ? Briefcase : Building}
+        tone={profile.role === "youth" ? "flame" : profile.role === "experienced" ? "lagoon" : "sun"}
+      />
       <Card>
         <ActionForm
           action={completeOnboarding}
           submitLabel={profile.role === "youth" ? "Create my path" : "Finish"}
           pendingLabel={profile.role === "youth" ? "Building your path…" : "Saving…"}
         >
-          {profile.role === "youth" && (
-            <div>
-              <label htmlFor="dream" className={label}>Your dream career</label>
-              <input id="dream" name="dream" required maxLength={120} placeholder="Graphic designer" className={input} />
-              <p className={hint}>Type any job or field. You can change it later.</p>
-            </div>
-          )}
+          {profile.role === "youth" && <DreamPicker />}
           <ProfileFields profile={profile} onboarding />
         </ActionForm>
       </Card>

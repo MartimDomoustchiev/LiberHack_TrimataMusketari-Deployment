@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { generateCvAction, guidedAnswersAction, saveCvAction } from "@/app/actions/cv";
-import { Card, PageHeader, btn, input, label, hint } from "@/components/ui";
+import { FileText, Printer, WandSparkles } from "lucide-react";
+import { Card, IconTile, PageHeader, btn, input, label, hint } from "@/components/ui";
 import type { Achievement, Cv } from "@/lib/types";
 
 export default async function CvPage() {
@@ -20,9 +21,17 @@ export default async function CvPage() {
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={FileText}
+        tone="lagoon"
         title="AI CV builder"
         subtitle="We write the CV from what you logged. Every line is tied to something you really did. Nothing is invented."
-        action={cv ? <Link href="/cv/print" className={btn}>Print / save as PDF</Link> : undefined}
+        action={
+          cv ? (
+            <Link href="/cv/print" className={btn}>
+              <Printer size={16} aria-hidden="true" /> Print / save as PDF
+            </Link>
+          ) : undefined
+        }
       />
 
       {!hasAchievements && (
@@ -48,7 +57,10 @@ export default async function CvPage() {
       )}
 
       <Card className="space-y-3">
-        <h2 className="font-semibold">{cv ? "Regenerate with AI" : "Generate your CV"}</h2>
+        <div className="flex items-center gap-3">
+          <IconTile icon={WandSparkles} tone="sun" size="sm" />
+          <h2 className="text-lg font-bold">{cv ? "Regenerate with AI" : "Generate your CV"}</h2>
+        </div>
         {cv && <p className="text-sm text-muted">This replaces your current CV, including your edits.</p>}
         <ActionForm action={generateCvAction} submitLabel={cv ? "Regenerate CV" : "Generate my CV"} pendingLabel="Writing your CV…">
           <span className="sr-only">Generate CV from {achievements?.length ?? 0} achievements</span>

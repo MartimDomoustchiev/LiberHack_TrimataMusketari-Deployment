@@ -3,7 +3,10 @@ import { redirect } from "next/navigation";
 import { requireOnboarded } from "@/lib/session";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { keywordScore, rankCandidates, type Candidate, type RankedCandidate } from "@/lib/ai/match";
-import { Card, EmptyState, PageHeader, Tag, btn, btnGhost, input, label } from "@/components/ui";
+import { MapPin, Search, Star, Telescope, Users } from "lucide-react";
+import { Avatar, Card, EmptyState, PageHeader, Tag, btn, btnGhost, input, label } from "@/components/ui";
+
+const SUGGESTIONS = ["Junior designer in Sofia, part-time", "Web developer intern", "Senior DevOps advisor", "Social media helper"];
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
 
 const MAX_CANDIDATES = 20;
@@ -92,6 +95,8 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
   return (
     <div className="space-y-6">
       <PageHeader
+        icon={isEmployer ? Search : Telescope}
+        tone={isEmployer ? "lagoon" : "sun"}
         title={isEmployer ? "Find talent" : "Discover young talent"}
         subtitle={isEmployer ? "Describe who you need in plain words. Only people who chose to be discoverable appear here." : "Find young people on their path, see what they have done, and endorse their work."}
       />
@@ -100,7 +105,19 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
         <form className="space-y-4" action="/discover">
           <div>
             <label htmlFor="q" className={label}>{isEmployer ? "Who do you need?" : "What field are you interested in?"}</label>
-            <input id="q" name="q" defaultValue={q} placeholder="Junior designer in Sofia, can start part-time" className={input} />
+            <div className="relative">
+              <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
+              <input id="q" name="q" defaultValue={q} placeholder="Junior designer in Sofia, can start part-time" className={`${input} pl-11 text-base`} />
+            </div>
+            {isEmployer && (
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                {SUGGESTIONS.map((sug) => (
+                  <a key={sug} href={`/discover?q=${encodeURIComponent(sug)}`} className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-bold text-heading transition hover:border-brand hover:text-brand">
+                    {sug}
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
@@ -125,7 +142,9 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
             </div>
             </>)}
           </div>
-          <button className={btn}>Search</button>
+          <button className={btn}>
+            <Search size={16} aria-hidden="true" /> Search
+          </button>
         </form>
       </Card>
 
@@ -133,6 +152,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
 
       {display.length === 0 ? (
         <EmptyState
+          icon={Users}
           title="No one matches yet"
           body={q ? "Try fewer or different words, or remove a filter." : "Nobody has made themselves discoverable yet."}
         />
@@ -142,21 +162,26 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
             const p = nameById.get(c.id)!;
             return (
               <li key={c.id}>
-                <Card className="space-y-2">
+                <Card className="space-y-3 transition hover:shadow-lift">
                   <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <p className="font-heading text-lg font-bold text-heading">{p.full_name}</p>
-                      <p className="text-sm text-muted">
-                        {c.headline || (c.role === "youth" ? "Starting out" : "Experienced")}
-                        {c.city ? ` · ${c.city}` : ""}
-                      </p>
+                    <div className="flex items-center gap-3">
+                      <Avatar name={p.full_name} size={52} />
+                      <div>
+                        <p className="font-heading text-lg font-bold text-heading">{p.full_name}</p>
+                        <p className="text-sm text-muted">{c.headline || (c.role === "youth" ? "Starting out" : "Experienced")}</p>
+                        {c.city && (
+                          <p className="mt-0.5 inline-flex items-center gap-1 text-xs font-semibold text-muted">
+                            <MapPin size={12} aria-hidden="true" /> {c.city}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       {typeof score === "number" && <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-on-sand">{score}% match</span>}
-                      <Tag>{c.role === "youth" ? "Starting out" : "Experienced"}</Tag>
+                      <Tag tone={c.role === "youth" ? "flame" : "lagoon"}>{c.role === "youth" ? "Starting out" : "Experienced"}</Tag>
                     </div>
                   </div>
-                  {reason && <p className="text-sm">{reason}</p>}
+                  {reason && <p className="rounded-2xl bg-surface-2 px-3 py-2 text-sm">✨ {reason}</p>}
                   {evidence && evidence.length > 0 && (
                     <p className="text-xs text-muted">
                       Based on: {evidence.map((e) => c.achievements.find((a) => a.id === e)?.title ?? e).join(", ")}
@@ -166,7 +191,11 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
                   {c.open_to.length > 0 && <p className="text-xs text-muted">Open to: {c.open_to.join(", ")}</p>}
                   <div className="flex gap-2 pt-1">
                     <Link href={`/profile/${c.id}`} className={btn}>View profile{isEmployer ? " & message" : ""}</Link>
-                    {c.endorsement_count > 0 && <span className="self-center text-xs text-muted">{c.endorsement_count} endorsement(s)</span>}
+                    {c.endorsement_count > 0 && (
+                      <span className="inline-flex items-center gap-1 self-center rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun-ink">
+                        <Star size={12} aria-hidden="true" /> {c.endorsement_count} endorsement{c.endorsement_count === 1 ? "" : "s"}
+                      </span>
+                    )}
                   </div>
                 </Card>
               </li>

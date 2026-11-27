@@ -1,60 +1,62 @@
 import Link from "next/link";
+import { LogOut, Settings } from "lucide-react";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
-import { btn, btnGhost, LogoMark } from "@/components/ui";
+import { Avatar, btn, btnGhost, LogoMark } from "@/components/ui";
+import { MobileTabBar, NavLinks, type NavItem } from "@/components/nav-links";
 
-const LINKS = {
+const LINKS: Record<"youth" | "experienced" | "employer", NavItem[]> = {
   youth: [
-    ["/dashboard", "Home"],
-    ["/path", "My path"],
-    ["/log", "Achievements"],
-    ["/cv", "CV"],
-    ["/messages", "Messages"],
+    { href: "/dashboard", label: "Home", icon: "home" },
+    { href: "/path", label: "My path", icon: "path" },
+    { href: "/log", label: "Achievements", icon: "log" },
+    { href: "/cv", label: "CV", icon: "cv" },
+    { href: "/messages", label: "Messages", icon: "messages" },
   ],
   experienced: [
-    ["/dashboard", "Home"],
-    ["/discover", "Discover youth"],
-    ["/log", "Achievements"],
-    ["/cv", "CV"],
-    ["/messages", "Messages"],
+    { href: "/dashboard", label: "Home", icon: "home" },
+    { href: "/discover", label: "Discover youth", icon: "youth" },
+    { href: "/log", label: "Achievements", icon: "log" },
+    { href: "/cv", label: "CV", icon: "cv" },
+    { href: "/messages", label: "Messages", icon: "messages" },
   ],
   employer: [
-    ["/dashboard", "Home"],
-    ["/discover", "Find talent"],
-    ["/messages", "Messages"],
+    { href: "/dashboard", label: "Home", icon: "home" },
+    { href: "/discover", label: "Find talent", icon: "discover" },
+    { href: "/messages", label: "Messages", icon: "messages" },
   ],
-} as const;
+};
 
 export async function Nav() {
   const { user, profile } = await getOptionalUser();
   const links = profile?.onboarded ? LINKS[profile.role] : [];
 
   return (
-    <header className="no-print sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
-      <nav className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3">
+    <>
+    <header className="no-print sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur-lg">
+      <nav className="mx-auto flex max-w-5xl items-center gap-4 px-4 py-3" aria-label="Top">
         <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 font-heading text-xl font-bold text-heading">
           <LogoMark />
           <span>
             One<span className="text-brand">ForAll</span>
           </span>
         </Link>
-        <div className="flex flex-1 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-          {links.map(([href, text]) => (
-            <Link key={href} href={href} className="font-semibold text-muted transition hover:text-brand">
-              {text}
-            </Link>
-          ))}
-        </div>
-        <div className="flex items-center gap-2">
+        <NavLinks items={links} />
+        <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>
               {profile?.onboarded && (
-                <Link href="/settings" className="text-sm text-muted hover:text-foreground">
-                  Settings
+                <Link href="/settings" className="flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading">
+                  <Avatar name={profile.full_name || "Me"} size={30} />
+                  <span className="hidden sm:inline">{profile.full_name.split(" ")[0]}</span>
+                  <Settings size={15} aria-hidden="true" />
+                  <span className="sr-only">Settings</span>
                 </Link>
               )}
               <form action={signOut}>
-                <button className={btnGhost}>Sign out</button>
+                <button className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-danger" aria-label="Sign out" title="Sign out">
+                  <LogOut size={18} aria-hidden="true" />
+                </button>
               </form>
             </>
           ) : (
@@ -70,5 +72,7 @@ export async function Nav() {
         </div>
       </nav>
     </header>
+    <MobileTabBar items={links} />
+    </>
   );
 }

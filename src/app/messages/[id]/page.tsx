@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { sendMessage } from "@/app/actions/social";
-import { Card, PageHeader, input, label } from "@/components/ui";
+import { Avatar, Card, input, label } from "@/components/ui";
 import type { Message } from "@/lib/types";
 
 export default async function ThreadPage({ params }: PageProps<"/messages/[id]">) {
@@ -25,13 +25,21 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <PageHeader title={title} action={<Link href={`/profile/${id}`} className="text-sm font-semibold text-brand">View profile</Link>} />
+      <div className="mb-6 flex items-center gap-4">
+        <Avatar name={title} size={56} />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
+          <Link href={`/profile/${id}`} className="text-sm font-bold text-brand">
+            View profile →
+          </Link>
+        </div>
+      </div>
       <ul className="space-y-2" aria-label="Conversation">
         {(messages ?? []).map((m) => {
           const mine = m.sender_id === user.id;
           return (
             <li key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
-              <div className={`max-w-[80%] whitespace-pre-wrap rounded-2xl px-4 py-2 text-sm ${mine ? "bg-brand text-brand-fg" : "border border-border bg-surface"}`}>
+              <div className={`max-w-[80%] whitespace-pre-wrap rounded-3xl px-4 py-2.5 text-sm shadow-card ${mine ? "rounded-br-md bg-brand text-brand-fg" : "rounded-bl-md border border-border bg-surface"}`}>
                 {m.body}
                 <p className={`mt-1 text-[10px] ${mine ? "opacity-70" : "text-muted"}`}>{new Date(m.created_at).toLocaleString()}</p>
               </div>

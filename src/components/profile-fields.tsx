@@ -58,7 +58,7 @@ export function ProfileFields({ profile, onboarding = false }: { profile: Profil
           <legend className={label}>I&apos;m open to</legend>
           <div className="flex flex-wrap gap-3">
             {OPEN_TO_OPTIONS.map((o) => (
-              <label key={o} className="flex items-center gap-2 text-sm">
+              <label key={o} className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft has-[:checked]:text-lagoon-ink">
                 <input type="checkbox" name="open_to" value={o} defaultChecked={profile.open_to.includes(o)} />
                 {o}
               </label>
@@ -67,8 +67,8 @@ export function ProfileFields({ profile, onboarding = false }: { profile: Profil
         </fieldset>
       )}
       {!onboarding && profile.role !== "employer" && (
-        <label className="flex items-start gap-3 rounded-lg border border-border p-3">
-          <input type="checkbox" name="is_discoverable" defaultChecked={profile.is_discoverable} className="mt-1" />
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border bg-surface-2 p-4 transition has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
+          <input type="checkbox" name="is_discoverable" defaultChecked={profile.is_discoverable} className="mt-1 h-5 w-5" />
           <span>
             <span className="block text-sm font-semibold">Make me discoverable to employers</span>
             <span className="block text-xs text-muted">

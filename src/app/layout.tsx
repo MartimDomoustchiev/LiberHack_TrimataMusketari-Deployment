@@ -16,10 +16,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${heading.variable} ${body.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col">
+      <body className="flex min-h-full flex-col overflow-x-clip">
         <Nav />
-        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">{children}</main>
-        <footer className="no-print border-t border-border py-6 text-center text-sm text-muted">
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-8 md:pb-12">{children}</main>
+        <footer className="no-print hidden border-t border-border py-6 text-center text-sm text-muted md:block">
           <span className="font-heading font-semibold">OneForAll</span> · All for one, one for all
         </footer>
       </body>
