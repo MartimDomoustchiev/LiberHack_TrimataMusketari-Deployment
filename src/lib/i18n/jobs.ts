@@ -128,7 +128,9 @@ export const jobsEn = {
   matchSeePath: "See your path",
   send: "Send application",
   sending: "Sending…",
-  sentNotice: "Application sent! The employer can see it now. Follow it here.",
+  sentTitle: "Application sent",
+  sentMore: "Find more internships",
+  sentNotice: "The employer can see it now. Follow it here.",
   applyErr: {
     closed: "This listing is no longer open.",
     already: "You already applied to this role.",
@@ -407,7 +409,9 @@ export const jobsBg: JobsDict = {
   matchSeePath: "Виж пътя",
   send: "Изпрати кандидатурата",
   sending: "Изпраща се…",
-  sentNotice: "Кандидатурата е изпратена! Работодателят вече я вижда. Следи я оттук.",
+  sentTitle: "Кандидатурата е изпратена",
+  sentMore: "Намери още стажове",
+  sentNotice: "Работодателят вече я вижда. Следи я оттук.",
   applyErr: {
     closed: "Обявата вече не е отворена.",
     already: "Вече кандидатства за тази позиция.",

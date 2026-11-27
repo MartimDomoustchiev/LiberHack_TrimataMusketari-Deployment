@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bookmark, ClipboardList } from "lucide-react";
+import { Bookmark, Check, ClipboardList } from "lucide-react";
 import { CompanyLogo, StatusBadge, listingMeta } from "@/components/listing-ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
@@ -65,7 +65,18 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
     <div className="mx-auto max-w-4xl">
       {notice && <ClearNotice />}
       <PageHeader icon={ClipboardList} tone="flame" title={J.trackerTitle} subtitle={J.trackerSub} />
-      {notice === "sent" && <p role="status" className="mb-5 rounded-2xl bg-success-soft px-4 py-3 font-semibold text-success">{J.sentNotice}</p>}
+      {notice === "sent" && (
+        <div role="status" className="mb-6 flex flex-col items-center rounded-2xl bg-success-soft px-6 py-8 text-center">
+          <span className="flex size-14 items-center justify-center rounded-full bg-success text-surface animate-check-pop">
+            <Check size={30} strokeWidth={3} aria-hidden="true" />
+          </span>
+          <p className="mt-4 font-heading text-2xl font-bold text-heading">{J.sentTitle}</p>
+          <p className="mt-1 max-w-md text-success">{J.sentNotice}</p>
+          <Link href="/internships" className="mt-5 inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-bold text-brand-fg hover:brightness-110">
+            {J.sentMore}
+          </Link>
+        </div>
+      )}
       {notice === "employers" && <p role="status" className="mb-5 rounded-2xl bg-surface-2 px-4 py-3 text-heading">{J.employersOnlyNotice}</p>}
       {notice === "withdrawn" && <p role="status" className="mb-5 rounded-2xl bg-surface-2 px-4 py-3 text-heading">{J.withdrawnOk}</p>}
 

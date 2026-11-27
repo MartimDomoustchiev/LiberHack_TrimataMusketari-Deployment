@@ -59,7 +59,7 @@ export function ProfileFields({ profile, t, onboarding = false }: { profile: Pro
                 key={o}
                 className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft has-[:checked]:text-lagoon-ink"
               >
-                <input type="checkbox" name="open_to" value={o} defaultChecked={profile.open_to.includes(o)} />
+                <input type="checkbox" name="open_to" value={o} defaultChecked={profile.open_to.includes(o)} className="h-5 w-5" />
                 {t.common.openTo[o]}
               </label>
             ))}

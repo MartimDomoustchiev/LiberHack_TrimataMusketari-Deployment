@@ -6,17 +6,17 @@ export type IconType = ComponentType<SVGProps<SVGSVGElement> & { size?: number |
 
 /* ------------------------------------------------------------------ class helpers */
 export const btn =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-brand-fg transition hover:brightness-110 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-brand-fg transition active:scale-[.97] motion-reduce:active:scale-100 hover:brightness-110 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50";
 export const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-bold text-heading transition hover:border-heading/40 hover:bg-surface-2 disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-bold text-heading transition active:scale-[.97] motion-reduce:active:scale-100 hover:border-heading/40 hover:bg-surface-2 disabled:opacity-50";
 export const btnSoft =
-  "inline-flex items-center justify-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-1.5 text-xs font-bold text-flame-ink transition hover:brightness-95";
+  "inline-flex items-center justify-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-1.5 text-xs font-bold text-flame-ink transition active:scale-[.97] motion-reduce:active:scale-100 hover:brightness-95";
 /** Round icon-only button (save, share). */
 export const roundIcon =
-  "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-heading transition hover:border-heading/40 disabled:opacity-50";
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-heading transition active:scale-[.97] motion-reduce:active:scale-100 hover:border-heading/40 disabled:opacity-50";
 /** Big call to action (hero, closing band). */
 export const btnLg =
-  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-base font-bold text-brand-fg transition hover:brightness-110 active:brightness-95 sm:min-h-14 sm:px-7 sm:text-lg";
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-base font-bold text-brand-fg transition active:scale-[.97] motion-reduce:active:scale-100 hover:brightness-110 active:brightness-95 sm:min-h-14 sm:px-7 sm:text-lg";
 /** Filter chip (link or button); pass `on` for the selected look. */
 export function chip(on = false) {
   return `inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition ${
