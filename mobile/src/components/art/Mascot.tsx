@@ -17,15 +17,16 @@ function FoxHead() {
 function Outfit({ theme }: { theme: Theme }) {
   const colors: Record<Theme, string> = {
     tech: '#424650', design: '#c99b42', architecture: '#a8cbd6', health: '#4a9992',
-    culinary: '#f5f3ed', business: '#39465c', science: '#f3f3ef', education: '#9b8978',
+    culinary: '#f1ede6', business: '#39465c', science: '#f3f3ef', education: '#9b8978',
     law: '#424650', media: '#66869a', general: '#798977',
   };
   const coat = colors[theme];
   return <G>
-    <Path d="M13 120 Q16 96 40 86 L53 81 L71 81 L87 87 Q107 96 110 120 Z" fill={coat} />
+    <Path d="M13 120 Q16 96 40 86 L53 81 L71 81 L87 87 Q107 96 110 120 Z" fill={coat} stroke={theme === 'culinary' ? "#cfc8bc" : "none"} strokeWidth="1.5" />
     <Path d="M48 83 L61 96 L74 83 L70 110 L56 110 Z" fill="#f8e8d7" />
     {(theme === 'business' || theme === 'law') && <Path d="M42 87 L54 108 L60 97 L49 84 M79 87 L70 108 L64 97 L73 84" fill="#303b4d" />}
-    {(theme === 'science' || theme === 'health') && <Path d="M36 88 L49 83 L55 112 L48 120 L24 120 Z M79 85 L91 91 L103 120 L73 120 L68 112 Z" fill="#f7f7f2" />}
+    {(theme === 'science' || theme === 'health') && <Path d="M36 88 L49 83 L55 112 L48 120 L24 120 Z M79 85 L91 91 L103 120 L73 120 L68 112 Z" fill="#f1ede6" stroke="#cfc8bc" strokeWidth="1.5" />}
+    {(theme === 'culinary' || theme === 'science' || theme === 'health') && <Path d="M33 105 L30 115 M89 104 L94 115" fill="none" stroke="#cfc8bc" strokeWidth="1" />}
     {theme === 'tech' && <G><Path d="M61 98 V120 M43 88 L53 98 M79 88 L70 98" stroke="#c0c4c6" strokeWidth="1.5" /><Rect x="78" y="105" width="19" height="12" rx="2" fill="#adb9ba" /><Path d="M84 110 L87 108 L85 113" fill="none" stroke="#4e5b62" strokeWidth="1" /></G>}
     {theme === 'design' && <Path d="M53 84 Q61 90 71 84 L72 96 Q61 102 52 96 Z" fill="#b38537" />}
     {theme === 'architecture' && <G><Path d="M46 84 L54 98 L61 93 L68 98 L77 84" fill="#d4e7e9" /><Path d="M83 105 L104 97 L108 107 L87 115 Z" fill="#e5eef0" stroke="#88a5af" strokeWidth="1" /><Circle cx="105" cy="102" r="4" fill="#c5dadd" /></G>}
@@ -41,8 +42,9 @@ function Outfit({ theme }: { theme: Theme }) {
 
 function Headwear({ theme }: { theme: Theme }) {
   return <G>
-    {theme === 'architecture' && <Path d="M29 36 Q31 14 62 15 Q88 15 94 36 L99 39 L26 39 Z" fill="#f5f6f2" stroke="#c5d1d0" strokeWidth="1" />}
-    {theme === 'culinary' && <Path d="M38 34 L36 22 Q29 12 39 9 Q45 2 53 8 Q62 1 69 8 Q79 3 84 12 Q93 15 88 24 L86 34 Z" fill="#f7f7f3" stroke="#d5d9d5" strokeWidth="1" />}
+    {theme === 'architecture' && <Path d="M29 36 Q31 14 62 15 Q88 15 94 36 L99 39 L26 39 Z" fill="#f1ede6" stroke="#cfc8bc" strokeWidth="1.5" />}
+    {theme === 'architecture' && <Path d="M48 19 Q61 16 74 19" fill="none" stroke="#cfc8bc" strokeWidth="1" />}
+    {theme === 'culinary' && <Path d="M38 34 L36 22 Q29 12 39 9 Q45 2 53 8 Q62 1 69 8 Q79 3 84 12 Q93 15 88 24 L86 34 Z" fill="#f1ede6" stroke="#cfc8bc" strokeWidth="1.5" />}
     {theme === 'tech' && <G><Path d="M34 49 Q29 24 60 25 Q86 23 92 42" fill="none" stroke="#434a53" strokeWidth="2" /><Rect x="31" y="43" width="5" height="13" rx="2" fill="#434a53" /><Path d="M34 55 Q35 64 44 64" fill="none" stroke="#434a53" strokeWidth="1.5" /></G>}
     {theme === 'design' && <G><Circle cx="53" cy="54" r="8" fill="none" stroke="#55505a" strokeWidth="1.5" /><Circle cx="77" cy="52" r="8" fill="none" stroke="#55505a" strokeWidth="1.5" /><Path d="M61 53 L69 52 M85 50 L92 46 M34 39 L43 17" stroke="#55505a" strokeWidth="1.5" /></G>}
     {theme === 'science' && <G><Path d="M37 39 Q61 31 89 37" fill="none" stroke="#61767c" strokeWidth="2" /><Rect x="43" y="32" width="15" height="9" rx="3" fill="#d4e6e7" stroke="#61767c" strokeWidth="1" /><Rect x="64" y="31" width="15" height="9" rx="3" fill="#d4e6e7" stroke="#61767c" strokeWidth="1" /></G>}
