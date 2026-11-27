@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
@@ -8,9 +7,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { applySubscription, getStripe, premiumPriceId, type BillingInterval } from "@/lib/stripe";
 import { getLang } from "@/lib/i18n/server";
 
+import { siteUrl } from "@/lib/site-url";
+
+/** Stripe sends people back to the website, never to a Vercel deployment URL. */
 async function origin() {
-  const h = await headers();
-  return h.get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  return siteUrl();
 }
 
 /** Starts Stripe Checkout for Premium. Employers only. */

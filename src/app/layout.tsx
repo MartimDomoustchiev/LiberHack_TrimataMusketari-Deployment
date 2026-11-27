@@ -3,6 +3,7 @@ import { Lora, Nunito_Sans } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/nav";
 import { getT } from "@/lib/i18n/server";
+import { siteUrl } from "@/lib/site-url";
 
 // Sunset Boulevard theme: serif headings, sans-serif body. Both include Cyrillic.
 const heading = Lora({ variable: "--font-heading", subsets: ["latin", "cyrillic"], weight: ["600", "700"] });
@@ -20,7 +21,7 @@ export const viewport: Viewport = {
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+    metadataBase: new URL(siteUrl()),
     title: { default: `OneForAll — ${t.auth.shellTitle}`, template: "%s · OneForAll" },
     description: t.landing.sub,
     appleWebApp: { capable: true, title: "OneForAll", statusBarStyle: "default" },

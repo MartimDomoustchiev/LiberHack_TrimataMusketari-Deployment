@@ -88,7 +88,10 @@ Creates already-confirmed demo users, with Bulgarian demo content (admin `admin@
    | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite`, `gemini-3.5-flash,gemini-3.6-flash` (backups, comma-separated) |
    | `AI_GATEWAY_API_KEY`, `AI_MODEL` | only if you use the AI Gateway instead of Gemini |
 
-   `RESEND_API_KEY` is **not** read by the app. It lives in Supabase's SMTP settings.
+   | `RESEND_API_KEY`, `EMAIL_FROM` | **Needed**: the app sends its own branded emails (verification, sign-in, password reset) through Resend |
+   | `SITE_URL` | optional: the public address (e.g. a custom domain). Without it the app uses Vercel's production domain, never a deployment URL |
+
+   Email links always point to the website's public address (`src/lib/site-url.ts`), never to the address a request came from.
 3. Deploy. Then in Supabase **Authentication → URL Configuration** set **Site URL** to the Vercel URL and add `https://<your-domain>/auth/callback` to Redirect URLs. Without this, verification links point to localhost.
 4. Seed demo data against production only if you want the demo accounts there: `SEED_PASSWORD=… npm run seed -- --yes` (uses the keys in `.env.local`).
 5. Before going public, rotate any key that was ever pasted into chat or a shared file.

@@ -1,24 +1,46 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
-
-async function siteOrigin() {
-  const h = await headers();
-  return h.get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-}
+import { siteUrl } from "@/lib/site-url";
+import { emailConfigured, sendEmail } from "@/lib/email/send";
+import { renderAuthEmail, type AuthEmailKind } from "@/lib/email/templates";
+import type { Lang } from "@/lib/i18n/dictionaries";
 
 function password(formData: FormData, key = "password") {
   const v = formData.get(key);
   return typeof v === "string" ? v : "";
 }
 
+/**
+ * Link to OUR website (never Supabase's domain, never a Vercel deployment URL).
+ * /auth/confirm verifies the token and signs the person in, on any device.
+ */
+function confirmLink(hashedToken: string, type: string, next: string) {
+  const params = new URLSearchParams({ token_hash: hashedToken, type, next });
+  return `${siteUrl()}/auth/confirm?${params.toString()}`;
+}
+
+async function sendAuthEmail(kind: AuthEmailKind, lang: Lang, to: string, name: string, link: string) {
+  const email = renderAuthEmail(kind, lang, { name, link, siteUrl: siteUrl() });
+  return sendEmail({ to, ...email });
+}
+
+/** Sign-in link for an existing account (also confirms an unconfirmed email). */
+async function sendSignInLink(lang: Lang, email: string): Promise<boolean> {
+  const { data, error } = await createAdminClient().auth.admin.generateLink({ type: "magiclink", email });
+  if (error || !data.properties) return false;
+  const name = (data.user?.user_metadata?.full_name as string | undefined) ?? "";
+  const sent = await sendAuthEmail("signin", lang, email, name, confirmLink(data.properties.hashed_token, "magiclink", "/dashboard"));
+  return sent.ok;
+}
+
 export async function signUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { t } = await getT();
+  const { lang, t } = await getT();
   const schema = z.object({
     email: z.string().email(t.auth.err.email),
     password: z.string().min(8, t.auth.err.password),
@@ -32,19 +54,41 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
     role: str(formData, "role", 20),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { email, full_name, role } = parsed.data;
 
+  if (emailConfigured()) {
+    // Our own branded email: Supabase creates the account and the token, but sends nothing.
+    const { data, error } = await createAdminClient().auth.admin.generateLink({
+      type: "signup",
+      email,
+      password: parsed.data.password,
+      options: { data: { role, full_name } },
+    });
+    if (error) {
+      // Email already registered: send a sign-in link instead, without revealing that the account exists.
+      if (/already|exists|registered/i.test(error.message)) {
+        await sendSignInLink(lang, email);
+        redirect(`/auth/check-email?email=${encodeURIComponent(email)}`);
+      }
+      return { error: error.message };
+    }
+    const sent = await sendAuthEmail("confirm", lang, email, full_name, confirmLink(data.properties.hashed_token, "signup", "/dashboard"));
+    if (!sent.ok) {
+      console.error("verification email failed", sent.error);
+      return { error: t.auth.err.emailFailed };
+    }
+    redirect(`/auth/check-email?email=${encodeURIComponent(email)}`);
+  }
+
+  // Fallback (local development without Resend): Supabase's own email, still linking to our website.
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
-    email: parsed.data.email,
+    email,
     password: parsed.data.password,
-    options: {
-      data: { role: parsed.data.role, full_name: parsed.data.full_name },
-      emailRedirectTo: `${await siteOrigin()}/auth/callback`,
-    },
+    options: { data: { role, full_name }, emailRedirectTo: `${siteUrl()}/auth/callback` },
   });
   if (error) return { error: error.message };
-
-  redirect(`/auth/check-email?email=${encodeURIComponent(parsed.data.email)}`);
+  redirect(`/auth/check-email?email=${encodeURIComponent(email)}`);
 }
 
 export async function signIn(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -66,28 +110,38 @@ export async function signOut() {
 }
 
 export async function resendVerification(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { t } = await getT();
+  const { lang, t } = await getT();
   const email = str(formData, "email", 200);
   if (!email) return { error: t.auth.err.missingEmail };
+
+  if (emailConfigured()) {
+    await sendSignInLink(lang, email); // same answer either way, so emails can't be probed
+    return { ok: true, message: t.auth.resent };
+  }
   const supabase = await createClient();
-  const { error } = await supabase.auth.resend({
-    type: "signup",
-    email,
-    options: { emailRedirectTo: `${await siteOrigin()}/auth/callback` },
-  });
+  const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${siteUrl()}/auth/callback` } });
   if (error) return { error: error.message };
   return { ok: true, message: t.auth.resent };
 }
 
 export async function requestPasswordReset(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { t } = await getT();
+  const { lang, t } = await getT();
   const email = str(formData, "email", 200);
   if (!z.string().email().safeParse(email).success) return { error: t.auth.err.email };
+
+  if (emailConfigured()) {
+    const { data, error } = await createAdminClient().auth.admin.generateLink({ type: "recovery", email });
+    if (!error && data.properties) {
+      const name = (data.user?.user_metadata?.full_name as string | undefined) ?? "";
+      const sent = await sendAuthEmail("reset", lang, email, name, confirmLink(data.properties.hashed_token, "recovery", "/reset-password"));
+      if (!sent.ok) console.error("reset email failed", sent.error);
+    }
+    // Same answer whether or not the account exists, so emails can't be probed.
+    return { ok: true, message: t.auth.resetSent };
+  }
+
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${await siteOrigin()}/auth/callback?next=/reset-password`,
-  });
-  // Same answer whether or not the account exists, so emails can't be probed.
+  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/reset-password` });
   return { ok: true, message: t.auth.resetSent };
 }
 
