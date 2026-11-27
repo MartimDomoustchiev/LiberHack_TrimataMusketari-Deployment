@@ -40,11 +40,15 @@ describe('inbox', () => {
 });
 
 describe('partnerIdentity', () => {
-  const youth: Partner = { id: ana, full_name: 'Ана Петрова', company_name: null, role: 'youth', is_anonymous: false };
+  const youth: Partner = {
+    id: ana, full_name: 'Ана Петрова', company_name: null, role: 'youth', is_anonymous: false,
+  };
 
   it('shows a young person by name and photo', () => {
     const shown = partnerIdentity({ ...youth, avatar_path: 'a/b.png' }, me, labels);
-    expect(shown).toEqual({ name: 'Ана Петрова', company: null, title: 'Ана Петрова', photo: 'a/b.png' });
+    expect(shown).toEqual({
+      name: 'Ана Петрова', company: null, title: 'Ана Петрова', photo: 'a/b.png',
+    });
   });
 
   it('hides an anonymous young person, but never from themselves', () => {

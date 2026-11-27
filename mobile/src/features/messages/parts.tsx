@@ -67,12 +67,15 @@ export function ReadStatus({ failed, retry }: { failed: boolean; retry: () => vo
 }
 
 /** A bottom sheet in the style of the map's step sheet: dimmed backdrop that closes it, rounded panel. */
-export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+export function Sheet({ visible, onClose, children }: {
+  visible: boolean; onClose: () => void; children: ReactNode;
+}) {
   const s = useFeatureStrings(strings);
   const insets = useSafeAreaInsets();
   return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
     <View style={local.backdrop}>
-      <Pressable accessibilityRole="button" accessibilityLabel={s.close} onPress={onClose} style={{ flex: 1 }} />
+      <Pressable accessibilityRole="button" accessibilityLabel={s.close} onPress={onClose}
+        style={{ flex: 1 }} />
       <View style={[local.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14 }}>
           {children}

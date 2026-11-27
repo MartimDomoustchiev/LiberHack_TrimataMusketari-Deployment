@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
@@ -59,8 +59,11 @@ function Composer({ value, onChange, onSend, sending, error, s }: {
   </View>;
 }
 
-function HeaderTitle({ name, company, photo }: { name: string; company: string | null; photo: string | null }) {
-  return <View accessible accessibilityRole="header" accessibilityLabel={company ? `${name}, ${company}` : name}
+function HeaderTitle({ name, company, photo }: {
+  name: string; company: string | null; photo: string | null;
+}) {
+  const label = company ? `${name}, ${company}` : name;
+  return <View accessible accessibilityRole="header" accessibilityLabel={label}
     style={local.headerTitle}>
     <Avatar name={name} photo={photo} size={36} />
     <View style={{ flexShrink: 1 }}>
@@ -76,7 +79,10 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
   const headerHeight = useHeaderHeight();
   const list = useRef<FlatList<ThreadRow>>(null);
   const paused = useRef(false);
-  const read = useCallback((signal: AbortSignal) => loadThread(userId, partnerId, signal), [userId, partnerId]);
+  const read = useCallback(
+    (signal: AbortSignal) => loadThread(userId, partnerId, signal),
+    [userId, partnerId],
+  );
   const { data, setData, failed, refresh, cancel } = useFocusedRead<Thread | null>(read, paused);
   const [pending, setPending] = useState<PendingMessage[]>([]);
   const [draft, setDraft] = useState('');
@@ -89,6 +95,14 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
     [data, pending, language],
   );
   const identity = data ? partnerIdentity(data.partner, userId, s) : null;
+  // after you send, jump to the newest message once the new rows are on screen
+  const jumpToNewest = useRef(false);
+  useEffect(() => {
+    if (!jumpToNewest.current) return;
+    jumpToNewest.current = false;
+    const frame = requestAnimationFrame(() => list.current?.scrollToOffset({ offset: 0, animated: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [rows]);
 
   async function send() {
     if (sending || !data || !canSend(draft)) return;
@@ -101,7 +115,7 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
     setError(null);
     setDraft('');
     setPending(list => [...list, temp]);
-    list.current?.scrollToOffset({ offset: 0, animated: true });
+    jumpToNewest.current = true;
     const result = await callAction('sendMessage', fields, language);
     const drop = (items: PendingMessage[]) => items.filter(message => message.id !== temp.id);
     if (result.kind === 'ok') {
@@ -123,6 +137,7 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
     }
     setSending(false);
     paused.current = false;
+    jumpToNewest.current = result.kind === 'ok';
   }
 
   if (data === undefined) {
@@ -148,12 +163,15 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
     keyboardVerticalOffset={headerHeight}>
     <Stack.Screen options={{
       title: identity.title,
-      headerTitle: () => <HeaderTitle name={identity.name} company={identity.company} photo={identity.photo} />,
+      headerTitle: () => <HeaderTitle name={identity.name} company={identity.company}
+        photo={identity.photo} />,
       headerRight: options,
     }} />
     {failed && <Text accessibilityRole="alert" style={[styles.muted, local.banner]}>{s.loadError}</Text>}
     {rows.length === 0
-      ? <View style={local.empty}><Text style={[styles.muted, { textAlign: 'center' }]}>{s.threadEmpty}</Text></View>
+      ? <View style={local.empty}>
+          <Text style={[styles.muted, { textAlign: 'center' }]}>{s.threadEmpty}</Text>
+        </View>
       : <FlatList ref={list} inverted data={rows} keyExtractor={row => row.message.id}
           accessibilityLabel={s.conversation} contentContainerStyle={local.thread}
           keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
@@ -161,7 +179,8 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
             const mine = item.message.sender_id === userId;
             return <Bubble row={item} mine={mine} author={mine ? s.you : identity.name} />;
           }} />}
-    <Composer value={draft} onChange={setDraft} onSend={() => void send()} sending={sending} error={error} s={s} />
+    <Composer value={draft} onChange={setDraft} onSend={() => void send()} sending={sending}
+      error={error} s={s} />
 
     <Sheet visible={sheet === 'menu'} onClose={() => setSheet('none')}>
       <Text accessibilityRole="header" style={styles.title}>{identity.title}</Text>

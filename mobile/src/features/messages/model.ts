@@ -29,7 +29,10 @@ export const reportLimit = 500;
 export const reportMinimum = 3;
 export const pollInterval = 15_000;
 
-/** The website's inbox: the newest message of each conversation, from a 200-message window ordered newest first. */
+/**
+ * The website's inbox: the newest message of each conversation,
+ * from a 200-message window ordered newest first.
+ */
 export function latestByPartner(messages: Message[], userId: string) {
   const latest = new Map<string, Message>();
   for (const message of messages) {
@@ -88,7 +91,9 @@ function formatters(locale: string) {
   return {
     time: new Intl.DateTimeFormat(locale, { timeZone, hour: '2-digit', minute: '2-digit' }),
     day: new Intl.DateTimeFormat(locale, { timeZone, day: 'numeric', month: 'long' }),
-    dayWithYear: new Intl.DateTimeFormat(locale, { timeZone, day: 'numeric', month: 'long', year: 'numeric' }),
+    dayWithYear: new Intl.DateTimeFormat(locale, {
+      timeZone, day: 'numeric', month: 'long', year: 'numeric',
+    }),
   };
 }
 
