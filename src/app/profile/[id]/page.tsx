@@ -3,7 +3,8 @@ import { Award, BadgeCheck, BriefcaseBusiness, Clock, Crown, ExternalLink, Lock,
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
-import { requireOnboarded } from "@/lib/session";
+import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
 import { Avatar, Card, IconTile, ProgressBar, Tag, btn, input, label, type Tone } from "@/components/ui";
@@ -51,7 +52,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   const canEndorse = isExperiencedViewer && !viewerPending;
   const isEmployerViewer = viewer.role === "employer" && !isOwner;
   const canMessage = isEmployerViewer && !viewerPending;
-  const title = p.role === "employer" ? p.company_name || p.full_name : p.full_name;
+  const title = p.role === "employer" ? p.company_name || p.full_name : shownName(p, user.id, t.common.anonymousProfile);
   const showVerified = p.role !== "youth" && isVerified(p);
 
   // network: young people and mentors can connect with each other
@@ -102,7 +103,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
         <div className="space-y-4 px-5 pb-6 sm:px-8">
           <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
             <span className="relative z-10 rounded-full ring-4 ring-surface">
-              <Avatar name={title} size={96} />
+              <Avatar name={title} size={96} src={shownAvatar(p, user.id)} />
             </span>
             <div className="flex flex-wrap gap-2">
               {p.role === "employer" && isPremium(p) && (
@@ -193,7 +194,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               <input type="hidden" name="recipient_id" value={p.id} />
               <div>
                 <label htmlFor="body" className={label}>{P.message}</label>
-                <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={P.messagePh(p.full_name.split(" ")[0])} />
+                <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={P.messagePh(shownName(p, user.id, t.common.anonymousProfile).split(" ")[0])} />
               </div>
             </ActionForm>
           )}

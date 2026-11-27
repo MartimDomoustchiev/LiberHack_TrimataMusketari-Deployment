@@ -1,6 +1,6 @@
 import type { Lang } from "@/lib/i18n/dictionaries";
 
-export type AuthEmailKind = "confirm" | "signin" | "reset";
+export type AuthEmailKind = "confirm" | "signin" | "reset" | "email_change";
 
 const COPY = {
   bg: {
@@ -21,6 +21,12 @@ const COPY = {
       title: () => "Нова парола",
       body: "Получихме заявка за нова парола за твоя профил. Натисни бутона, за да избереш нова.",
       button: "Задай нова парола",
+    },
+    email_change: {
+      subject: "Потвърди новия си имейл за OneForAll",
+      title: (name: string) => (name ? `Здравей, ${name}!` : "Здравей!"),
+      body: "Получихме заявка този адрес да стане имейлът на твоя профил. Натисни бутона, за да потвърдиш. Ако не си го поискал, игнорирай този имейл.",
+      button: "Потвърди новия имейл",
     },
     fallback: "Ако бутонът не работи, копирай този линк в браузъра:",
     ignore: "Ако не си поискал този имейл, просто го игнорирай. Линкът важи ограничено време.",
@@ -44,6 +50,12 @@ const COPY = {
       title: () => "New password",
       body: "We received a request to reset the password for your account. Tap the button to choose a new one.",
       button: "Set a new password",
+    },
+    email_change: {
+      subject: "Confirm your new OneForAll email",
+      title: (name: string) => (name ? `Hi ${name}!` : "Hi!"),
+      body: "We received a request to use this address as the email of your profile. Tap the button to confirm. If you didn't ask for this, ignore this email.",
+      button: "Confirm new email",
     },
     fallback: "If the button doesn't work, copy this link into your browser:",
     ignore: "If you didn't ask for this email, you can ignore it. The link expires after a while.",

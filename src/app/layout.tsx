@@ -4,6 +4,7 @@ import "./globals.css";
 import { Nav } from "@/components/nav";
 import { SiteFooter } from "@/components/site-footer";
 import { getT } from "@/lib/i18n/server";
+import { getTheme } from "@/lib/theme";
 import { siteUrl } from "@/lib/site-url";
 
 // One rounded geometric sans for headings and text, with Cyrillic.
@@ -29,9 +30,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { lang, t } = await getT();
+  const [{ lang, t }, theme] = await Promise.all([getT(), getTheme()]);
   return (
-    <html lang={lang} className={`${onest.variable} h-full antialiased`}>
+    <html lang={lang} data-theme={theme === "system" ? undefined : theme} className={`${onest.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col overflow-x-clip">
         <a
           href="#main"

@@ -94,7 +94,10 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
   };
   if (profile.role === "employer") update.company_name = str(formData, "company_name", 100);
   if (profile.role === "experienced") update.open_to = openTo(formData);
-  if (profile.role !== "employer") update.is_discoverable = formData.get("is_discoverable") === "on";
+  if (profile.role !== "employer") {
+    update.is_discoverable = formData.get("is_discoverable") === "on";
+    update.is_anonymous = formData.get("is_anonymous") === "on";
+  }
 
   const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
   if (error) return { error: t.profileActions.errSettings };

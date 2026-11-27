@@ -172,8 +172,26 @@ const AVATAR_GRADIENTS = [
   "from-[#1f7a45] to-[#2f9e62]",
 ];
 
-/** Initials avatar with a stable gradient. Decorative: the name is always shown next to it. */
-export function Avatar({ name, size = 44 }: { name: string; size?: number }) {
+/**
+ * Profile photo when there is one, otherwise initials on a stable gradient.
+ * Decorative: the name is always shown next to it.
+ */
+export function Avatar({ name, size = 44, src }: { name: string; size?: number; src?: string | null }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- user photos come from our own storage bucket; next/image would need a remote pattern
+      <img
+        src={src}
+        alt=""
+        width={size}
+        height={size}
+        loading="lazy"
+        aria-hidden="true"
+        className="shrink-0 rounded-full object-cover shadow-card"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   const initials =
     name
       .split(/\s+/)

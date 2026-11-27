@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** Profile fields anyone allowed to see the profile may read (matches the column grant in migration 7). */
 export const PROFILE_COLUMNS =
-  "id, role, full_name, headline, bio, city, company_name, declared_skills, skills, open_to, is_discoverable, onboarded, created_at, is_verified, plan";
+  "id, role, full_name, headline, bio, city, company_name, declared_skills, skills, open_to, is_discoverable, onboarded, created_at, is_verified, plan, avatar_url, is_anonymous";
 
 /** Private fields, only for the signed-in user themselves. */
 export type PrivateFields = {

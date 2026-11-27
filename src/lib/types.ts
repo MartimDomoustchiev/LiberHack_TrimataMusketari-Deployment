@@ -13,6 +13,9 @@ export type Profile = {
   open_to: string[];
   is_discoverable: boolean;
   onboarded: boolean;
+  // account settings (migration 20261127000009)
+  avatar_url?: string | null;
+  is_anonymous?: boolean;
   // verification (migration 20261125000004); optional so the app still works before it runs
   is_verified?: boolean;
   is_admin?: boolean;

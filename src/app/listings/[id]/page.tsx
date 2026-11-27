@@ -7,7 +7,8 @@ import { SubmitButton } from "@/components/action-form";
 import { ClearNotice } from "@/components/clear-notice";
 import { Avatar, EmptyState, Tag, input } from "@/components/ui";
 import { setApplicationStatus } from "@/app/actions/listings";
-import { requireOnboarded } from "@/lib/session";
+import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
 import { EMPLOYER_STATUSES, LISTING_COLUMNS, isLive, type Application, type Listing } from "@/lib/listings";
@@ -20,7 +21,7 @@ export async function generateMetadata() {
 }
 
 type Row = Application & {
-  applicant: { id: string; full_name: string; headline: string; city: string; skills: string[] } | null;
+  applicant: { id: string; full_name: string; headline: string; city: string; skills: string[]; avatar_url?: string | null; is_anonymous?: boolean } | null;
 };
 
 const small = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-heading transition hover:border-heading/40";
@@ -35,7 +36,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
 
   const { data } = await supabase
     .from("applications")
-    .select("id, listing_id, applicant_id, cover_letter, cv, status, created_at, updated_at, applicant:profiles!applications_applicant_id_fkey(id, full_name, headline, city, skills)")
+    .select("id, listing_id, applicant_id, cover_letter, cv, status, created_at, updated_at, applicant:profiles!applications_applicant_id_fkey(id, full_name, headline, city, skills, avatar_url, is_anonymous)")
     .eq("listing_id", id)
     .order("created_at", { ascending: false })
     .returns<Row[]>();
@@ -70,12 +71,12 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
           <ul className="space-y-4">
             {rows.map((a) => {
               const p = a.applicant;
-              const name = p?.full_name ?? "—";
+              const name = p ? shownName(p, user.id, t.common.anonymousProfile) : "—";
               const cv = a.cv ?? {};
               return (
                 <li key={a.id} id={`app-${a.id}`} className="scroll-mt-24 rounded-2xl border border-border bg-surface p-4 sm:p-6">
                   <div className="flex flex-wrap items-start gap-3 sm:gap-4">
-                    <Avatar name={name} size={48} />
+                    <Avatar name={name} size={48} src={p ? shownAvatar(p, user.id) : null} />
                     <div className="min-w-0 flex-[1_1_12rem]">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <p className="font-heading text-lg font-bold text-heading">{name}</p>

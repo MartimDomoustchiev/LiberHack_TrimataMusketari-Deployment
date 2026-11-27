@@ -89,6 +89,15 @@ export function ProfileFields({ profile, t, onboarding = false }: { profile: Pro
           </span>
         </label>
       )}
+      {!onboarding && profile.role !== "employer" && (
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border bg-surface-2 p-4 transition has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
+          <input type="checkbox" name="is_anonymous" defaultChecked={profile.is_anonymous} className="mt-1 h-5 w-5" />
+          <span>
+            <span className="block text-sm font-bold text-heading">{t.settings.anonymous}</span>
+            <span className="block text-xs text-muted">{t.settings.anonymousBody}</span>
+          </span>
+        </label>
+      )}
     </>
   );
 }

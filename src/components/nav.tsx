@@ -94,7 +94,7 @@ export async function Nav() {
                   href="/settings"
                   className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
                 >
-                  <Avatar name={profile.full_name || "Me"} size={30} />
+                  <Avatar name={profile.full_name || "Me"} size={30} src={profile.avatar_url} />
                   <Settings size={15} aria-hidden="true" />
                   <span className="sr-only">{t.common.settings}</span>
                 </Link>

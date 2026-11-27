@@ -10,6 +10,7 @@
  * Every "*-ink" colour reaches WCAG AA (4.5:1) as text on its "*-soft" background.
  */
 :root {
+  color-scheme: light;
   --font-body: var(--font-onest);
   --font-heading: var(--font-onest);
   --background: #fafafc;
@@ -53,9 +54,17 @@
   --shadow-lg: 0 2px 4px rgb(46 42 64 / 0.05), 0 20px 40px -16px rgb(46 42 64 / 0.18);
 }
 
-/* dark mode follows the system unless the page asks for light */
+/*
+ * Theme choice (cookie "theme", set in Settings → Appearance; see layout.tsx):
+ *   no attribute (system) → follows the device, via the media query below
+ *   data-theme="light"    → light, whatever the device says
+ *   data-theme="dark"     → dark, whatever the device says
+ * The dark token list is written twice on purpose: CSS cannot nest a media query inside a
+ * selector list that applies regardless of the device setting.
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --background: #16141f;
     --foreground: #d9d6e4;
     --heading: #f4f2fa;
@@ -95,6 +104,48 @@
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.4);
     --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.6);
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #16141f;
+  --foreground: #d9d6e4;
+  --heading: #f4f2fa;
+  --muted: #a39fb6;
+  --surface: #1f1c2b;
+  --surface-2: #262236;
+  --border: #34304a;
+
+  --brand: #ff8a2b;
+  --brand-fg: #1a1206;
+  --brand-soft: #3a2616;
+  --accent: #ff8a2b;
+  --accent-2: #ffb06b;
+  --sand: #c46a1c;
+  --sand-soft: #2a2230;
+  --on-sand: #f4f2fa;
+  --lavender: #25213d;
+  --ink-band: #0f0d17;
+  --lagoon-fg: #16141f;
+  --line-warm: #4d3626;
+  --line-cool: #3f3769;
+  --line-accent: #7a4a22;
+
+  --flame: #ff8a2b;  --flame-soft: #3a2616;  --flame-ink: #ffb27a;
+  --lagoon: #8f7bff; --lagoon-soft: #2a2550; --lagoon-ink: #b3a6ff;
+  --sun: #f2c94c;    --sun-soft: #332c14;    --sun-ink: #f5d77a;
+  --peach: #f59e6b;  --peach-soft: #3a2a20;  --peach-ink: #f7b98f;
+  --night: #c9c5d8;  --night-soft: #2a2638;  --night-ink: #e4e1ee;
+
+  --success: #6fd19b;
+  --success-soft: #173a2c;
+  --danger: #ff9a8a;
+  --danger-soft: #3d1d1a;
+
+  --grad-brand: linear-gradient(135deg, #ff8a2b 0%, #ffa24f 100%);
+  --grad-text: linear-gradient(90deg, #ff8a2b, #ffb06b);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.4);
+  --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {

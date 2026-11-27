@@ -268,19 +268,9 @@ export const jobsEn = {
 
   // footer
   footer: {
-    byField: "Internships by field",
-    byCity: "Internships by city",
-    allFields: "All fields",
-    product: "OneForAll",
-    howItWorks: "How it works",
-    careerPath: "Career path",
-    cvBuilder: "AI CV builder",
-    network: "Network",
-    support: "Support",
-    settings: "Settings",
-    billing: "Manage subscription",
+    navLabel: "Footer links",
     signIn: "Sign in",
-    rights: "Made by Trite Musketari for LiberHack.",
+    copyright: "© 2026 OneForAll. All rights reserved.",
   },
 };
 
@@ -543,18 +533,8 @@ export const jobsBg: JobsDict = {
   },
 
   footer: {
-    byField: "Стажове по област",
-    byCity: "Стажове по град",
-    allFields: "Всички области",
-    product: "OneForAll",
-    howItWorks: "Как работи",
-    careerPath: "Кариерен път",
-    cvBuilder: "CV с AI",
-    network: "Мрежа",
-    support: "Помощ",
-    settings: "Настройки",
-    billing: "Управление на абонамента",
+    navLabel: "Линкове в долната част",
     signIn: "Вход",
-    rights: "Създадено от Трите мускетари за LiberHack.",
+    copyright: "© 2026 OneForAll. Всички права запазени.",
   },
 };

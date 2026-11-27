@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireOnboarded } from "@/lib/session";
+import { requireOnboarded } from "@/lib/session";import { shownName } from "@/lib/anonymous";
+
 import { ActionForm } from "@/components/action-form";
 import { sendMessage } from "@/app/actions/social";
 import { Avatar, Card, input, label } from "@/components/ui";
@@ -21,7 +22,7 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
   const { supabase, user } = await requireOnboarded();
   const { t } = await getT();
   const M = t.messages;
-  const { data: partner } = await supabase.from("profiles").select("id, full_name, company_name, role").eq("id", id).maybeSingle();
+  const { data: partner } = await supabase.from("profiles").select("id, full_name, company_name, role, is_anonymous").eq("id", id).maybeSingle();
   if (!partner) notFound();
 
   const { data: messages } = await supabase
@@ -31,7 +32,7 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
     .order("created_at")
     .returns<Message[]>();
 
-  const title = partner.role === "employer" && partner.company_name ? `${partner.full_name} · ${partner.company_name}` : partner.full_name;
+  const title = partner.role === "employer" && partner.company_name ? `${partner.full_name} · ${partner.company_name}` : shownName(partner, user.id, t.common.anonymousProfile);
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">

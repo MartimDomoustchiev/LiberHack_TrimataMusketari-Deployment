@@ -222,3 +222,48 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
   if (error) return { error: authError(t, error) };
   redirect("/dashboard");
 }
+
+/**
+ * Changes the sign-in email. The confirmation link goes to the NEW address, as our branded email
+ * (not Supabase's). The current password is asked again, so a stolen session alone can't move the account.
+ */
+export async function requestEmailChange(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { lang, t } = await getT();
+  const newEmail = str(formData, "email", 200).toLowerCase();
+  if (!z.string().email().safeParse(newEmail).success) return { error: t.auth.err.email };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user?.email) redirect("/login");
+  const currentEmail = user.email.toLowerCase();
+  if (newEmail === currentEmail) return { error: t.settings.errEmailSame };
+
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email: currentEmail, password: password(formData) });
+  if (signInError) return { error: t.settings.errWrongPassword };
+
+  if (!emailConfigured()) {
+    // local development without Resend: Supabase's own email (never on the live site)
+    if (!supabaseFallbackAllowed()) return { error: t.auth.err.emailFailed };
+    const { error } = await supabase.auth.updateUser({ email: newEmail });
+    if (error) return { error: authError(t, error) };
+    return { ok: true, message: t.settings.emailSent };
+  }
+
+  if (!(await emailAllowed(newEmail))) return { error: t.auth.err.tooMany };
+  const { data, error } = await createAdminClient().auth.admin.generateLink({ type: "email_change_new", email: currentEmail, newEmail });
+  if (error || !data.properties) {
+    if (error && /already|exists|registered/i.test(error.message)) return { error: t.settings.errEmailTaken };
+    console.error("email change link failed", error?.message);
+    return { error: t.auth.err.generic };
+  }
+  const name = (user.user_metadata?.full_name as string | undefined) ?? "";
+  const link = confirmLink(data.properties.hashed_token, data.properties.verification_type || "email_change", "/settings");
+  const sent = await sendAuthEmail("email_change", lang, newEmail, name, link);
+  if (!sent.ok) {
+    console.error("email change email failed", sent.error);
+    return { error: t.auth.err.emailFailed };
+  }
+  return { ok: true, message: t.settings.emailSent };
+}

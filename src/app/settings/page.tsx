@@ -1,27 +1,169 @@
+import type { ReactNode } from "react";
 import { Settings } from "lucide-react";
-import { ActionForm } from "@/components/action-form";
+import { ActionForm, SubmitButton } from "@/components/action-form";
 import { updateSettings } from "@/app/actions/profile";
+import { changePassword, deleteAccount, removeAvatar, uploadAvatar } from "@/app/actions/account";
+import { requestEmailChange, signOut } from "@/app/actions/auth";
+import { setLang } from "@/app/actions/lang";
+import { setTheme } from "@/app/actions/preferences";
+import { ConfirmDelete } from "@/components/confirm-delete";
 import { ProfileFields } from "@/components/profile-fields";
-import { Card, PageHeader } from "@/components/ui";
+import { Avatar, Card, PageHeader, btn, btnGhost, chip, hint, input, label } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
+import { getTheme, type Theme } from "@/lib/theme";
+import type { Dict } from "@/lib/i18n/dictionaries";
 
 export async function generateMetadata() {
   const { t } = await getT();
   return { title: t.titles.settings };
 }
 
-export default async function SettingsPage() {
-  const { profile } = await requireOnboarded();
-  const { t } = await getT();
+function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: ReactNode }) {
   return (
-    <div className="mx-auto max-w-xl">
-      <PageHeader icon={Settings} tone="night" title={t.settings.title} subtitle={t.settings.sub} />
-      <Card>
+    <Card>
+      <section aria-labelledby={id} className="space-y-5">
+        <div>
+          <h2 id={id} className="font-heading text-lg font-bold text-heading">{title}</h2>
+          {sub && <p className="mt-0.5 text-sm text-muted">{sub}</p>}
+        </div>
+        {children}
+      </section>
+    </Card>
+  );
+}
+
+function themeOptions(S: Dict["settings"]): [Theme, string][] {
+  return [
+    ["system", S.themeSystem],
+    ["light", S.themeLight],
+    ["dark", S.themeDark],
+  ];
+}
+
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
+  const [{ user, profile }, { lang, t }, theme, sp] = await Promise.all([
+    requireOnboarded(),
+    getT(),
+    getTheme(),
+    searchParams,
+  ]);
+  const S = t.settings;
+  const deleteFailed = sp.deleteFailed === "1";
+
+  return (
+    <div className="mx-auto max-w-xl space-y-6">
+      <PageHeader icon={Settings} tone="night" title={S.title} subtitle={S.sub} />
+
+      {deleteFailed && (
+        <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+          {S.errDelete}
+        </p>
+      )}
+
+      <Section id="photo-title" title={S.photo} sub={S.photoHint}>
+        <div className="flex items-center gap-4">
+          <Avatar name={profile.full_name || "?"} size={72} src={profile.avatar_url} />
+          {profile.avatar_url && (
+            <form action={removeAvatar}>
+              <button type="submit" className={btnGhost}>
+                {S.photoRemove}
+              </button>
+            </form>
+          )}
+        </div>
+        <ActionForm action={uploadAvatar} submitLabel={S.photoUpload} pendingLabel={t.common.saving} resetOnSuccess>
+          <div>
+            <label htmlFor="avatar" className={label}>{S.photoUpload}</label>
+            <input
+              id="avatar"
+              name="avatar"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              required
+              className="block w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-4 file:py-2 file:font-bold file:text-heading"
+            />
+          </div>
+        </ActionForm>
+      </Section>
+
+      <Section id="profile-title" title={S.profile} sub={S.profileSub}>
         <ActionForm action={updateSettings} submitLabel={t.common.save} pendingLabel={t.common.saving}>
           <ProfileFields profile={profile} t={t} />
         </ActionForm>
-      </Card>
+      </Section>
+
+      <Section id="account-title" title={S.account} sub={S.accountSub}>
+        <div className="rounded-2xl bg-surface-2 px-4 py-3 text-sm">
+          <span className="font-bold text-heading">{S.emailCurrent}:</span> <span className="break-all text-muted">{user.email}</span>
+        </div>
+        <ActionForm action={requestEmailChange} submitLabel={S.emailSend} pendingLabel={t.common.saving}>
+          <p className="text-sm font-bold text-heading">{S.emailTitle}</p>
+          <div>
+            <label htmlFor="new-email" className={label}>{S.emailNew}</label>
+            <input id="new-email" name="email" type="email" autoComplete="email" required className={input} />
+          </div>
+          <div>
+            <label htmlFor="email-password" className={label}>{S.passwordCurrent}</label>
+            <input id="email-password" name="password" type="password" autoComplete="current-password" required className={input} />
+            <p className={hint}>{S.emailHint}</p>
+          </div>
+        </ActionForm>
+        <ActionForm action={changePassword} submitLabel={S.passwordTitle} pendingLabel={t.common.saving} resetOnSuccess>
+          <p className="text-sm font-bold text-heading">{S.passwordTitle}</p>
+          <div>
+            <label htmlFor="current_password" className={label}>{S.passwordCurrent}</label>
+            <input id="current_password" name="current_password" type="password" autoComplete="current-password" required className={input} />
+          </div>
+          <div>
+            <label htmlFor="new_password" className={label}>{S.passwordNew}</label>
+            <input id="new_password" name="new_password" type="password" autoComplete="new-password" minLength={8} required className={input} />
+          </div>
+          <div>
+            <label htmlFor="confirm_password" className={label}>{S.passwordConfirm}</label>
+            <input id="confirm_password" name="confirm_password" type="password" autoComplete="new-password" minLength={8} required className={input} />
+          </div>
+        </ActionForm>
+      </Section>
+
+      <Section id="appearance-title" title={S.appearance} sub={S.appearanceSub}>
+        <div>
+          <p className={label}>{S.theme}</p>
+          <div role="group" aria-label={S.theme} className="flex flex-wrap gap-2">
+            {themeOptions(S).map(([value, text]) => (
+              <form key={value} action={setTheme.bind(null, value)}>
+                <button type="submit" aria-pressed={theme === value} className={chip(theme === value)}>
+                  {text}
+                </button>
+              </form>
+            ))}
+          </div>
+        </div>
+        <div>
+          <p className={label}>{t.nav.language}</p>
+          <div role="group" aria-label={t.nav.language} className="flex gap-2">
+            {(["bg", "en"] as const).map((l) => (
+              <form key={l} action={setLang.bind(null, l)}>
+                <button type="submit" lang={l} aria-pressed={lang === l} className={chip(lang === l)}>
+                  {l === "bg" ? "Български" : "English"}
+                </button>
+              </form>
+            ))}
+          </div>
+        </div>
+      </Section>
+
+      <Section id="session-title" title={S.session} sub={S.sessionBody}>
+        <form action={signOut}>
+          <SubmitButton className={`${btn} w-full sm:w-auto`} pendingLabel={t.common.loading}>
+            {t.common.signOut}
+          </SubmitButton>
+        </form>
+      </Section>
+
+      <Section id="danger-title" title={S.danger} sub={S.dangerBody}>
+        <ConfirmDelete action={deleteAccount} label={S.deleteBtn} confirmLabel={S.deleteConfirm} text={S.deleteBtn} />
+      </Section>
     </div>
   );
 }

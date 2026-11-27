@@ -13,7 +13,8 @@ import {
   Telescope,
   Users,
 } from "lucide-react";
-import { requireOnboarded } from "@/lib/session";
+import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+
 import { takeAiQuota } from "@/lib/ai/usage";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
 import {
@@ -370,10 +371,10 @@ export default async function DiscoverPage({
                 <Card className="space-y-3 transition hover:shadow-lift">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-center gap-3">
-                      <Avatar name={p.full_name} size={52} />
+                      <Avatar name={shownName(p, user.id, t.common.anonymousProfile)} size={52} src={shownAvatar(p, user.id)} />
                       <div>
                         <p className="flex items-center gap-1.5 font-heading text-lg font-bold text-heading">
-                          {p.full_name}
+                          {shownName(p, user.id, t.common.anonymousProfile)}
                           {c.role === "experienced" && isVerified(p) && (
                             <BadgeCheck
                               size={17}

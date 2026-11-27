@@ -1,0 +1,120 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/session";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getStripe } from "@/lib/stripe";
+import type { ActionState } from "@/lib/form";
+import { getT } from "@/lib/i18n/server";
+
+const AVATAR_TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+const AVATAR_BUCKET = "avatars";
+
+/** Deletes every photo in the user's folder except `keep` (a storage path like "<id>/<file>"). */
+async function removeAvatarFiles(supabase: SupabaseClient, userId: string, keep?: string) {
+  const { data: files } = await supabase.storage.from(AVATAR_BUCKET).list(userId, { limit: 100 });
+  const stale = (files ?? []).map((f) => `${userId}/${f.name}`).filter((p) => p !== keep);
+  if (stale.length > 0) await supabase.storage.from(AVATAR_BUCKET).remove(stale);
+}
+
+/** Uploads a new profile photo (JPG, PNG or WebP, up to 2 MB) and makes it the profile photo. */
+export async function uploadAvatar(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const { t } = await getT();
+
+  const file = formData.get("avatar");
+  if (!(file instanceof File) || file.size === 0) return { error: t.settings.errPhotoType };
+  const ext = AVATAR_TYPES[file.type];
+  if (!ext) return { error: t.settings.errPhotoType };
+  if (file.size > AVATAR_MAX_BYTES) return { error: t.settings.errPhotoSize };
+
+  // a new file name each time, so browsers never show an old photo from cache
+  const path = `${user.id}/${Date.now()}.${ext}`;
+  const { error: uploadError } = await supabase.storage
+    .from(AVATAR_BUCKET)
+    .upload(path, file, { contentType: file.type, cacheControl: "3600", upsert: false });
+  if (uploadError) {
+    console.error("avatar upload failed", uploadError.message);
+    return { error: t.settings.errPhotoFailed };
+  }
+
+  const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
+  const { error } = await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
+  if (error) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([path]);
+    return { error: t.settings.errPhotoFailed };
+  }
+  await removeAvatarFiles(supabase, user.id, path);
+  revalidatePath("/", "layout");
+  return { ok: true, message: t.settings.photoSaved };
+}
+
+/** Removes the profile photo; initials are shown again. */
+export async function removeAvatar() {
+  const { supabase, user } = await requireUser();
+  await supabase.from("profiles").update({ avatar_url: null }).eq("id", user.id);
+  await removeAvatarFiles(supabase, user.id);
+  revalidatePath("/", "layout");
+}
+
+/** Passwords are read as typed: no trimming, no cutting. */
+function rawPassword(formData: FormData, key: string): string {
+  const v = formData.get(key);
+  return typeof v === "string" ? v : "";
+}
+
+/** Changes the password after checking the current one (a stolen session alone is not enough). */
+export async function changePassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { t } = await getT();
+  const current = rawPassword(formData, "current_password");
+  const next = rawPassword(formData, "new_password");
+  if (next.length < 8 || next.length > 72) return { error: t.auth.err.password };
+  if (next !== rawPassword(formData, "confirm_password")) return { error: t.auth.err.mismatch };
+
+  const { supabase, user } = await requireUser();
+  if (!user.email) redirect("/login");
+  const { error: signInError } = await supabase.auth.signInWithPassword({ email: user.email, password: current });
+  if (signInError) return { error: t.settings.errWrongPassword };
+
+  const { error } = await supabase.auth.updateUser({ password: next });
+  if (error) {
+    if (error.code === "same_password") return { error: t.auth.err.samePassword };
+    if (error.code === "weak_password") return { error: t.auth.err.weakPassword };
+    console.error("password change failed", error.code ?? error.message);
+    return { error: t.auth.err.generic };
+  }
+  return { ok: true, message: t.settings.passwordSaved };
+}
+
+/**
+ * Deletes the account and everything in it (profile, path, achievements, messages, applications,
+ * photos). A paid Premium subscription is cancelled first, so no one keeps being charged.
+ */
+export async function deleteAccount() {
+  const { supabase, user, profile } = await requireUser();
+
+  const stripe = getStripe();
+  if (stripe && profile.stripe_subscription_id) {
+    try {
+      await stripe.subscriptions.cancel(profile.stripe_subscription_id);
+    } catch (err) {
+      // already cancelled: nothing left to stop
+      if ((err as { code?: string }).code !== "resource_missing") {
+        console.error("cancel subscription before account delete failed", err);
+        redirect("/billing?error=1");
+      }
+    }
+  }
+
+  await removeAvatarFiles(supabase, user.id);
+  await supabase.auth.signOut();
+  const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
+  if (error) {
+    console.error("account delete failed", error.message);
+    redirect("/settings?deleteFailed=1");
+  }
+  redirect("/");
+}
