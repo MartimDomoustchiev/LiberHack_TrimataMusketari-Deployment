@@ -176,7 +176,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               <>
                 <span className="block">
                   <h2 id="profile-title" className="font-heading text-lg font-bold text-heading">{S.profile}</h2>
-                  <span className="mt-0.5 block text-sm text-muted">{S.profileSub}</span>
                 </span>
                 <span className="block space-y-3 group-open/profile:hidden">
                   {profileRows.map(({ label: text, value }) => (
