@@ -18,6 +18,10 @@ import { formatDate, getT } from "@/lib/i18n/server";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
+type EndorserInfo = { id: string; role: Profile["role"]; full_name: string; headline: string; avatar_path: string | null; is_anonymous: boolean };
+type AchievementRow = Achievement & { endorsements: (Endorsement & { endorser: EndorserInfo | null })[] };
+type PathRow = { id: string; dream: string; path_steps: Pick<PathStep, "id" | "done">[] };
+
 /** Cached per request: the page and its metadata both need the profile. */
 const loadProfile = cache(async (id: string) => {
   if (!UUID.test(id)) return null;
@@ -42,24 +46,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   if (!p) notFound();
 
   const isOwner = p.id === user.id;
-  const [{ data: path }, { data: achievements }] = await Promise.all([
-    supabase.from("paths").select("id, dream").eq("user_id", p.id).maybeSingle(),
-    supabase.from("achievements").select("*").eq("user_id", p.id).order("achieved_on", { ascending: false }).returns<Achievement[]>(),
-  ]);
-  const { data: steps } = path
-    ? await supabase.from("path_steps").select("id, done").eq("path_id", path.id).returns<Pick<PathStep, "id" | "done">[]>()
-    : { data: [] as Pick<PathStep, "id" | "done">[] };
-
-  const achievementIds = (achievements ?? []).map((a) => a.id);
-  const { data: endorsements } = achievementIds.length
-    ? await supabase.from("endorsements").select("*").in("achievement_id", achievementIds).returns<Endorsement[]>()
-    : { data: [] as Endorsement[] };
-  const endorserIds = [...new Set((endorsements ?? []).map((e) => e.endorser_id))];
-  const { data: endorsers } = endorserIds.length
-    ? await supabase.from("profiles").select("id, role, full_name, headline, avatar_path, is_anonymous").in("id", endorserIds)
-    : { data: [] };
-  const endorserById = new Map((endorsers ?? []).map((e) => [e.id as string, e]));
-
   const viewerPending = needsVerification(viewer);
   const isExperiencedViewer = viewer.role === "experienced" && !isOwner && p.role !== "employer";
   const canEndorse = isExperiencedViewer && !viewerPending;
@@ -71,40 +57,60 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   // network: young people and mentors can connect with each other
   // (mentors take part once an admin verified them)
   const networkable = !isOwner && canNetwork(viewer) && canNetwork(p);
-  const { data: links, error: linksError } = networkable
-    ? await supabase
-        .from("connections")
-        .select("*")
-        .or(`and(requester_id.eq.${user.id},addressee_id.eq.${p.id}),and(requester_id.eq.${p.id},addressee_id.eq.${user.id})`)
-        .returns<Connection[]>()
-    : { data: [] as Connection[], error: null };
-  const connection = networkable && !linksError ? connectionState(user.id, p.id, links ?? []) : null;
 
   // free employers: how many new conversations are left this month (writing to an applicant is free)
-  let contactsLeft: number | null = null;
-  if (canMessage && !isPremium(viewer)) {
+  async function loadContactsLeft(): Promise<number | null> {
+    if (!canMessage || isPremium(viewer)) return null;
     const [{ count: existing }, { count: applied }] = await Promise.all([
-      supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", p.id),
-      supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", p.id).neq("status", "withdrawn"),
+      supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", p!.id),
+      supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", p!.id).neq("status", "withdrawn"),
     ]);
-    if (!existing && !applied) {
-      const { data: started, error } = await supabase.rpc("contacts_this_month");
-      if (!error) contactsLeft = Math.max(0, FREE_LIMITS.contactsPerMonth - Number(started ?? 0));
-    }
+    if (existing || applied) return null;
+    const { data: started, error } = await supabase.rpc("contacts_this_month");
+    return error ? null : Math.max(0, FREE_LIMITS.contactsPerMonth - Number(started ?? 0));
   }
 
-  // company page: the employer's open roles
-  const { data: roleRows } = p.role === "employer"
-    ? await supabase
-        .from("listings")
-        .select(LISTING_CARD_COLUMNS)
-        .eq("employer_id", p.id)
-        .eq("status", "open")
-        .or(`closes_at.is.null,closes_at.gte.${todayInSofia()}`)
-        .order("created_at", { ascending: false })
-        .returns<ListingCard[]>()
-    : { data: [] as ListingCard[] };
-  const roles = roleRows ?? [];
+  // Everything below depends only on who this profile is, so it all starts at once. The path with its
+  // steps, and each achievement with its endorsements and the people who gave them, come back in one
+  // query each (PostgREST embedding) instead of one query after another.
+  const [pathRes, achievementsRes, linksRes, contactsLeft, rolesRes] = await Promise.all([
+    supabase.from("paths").select("id, dream, path_steps(id, done)").eq("user_id", p.id).maybeSingle<PathRow>(),
+    supabase
+      .from("achievements")
+      .select("*, endorsements(*, endorser:profiles!endorser_id(id, role, full_name, headline, avatar_path, is_anonymous))")
+      .eq("user_id", p.id)
+      .order("achieved_on", { ascending: false })
+      .returns<AchievementRow[]>(),
+    networkable
+      ? supabase
+          .from("connections")
+          .select("*")
+          .or(`and(requester_id.eq.${user.id},addressee_id.eq.${p.id}),and(requester_id.eq.${p.id},addressee_id.eq.${user.id})`)
+          .returns<Connection[]>()
+      : Promise.resolve({ data: [] as Connection[], error: null }),
+    loadContactsLeft(),
+    // company page: the employer's open roles
+    p.role === "employer"
+      ? supabase
+          .from("listings")
+          .select(LISTING_CARD_COLUMNS)
+          .eq("employer_id", p.id)
+          .eq("status", "open")
+          .or(`closes_at.is.null,closes_at.gte.${todayInSofia()}`)
+          .order("created_at", { ascending: false })
+          .returns<ListingCard[]>()
+      : Promise.resolve({ data: [] as ListingCard[] }),
+  ]);
+
+  const path = pathRes.data ? { id: pathRes.data.id, dream: pathRes.data.dream } : null;
+  const steps = pathRes.data?.path_steps ?? [];
+  const achievements = achievementsRes.data ?? [];
+  const endorsements: Endorsement[] = achievements.flatMap((a) => a.endorsements ?? []);
+  const endorserById = new Map(
+    achievements.flatMap((a) => a.endorsements ?? []).flatMap((e) => (e.endorser ? [[e.endorser_id, e.endorser] as const] : [])),
+  );
+  const connection = networkable && !linksRes.error ? connectionState(user.id, p.id, linksRes.data ?? []) : null;
+  const roles = rolesRes.data ?? [];
 
   return (
     <div className="space-y-6">
