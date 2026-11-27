@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { LogOut, Settings, UserPlus } from "lucide-react";
+import { Bell, LogOut, Settings, UserPlus } from "lucide-react";
 import { avatarUrl } from "@/lib/anonymous";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
 import { Avatar, LogoMark } from "@/components/ui";
+import { Notifications } from "@/components/notifications";
 import { MobileMenu, NavLinks, PublicLinks, type NavItem } from "@/components/nav-links";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
@@ -50,6 +52,15 @@ function publicLinks(t: Dict): NavItem[] {
   ];
 }
 
+/** Shown while the bell's data loads, so the header does not jump. */
+function BellPlaceholder() {
+  return (
+    <span className="flex size-11 items-center justify-center text-muted md:size-9" aria-hidden="true">
+      <Bell size={19} />
+    </span>
+  );
+}
+
 export async function Nav() {
   const [{ user, profile }, { t }] = await Promise.all([getOptionalUser(), getT()]);
   const items = profile?.onboarded ? [...links(t)[profile.role]] : [];
@@ -70,14 +81,19 @@ export async function Nav() {
           {user ? (
             <>
               {profile?.onboarded && (
-                <Link
-                  href="/settings"
-                  className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
-                >
-                  <Avatar name={profile.full_name || "Me"} size={30} src={avatarUrl(profile.avatar_path)} />
-                  <Settings size={15} aria-hidden="true" />
-                  <span className="sr-only">{t.common.settings}</span>
-                </Link>
+                <>
+                  <Suspense fallback={<BellPlaceholder />}>
+                    <Notifications />
+                  </Suspense>
+                  <Link
+                    href="/settings"
+                    className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
+                  >
+                    <Avatar name={profile.full_name || "Me"} size={30} src={avatarUrl(profile.avatar_path)} />
+                    <Settings size={15} aria-hidden="true" />
+                    <span className="sr-only">{t.common.settings}</span>
+                  </Link>
+                </>
               )}
               <form action={signOut}>
                 <button
@@ -103,6 +119,11 @@ export async function Nav() {
         <div className="ml-auto flex items-center gap-2 md:hidden">
           {!user && (
             <Link href="/login" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-heading hover:text-brand">{t.common.signIn}</Link>
+          )}
+          {user && profile?.onboarded && (
+            <Suspense fallback={<BellPlaceholder />}>
+              <Notifications />
+            </Suspense>
           )}
           <MobileMenu items={user ? items : pub} label={t.nav.menu}>
             {user ? (

@@ -12,6 +12,7 @@ import { afterSignInTarget } from "@/lib/safe-next";
 import { RECOVERY_COOKIE } from "@/lib/recovery";
 import { signEmailChange } from "@/lib/email-change";
 import { moderationError } from "@/lib/moderation";
+import { checkFullName, cleanName } from "@/lib/names";
 import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { authUserStatus, emailAllowed } from "@/lib/email/limits";
 import { renderAuthEmail, type AuthEmailKind } from "@/lib/email/templates";
@@ -85,11 +86,13 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const parsed = schema.safeParse({
     email: str(formData, "email", 200).toLowerCase(),
     password: password(formData),
-    full_name: str(formData, "full_name", 80),
+    full_name: cleanName(str(formData, "full_name", 80)),
     role: str(formData, "role", 20),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, full_name, role } = parsed.data;
+  const nameCheck = checkFullName(full_name);
+  if (nameCheck !== "ok") return { error: nameCheck === "words" ? t.auth.err.nameWords : t.auth.err.nameLetters };
   const blockedName = await moderationError(t, [full_name]);
   if (blockedName) return { error: blockedName };
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ChevronDown, LogOut, Settings } from "lucide-react";
+import { LogOut, Pencil, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { changeName, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount } from "@/app/actions/account";
@@ -26,20 +26,28 @@ export async function generateMetadata() {
 }
 
 /** A bubble for one thing the person can change: closed it shows the value, open it shows the form. */
-const bubble = "rounded-2xl border border-border bg-surface-2 transition open:bg-surface open:shadow-card";
+const bubble = "group/bubble rounded-2xl border border-border bg-surface-2 transition open:bg-surface open:shadow-card";
 const bubbleSummary =
   "flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 transition hover:bg-surface sm:px-5 [&::-webkit-details-marker]:hidden";
 const bubbleForm = "space-y-4 border-t border-border p-4 sm:p-5";
 
-function BubbleRow({ label: text, value, change }: { label: string; value: string; change: string }) {
+/** `value` is left out for the password: it is never shown, not even as dots. The pencil is the universal "edit" sign. */
+function BubbleRow({ label: text, value, change }: { label: string; value?: string; change: string }) {
   return (
     <>
       <span className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold text-muted">{text}</span>
-        <span className="block truncate font-bold text-heading">{value}</span>
+        {value === undefined ? (
+          <span className="block font-bold text-heading">{text}</span>
+        ) : (
+          <>
+            <span className="block text-xs font-semibold text-muted">{text}</span>
+            <span className="block truncate font-bold text-heading">{value}</span>
+          </>
+        )}
       </span>
-      <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand">
-        {change} <ChevronDown size={16} aria-hidden="true" />
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-muted transition group-hover/bubble:border-heading/40 group-hover/bubble:text-heading">
+        <Pencil size={17} aria-hidden="true" />
+        <span className="sr-only">{change}</span>
       </span>
     </>
   );
@@ -206,7 +214,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <InlineEditor
           className={bubble}
           summaryClassName={bubbleSummary}
-          summary={<BubbleRow label={S.passwordLabel} value="••••••••" change={S.change} />}
+          summary={<BubbleRow label={S.passwordLabel} change={S.change} />}
           action={changePassword}
           submitLabel={S.passwordSave}
           pendingLabel={t.common.saving}

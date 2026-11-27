@@ -11,6 +11,7 @@ import { replacePath } from "@/lib/paths";
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import { moderationError } from "@/lib/moderation";
+import { checkFullName, cleanName } from "@/lib/names";
 
 function openTo(formData: FormData): string[] {
   return formData
@@ -27,8 +28,9 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
 
-  const full_name = str(formData, "full_name", 80) || profile.full_name;
-  if (full_name.length < 2) return { error: t.profileActions.errName };
+  const full_name = cleanName(str(formData, "full_name", 80) || profile.full_name);
+  const nameCheck = checkFullName(full_name);
+  if (nameCheck !== "ok") return { error: nameCheck === "words" ? t.profileActions.errNameWords : t.profileActions.errNameLetters };
   const blockedProfile = await moderationError(t, [
     full_name,
     str(formData, "city", 80),
@@ -97,8 +99,9 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
 export async function changeName(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
-  const full_name = str(formData, "full_name", 80);
-  if (full_name.length < 2) return { error: t.profileActions.errName };
+  const full_name = cleanName(str(formData, "full_name", 80));
+  const nameCheck = checkFullName(full_name);
+  if (nameCheck !== "ok") return { error: nameCheck === "words" ? t.profileActions.errNameWords : t.profileActions.errNameLetters };
   if (full_name === profile.full_name) return { ok: true, message: t.settings.nameSaved };
   const blocked = await moderationError(t, [full_name]);
   if (blocked) return { error: blocked };
