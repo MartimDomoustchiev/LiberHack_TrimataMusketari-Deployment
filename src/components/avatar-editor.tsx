@@ -270,8 +270,9 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
           {src && !file && (
             <form
               action={async () => {
-                await removeAvatar();
-                close();
+                const result = await removeAvatar();
+                if (result.error) setProblem(result.error);
+                else close();
               }}
             >
               <button type="submit" className="text-sm font-bold text-danger hover:underline">

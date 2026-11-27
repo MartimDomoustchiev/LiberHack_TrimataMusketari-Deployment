@@ -1,9 +1,10 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { addPeriod, demoSubId, parseDemoSub, settleDemo, type DemoInterval } from "@/lib/billing-demo";
+import { addPeriod, demoSubId, isDemoBilling, parseDemoSub, settleDemo, type DemoInterval } from "@/lib/billing-demo";
 
 /** Starts (or restarts) a demo Premium subscription. Users cannot change billing columns, so this uses the service role. */
 export async function activateDemoPremium(userId: string, interval: DemoInterval): Promise<boolean> {
+  if (!isDemoBilling()) return false;
   const { error } = await createAdminClient()
     .from("profiles")
     .update({
@@ -18,6 +19,7 @@ export async function activateDemoPremium(userId: string, interval: DemoInterval
 
 /** Cancel at the end of the paid period, or undo the cancel. */
 export async function setDemoCancel(userId: string, subId: string | null | undefined, cancel: boolean): Promise<boolean> {
+  if (!isDemoBilling()) return false;
   const sub = parseDemoSub(subId);
   if (!sub) return false;
   const { error } = await createAdminClient()
@@ -32,6 +34,7 @@ export async function setDemoCancel(userId: string, subId: string | null | undef
  * its period is over (what Stripe's renewal and cancellation events do in real mode). Returns true if it changed anything.
  */
 export async function settleDemoPlan(userId: string, subId: string | null | undefined, renewsAt: string | null | undefined): Promise<boolean> {
+  if (!isDemoBilling()) return false;
   const sub = parseDemoSub(subId);
   if (!sub || !renewsAt) return false;
   const due = new Date(renewsAt);

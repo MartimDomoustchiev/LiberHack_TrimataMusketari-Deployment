@@ -23,7 +23,7 @@ async function removeAvatarFiles(supabase: SupabaseClient, userId: string, keep?
 
 /** Uploads a new profile photo (a real JPEG, PNG or WebP image, up to 2 MB) and makes it the profile photo. */
 export async function uploadAvatar(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, user } = await requireUser();
+  const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
 
   const file = formData.get("avatar");
@@ -35,7 +35,7 @@ export async function uploadAvatar(_prev: ActionState, formData: FormData): Prom
   const ext = IMAGE_EXTENSION[type];
 
   // a new file name each time, so browsers never show an old photo from cache
-  const path = `${user.id}/${Date.now()}.${ext}`;
+  const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
   const { error: uploadError } = await supabase.storage
     .from(AVATAR_BUCKET)
     .upload(path, file, { contentType: type, cacheControl: "3600", upsert: false });
@@ -49,17 +49,22 @@ export async function uploadAvatar(_prev: ActionState, formData: FormData): Prom
     await supabase.storage.from(AVATAR_BUCKET).remove([path]);
     return { error: t.settings.errPhotoFailed };
   }
-  await removeAvatarFiles(supabase, user.id, path);
+  if (profile.avatar_path && profile.avatar_path !== path) {
+    await supabase.storage.from(AVATAR_BUCKET).remove([profile.avatar_path]);
+  }
   revalidatePath("/", "layout");
   return { ok: true, message: t.settings.photoSaved };
 }
 
 /** Removes the profile photo; initials are shown again. */
 export async function removeAvatar() {
-  const { supabase, user } = await requireUser();
-  await supabase.from("profiles").update({ avatar_path: null }).eq("id", user.id);
-  await removeAvatarFiles(supabase, user.id);
+  const { supabase, user, profile } = await requireUser();
+  const { t } = await getT();
+  const { error } = await supabase.from("profiles").update({ avatar_path: null }).eq("id", user.id);
+  if (error) return { error: t.settings.errPhotoFailed };
+  if (profile.avatar_path) await supabase.storage.from(AVATAR_BUCKET).remove([profile.avatar_path]);
   revalidatePath("/", "layout");
+  return { ok: true };
 }
 
 /** Passwords are read as typed: no trimming, no cutting. */
