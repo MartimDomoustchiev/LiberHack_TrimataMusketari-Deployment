@@ -5,6 +5,9 @@ import { Action, styles } from '@/components';
 import { AppProvider, useApp } from '@/lib/app-context';
 import { configurationError } from '@/lib/supabase';
 
+// After sign-in (or when a screen becomes unavailable) go to the tabs — the Map — not the first screen found.
+export const unstable_settings = { anchor: '(tabs)' };
+
 function Routes() {
   const { session, data, loading, error, refresh, t } = useApp();
   const segments = useSegments();

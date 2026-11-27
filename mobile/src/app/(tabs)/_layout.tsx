@@ -1,5 +1,6 @@
 import { Ionicons } from '@/components/icons';
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
+import { needsOnboarding } from '@/features/settings/onboarding';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { strings as internships } from '@/features/internships/strings';
@@ -28,7 +29,9 @@ function TabBar({ state, navigateToTab, descriptors }: TabProps) {
   </View>;
 }
 export default function TabLayout() {
-  const { t, language } = useApp();
+  const { t, language, data } = useApp();
+  // a young person who signed up but never finished the website's onboarding form does it here first
+  if (needsOnboarding(data?.profile)) return <Redirect href="/onboarding" />;
   return <Tabs tabBar={props => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
     <Tabs.Screen name="index" options={{ title: t('map') }} />
     <Tabs.Screen name="internships" options={{ title: internships[language].tab }} />

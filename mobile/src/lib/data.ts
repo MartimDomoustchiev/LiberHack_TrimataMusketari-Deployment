@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 
-export type Profile = { first_name: string | null; role: 'youth' | 'employer' | 'experienced' };
+export type Profile = { first_name: string | null; role: 'youth' | 'employer' | 'experienced'; onboarded: boolean };
 export type Step = { id: string; position: number; title: string; description: string; done: boolean };
 export type AppData = {
   profile: Profile; path: { id: string; dream: string } | null; steps: Step[];
@@ -10,7 +10,7 @@ export type AppData = {
 };
 export async function loadData(userId: string): Promise<AppData> {
   const [profile, path, achievements, applications] = await Promise.all([
-    supabase.from('profiles').select('first_name, role').eq('id', userId).single(),
+    supabase.from('profiles').select('first_name, role, onboarded').eq('id', userId).single(),
     supabase.from('paths').select('id, dream').eq('user_id', userId).maybeSingle(),
     supabase.from('achievements').select('id, title, achieved_on').eq('user_id', userId),
     supabase.from('applications').select('id, status, created_at, updated_at').eq('applicant_id', userId),
