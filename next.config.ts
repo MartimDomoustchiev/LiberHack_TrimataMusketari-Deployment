@@ -47,6 +47,8 @@ const nextConfig: NextConfig = {
       { source: "/apple-touch-icon-precomposed.png", destination: "/apple-icon" },
     ];
   },
+  // hides Next.js's development badge (the "N" circle with the Route / Bundler menu); errors still show
+  devIndicators: false,
   /* config options here */
   turbopack: {
     rules: {
