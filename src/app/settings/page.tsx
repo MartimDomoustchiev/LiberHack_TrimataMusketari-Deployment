@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogOut, Pencil, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { changeName, updateSettings } from "@/app/actions/profile";
+import { changeName, updateDiscoverable, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount } from "@/app/actions/account";
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
@@ -287,6 +287,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             ))}
           </div>
         </div>
+        {profile.role !== "employer" && (
+          <ActionForm action={updateDiscoverable} submitLabel={t.common.save} pendingLabel={t.common.saving}>
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border bg-surface-2 p-4 transition has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
+              <input type="checkbox" name="is_discoverable" defaultChecked={profile.is_discoverable} className="mt-1 h-5 w-5" />
+              <span>
+                <span className="block text-sm font-bold text-heading">{t.fields.discoverTitle}</span>
+                <span className="block text-xs text-muted">{t.fields.discoverBody}</span>
+              </span>
+            </label>
+          </ActionForm>
+        )}
       </Section>
 
       <Section id="session-title" title={S.session} sub={S.sessionBody}>

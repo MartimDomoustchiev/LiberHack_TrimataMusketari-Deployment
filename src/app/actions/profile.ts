@@ -160,11 +160,24 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
     .map(([next]) => next as string);
   const blocked = await moderationError(t, changed);
   if (blocked) return { error: blocked };
-  if (profile.role !== "employer") update.is_discoverable = formData.get("is_discoverable") === "on";
 
   const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
   if (error) return { error: t.profileActions.errSettings };
   await syncProfileSkills(supabase, user.id);
+  revalidatePath("/", "layout");
+  return { ok: true, message: t.settings.profileUpdated };
+}
+
+/** The "discoverable to employers" switch lives in Appearance, so it has its own action. */
+export async function updateDiscoverable(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user, profile } = await requireUser();
+  const { t } = await getT();
+  if (profile.role === "employer") return { error: t.profileActions.errSettings };
+  const { error } = await supabase
+    .from("profiles")
+    .update({ is_discoverable: formData.get("is_discoverable") === "on" })
+    .eq("id", user.id);
+  if (error) return { error: t.profileActions.errSettings };
   revalidatePath("/", "layout");
   return { ok: true, message: t.settings.profileUpdated };
 }

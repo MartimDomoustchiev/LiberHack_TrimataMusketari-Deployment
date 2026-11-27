@@ -92,15 +92,6 @@ export function ProfileFields({ profile, t, onboarding = false, showName = true 
           <p className={hint}>{f.verifyHint}</p>
         </div>
       )}
-      {!onboarding && profile.role !== "employer" && (
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border bg-surface-2 p-4 transition has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
-          <input type="checkbox" name="is_discoverable" defaultChecked={profile.is_discoverable} className="mt-1 h-5 w-5" />
-          <span>
-            <span className="block text-sm font-bold text-heading">{f.discoverTitle}</span>
-            <span className="block text-xs text-muted">{f.discoverBody}</span>
-          </span>
-        </label>
-      )}
     </>
   );
 }
