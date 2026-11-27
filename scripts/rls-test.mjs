@@ -403,7 +403,7 @@ await db.exec(`
   alter table storage.objects enable row level security;
   create or replace function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
 `);
-for (const f of ["20261127000009_account", "20261128000010_listing_search", "20261128000011_moderation", "20261128000012_reports_hardening", "20261128000013_remove_anonymous", "20261128000014_name_parts", "20261129000015_weekly_league"]) {
+for (const f of ["20261127000009_account", "20261128000010_listing_search", "20261128000011_moderation", "20261128000012_reports_hardening", "20261128000013_remove_anonymous", "20261128000014_name_parts", "20261129000015_weekly_league", "20261129000016_quizzes"]) {
   await db.exec(readFileSync(fileURLToPath(new URL(`../supabase/migrations/${f}.sql`, import.meta.url)), "utf8"));
 }
 console.log("✓ migrations applied (9-15)");
@@ -428,6 +428,24 @@ await asService(`insert into public.achievements (user_id, title, achieved_on) v
 r = await as(LC, `select xp from public.weekly_league() where first_name = 'Dan'`);
 check(r.rows[0]?.xp === 40, "league counts only this week");
 check(await fails(() => asAnon(`select * from public.weekly_league()`)), "signed-out visitors can't read the league");
+
+// quiz game (migration 16): only the server writes; people read only their own rows; league counts quiz XP
+const qPath = (await asService(`insert into public.paths (user_id, dream) values ('${LC}', 'Designer') returning id`)).rows[0].id;
+const qStep = (await asService(`insert into public.path_steps (path_id, position, title) values ('${qPath}', 1, 'Learn Figma') returning id`)).rows[0].id;
+check(await fails(() => as(LC, `insert into public.quiz_lessons (user_id, step_id, lesson_no, lang, questions) values ('${LC}', '${qStep}', 1, 'en', '[]')`)), "quiz: users can't write their own lessons (questions come only from the server)");
+const qLesson = (await asService(`insert into public.quiz_lessons (user_id, step_id, lesson_no, lang, questions) values ('${LC}', '${qStep}', 1, 'en', '[{"prompt":"x?","options":["a","b"],"answer":0}]') returning id`)).rows[0].id;
+check(await fails(() => as(LC, `insert into public.quiz_attempts (user_id, lesson_id, correct, total, xp) values ('${LC}', '${qLesson}', 6, 6, 100)`)), "quiz: users can't award themselves XP");
+check(await fails(() => as(LC, `insert into public.quiz_hearts (user_id, hearts) values ('${LC}', 5)`)), "quiz: users can't refill their own hearts");
+await asService(`insert into public.quiz_attempts (user_id, lesson_id, correct, total, xp) values ('${LC}', '${qLesson}', 6, 6, 40)`);
+r = await as(LC, `select count(*)::int n from public.quiz_lessons`);
+check(r.rows[0].n === 1, "quiz: you can read your own lesson");
+r = await as(LD, `select count(*)::int n from public.quiz_lessons where user_id = '${LC}'`);
+check(r.rows[0].n === 0, "quiz: nobody else can read your lessons (they contain the answers)");
+r = await as(LD, `select count(*)::int n from public.quiz_attempts where user_id = '${LC}'`);
+check(r.rows[0].n === 0, "quiz: nobody else can read your attempts");
+r = await as(LC, `select xp from public.weekly_league() where is_me`);
+check(r.rows[0]?.xp === 40, `league counts this week's quiz XP (got ${r.rows[0]?.xp})`);
+check(await fails(() => asAnon(`select * from public.quiz_lessons`)), "quiz: signed-out visitors can't read lessons");
 
 console.log("\nRLS checks finished.");
 const failedChecks = (globalThis.__fails ?? 0);

@@ -1,10 +1,12 @@
 /* All user-facing text, in English and Bulgarian. Bulgarian is the default language. */
 
 import { jobsBg, jobsEn } from "./jobs";
+import { quizBg, quizEn } from "./quiz";
 
 export const en = {
   locale: "en-GB",
   jobs: jobsEn,
+  quiz: quizEn,
   common: {
     appTagline: "From your first internship to your dream job",
     anonymousProfile: "Anonymous profile",
@@ -739,6 +741,7 @@ export type Dict = typeof en;
 export const bg: Dict = {
   locale: "bg-BG",
   jobs: jobsBg,
+  quiz: quizBg,
   common: {
     appTagline: "От първия стаж до мечтаната работа",
     anonymousProfile: "Анонимен профил",

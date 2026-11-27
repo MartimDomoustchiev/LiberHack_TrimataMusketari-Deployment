@@ -20,6 +20,7 @@ import { sendMessage } from "@/app/actions/social";
 import { submitReport } from "@/app/actions/reports";
 import { changeName, completeOnboarding, updateDiscoverable, updateSettings } from "@/app/actions/profile";
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
+import { finishLesson, startLesson } from "@/app/actions/quiz";
 
 /**
  * Bridge for the phone app: runs the website's own server actions (same validation, moderation, limits,
@@ -66,6 +67,10 @@ const ACTIONS: Record<string, Adapter> = {
   updateDiscoverable: (form) => updateDiscoverable(undefined, form),
   uploadAvatar: (form) => uploadAvatar(undefined, form),
   removeAvatar: () => removeAvatar(),
+
+  // quiz game: the server writes the lesson (AI) and scores it; the app only sends choices
+  startLesson: (form) => startLesson(id(form, "step_id"), Number(str(form, "lesson_no", 2))),
+  finishLesson: (form) => finishLesson(id(form, "lesson_id"), str(form, "answers", 200)),
 };
 
 /** Below Vercel's 4.5 MB request limit; the photo action itself allows 2 MB. */
