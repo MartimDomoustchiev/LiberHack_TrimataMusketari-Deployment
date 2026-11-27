@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Lora, Nunito_Sans } from "next/font/google";
+import { Onest } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/nav";
+import { SiteFooter } from "@/components/site-footer";
 import { getT } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site-url";
 
-// Sunset Boulevard theme: serif headings, sans-serif body. Both include Cyrillic.
-const heading = Lora({ variable: "--font-heading", subsets: ["latin", "cyrillic"], weight: ["600", "700"] });
-const body = Nunito_Sans({ variable: "--font-body", subsets: ["latin", "cyrillic"] });
+// One rounded geometric sans for headings and text, with Cyrillic.
+const onest = Onest({ variable: "--font-onest", subsets: ["latin", "cyrillic"] });
 
 // Colours the phone's browser bar to match the page; lets content use the full screen on iPhone.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fbf6ec" },
-    { media: "(prefers-color-scheme: dark)", color: "#0f2229" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#16141f" },
   ],
   viewportFit: "cover",
 };
@@ -31,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const { lang, t } = await getT();
   return (
-    <html lang={lang} className={`${heading.variable} ${body.variable} h-full antialiased`}>
+    <html lang={lang} className={`${onest.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col overflow-x-clip">
         <a
           href="#main"
@@ -40,15 +40,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {t.nav.skip}
         </a>
         <Nav />
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-10 pt-8 sm:pb-12">
+        <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-8 sm:px-6 sm:pb-16">
           {children}
         </main>
-        <footer className="no-print border-t border-border px-4 py-5 text-center text-sm text-muted sm:py-6">
-          <span className="font-heading font-semibold">OneForAll</span> · {t.common.appTagline} ·{" "}
-          <a href="/pricing" className="font-semibold hover:text-brand">
-            {t.nav.pricing}
-          </a>
-        </footer>
+        <SiteFooter />
       </body>
     </html>
   );

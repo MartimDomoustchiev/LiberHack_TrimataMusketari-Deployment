@@ -1,5 +1,8 @@
 import { notFound } from "next/navigation";
-import { Award, BadgeCheck, Clock, Crown, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
+import { Award, BadgeCheck, BriefcaseBusiness, Clock, Crown, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
+import { ListingRow } from "@/components/listing-ui";
+import { LISTING_CARD_COLUMNS, type ListingCard } from "@/lib/listings";
+import { todayInSofia } from "@/lib/dates";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
@@ -63,21 +66,37 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
     : { data: [] as Connection[], error: null };
   const connection = networkable && !linksError ? connectionState(user.id, p.id, links ?? []) : null;
 
-  // free employers: how many new conversations are left this month
+  // free employers: how many new conversations are left this month (writing to an applicant is free)
   let contactsLeft: number | null = null;
   if (canMessage && !isPremium(viewer)) {
-    const { count: existing } = await supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", p.id);
-    if (!existing) {
+    const [{ count: existing }, { count: applied }] = await Promise.all([
+      supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", p.id),
+      supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", p.id).neq("status", "withdrawn"),
+    ]);
+    if (!existing && !applied) {
       const { data: started, error } = await supabase.rpc("contacts_this_month");
       if (!error) contactsLeft = Math.max(0, FREE_LIMITS.contactsPerMonth - Number(started ?? 0));
     }
   }
 
+  // company page: the employer's open roles
+  const { data: roleRows } = p.role === "employer"
+    ? await supabase
+        .from("listings")
+        .select(LISTING_CARD_COLUMNS)
+        .eq("employer_id", p.id)
+        .eq("status", "open")
+        .or(`closes_at.is.null,closes_at.gte.${todayInSofia()}`)
+        .order("created_at", { ascending: false })
+        .returns<ListingCard[]>()
+    : { data: [] as ListingCard[] };
+  const roles = roleRows ?? [];
+
   return (
     <div className="space-y-6">
-      <div className="overflow-hidden rounded-[2rem] border border-border bg-surface shadow-card">
-        <div className="relative h-28 overflow-hidden bg-linear-to-r from-[#e76f51] via-[#f4a261] to-[#e9c46a] sm:h-36" aria-hidden="true">
-          <span className="absolute -bottom-16 right-8 h-44 w-44 rounded-full bg-[#2a9d8f]/50 blur-2xl" />
+      <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
+        <div className="relative h-28 overflow-hidden bg-linear-to-r from-[#c95800] via-[#ec7000] to-[#ffb36b] sm:h-36" aria-hidden="true">
+          <span className="absolute -bottom-16 right-8 h-44 w-44 rounded-full bg-[#6d55f0]/45 blur-2xl" />
           <span className="absolute -top-10 left-1/3 h-32 w-32 rounded-full bg-white/25 blur-2xl" />
         </div>
         <div className="space-y-4 px-5 pb-6 sm:px-8">
@@ -186,10 +205,25 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
         </p>
       )}
 
+      {p.role === "employer" && (
+        <section aria-labelledby="roles" className="space-y-3">
+          <h2 id="roles" className="flex items-center gap-2 text-2xl font-bold">
+            <BriefcaseBusiness size={22} className="text-accent" aria-hidden="true" /> {t.jobs.companyRoles}
+          </h2>
+          {roles.length > 0 ? (
+            <ul className="space-y-3">
+              {roles.map((l) => <ListingRow key={l.id} l={l} t={t} />)}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">{t.jobs.companyNoRoles}</p>
+          )}
+        </section>
+      )}
+
       {p.role !== "employer" && (
         <section aria-labelledby="ach" className="space-y-3">
           <h2 id="ach" className="flex items-center gap-2 text-2xl font-bold">
-            <Award size={22} className="text-lagoon" aria-hidden="true" /> {P.achievements}
+            <Award size={22} className="text-accent" aria-hidden="true" /> {P.achievements}
           </h2>
           {isExperiencedViewer && viewerPending && (
             <p className="flex items-start gap-2 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">

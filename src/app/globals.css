@@ -1,79 +1,89 @@
 @import "tailwindcss";
 
 /*
- * Theme: Sunset Boulevard (Theme Factory skill), extended into a 5-colour system
- *   Burnt Orange #e76f51 · Coral #f4a261 · Warm Sand #e9c46a · Deep Teal #264653 · Lagoon #2a9d8f
- *   Headings: serif bold (Lora) · Body: sans-serif (Nunito Sans)
- * Every "*-ink" colour is tuned to reach WCAG AA (4.5:1) as text on its "*-soft" background.
+ * Theme: clean job-board look. Light grey-violet page, white cards, dark ink, one strong orange.
+ *   Orange #ec7000 (decoration, large text) · Deep orange #b84e00 (buttons, links: AA with white)
+ *   Ink #2e2a40 · Violet #6d55f0 · Cream panels #fbf5ef · Lavender panels #f1effe
+ *   One rounded geometric sans for everything (Onest, with Cyrillic).
+ * Token names are kept from the first theme (flame, lagoon, sun…) so every page follows the new
+ * palette: flame = orange, lagoon = violet, sun = amber, peach = cream, night = ink.
+ * Every "*-ink" colour reaches WCAG AA (4.5:1) as text on its "*-soft" background.
  */
 :root {
-  --background: #fbf6ec;
-  --foreground: #264653;
-  --heading: #264653;
-  --muted: #5b6b70;
+  --font-body: var(--font-onest);
+  --font-heading: var(--font-onest);
+  --background: #fafafc;
+  --foreground: #4a4558;
+  --heading: #2e2a40;
+  --muted: #6b6680;
   --surface: #ffffff;
-  --surface-2: #fffaf2;
-  --border: #eddfc6;
+  --surface-2: #f5f4f9;
+  --border: #e6e4ee;
 
-  --brand: #b4462a;        /* burnt orange, deepened for AA */
+  --brand: #b84e00;        /* deep orange: buttons and links (5.1:1 with white) */
   --brand-fg: #ffffff;
-  --brand-soft: #fde8de;
-  --accent: #e76f51;       /* burnt orange (decorative) */
-  --accent-2: #f4a261;     /* coral */
-  --sand: #e9c46a;         /* warm sand */
-  --sand-soft: #faefd2;
-  --on-sand: #264653;
+  --brand-soft: #fff1e6;
+  --accent: #ec7000;       /* bright orange: big words, dots, the "+" in stats */
+  --accent-2: #ff9a3d;
+  --sand: #ffc58f;         /* light orange for progress fills */
+  --sand-soft: #fbf5ef;    /* cream panel */
+  --on-sand: #2e2a40;
+  --lavender: #f1effe;     /* lavender panel */
+  --ink-band: #2e2a40;     /* dark closing band */
 
   /* tones for icons, tags and tiles */
-  --flame: #e76f51;  --flame-soft: #fde8de;  --flame-ink: #b4462a;
-  --lagoon: #2a9d8f; --lagoon-soft: #dcf1ee; --lagoon-ink: #1a6d64;
-  --sun: #e9c46a;    --sun-soft: #faefd2;    --sun-ink: #7a5200;
-  --peach: #f4a261;  --peach-soft: #fdebd9;  --peach-ink: #a24f1a;
-  --night: #264653;  --night-soft: #e3ecee;  --night-ink: #264653;
+  --flame: #ec7000;  --flame-soft: #fff0e3;  --flame-ink: #a84500;
+  --lagoon: #6d55f0; --lagoon-soft: #efedfe; --lagoon-ink: #4f37d1;
+  --sun: #f2b705;    --sun-soft: #fff6d6;    --sun-ink: #7a5600;
+  --peach: #f59e6b;  --peach-soft: #fcede4;  --peach-ink: #a2481a;
+  --night: #2e2a40;  --night-soft: #ecebf2;  --night-ink: #2e2a40;
 
-  --success: #2f7d5b;
-  --success-soft: #e3f2ea;
+  --success: #1f7a45;
+  --success-soft: #e3f4ea;
   --danger: #b42318;
   --danger-soft: #fde8e6;
 
-  --grad-brand: linear-gradient(135deg, #c4502f 0%, #e76f51 45%, #f08a4b 100%);
-  --grad-text: linear-gradient(90deg, #b4462a, #e76f51 55%, #d98a2b);
-  --shadow: 0 1px 2px rgb(38 70 83 / 0.06), 0 8px 24px -8px rgb(38 70 83 / 0.12);
-  --shadow-lg: 0 2px 4px rgb(38 70 83 / 0.06), 0 24px 48px -16px rgb(38 70 83 / 0.25);
+  --grad-brand: linear-gradient(135deg, #b84e00 0%, #c95800 100%);
+  --grad-text: linear-gradient(90deg, #c95800, #ec7000);
+  --shadow: 0 1px 2px rgb(46 42 64 / 0.05), 0 4px 16px -6px rgb(46 42 64 / 0.08);
+  --shadow-lg: 0 2px 4px rgb(46 42 64 / 0.05), 0 20px 40px -16px rgb(46 42 64 / 0.18);
 }
 
+/* dark mode follows the system unless the page asks for light */
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0f2229;
-    --foreground: #f6efe2;
-    --heading: #fbf3e4;
-    --muted: #a9bcc0;
-    --surface: #163039;
-    --surface-2: #1a3741;
-    --border: #25454f;
+    --background: #16141f;
+    --foreground: #d9d6e4;
+    --heading: #f4f2fa;
+    --muted: #a39fb6;
+    --surface: #1f1c2b;
+    --surface-2: #262236;
+    --border: #34304a;
 
-    --brand: #f4a261;
-    --brand-fg: #0f2229;
-    --brand-soft: #3a2a22;
-    --accent: #e76f51;
-    --accent-2: #f4a261;
-    --sand: #e9c46a;
-    --sand-soft: #2e3424;
-    --on-sand: #264653;
+    --brand: #ff8a2b;
+    --brand-fg: #1a1206;
+    --brand-soft: #3a2616;
+    --accent: #ff8a2b;
+    --accent-2: #ffb06b;
+    --sand: #c46a1c;
+    --sand-soft: #2a2230;
+    --on-sand: #f4f2fa;
+    --lavender: #25213d;
+    --ink-band: #0f0d17;
 
-    --flame: #e76f51;  --flame-soft: #3a2420;  --flame-ink: #ff9a7d;
-    --lagoon: #2a9d8f; --lagoon-soft: #143a38; --lagoon-ink: #5fd3c3;
-    --sun: #e9c46a;    --sun-soft: #33321f;    --sun-ink: #f0d27f;
-    --peach: #f4a261;  --peach-soft: #3a2c1f;  --peach-ink: #f7b783;
-    --night: #a9c6cd;  --night-soft: #1d3a44;  --night-ink: #cfe3e8;
+    --flame: #ff8a2b;  --flame-soft: #3a2616;  --flame-ink: #ffb27a;
+    --lagoon: #8f7bff; --lagoon-soft: #2a2550; --lagoon-ink: #b3a6ff;
+    --sun: #f2c94c;    --sun-soft: #332c14;    --sun-ink: #f5d77a;
+    --peach: #f59e6b;  --peach-soft: #3a2a20;  --peach-ink: #f7b98f;
+    --night: #c9c5d8;  --night-soft: #2a2638;  --night-ink: #e4e1ee;
 
     --success: #6fd19b;
     --success-soft: #173a2c;
     --danger: #ff9a8a;
     --danger-soft: #3d1d1a;
 
-    --grad-brand: linear-gradient(135deg, #e76f51 0%, #f4a261 100%);
-    --grad-text: linear-gradient(90deg, #f4a261, #e9c46a);
+    --grad-brand: linear-gradient(135deg, #ff8a2b 0%, #ffa24f 100%);
+    --grad-text: linear-gradient(90deg, #ff8a2b, #ffb06b);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.4);
     --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.6);
   }
@@ -95,6 +105,8 @@
   --color-sand: var(--sand);
   --color-sand-soft: var(--sand-soft);
   --color-on-sand: var(--on-sand);
+  --color-lavender: var(--lavender);
+  --color-ink-band: var(--ink-band);
   --color-flame: var(--flame);
   --color-flame-soft: var(--flame-soft);
   --color-flame-ink: var(--flame-ink);
@@ -133,14 +145,14 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-heading), Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
+    font-family: var(--font-heading), system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
     color: var(--heading);
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
   }
 
   ::selection {
-    background: var(--sand);
-    color: #264653;
+    background: #ffd9b3;
+    color: #2e2a40;
   }
 
   :focus-visible {
@@ -156,8 +168,30 @@
 
 /* font only: never sets colour, so it combines with any text-* class */
 @utility font-heading {
-  font-family: var(--font-heading), Georgia, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", serif;
-  letter-spacing: -0.015em;
+  font-family: var(--font-heading), system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* a section that spans the whole window width inside the centred page column */
+@utility bleed {
+  margin-inline: calc(50% - 50vw);
+}
+
+/* small uppercase label above a heading ("HOW IT WORKS") */
+@utility eyebrow {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* horizontal row of cards that scrolls on its own, without a visible scrollbar */
+@utility scroll-row {
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  & > * { scroll-snap-align: start; }
 }
 
 @utility bg-brand-gradient {
@@ -175,15 +209,14 @@
 /* soft multi-colour glow used behind hero sections */
 @utility bg-mesh {
   background-image:
-    radial-gradient(40% 50% at 12% 18%, rgb(231 111 81 / 0.22), transparent 70%),
-    radial-gradient(35% 45% at 88% 12%, rgb(233 196 106 / 0.35), transparent 70%),
-    radial-gradient(40% 50% at 80% 90%, rgb(42 157 143 / 0.18), transparent 70%),
-    radial-gradient(30% 40% at 25% 95%, rgb(244 162 97 / 0.25), transparent 70%);
+    radial-gradient(40% 50% at 12% 18%, rgb(236 112 0 / 0.12), transparent 70%),
+    radial-gradient(35% 45% at 88% 12%, rgb(109 85 240 / 0.12), transparent 70%),
+    radial-gradient(40% 50% at 80% 90%, rgb(255 197 143 / 0.2), transparent 70%);
 }
 
 @keyframes soft-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(231 111 81 / 0.45); }
-  50% { box-shadow: 0 0 0 8px rgb(231 111 81 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgb(236 112 0 / 0.45); }
+  50% { box-shadow: 0 0 0 8px rgb(236 112 0 / 0); }
 }
 
 @utility animate-soft-pulse {

@@ -6,11 +6,23 @@ export type IconType = ComponentType<SVGProps<SVGSVGElement> & { size?: number |
 
 /* ------------------------------------------------------------------ class helpers */
 export const btn =
-  "inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-brand-fg shadow-card transition hover:-translate-y-0.5 hover:brightness-110 hover:shadow-lift active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-bold text-brand-fg transition hover:brightness-110 active:brightness-95 disabled:cursor-not-allowed disabled:opacity-50";
 export const btnGhost =
-  "inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-bold text-heading transition hover:-translate-y-0.5 hover:border-brand hover:text-brand disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-full border border-border bg-surface px-5 py-2.5 text-sm font-bold text-heading transition hover:border-heading/40 hover:bg-surface-2 disabled:opacity-50";
 export const btnSoft =
-  "inline-flex items-center justify-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-1.5 text-xs font-bold text-brand transition hover:brightness-95";
+  "inline-flex items-center justify-center gap-1.5 rounded-full bg-brand-soft px-3.5 py-1.5 text-xs font-bold text-flame-ink transition hover:brightness-95";
+/** Round icon-only button (save, share). */
+export const roundIcon =
+  "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-heading transition hover:border-heading/40 disabled:opacity-50";
+/** Big call to action (hero, closing band). */
+export const btnLg =
+  "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-base font-bold text-brand-fg transition hover:brightness-110 active:brightness-95 sm:min-h-14 sm:px-7 sm:text-lg";
+/** Filter chip (link or button); pass `on` for the selected look. */
+export function chip(on = false) {
+  return `inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition ${
+    on ? "border-accent bg-brand-soft text-flame-ink" : "border-border bg-surface text-heading hover:border-heading/40"
+  }`;
+}
 export const iconBtn =
   "inline-flex h-10 w-10 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading disabled:opacity-30 sm:h-8 sm:w-8";
 export const input =
@@ -39,7 +51,7 @@ export function toneFor(text: string): Tone {
 
 /* ------------------------------------------------------------------ building blocks */
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-3xl border border-border bg-surface p-4 shadow-card sm:p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-6 ${className}`}>{children}</div>;
 }
 
 export function IconTile({ icon: Icon, tone = "flame", size = "md" }: { icon: IconType; tone?: Tone; size?: "sm" | "md" | "lg" }) {
@@ -134,7 +146,7 @@ export function ProgressRing({ pct, size = 64, label }: { pct: number; size?: nu
 
 export function StatTile({ icon, tone, value, label, href }: { icon: IconType; tone: Tone; value: ReactNode; label: string; href?: string }) {
   const body = (
-    <div className={`flex h-full items-center gap-3 rounded-3xl border border-border bg-surface p-4 shadow-card transition ${href ? "hover:-translate-y-0.5 hover:shadow-lift" : ""}`}>
+    <div className={`flex h-full items-center gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card transition ${href ? "hover:border-heading/30 hover:shadow-lift" : ""}`}>
       <IconTile icon={icon} tone={tone} />
       <div className="min-w-0">
         <p className="font-heading text-2xl font-bold leading-none text-heading">{value}</p>
@@ -151,12 +163,13 @@ export function StatTile({ icon, tone, value, label, href }: { icon: IconType; t
   );
 }
 
+// white initials stay readable (AA for large text) on every one of these
 const AVATAR_GRADIENTS = [
-  "from-[#e76f51] to-[#f4a261]",
-  "from-[#2a9d8f] to-[#264653]",
-  "from-[#f4a261] to-[#e9c46a]",
-  "from-[#264653] to-[#e76f51]",
-  "from-[#2a9d8f] to-[#e9c46a]",
+  "from-[#c95800] to-[#ec7000]",
+  "from-[#5f46e8] to-[#8a75ff]",
+  "from-[#2e2a40] to-[#4f4868]",
+  "from-[#b84e00] to-[#6d55f0]",
+  "from-[#1f7a45] to-[#2f9e62]",
 ];
 
 /** Initials avatar with a stable gradient. Decorative: the name is always shown next to it. */

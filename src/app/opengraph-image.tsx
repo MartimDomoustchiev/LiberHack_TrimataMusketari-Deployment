@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 // Bulgarian, like the site's default language (the bundled Geist font has Cyrillic letters)
-export const alt = "OneForAll: твоят напредък е твоето CV";
+export const alt = "OneForAll: намери точния стаж и стигни до работата, за която мечтаеш";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -17,27 +17,27 @@ export default function OpengraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: 80,
-          background: "linear-gradient(135deg, #264653 0%, #1f5d5a 60%, #2a9d8f 100%)",
-          color: "#fbf6ec",
-          fontFamily: "serif",
+          background: "#2e2a40",
+          color: "#ffffff",
+          fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
           <div style={{ display: "flex", position: "relative", width: 72, height: 72 }}>
-            <div style={{ position: "absolute", left: 0, top: 4, width: 44, height: 44, borderRadius: 999, background: "#e76f51" }} />
-            <div style={{ position: "absolute", left: 26, top: 4, width: 44, height: 44, borderRadius: 999, background: "#f4a261" }} />
-            <div style={{ position: "absolute", left: 13, top: 26, width: 44, height: 44, borderRadius: 999, background: "#e9c46a" }} />
+            <div style={{ position: "absolute", left: 0, top: 4, width: 44, height: 44, borderRadius: 999, background: "#ec7000" }} />
+            <div style={{ position: "absolute", left: 26, top: 4, width: 44, height: 44, borderRadius: 999, background: "#6d55f0" }} />
+            <div style={{ position: "absolute", left: 13, top: 26, width: 44, height: 44, borderRadius: 999, background: "#ffb36b" }} />
           </div>
           <div style={{ fontSize: 44, fontWeight: 700 }}>OneForAll</div>
         </div>
         <div style={{ fontSize: 84, fontWeight: 700, lineHeight: 1.08, marginTop: 40, display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex" }}>
-            Твоят&nbsp;<span style={{ color: "#f4a261" }}>напредък</span>
+            Намери точния&nbsp;<span style={{ color: "#ff9a3d" }}>стаж</span>
           </div>
-          <div style={{ display: "flex" }}>е твоето CV.</div>
+          <div style={{ display: "flex" }}>и стигни до мечтаната работа.</div>
         </div>
-        <div style={{ fontSize: 32, marginTop: 28, color: "#e9dfcf", fontFamily: "sans-serif" }}>
-          Кариерен път · Дневник на постиженията · CV с AI · Бъди открит
+        <div style={{ fontSize: 32, marginTop: 28, color: "#c9c5d8" }}>
+          Стажове · Кариерен път · Дневник на постиженията · CV с AI
         </div>
       </div>
     ),

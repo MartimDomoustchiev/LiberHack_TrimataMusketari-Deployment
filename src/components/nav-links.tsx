@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Award, Crown, FileText, House, Menu, MessageCircle, Route, Search, ShieldCheck, Telescope, Users, X } from "lucide-react";
+import { Award, BriefcaseBusiness, ClipboardList, Crown, FileText, House, Info, Menu, MessageCircle, Route, Search, ShieldCheck, Tag, Telescope, Users, X } from "lucide-react";
 
-const ICONS = { home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search, youth: Telescope, admin: ShieldCheck, premium: Crown, network: Users };
+const ICONS = { home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search, youth: Telescope, admin: ShieldCheck, premium: Crown, network: Users, internships: BriefcaseBusiness, listings: ClipboardList, info: Info, pricing: Tag, employers: BriefcaseBusiness };
 export type NavIcon = keyof typeof ICONS;
 export type NavItem = { href: string; label: string; icon: NavIcon };
 
@@ -29,8 +29,8 @@ export function NavLinks({ items }: { items: NavItem[] }) {
               href={href}
               aria-current={active ? "page" : undefined}
               title={label}
-              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-bold transition xl:px-3 ${
-                active ? "bg-brand-soft text-brand" : "text-muted hover:bg-surface-2 hover:text-heading"
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-semibold transition xl:px-3 ${
+                active ? "bg-brand-soft text-flame-ink" : "text-foreground hover:bg-surface-2 hover:text-heading"
               }`}
             >
               <Icon size={16} strokeWidth={2.3} aria-hidden="true" />
@@ -78,7 +78,7 @@ export function MobileMenu({ items, label, children }: { items: NavItem[]; label
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold ${active ? "bg-brand-soft text-brand" : "hover:bg-surface-2"}`}
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold ${active ? "bg-brand-soft text-flame-ink" : "hover:bg-surface-2"}`}
             >
               <Icon size={18} aria-hidden="true" /> {label}
             </Link>
@@ -86,6 +86,28 @@ export function MobileMenu({ items, label, children }: { items: NavItem[]; label
         })}
         {children}
       </div>
+    </div>
+  );
+}
+
+/** Signed-out desktop header: plain text links, like a classic job board. */
+export function PublicLinks({ items }: { items: NavItem[] }) {
+  const pathname = usePathname();
+  return (
+    <div className="hidden flex-1 items-center gap-1 pl-4 md:flex lg:gap-2 lg:pl-8">
+      {items.map(({ href, label }) => {
+        const active = isActive(pathname, href);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={`whitespace-nowrap rounded-lg px-2.5 py-2 text-[0.95rem] transition ${active ? "font-semibold text-heading" : "text-foreground hover:text-heading"}`}
+          >
+            {label}
+          </Link>
+        );
+      })}
     </div>
   );
 }

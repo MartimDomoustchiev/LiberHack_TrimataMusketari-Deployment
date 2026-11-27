@@ -14,7 +14,12 @@ const PROTECTED = [
   "/billing",
   "/admin",
   "/profile",
+  "/applications",
+  "/listings",
 ];
+
+// pages inside public sections that still need an account
+const PROTECTED_PATTERNS = [/^\/internships\/[^/]+\/apply\/?$/];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -44,7 +49,7 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isProtected = PROTECTED.some((p) => path === p || path.startsWith(p + "/"));
+  const isProtected = PROTECTED.some((p) => path === p || path.startsWith(p + "/")) || PROTECTED_PATTERNS.some((re) => re.test(path));
 
   if (!user && isProtected) {
     // come back to this page after signing in

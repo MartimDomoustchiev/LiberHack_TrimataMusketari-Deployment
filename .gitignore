@@ -2,6 +2,9 @@
 
 # dependencies
 /node_modules
+# kept out of iCloud Drive (Desktop sync offloads files and stalls every tool)
+/node_modules.nosync
+/node_modules.icloud-old
 /.pnp
 .pnp.*
 .yarn/*
@@ -14,7 +17,10 @@
 /coverage
 
 # next.js
+/.next
 /.next/
+/.next.nosync
+/.next.icloud-old
 /out/
 
 # production

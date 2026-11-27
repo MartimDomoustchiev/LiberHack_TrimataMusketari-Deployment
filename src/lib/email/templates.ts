@@ -64,26 +64,26 @@ export function renderAuthEmail(kind: AuthEmailKind, lang: Lang, opts: { name?: 
   const site = esc(opts.siteUrl);
   const html = `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(k.subject)}</title></head>
-<body style="margin:0;padding:0;background:#fbf6ec;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fbf6ec;padding:24px 12px;">
+<body style="margin:0;padding:0;background:#fafafc;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fafafc;padding:24px 12px;">
 <tr><td align="center">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
-    <tr><td style="padding:0 8px 16px;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:bold;color:#264653;">
-      <a href="${site}" style="color:#264653;text-decoration:none;">One<span style="color:#b4462a;">ForAll</span></a>
+    <tr><td style="padding:0 8px 16px;font-family:Arial,Helvetica,sans-serif;font-size:24px;font-weight:bold;color:#2e2a40;">
+      <a href="${site}" style="color:#2e2a40;text-decoration:none;">One<span style="color:#b84e00;">ForAll</span></a>
     </td></tr>
-    <tr><td style="background:#ffffff;border:1px solid #eddfc6;border-radius:20px;padding:32px 28px;font-family:Arial,Helvetica,sans-serif;color:#264653;">
-      <div style="height:6px;width:72px;border-radius:6px;background:#e76f51;margin-bottom:20px;"></div>
-      <h1 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:26px;line-height:1.2;color:#264653;">${esc(k.title(name))}</h1>
-      <p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#264653;">${esc(k.body)}</p>
-      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:999px;background:#b4462a;">
+    <tr><td style="background:#ffffff;border:1px solid #e6e4ee;border-radius:16px;padding:32px 28px;font-family:Arial,Helvetica,sans-serif;color:#2e2a40;">
+      <div style="height:6px;width:72px;border-radius:6px;background:#ec7000;margin-bottom:20px;"></div>
+      <h1 style="margin:0 0 12px;font-family:Arial,Helvetica,sans-serif;font-size:26px;line-height:1.2;color:#2e2a40;">${esc(k.title(name))}</h1>
+      <p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#4a4558;">${esc(k.body)}</p>
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:999px;background:#b84e00;">
         <a href="${link}" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:999px;">${esc(k.button)}</a>
       </td></tr></table>
-      <p style="margin:24px 0 6px;font-size:13px;line-height:1.5;color:#5b6b70;">${esc(c.fallback)}</p>
-      <p style="margin:0 0 20px;font-size:13px;line-height:1.5;word-break:break-all;"><a href="${link}" style="color:#b4462a;">${link}</a></p>
-      <p style="margin:0;font-size:13px;line-height:1.5;color:#5b6b70;">${esc(c.ignore)}</p>
+      <p style="margin:24px 0 6px;font-size:13px;line-height:1.5;color:#6b6680;">${esc(c.fallback)}</p>
+      <p style="margin:0 0 20px;font-size:13px;line-height:1.5;word-break:break-all;"><a href="${link}" style="color:#b84e00;">${link}</a></p>
+      <p style="margin:0;font-size:13px;line-height:1.5;color:#6b6680;">${esc(c.ignore)}</p>
     </td></tr>
-    <tr><td style="padding:16px 8px;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#5b6b70;">
-      <a href="${site}" style="color:#5b6b70;">OneForAll</a> · ${esc(c.tagline)}
+    <tr><td style="padding:16px 8px;text-align:center;font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#6b6680;">
+      <a href="${site}" style="color:#6b6680;">OneForAll</a> · ${esc(c.tagline)}
     </td></tr>
   </table>
 </td></tr></table>

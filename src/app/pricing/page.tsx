@@ -20,7 +20,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
 
   const Feature = ({ text }: { text: string }) => (
     <li className="flex items-start gap-2 text-sm">
-      <Check size={16} strokeWidth={3} className="mt-0.5 shrink-0 text-lagoon-ink" aria-hidden="true" />
+      <Check size={16} strokeWidth={3} className="mt-0.5 shrink-0 text-success" aria-hidden="true" />
       {text}
     </li>
   );
@@ -37,7 +37,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
 
       <div className="grid items-stretch gap-5 md:grid-cols-3">
         {/* young people */}
-        <div className="flex flex-col rounded-3xl bg-flame-soft p-6 shadow-card">
+        <div className="flex flex-col rounded-2xl border border-border bg-surface p-6 sm:p-7">
           <IconTile icon={GraduationCap} tone="flame" size="lg" />
           <p className="mt-4 font-heading text-2xl font-bold text-heading">{B.youthPlan}</p>
           <p className="mt-2 font-heading text-4xl font-bold text-heading">{B.youthPrice}</p>
@@ -48,15 +48,15 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
             ))}
           </ul>
           {!profile && (
-            <Link href="/signup?role=youth" className={`${btn} mt-6`}>
+            <Link href="/signup?role=youth" className={`${btn} mt-6 rounded-xl`}>
               {B.signupYouth}
             </Link>
           )}
         </div>
 
         {/* employer free */}
-        <div className="flex flex-col rounded-3xl border border-border bg-surface p-6 shadow-card">
-          <IconTile icon={Briefcase} tone="lagoon" size="lg" />
+        <div className="flex flex-col rounded-2xl border border-[#f7d9bf] bg-sand-soft p-6 sm:p-7">
+          <IconTile icon={Briefcase} tone="night" size="lg" />
           <p className="mt-4 font-heading text-2xl font-bold text-heading">{B.freePlan}</p>
           <p className="mt-2 font-heading text-4xl font-bold text-heading">€0</p>
           <p className="text-sm font-semibold text-muted">{B.freeNote}</p>
@@ -66,7 +66,7 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
             ))}
           </ul>
           {!profile && (
-            <Link href="/signup?role=employer" className={`${btnGhost} mt-6`}>
+            <Link href="/signup?role=employer" className={`${btnGhost} mt-6 rounded-xl`}>
               {B.signupEmployer}
             </Link>
           )}
@@ -74,57 +74,50 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
         </div>
 
         {/* employer premium */}
-        <div className="relative flex flex-col overflow-hidden rounded-3xl bg-[#264653] p-6 text-[#fbf6ec] shadow-lift">
-          <span className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#e76f51]/40 blur-3xl" aria-hidden="true" />
-          <span className="absolute -bottom-12 -left-6 h-40 w-40 rounded-full bg-[#2a9d8f]/40 blur-3xl" aria-hidden="true" />
-          <span className="absolute right-5 top-5 rounded-full bg-[#e9c46a] px-3 py-1 text-xs font-bold text-[#264653]">{B.popular}</span>
-          <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-[#e9c46a]" aria-hidden="true">
-            <Crown size={26} />
-          </span>
-          <p className="relative mt-4 font-heading text-2xl font-bold text-white">{B.premiumPlan}</p>
-          <p className="relative mt-2 font-heading text-4xl font-bold text-white">
-            €29 <span className="text-base font-semibold text-[#d8e6e8]">{B.perMonth}</span>
+        <div className="relative flex flex-col rounded-2xl border border-[#d9d2fb] bg-lavender p-6 sm:p-7">
+          <span className="absolute right-5 top-6 rounded-full bg-lagoon px-3 py-1 text-xs font-bold text-white">{B.popular}</span>
+          <IconTile icon={Crown} tone="lagoon" size="lg" />
+          <p className="mt-4 font-heading text-2xl font-bold text-heading">{B.premiumPlan}</p>
+          <p className="mt-2 font-heading text-4xl font-bold text-heading">
+            €29 <span className="text-base font-semibold text-muted">{B.perMonth}</span>
           </p>
-          <p className="relative text-sm text-[#e9dfcf]">
+          <p className="text-sm text-muted">
             {B.exVat} · {B.yearlyNote}
           </p>
-          <p className="relative text-sm font-semibold text-[#f4a261]">{B.premiumNote}</p>
-          <ul className="relative mt-5 flex-1 space-y-2">
+          <p className="text-sm font-semibold text-lagoon-ink">{B.premiumNote}</p>
+          <ul className="mt-5 flex-1 space-y-2">
             {B.premiumFeatures.map((f) => (
-              <li key={f} className="flex items-start gap-2 text-sm">
-                <Check size={16} strokeWidth={3} className="mt-0.5 shrink-0 text-[#e9c46a]" aria-hidden="true" />
-                {f}
-              </li>
+              <Feature key={f} text={f} />
             ))}
           </ul>
           <div className="relative mt-6 space-y-2">
             {isEmployer && !premium && (
               <>
                 <form action={startCheckout.bind(null, "monthly")}>
-                  <SubmitButton className="w-full rounded-full bg-[#f4a261] px-5 py-3 font-bold text-[#264653] transition hover:brightness-105 disabled:opacity-60">{B.upgradeMonthly}</SubmitButton>
+                  <SubmitButton className="w-full rounded-xl bg-lagoon px-5 py-3 font-bold text-white transition hover:brightness-110 disabled:opacity-60">{B.upgradeMonthly}</SubmitButton>
                 </form>
                 <form action={startCheckout.bind(null, "yearly")}>
-                  <SubmitButton className="w-full rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/10 disabled:opacity-60">{B.upgradeYearly}</SubmitButton>
+                  <SubmitButton className="w-full rounded-xl border border-lagoon/40 bg-surface px-5 py-2.5 text-sm font-bold text-lagoon-ink transition hover:border-lagoon disabled:opacity-60">{B.upgradeYearly}</SubmitButton>
                 </form>
               </>
             )}
             {isEmployer && premium && (
-              <Link href="/billing" className="block rounded-full bg-[#f4a261] px-5 py-3 text-center font-bold text-[#264653]">
+              <Link href="/billing" className="block rounded-xl bg-lagoon px-5 py-3 text-center font-bold text-white">
                 {B.currentPlan} ✓
               </Link>
             )}
             {!profile && (
-              <Link href="/signup?role=employer" className="block rounded-full bg-[#f4a261] px-5 py-3 text-center font-bold text-[#264653]">
+              <Link href="/signup?role=employer" className="block rounded-xl bg-lagoon px-5 py-3 text-center font-bold text-white">
                 {B.signupEmployer}
               </Link>
             )}
-            {profile && !isEmployer && <p className="text-center text-sm text-[#e9dfcf]">{B.employersOnly}</p>}
+            {profile && !isEmployer && <p className="text-center text-sm text-muted">{B.employersOnly}</p>}
           </div>
         </div>
       </div>
 
       <p className="flex items-center justify-center gap-2 text-center text-sm font-semibold text-muted">
-        <ShieldCheck size={16} className="text-lagoon" aria-hidden="true" /> {t.landing.safety}
+        <ShieldCheck size={16} className="text-lagoon-ink" aria-hidden="true" /> {t.landing.safety}
       </p>
     </div>
   );

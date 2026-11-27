@@ -282,6 +282,119 @@ check(await fails(() => as(A, `select public.take_email_quota('x', 100, 1)`)), "
 let mails = 0; for (let i = 0; i < 5; i++) { const q = await asService(`select public.take_email_quota('addr:abc', 3, 15) as ok`); if (q.rows[0].ok) mails++; }
 check(mails === 3, `email limit: 3 per address per 15 minutes (got ${mails})`);
 
+// ---------------- internships (migration 8)
+await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261126000008_internships.sql", import.meta.url)), "utf8"));
+console.log("✓ migration 8 applied");
+const asAnon = async (sql) => {
+  await db.exec(`set role anon; select set_config('request.jwt.claim.sub', '', false)`);
+  try { return await db.query(sql); } finally { await db.exec(`reset role`); }
+};
+const EV = await user("employer", "Verified Studio"), EU = await user("employer", "Pending Co"), EPR = await user("employer", "Big Premium");
+await asService(`update public.profiles set onboarded = true, is_verified = true, company_name = 'Studio Ltd' where id = '${EV}'`);
+await asService(`update public.profiles set onboarded = true where id = '${EU}'`);
+await asService(`update public.profiles set onboarded = true, is_verified = true, plan = 'premium', company_name = 'Big Ltd' where id = '${EPR}'`);
+const post = (who, title, extra = "") =>
+  as(who, `insert into public.listings (employer_id, title, category, company${extra ? ", " + extra.split("|")[0] : ""}) values ('${who}', '${title}', 'engineering', 'Google'${extra ? ", " + extra.split("|")[1] : ""}) returning id`);
+
+check(await fails(() => post(EU, "Pending internship")), "an UNVERIFIED employer can't post a listing");
+check(await fails(() => as(A, `insert into public.listings (employer_id, title, category) values ('${A}', 'Fake job', 'design')`)), "young people can't post listings");
+const L1 = (await post(EV, "Junior developer", "created_at|'2020-01-01'")).rows[0].id;
+r = await asService(`select company, created_at > now() - interval '1 minute' as fresh from public.listings where id = '${L1}'`);
+check(r.rows[0].company === "Studio Ltd", `the company name comes from the profile, not the form (got ${r.rows[0].company})`);
+check(r.rows[0].fresh === true, "a listing can't be backdated");
+const L2 = (await post(EV, "Designer intern")).rows[0].id;
+check(await fails(() => post(EV, "Third listing")), "a free employer can keep at most 2 open listings");
+await as(EV, `update public.listings set status = 'closed' where id = '${L2}'`);
+const L3 = (await post(EV, "Third listing")).rows[0].id;
+check(Boolean(L3), "closing a listing frees a slot");
+check(await fails(() => as(EV, `update public.listings set status = 'open' where id = '${L2}'`)), "re-opening counts against the limit too");
+for (let i = 0; i < 3; i++) await post(EPR, `Premium role ${i}`);
+check(true, "a premium employer can keep more than 2 open listings");
+await asService(`insert into public.listings (employer_id, title, category, closes_at) values ('${EPR}', 'Expired role', 'data', current_date - 1)`);
+
+r = await asAnon(`select id from public.listings where employer_id = '${EV}'`);
+check(r.rows.length === 2 && !r.rows.some((x) => x.id === L2), `signed-out visitors see live listings only (got ${r.rows.length})`);
+r = await asAnon(`select id from public.listings where title = 'Expired role'`);
+check(r.rows.length === 0, "a listing past its closing date is hidden");
+check(await fails(() => asAnon(`insert into public.listings (employer_id, title, category) values ('${EV}', 'anon', 'data')`)), "signed-out visitors can't post");
+check(await fails(() => asAnon(`select public.owns_listing('${L1}')`)), "signed-out visitors can't call private helpers");
+check(await fails(() => asAnon(`select id from public.applications`)), "signed-out visitors can't read applications");
+r = await asAnon(`select id from public.listings where employer_id = '${EU}'`);
+check(r.rows.length === 0, "nothing from unverified employers is public");
+
+// applying
+await asService(`insert into public.achievements (user_id, title) values ('${Y3}', 'Hidden work')`);
+const APP = (await as(Y3, `insert into public.applications (listing_id, applicant_id, cover_letter, status) values ('${L1}', '${Y3}', 'Hi!', 'offer') returning id, status`)).rows[0];
+check(APP.status === "applied", "a new application always starts as 'applied'");
+await as(A, `insert into public.applications (listing_id, applicant_id, cover_letter) values ('${L1}', '${A}', 'Hello')`);
+check(await fails(() => as(A, `insert into public.applications (listing_id, applicant_id) values ('${L1}', '${A}')`)), "you can apply to a listing only once");
+check(await fails(() => as(EPR, `insert into public.applications (listing_id, applicant_id) values ('${L1}', '${EPR}')`)), "employers can't apply");
+check(await fails(() => as(A, `insert into public.applications (listing_id, applicant_id) values ('${L2}', '${A}')`)), "you can't apply to a closed listing");
+check(await fails(() => as(A, `insert into public.applications (listing_id, applicant_id) values ('${L3}', '${B}')`)), "you can't apply in someone else's name");
+r = await as(EV, `select id from public.applications where listing_id = '${L1}'`);
+check(r.rows.length === 2, "the employer sees the applications to their listing");
+r = await as(EPR, `select id from public.applications`);
+check(r.rows.length === 0, "other employers don't");
+r = await as(B, `select id from public.applications`);
+check(r.rows.length === 0, "other young people don't");
+r = await as(EV, `select id from public.profiles where id = '${Y3}'`);
+check(r.rows.length === 1, "the employer sees an applicant's profile even if they're not discoverable");
+r = await as(EV, `select id from public.achievements where user_id = '${Y3}'`);
+check(r.rows.length === 1, "…and their achievements");
+r = await as(EPR, `select id from public.profiles where id = '${Y3}'`);
+check(r.rows.length === 0, "another employer still can't");
+r = await as(Y3, `select id from public.profiles where id = '${EV}'`);
+check(r.rows.length === 1, "everyone signed in can open the company page of a live listing");
+
+// messaging applicants doesn't use up the free plan's contacts
+await as(EV, `insert into public.messages (sender_id, recipient_id, body) values ('${EV}', '${Y3}', 'Thanks for applying')`);
+check(true, "the employer can write to a (non-discoverable) applicant");
+for (let i = 0; i < 3; i++) await as(EV, `insert into public.messages (sender_id, recipient_id, body) values ('${EV}', '${kids[i]}', 'hi')`);
+check(true, "…and still has all 3 free new conversations");
+r = await as(EV, `select public.contacts_this_month() as n`);
+check(r.rows[0].n === 3, `contacts_this_month doesn't count applicants (got ${r.rows[0].n})`);
+check(await fails(() => as(EV, `insert into public.messages (sender_id, recipient_id, body) values ('${EV}', '${kids[3]}', 'hi')`)), "the 4th cold contact is still blocked");
+await as(Y3, `insert into public.messages (sender_id, recipient_id, body) values ('${Y3}', '${EV}', 'Thank you!')`);
+check(true, "the applicant can reply");
+
+// pipeline
+check(await fails(() => as(Y3, `update public.applications set status = 'offer' where id = '${APP.id}'`)), "an applicant can't give themselves an offer");
+r = await as(EV, `update public.applications set status = 'interview' where id = '${APP.id}'`);
+check(r.affectedRows === 1, "the employer moves an application to 'interview'");
+r = await as(Y3, `select status from public.applications where id = '${APP.id}'`);
+check(r.rows[0].status === "interview", "the applicant sees the new status");
+check(await fails(() => as(EV, `update public.applications set cover_letter = 'edited' where id = '${APP.id}'`)), "nobody can rewrite a sent cover letter");
+r = await as(EPR, `update public.applications set status = 'rejected' where id = '${APP.id}'`);
+check(r.affectedRows === 0, "another employer can't change the status");
+await as(Y3, `update public.applications set status = 'withdrawn' where id = '${APP.id}'`);
+check(await fails(() => as(EV, `update public.applications set status = 'offer' where id = '${APP.id}'`)), "a withdrawn application can't change any more");
+
+// saved listings
+await as(A, `insert into public.saved_listings (user_id, listing_id) values ('${A}', '${L1}')`);
+check(await fails(() => as(A, `insert into public.saved_listings (user_id, listing_id) values ('${B}', '${L1}')`)), "you can't save listings for someone else");
+r = await as(B, `select * from public.saved_listings`);
+check(r.rows.length === 0, "saved listings are private");
+
+// closing, deleting, verification
+await as(EV, `update public.listings set status = 'closed' where id = '${L1}'`);
+r = await as(A, `select id from public.listings where id = '${L1}'`);
+check(r.rows.length === 1, "applicants still see a listing after it closes");
+r = await as(B, `select id from public.listings where id = '${L1}'`);
+check(r.rows.length === 0, "others don't");
+r = await as(EV, `delete from public.listings where id = '${L1}'`);
+check(r.affectedRows === 0, "a listing with applications can't be deleted (only closed)");
+r = await as(EV, `delete from public.listings where id = '${L2}'`);
+check(r.affectedRows === 1, "a listing without applications can be deleted");
+await as(EV, `update public.profiles set company_name = 'Studio Two' where id = '${EV}'`);
+r = await asService(`select company from public.listings where id = '${L3}'`);
+check(r.rows[0].company === "Studio Two", "renaming the company updates its listings");
+r = await asAnon(`select id from public.listings where employer_id = '${EV}'`);
+check(r.rows.length === 0, "…and hides them until an admin verifies the new name");
+check(await fails(() => as(A, `select public.is_applicant_of('${A}', '${EV}')`)), "signed-in users can't call the applicant check directly");
+for (let i = 0; i < 25; i++) { try { await post(EPR, `Bulk ${i}`); } catch { /* over the daily limit */ } }
+r = await asService(`select count(*)::int n from public.listings where employer_id = '${EPR}'`);
+check(r.rows[0].n === 20, `at most 20 new listings a day (got ${r.rows[0].n})`);
+
 console.log("\nRLS checks finished.");
 const failedChecks = (globalThis.__fails ?? 0);
 if (failedChecks) { console.log(`${failedChecks} CHECK(S) FAILED`); process.exit(1); }

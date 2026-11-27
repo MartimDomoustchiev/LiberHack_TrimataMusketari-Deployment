@@ -14,7 +14,8 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
    [20261125000004_verification.sql](supabase/migrations/20261125000004_verification.sql) (employer and mentor verification), then
    [20261125000005_premium.sql](supabase/migrations/20261125000005_premium.sql) (premium plan and free-plan limits), then
    [20261125000006_connections.sql](supabase/migrations/20261125000006_connections.sql) (network: connection requests), then
-   [20261125000007_bugfixes.sql](supabase/migrations/20261125000007_bugfixes.sql) (limits that can't be bypassed, private profile fields, AI cache, email rate limit) in the
+   [20261125000007_bugfixes.sql](supabase/migrations/20261125000007_bugfixes.sql) (limits that can't be bypassed, private profile fields, AI cache, email rate limit), then
+   [20261126000008_internships.sql](supabase/migrations/20261126000008_internships.sql) (internship board: listings, applications, saved listings) in the
    Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`). Check the rules with `npm run test:rls`.
    **Shortcut:** after the first two files, paste [supabase/run-all-pending.sql](supabase/run-all-pending.sql) once. It contains files 3 to 6 and is safe to run again; then run file 7.
    **Upgrading a live site to file 7:** deploy the new app code first, check the site works, and only then run file 7. It hides private profile columns, and older app versions read every column.
@@ -37,6 +38,19 @@ The service-role key is for server code and the seed script only. Never prefix i
 The site is in **Bulgarian by default** with a БГ / EN switch in the header (saved in a `lang` cookie). All text lives in
 [src/lib/i18n/dictionaries.ts](src/lib/i18n/dictionaries.ts). The AI writes paths, CVs and match reasons in the chosen language.
 Supabase's own emails (verification, password reset) are edited in Supabase → Authentication → Email Templates.
+
+## Internships
+
+A public board at `/internships` (also for signed-out visitors): search by keywords, field and city, quick filters
+(remote, paid, summer, part-time, full-time), internships and entry-level jobs. Each listing shows a skills match for the
+signed-in person, and the skills they're missing can be added to their career path as new steps.
+
+- **Young people** apply with their profile and a snapshot of their CV, plus a cover letter they can draft with AI
+  (`/internships/<id>/apply`). `/applications` tracks every application (applied → viewed → interview → offer) and saved listings.
+- **Verified employers** post listings at `/listings` (free plan: 2 open at a time; Premium: unlimited), see each
+  applicant's path and achievements, move them through the pipeline and message them. Messaging an applicant doesn't
+  use up the free plan's 3 new conversations a month.
+- Listings close automatically after their closing date; a listing people applied to can be closed but not deleted.
 
 ## Network
 

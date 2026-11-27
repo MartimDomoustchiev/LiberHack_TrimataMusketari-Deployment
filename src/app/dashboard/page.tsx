@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, Award, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, UserPlus, Users } from "lucide-react";
+import { ArrowRight, Award, BriefcaseBusiness, ClipboardList, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, UserPlus, Users } from "lucide-react";
+import { ListingRow } from "@/components/listing-ui";
+import { LISTING_CARD_COLUMNS, skillMatch, type ListingCard } from "@/lib/listings";
+import { todayInSofia } from "@/lib/dates";
 import { requireOnboarded } from "@/lib/session";
 import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input, type Tone } from "@/components/ui";
 import { needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
@@ -18,28 +21,34 @@ export default async function DashboardPage() {
   const firstName = profile.full_name.split(" ")[0] || "";
 
   if (profile.role === "employer") {
-    const [{ count: candidates }, { count: received }] = await Promise.all([
+    const [{ count: candidates }, { count: received }, { data: myListings }] = await Promise.all([
       supabase.from("profiles").select("id", { count: "exact", head: true }).eq("is_discoverable", true).in("role", ["youth", "experienced"]),
       supabase.from("messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id),
+      supabase.from("listings").select("status, closes_at, applications(status)").eq("employer_id", user.id),
     ]);
+    const today = todayInSofia();
+    const liveListings = (myListings ?? []).filter((l) => l.status === "open" && (!l.closes_at || (l.closes_at as string) >= today)).length;
+    const newApplicants = (myListings ?? []).flatMap((l) => (l.applications as { status: string }[] | null) ?? []).filter((a) => a.status === "applied").length;
     return (
       <div className="space-y-6">
         <Hello name={profile.full_name} title={d.hi(firstName)} subtitle={profile.company_name || profile.headline} />
         {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
-        <div className="relative overflow-hidden rounded-[2rem] bg-[#264653] p-6 sm:p-8">
-          <span className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-[#e76f51]/40 blur-3xl" aria-hidden="true" />
-          <span className="absolute -bottom-16 left-10 h-48 w-48 rounded-full bg-[#2a9d8f]/40 blur-3xl" aria-hidden="true" />
-          <h2 className="relative text-2xl font-bold text-[#fbf6ec] sm:text-3xl">{d.employerTitle}</h2>
-          <p className="relative mt-1 text-[#e9dfcf]">{d.employerSub}</p>
+        <div className="relative overflow-hidden rounded-2xl bg-ink-band p-6 sm:p-8">
+          <span className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-[#ec7000]/35 blur-3xl" aria-hidden="true" />
+          <span className="absolute -bottom-16 left-10 h-48 w-48 rounded-full bg-[#6d55f0]/35 blur-3xl" aria-hidden="true" />
+          <h2 className="relative text-2xl font-bold text-white sm:text-3xl">{d.employerTitle}</h2>
+          <p className="relative mt-1 text-[#dcd8ea]">{d.employerSub}</p>
           <form action="/discover" className="relative mt-5 flex flex-col gap-2 sm:flex-row">
             <label htmlFor="dq" className="sr-only">{d.employerTitle}</label>
-            <input id="dq" name="q" placeholder={d.employerPh} className={`${input} bg-white text-[#264653]`} />
-            <button className="inline-flex items-center justify-center gap-2 rounded-full bg-[#f4a261] px-6 py-2.5 font-bold text-[#264653] transition hover:brightness-105">
+            <input id="dq" name="q" placeholder={d.employerPh} className={`${input} bg-white text-[#2e2a40]`} />
+            <button className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-2.5 font-bold text-brand-fg transition hover:brightness-110">
               <Search size={18} aria-hidden="true" /> {t.common.search}
             </button>
           </form>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatTile icon={ClipboardList} tone="flame" value={liveListings} label={t.jobs.dashListings} href="/listings" />
+          <StatTile icon={BriefcaseBusiness} tone="sun" value={newApplicants} label={t.jobs.dashApplicants} href="/listings" />
           <StatTile icon={Users} tone="lagoon" value={candidates ?? 0} label={d.stat.candidates} href="/discover" />
           <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.replies} href="/messages" />
         </div>
@@ -60,11 +69,25 @@ export default async function DashboardPage() {
     ? await supabase.from("endorsements").select("id", { count: "exact", head: true }).in("achievement_id", ids)
     : { count: 0 };
 
-  const { count: requests } = await supabase
-    .from("connections")
-    .select("id", { count: "exact", head: true })
-    .eq("addressee_id", user.id)
-    .eq("status", "pending");
+  const [{ count: requests }, { data: openRoles }, { count: myApplications }] = await Promise.all([
+    supabase.from("connections").select("id", { count: "exact", head: true }).eq("addressee_id", user.id).eq("status", "pending"),
+    profile.role === "youth"
+      ? supabase
+          .from("listings")
+          .select(LISTING_CARD_COLUMNS)
+          .eq("status", "open")
+          .or(`closes_at.is.null,closes_at.gte.${todayInSofia()}`)
+          .order("created_at", { ascending: false })
+          .limit(40)
+          .returns<ListingCard[]>()
+      : Promise.resolve({ data: [] as ListingCard[] }),
+    supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", user.id),
+  ]);
+  // best matches first, then the newest
+  const forYou = (openRoles ?? [])
+    .map((l) => ({ l, pct: l.skills.length ? skillMatch(l.skills, profile.skills).pct : 0 }))
+    .sort((a, b) => b.pct - a.pct)
+    .slice(0, 3);
 
   const done = steps?.filter((s) => s.done).length ?? 0;
   const total = steps?.length ?? 0;
@@ -81,7 +104,7 @@ export default async function DashboardPage() {
       {(requests ?? 0) > 0 && (
         <Link
           href="/network"
-          className="flex flex-wrap items-center gap-4 rounded-3xl border-2 border-lagoon/40 bg-lagoon-soft p-4 transition hover:-translate-y-0.5 hover:shadow-lift"
+          className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-lagoon/40 bg-lagoon-soft p-4 transition hover:shadow-lift"
         >
           <IconTile icon={UserPlus} tone="lagoon" />
           <div className="min-w-0 flex-1">
@@ -93,7 +116,7 @@ export default async function DashboardPage() {
       )}
 
       {!profile.is_discoverable && (
-        <div className="flex flex-wrap items-center gap-4 rounded-3xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">
+        <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">
           <IconTile icon={EyeOff} tone="peach" />
           <div className="min-w-0 flex-1">
             <p className="font-bold text-heading">{d.hiddenTitle}</p>
@@ -107,25 +130,25 @@ export default async function DashboardPage() {
 
       {profile.role === "youth" && (
         <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
-          <div className="relative overflow-hidden rounded-[2rem] bg-linear-to-br from-[#264653] to-[#1f5d5a] p-6 text-white shadow-lift">
-            <span className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#e76f51]/35 blur-3xl" aria-hidden="true" />
-            <span className="absolute -bottom-14 right-24 h-40 w-40 rounded-full bg-[#e9c46a]/25 blur-3xl" aria-hidden="true" />
+          <div className="relative overflow-hidden rounded-2xl bg-ink-band p-6 text-white shadow-lift">
+            <span className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#ec7000]/35 blur-3xl" aria-hidden="true" />
+            <span className="absolute -bottom-14 right-24 h-40 w-40 rounded-full bg-[#6d55f0]/30 blur-3xl" aria-hidden="true" />
             <div className="relative flex items-center gap-4">
               <ProgressRing pct={pct} size={76} label={t.progress.ring(pct)} />
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#e9c46a]">{d.yourDream}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#ffb36b]">{d.yourDream}</p>
                 <p className="font-heading text-2xl font-bold text-white sm:text-3xl">{path?.dream ?? d.notSet}</p>
-                <p className="text-sm text-[#d8e6e8]">{d.stepsDone(done, total)}</p>
+                <p className="text-sm text-[#dcd8ea]">{d.stepsDone(done, total)}</p>
               </div>
             </div>
             {next ? (
               <div className="relative mt-6 rounded-2xl bg-white/10 p-4 backdrop-blur">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#f4a261]">{d.nextStep}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#ffb36b]">{d.nextStep}</p>
                 <p className="mt-1 font-heading text-xl font-bold text-white">{next.title}</p>
-                {next.description && <p className="mt-1 text-sm text-[#d8e6e8]">{next.description}</p>}
+                {next.description && <p className="mt-1 text-sm text-[#dcd8ea]">{next.description}</p>}
                 <Link
                   href={`/log?step=${next.id}`}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#f4a261] px-5 py-2.5 text-sm font-bold text-[#264653] transition hover:brightness-105"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#ec7000] px-5 py-2.5 text-sm font-bold text-[#1a1206] transition hover:brightness-105"
                 >
                   <Plus size={16} aria-hidden="true" /> {d.logForStep}
                 </Link>
@@ -151,6 +174,30 @@ export default async function DashboardPage() {
         </div>
       )}
 
+      {profile.role === "youth" && (
+        <Card>
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold sm:text-xl">{t.jobs.dashTitle}</h2>
+              <p className="text-sm text-muted">{t.jobs.dashSub}</p>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
+              <Link href="/applications" className="text-heading hover:text-brand">{t.jobs.dashApplications} ({myApplications ?? 0})</Link>
+              <Link href="/internships" className="inline-flex items-center gap-1 text-brand">
+                {t.common.seeAll} <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+          {forYou.length > 0 ? (
+            <ul className="space-y-3">
+              {forYou.map(({ l, pct }) => <ListingRow key={l.id} l={l} t={t} match={l.skills.length ? pct : null} />)}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">{t.jobs.dashEmpty}</p>
+          )}
+        </Card>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <QuickAction href="/log" icon={Plus} tone="flame" text={d.quick.log} />
         <QuickAction href="/cv" icon={FileText} tone="lagoon" text={d.quick.cv} />
@@ -172,7 +219,7 @@ export default async function DashboardPage() {
         {recent.length > 0 ? (
           <ul className="space-y-3">
             {recent.map((a, i) => (
-              <li key={a.id} className="flex items-start gap-3 rounded-2xl bg-surface-2 p-3">
+              <li key={a.id} className="flex items-start gap-3 rounded-xl bg-surface-2 p-3">
                 <IconTile icon={Award} tone={(["lagoon", "flame", "sun"] as Tone[])[i % 3]} size="sm" />
                 <div className="min-w-0">
                   <p className="font-bold text-heading">{a.title}</p>
@@ -196,7 +243,7 @@ export default async function DashboardPage() {
 function PendingVerification({ profile, t }: { profile: Profile; t: Dict }) {
   const d = t.dashboard;
   return (
-    <div className="flex flex-wrap items-center gap-4 rounded-3xl border-2 border-dashed border-sand bg-sun-soft p-4">
+    <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-sand bg-sun-soft p-4">
       <IconTile icon={Clock} tone="sun" />
       <div className="min-w-0 flex-1">
         <p className="font-bold text-heading">{d.pendingTitle}</p>
@@ -226,7 +273,7 @@ function Hello({ name, title, subtitle }: { name: string; title: string; subtitl
 
 function QuickAction({ href, icon, tone, text }: { href: string; icon: typeof Plus; tone: Tone; text: [string, string] }) {
   return (
-    <Link href={href} className="group flex items-center gap-3 rounded-3xl border border-border bg-surface p-4 shadow-card transition hover:-translate-y-0.5 hover:shadow-lift">
+    <Link href={href} className="group flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card transition hover:border-heading/30 hover:shadow-lift">
       <IconTile icon={icon} tone={tone} />
       <div className="min-w-0 flex-1">
         <p className="font-bold text-heading">{text[0]}</p>

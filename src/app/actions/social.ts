@@ -36,14 +36,14 @@ export async function sendMessage(_prev: ActionState, formData: FormData): Promi
   if (!body) return { error: t.social.errEmpty };
   if (recipient === user.id) return { error: t.social.errSelf };
 
-  // Free employers: at most 3 NEW conversations a month (also enforced in the database)
+  // Free employers: at most 3 NEW conversations a month (also enforced in the database).
+  // Writing to someone who applied to one of your listings is free.
   if (profile.role === "employer" && !isPremium(profile)) {
-    const { count: existing } = await supabase
-      .from("messages")
-      .select("id", { count: "exact", head: true })
-      .eq("sender_id", user.id)
-      .eq("recipient_id", recipient);
-    if (!existing) {
+    const [{ count: existing }, { count: applied }] = await Promise.all([
+      supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", recipient),
+      supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", recipient).neq("status", "withdrawn"),
+    ]);
+    if (!existing && !applied) {
       const { data: started, error: countError } = await supabase.rpc("contacts_this_month");
       if (!countError && Number(started) >= FREE_LIMITS.contactsPerMonth) return { error: t.billing.contactLimit };
     }

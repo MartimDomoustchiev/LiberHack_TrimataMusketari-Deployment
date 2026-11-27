@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // folders kept out of iCloud Drive (see .gitignore)
+    "node_modules.nosync/**",
+    ".next.nosync/**",
   ]),
 ]);
 

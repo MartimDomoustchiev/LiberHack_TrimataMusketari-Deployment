@@ -19,8 +19,11 @@ function ConfirmButton({ label }: { label: string }) {
   );
 }
 
-/** Delete button that asks once more ("Yes, delete") before it deletes anything. */
-export function ConfirmDelete({ action, label, confirmLabel }: { action: () => Promise<void>; label: string; confirmLabel: string }) {
+/**
+ * Delete (or withdraw) button that asks once more ("Yes, delete") before it does anything.
+ * Shows a trash icon, or a small text button when `text` is given.
+ */
+export function ConfirmDelete({ action, label, confirmLabel, text }: { action: () => Promise<void>; label: string; confirmLabel: string; text?: string }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
     if (!armed) return;
@@ -33,6 +36,14 @@ export function ConfirmDelete({ action, label, confirmLabel }: { action: () => P
     <form action={action}>
       {armed ? (
         <ConfirmButton label={confirmLabel} />
+      ) : text ? (
+        <button
+          type="button"
+          onClick={() => setArmed(true)}
+          className="inline-flex h-10 items-center rounded-full border border-border px-3.5 text-xs font-bold text-muted transition hover:border-danger hover:text-danger sm:h-9"
+        >
+          {text}
+        </button>
       ) : (
         <button type="button" onClick={() => setArmed(true)} className={`${iconBtn} hover:text-danger`} aria-label={label} title={label}>
           <Trash size={16} aria-hidden="true" />

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
@@ -29,7 +30,8 @@ export async function requireOnboarded() {
   return ctx;
 }
 
-export async function getOptionalUser() {
+/** Signed-in user + profile, or nulls. Memoized per request, so the header, footer and page share one lookup. */
+export const getOptionalUser = cache(async function getOptionalUser() {
   const supabase = await createClient();
   const {
     data: { user },
@@ -43,4 +45,4 @@ export async function getOptionalUser() {
   if (!publicFields) return { supabase, user, profile: null };
   const profile: Profile = { ...publicFields, ...(await loadPrivateFields(supabase, user.id)) };
   return { supabase, user, profile };
-}
+});

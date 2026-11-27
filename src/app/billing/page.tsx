@@ -96,16 +96,16 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
       )}
 
       {premium ? (
-        <div className="relative overflow-hidden rounded-[2rem] bg-[#264653] p-6 text-white shadow-lift">
-          <span className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-[#e76f51]/40 blur-3xl" aria-hidden="true" />
+        <div className="relative overflow-hidden rounded-2xl bg-ink-band p-6 text-white shadow-lift">
+          <span className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-[#6d55f0]/40 blur-3xl" aria-hidden="true" />
           <div className="relative flex items-center gap-4">
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-[#e9c46a]" aria-hidden="true">
+            <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-[#ffb36b]" aria-hidden="true">
               <Crown size={26} />
             </span>
             <div>
               <p className="font-heading text-2xl font-bold text-white">{B.premiumActive}</p>
               {me.plan_renews_at && (
-                <p className="text-sm text-[#d8e6e8]">
+                <p className="text-sm text-[#dcd8ea]">
                   {cancelAt ? B.cancelsOn(formatDate(t, new Date(cancelAt * 1000).toISOString())) : B.renews(formatDate(t, me.plan_renews_at))}
                 </p>
               )}
@@ -113,7 +113,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
           </div>
           <div className="relative mt-6 flex flex-wrap gap-2">
             <form action={openBillingPortal}>
-              <SubmitButton className="rounded-full bg-[#f4a261] px-5 py-2.5 text-sm font-bold text-[#264653] disabled:opacity-60">{B.manage}</SubmitButton>
+              <SubmitButton className="rounded-full bg-[#ec7000] px-5 py-2.5 text-sm font-bold text-[#1a1206] disabled:opacity-60">{B.manage}</SubmitButton>
             </form>
             <form action={setCancelAtPeriodEnd.bind(null, !cancelAt)}>
               <SubmitButton className="rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">{cancelAt ? B.resume : B.cancel}</SubmitButton>

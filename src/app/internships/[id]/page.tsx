@@ -1,0 +1,287 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BadgeCheck, Banknote, Bookmark, BookmarkCheck, BriefcaseBusiness, Check, ChevronRight, MapPin, Plus, Sparkles } from "lucide-react";
+import { CompanyLogo, StatusBadge, postedLabel } from "@/components/listing-ui";
+import { BarLink, CopyLinkButton, StickyApplyBar } from "@/components/listing-client";
+import { SubmitButton } from "@/components/action-form";
+import { ClearNotice } from "@/components/clear-notice";
+import { btnLg, roundIcon } from "@/components/ui";
+import { addSkillsToPath, toggleSaved } from "@/app/actions/listings";
+import { getOptionalUser } from "@/lib/session";
+import { getT } from "@/lib/i18n/server";
+import { formatDay } from "@/lib/dates";
+import { LISTING_COLUMNS, isLive, skillMatch, type ApplicationStatus, type Listing } from "@/lib/listings";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function loadListing(id: string) {
+  if (!UUID.test(id)) return null;
+  const { supabase } = await getOptionalUser();
+  const { data } = await supabase.from("listings").select(LISTING_COLUMNS).eq("id", id).maybeSingle<Listing>();
+  return data;
+}
+
+export async function generateMetadata({ params }: PageProps<"/internships/[id]">) {
+  const { id } = await params;
+  const l = await loadListing(id);
+  return l ? { title: `${l.title} · ${l.company}`, description: l.description.slice(0, 160) } : {};
+}
+
+const glanceLabel = "eyebrow text-[0.7rem] text-heading";
+
+export default async function ListingPage({ params, searchParams }: PageProps<"/internships/[id]">) {
+  const [{ id }, sp, { t }, { supabase, user, profile }] = await Promise.all([params, searchParams, getT(), getOptionalUser()]);
+  const J = t.jobs;
+  const l = await loadListing(id);
+  if (!l) notFound();
+
+  const isOwner = user?.id === l.employer_id;
+  const candidate = Boolean(profile && profile.role !== "employer");
+  const live = isLive(l);
+  const [appRes, savedRes, companyRes, pathRes] = await Promise.all([
+    candidate && user
+      ? supabase.from("applications").select("id, status").eq("listing_id", l.id).eq("applicant_id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    candidate && user
+      ? supabase.from("saved_listings").select("listing_id").eq("listing_id", l.id).eq("user_id", user.id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase.from("listings").select("id", { count: "exact", head: true }).eq("employer_id", l.employer_id).eq("status", "open"),
+    candidate && user ? supabase.from("paths").select("id").eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+  ]);
+  const application = appRes.data as { id: string; status: ApplicationStatus } | null;
+  const saved = Boolean(savedRes.data);
+  const openRoles = companyRes.count ?? 0;
+  const match = candidate && profile ? skillMatch(l.skills, profile.skills) : null;
+  const notice = typeof sp.notice === "string" ? sp.notice : "";
+  const applyHref = `/internships/${l.id}/apply`;
+
+  const place = l.workplace === "remote" ? J.workplace.remote : [J.workplace[l.workplace], l.city].filter(Boolean).join(" · ");
+  const pay = l.paid ? l.pay_text || J.paid : J.unpaid;
+
+  const applyArea = isOwner ? (
+    <>
+      <Link href={`/listings/${l.id}`} className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-bold text-brand-fg hover:brightness-110">{J.seeApplicants}</Link>
+      <Link href={`/listings/${l.id}/edit`} className="inline-flex min-h-11 items-center rounded-full border border-border px-5 font-semibold text-heading hover:border-heading/40">{J.editListing}</Link>
+    </>
+  ) : application ? (
+    <Link href="/applications" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-success-soft px-5 font-bold text-success">
+      <Check size={18} strokeWidth={3} aria-hidden="true" /> {J.applied}
+      <StatusBadge status={application.status} t={t} />
+    </Link>
+  ) : !live ? (
+    <p className="rounded-full bg-surface-2 px-5 py-2.5 font-semibold text-muted">{J.closedNotice}</p>
+  ) : profile?.role === "employer" ? (
+    <p className="text-sm text-muted">{J.employerCantApply}</p>
+  ) : (
+    <Link href={applyHref} className="inline-flex min-h-12 items-center rounded-full bg-brand px-7 text-lg font-bold text-brand-fg hover:brightness-110">
+      {J.apply}
+    </Link>
+  );
+
+  return (
+    <div>
+      {notice && <ClearNotice />}
+      <nav aria-label={J.breadcrumb} className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
+        <Link href="/" className="hover:text-heading">{J.home}</Link>
+        <ChevronRight size={14} aria-hidden="true" />
+        <Link href={l.kind === "job" ? "/internships?kind=job" : "/internships"} className="hover:text-heading">{J.kinds[l.kind]}</Link>
+        <ChevronRight size={14} aria-hidden="true" />
+        <Link href={`/internships?category=${l.category}${l.kind === "job" ? "&kind=job" : ""}`} className="hover:text-heading">{J.categories[l.category]}</Link>
+        <ChevronRight size={14} aria-hidden="true" />
+        <span aria-current="page" className="text-heading">{l.title}</span>
+      </nav>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-12">
+        <article className="min-w-0">
+          <header>
+            <div className="flex items-start gap-4">
+              <CompanyLogo name={l.company} size={60} />
+              <div className="min-w-0">
+                <p className="text-lg font-bold text-heading">{l.company}</p>
+                <h1 className="mt-0.5 text-3xl font-bold leading-tight sm:text-4xl">{l.title}</h1>
+              </div>
+            </div>
+            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[0.95rem] text-heading sm:text-lg">
+              <li className="flex items-center gap-2"><Banknote size={20} aria-hidden="true" />{pay}</li>
+              <li className="flex items-center gap-2"><MapPin size={20} aria-hidden="true" />{place}</li>
+              <li className="flex items-center gap-2"><BriefcaseBusiness size={20} aria-hidden="true" />{J.schedule[l.schedule]} · {J.kindOne[l.kind]}</li>
+            </ul>
+            <div id="apply-anchor" className="mt-6 flex flex-wrap items-center gap-3">
+              {applyArea}
+              {candidate ? (
+                <form action={toggleSaved.bind(null, l.id, !saved)}>
+                  <SubmitButton className={`${roundIcon} ${saved ? "border-accent text-flame-ink" : ""}`}>
+                    {saved ? <BookmarkCheck size={18} aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
+                    <span className="sr-only">{saved ? J.saved : J.save}</span>
+                  </SubmitButton>
+                </form>
+              ) : !user ? (
+                <Link href={`/login?next=/internships/${l.id}`} className={roundIcon} aria-label={J.save} title={J.save}>
+                  <Bookmark size={18} aria-hidden="true" />
+                </Link>
+              ) : null}
+              <CopyLinkButton label={J.share} copiedLabel={J.copied} />
+            </div>
+            <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-flame-ink">
+              <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
+              {postedLabel(l.created_at, t)}
+              {l.closes_at && <span className="font-normal text-muted">· {J.closesOn(formatDay(t.locale, l.closes_at))}</span>}
+            </p>
+          </header>
+
+          <hr className="my-8 border-border" />
+          <section aria-labelledby="glance">
+            <h2 id="glance" className="text-2xl font-bold">{J.atAGlance}</h2>
+            <dl className="mt-5 grid gap-5 sm:grid-cols-2">
+              {l.who_can_apply && (
+                <div className="sm:col-span-2">
+                  <dt className={glanceLabel}>{J.whoCanApply}</dt>
+                  <dd className="mt-1 text-foreground">{l.who_can_apply}</dd>
+                </div>
+              )}
+              {l.term && (
+                <div>
+                  <dt className={glanceLabel}>{J.term}</dt>
+                  <dd className="mt-1 text-foreground">{l.term}{l.is_summer ? ` · ${J.summer}` : ""}</dd>
+                </div>
+              )}
+              <div>
+                <dt className={glanceLabel}>{J.field}</dt>
+                <dd className="mt-1 text-foreground">{J.categories[l.category]}</dd>
+              </div>
+              <div>
+                <dt className={glanceLabel}>{J.workplaceLabel}</dt>
+                <dd className="mt-1 text-foreground">{place}</dd>
+              </div>
+              <div>
+                <dt className={glanceLabel}>{J.pay}</dt>
+                <dd className="mt-1 text-foreground">{l.paid ? l.pay_text || J.payNotListed : J.unpaid}</dd>
+              </div>
+              {l.skills.length > 0 && (
+                <div className="sm:col-span-2">
+                  <dt className={glanceLabel}>{J.skills}</dt>
+                  <dd className="mt-1 text-foreground">{l.skills.join(" • ")}</dd>
+                </div>
+              )}
+            </dl>
+          </section>
+
+          <hr className="my-8 border-border" />
+          <section aria-labelledby="details">
+            <h2 id="details" className="text-2xl font-bold">{J.details}</h2>
+            <h3 className="mt-5 text-xl font-bold">{J.aboutRole}</h3>
+            <div className="mt-3 whitespace-pre-line leading-relaxed text-foreground">{l.description}</div>
+          </section>
+        </article>
+
+        <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+          <section className="overflow-hidden rounded-2xl border-2 border-[#f3b27a] bg-surface">
+            <div className="p-6">
+              <p className="eyebrow text-heading">{J.companyProfile}</p>
+              <p className="mt-2 font-heading text-2xl font-bold text-heading">{l.company}</p>
+              <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-lagoon-ink">
+                <BadgeCheck size={18} aria-hidden="true" /> {J.verifiedEmployer}
+              </p>
+              <p className="mt-2 text-foreground"><strong className="text-heading">{J.openRoles(openRoles)}</strong></p>
+              {user && (
+                <Link href={`/profile/${l.employer_id}`} className="mt-3 inline-block text-sm font-bold text-brand underline-offset-2 hover:underline">
+                  {J.seeCompany}
+                </Link>
+              )}
+            </div>
+          </section>
+
+          {!isOwner && (
+            <section className="rounded-2xl border-2 border-[#f3b27a] bg-surface p-6">
+              <h2 className="text-xl font-bold">{J.matchTitle}</h2>
+              {!user ? (
+                <>
+                  <p className="mt-3 text-foreground">{J.matchSignedOut}</p>
+                  <Link href="/signup?role=youth" className="mt-4 inline-block font-bold text-brand hover:underline">{J.matchCta}</Link>
+                </>
+              ) : !match ? (
+                <p className="mt-3 text-sm text-muted">{J.employerCantApply}</p>
+              ) : l.skills.length === 0 ? (
+                <p className="mt-3 text-foreground">{J.matchNoSkills}</p>
+              ) : (
+                <>
+                  <p className="mt-3 flex items-center gap-3">
+                    <span className={`rounded-full px-3 py-1 text-sm font-bold ${match.pct >= 70 ? "bg-success-soft text-success" : match.pct >= 40 ? "bg-sun-soft text-sun-ink" : "bg-night-soft text-night-ink"}`}>
+                      {J.matchBadge(match.pct)}
+                    </span>
+                    <span className="text-sm text-foreground">{J.matchScore(match.have.length, match.have.length + match.missing.length)}</span>
+                  </p>
+                  {match.have.length > 0 && (
+                    <>
+                      <p className={`${glanceLabel} mt-5`}>{J.matchHave}</p>
+                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                        {match.have.map((s) => (
+                          <li key={s} className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
+                            <Check size={12} strokeWidth={3} aria-hidden="true" /> {s}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {match.missing.length > 0 && (
+                    <>
+                      <p className={`${glanceLabel} mt-5`}>{J.matchMissing}</p>
+                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                        {match.missing.map((s) => (
+                          <li key={s} className="rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-heading">{s}</li>
+                        ))}
+                      </ul>
+                      {notice === "added" ? (
+                        <p role="status" className="mt-4 rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{J.matchAdded}</p>
+                      ) : pathRes.data ? (
+                        <form action={addSkillsToPath.bind(null, l.id)} className="mt-4">
+                          <SubmitButton className="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+                            <Plus size={16} aria-hidden="true" /> {J.matchAddToPath}
+                          </SubmitButton>
+                        </form>
+                      ) : (
+                        <p className="mt-4 text-sm text-muted">
+                          {J.matchNoPath}{" "}
+                          <Link href="/path" className="font-bold text-brand hover:underline">{t.nav.path} →</Link>
+                        </p>
+                      )}
+                    </>
+                  )}
+                </>
+              )}
+              {candidate && live && !application && (
+                <Link href={applyHref} className="mt-5 flex items-center gap-1.5 text-sm font-bold text-lagoon-ink hover:underline">
+                  <Sparkles size={15} aria-hidden="true" /> {J.aiDraft}
+                </Link>
+              )}
+            </section>
+          )}
+        </aside>
+      </div>
+
+      {!isOwner && live && !application && profile?.role !== "employer" && (
+        <StickyApplyBar anchorId="apply-anchor">
+          <CompanyLogo name={l.company} size={40} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold text-heading">{l.company}</p>
+            <p className="truncate text-sm text-foreground sm:text-base">{l.title}</p>
+          </div>
+          <BarLink href={applyHref}>{J.apply}</BarLink>
+        </StickyApplyBar>
+      )}
+
+      {!user && live && (
+        <div className="mt-12 flex flex-col items-start gap-4 rounded-2xl border border-[#f7d9bf] bg-sand-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
+          <div>
+            <p className="font-heading text-2xl font-bold text-heading">{J.promoTitle}</p>
+            <p className="mt-1 text-foreground">{J.promoBody}</p>
+          </div>
+          <Link href="/signup?role=youth" className={`${btnLg} shrink-0`}>{J.promoCta}</Link>
+        </div>
+      )}
+      {notice === "nopath" && (
+        <p role="status" className="fixed inset-x-4 bottom-4 z-30 mx-auto max-w-md rounded-2xl bg-heading px-4 py-3 text-center text-sm text-surface shadow-lift">{J.matchNoPath}</p>
+      )}
+    </div>
+  );
+}
