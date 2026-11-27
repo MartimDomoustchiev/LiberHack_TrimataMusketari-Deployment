@@ -7,12 +7,15 @@ import { str, type ActionState } from "@/lib/form";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
 import { replacePath } from "@/lib/paths";
+import { moderationError } from "@/lib/moderation";
 
 export async function regeneratePath(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
   const { t } = await getT();
   const dream = str(formData, "dream", MAX_DREAM_LENGTH);
   if (dream.length < 3) return { error: t.path.err.dream };
+  const blockedDream = await moderationError(t, [dream]);
+  if (blockedDream) return { error: blockedDream };
 
   const quota = await takeAiQuota(supabase, user.id, "path", t);
   if (!quota.ok) return { error: quota.message };
@@ -59,6 +62,8 @@ export async function updateStep(_prev: ActionState, formData: FormData): Promis
   const title = str(formData, "title", 80);
   const description = str(formData, "description", 400);
   if (title.length < 3) return { error: t.path.err.title };
+  const blockedEdit = await moderationError(t, [title, description]);
+  if (blockedEdit) return { error: blockedEdit };
   const { supabase, step } = await ownStep(stepId);
   if (!step) return { error: t.path.err.notFound };
   const { error } = await supabase.from("path_steps").update({ title, description }).eq("id", step.id);
@@ -72,6 +77,8 @@ export async function addStep(_prev: ActionState, formData: FormData): Promise<A
   const { t } = await getT();
   const title = str(formData, "title", 80);
   if (title.length < 3) return { error: t.path.err.title };
+  const blockedAdd = await moderationError(t, [title, str(formData, "description", 400)]);
+  if (blockedAdd) return { error: blockedAdd };
   const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).single();
   if (!path) return { error: t.path.err.noPath };
   const { data: last } = await supabase

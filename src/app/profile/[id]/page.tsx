@@ -3,13 +3,14 @@ import { Award, BadgeCheck, BriefcaseBusiness, Clock, Crown, ExternalLink, Lock,
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
-import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+import { requireOnboarded } from "@/lib/session";import { isAnonymousTo, shownAvatar, shownName } from "@/lib/anonymous";
 
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
 import { Avatar, Card, IconTile, ProgressBar, Tag, btn, input, label, type Tone } from "@/components/ui";
 import { FREE_LIMITS, canNetwork, connectionState, isPremium, isVerified, needsVerification, type Achievement, type Connection, type Endorsement, type PathStep, type Profile } from "@/lib/types";
 import { ConnectionControls } from "@/components/connection-controls";
+import { ReportButton } from "@/components/report-button";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
 
@@ -43,7 +44,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
     : { data: [] as Endorsement[] };
   const endorserIds = [...new Set((endorsements ?? []).map((e) => e.endorser_id))];
   const { data: endorsers } = endorserIds.length
-    ? await supabase.from("profiles").select("id, full_name, headline").in("id", endorserIds)
+    ? await supabase.from("profiles").select("id, role, full_name, headline, avatar_path, is_anonymous").in("id", endorserIds)
     : { data: [] };
   const endorserById = new Map((endorsers ?? []).map((e) => [e.id as string, e]));
 
@@ -119,6 +120,13 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               <Tag tone={p.role === "youth" ? "flame" : p.role === "experienced" ? "lagoon" : "sun"}>{t.common.roles[p.role]}</Tag>
             </div>
           </div>
+          {!isOwner && (
+            <ReportButton
+              reportedId={p.id}
+              target="profile"
+              labels={{ button: t.report.button, title: t.report.title, reason: t.report.reason, placeholder: t.report.placeholder, submit: t.report.submit, sending: t.report.sending }}
+            />
+          )}
           <div>
             <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
             {p.headline && <p className="mt-0.5 text-lg text-muted">{p.headline}</p>}
@@ -269,10 +277,10 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                             </div>
                             <footer className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
                               <span className="flex items-center gap-2">
-                                <Avatar name={who?.full_name ?? "Member"} size={26} />
+                                <Avatar name={who ? shownName(who, user.id, t.common.anonymousProfile) : P.endorsedByMember} size={26} src={who ? shownAvatar(who, user.id) : null} />
                                 <span>
                                   <BadgeCheck size={13} className="mr-1 inline text-lagoon" aria-hidden="true" />
-                                  {who ? `${who.full_name}${who.headline ? `, ${who.headline}` : ""}` : P.endorsedByMember}
+                                  {who ? `${shownName(who, user.id, t.common.anonymousProfile)}${who.headline && !isAnonymousTo(who, user.id) ? `, ${who.headline}` : ""}` : P.endorsedByMember}
                                 </span>
                               </span>
                               {e.endorser_id === user.id && (

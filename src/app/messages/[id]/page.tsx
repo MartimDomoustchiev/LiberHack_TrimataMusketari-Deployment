@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { requireOnboarded } from "@/lib/session";import { shownName } from "@/lib/anonymous";
+import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+import { ReportButton } from "@/components/report-button";
 
 import { ActionForm } from "@/components/action-form";
 import { sendMessage } from "@/app/actions/social";
@@ -22,7 +23,7 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
   const { supabase, user } = await requireOnboarded();
   const { t } = await getT();
   const M = t.messages;
-  const { data: partner } = await supabase.from("profiles").select("id, full_name, company_name, role, is_anonymous").eq("id", id).maybeSingle();
+  const { data: partner } = await supabase.from("profiles").select("id, full_name, company_name, role, is_anonymous, avatar_path").eq("id", id).maybeSingle();
   if (!partner) notFound();
 
   const { data: messages } = await supabase
@@ -37,12 +38,19 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <div className="mb-6 flex items-center gap-4">
-        <Avatar name={title} size={56} />
+        <Avatar name={title} size={56} src={shownAvatar(partner, user.id)} />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-          <Link href={`/profile/${id}`} className="text-sm font-bold text-brand">
-            {M.viewProfile}
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-4">
+            <Link href={`/profile/${id}`} className="text-sm font-bold text-brand">
+              {M.viewProfile}
+            </Link>
+            <ReportButton
+              reportedId={id}
+              target="message"
+              labels={{ button: t.report.button, title: t.report.title, reason: t.report.reason, placeholder: t.report.placeholder, submit: t.report.submit, sending: t.report.sending }}
+            />
+          </div>
         </div>
       </div>
       <ul className="space-y-2" aria-label={M.conversation}>

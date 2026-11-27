@@ -41,8 +41,7 @@ export async function uploadAvatar(_prev: ActionState, formData: FormData): Prom
     return { error: t.settings.errPhotoFailed };
   }
 
-  const { data } = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(path);
-  const { error } = await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("id", user.id);
+  const { error } = await supabase.from("profiles").update({ avatar_path: path }).eq("id", user.id);
   if (error) {
     await supabase.storage.from(AVATAR_BUCKET).remove([path]);
     return { error: t.settings.errPhotoFailed };
@@ -55,7 +54,7 @@ export async function uploadAvatar(_prev: ActionState, formData: FormData): Prom
 /** Removes the profile photo; initials are shown again. */
 export async function removeAvatar() {
   const { supabase, user } = await requireUser();
-  await supabase.from("profiles").update({ avatar_url: null }).eq("id", user.id);
+  await supabase.from("profiles").update({ avatar_path: null }).eq("id", user.id);
   await removeAvatarFiles(supabase, user.id);
   revalidatePath("/", "layout");
 }

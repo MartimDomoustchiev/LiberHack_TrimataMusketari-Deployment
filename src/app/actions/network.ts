@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
 import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
+import { moderationError } from "@/lib/moderation";
 
 function refresh() {
   revalidatePath("/network");
@@ -18,6 +19,8 @@ export async function sendConnectionRequest(_prev: ActionState, formData: FormDa
   if (profile.role === "employer") return { error: t.network.employersNote };
   const addressee = str(formData, "addressee_id", 60);
   if (!addressee || addressee === user.id) return { error: t.network.err.generic };
+  const blocked = await moderationError(t, [str(formData, "note", 300)]);
+  if (blocked) return { error: blocked };
 
   // RLS checks: both are young people or mentors, the other person is visible, max 30 requests a day
   const { error } = await supabase

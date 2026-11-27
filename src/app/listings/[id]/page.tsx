@@ -21,7 +21,7 @@ export async function generateMetadata() {
 }
 
 type Row = Application & {
-  applicant: { id: string; full_name: string; headline: string; city: string; skills: string[]; avatar_url?: string | null; is_anonymous?: boolean } | null;
+  applicant: { id: string; full_name: string; headline: string; city: string; skills: string[]; avatar_path?: string | null; is_anonymous?: boolean } | null;
 };
 
 const small = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-heading transition hover:border-heading/40";
@@ -36,7 +36,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
 
   const { data } = await supabase
     .from("applications")
-    .select("id, listing_id, applicant_id, cover_letter, cv, status, created_at, updated_at, applicant:profiles!applications_applicant_id_fkey(id, full_name, headline, city, skills, avatar_url, is_anonymous)")
+    .select("id, listing_id, applicant_id, cover_letter, cv, status, created_at, updated_at, applicant:profiles!applications_applicant_id_fkey(id, full_name, headline, city, skills, avatar_path, is_anonymous)")
     .eq("listing_id", id)
     .order("created_at", { ascending: false })
     .returns<Row[]>();

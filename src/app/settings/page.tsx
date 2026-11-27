@@ -9,6 +9,7 @@ import { setTheme } from "@/app/actions/preferences";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ProfileFields } from "@/components/profile-fields";
 import { Avatar, Card, PageHeader, btn, btnGhost, chip, hint, input, label } from "@/components/ui";
+import { avatarUrl } from "@/lib/anonymous";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { getTheme, type Theme } from "@/lib/theme";
@@ -63,8 +64,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       <Section id="photo-title" title={S.photo} sub={S.photoHint}>
         <div className="flex items-center gap-4">
-          <Avatar name={profile.full_name || "?"} size={72} src={profile.avatar_url} />
-          {profile.avatar_url && (
+          <Avatar name={profile.full_name || "?"} size={72} src={avatarUrl(profile.avatar_path)} />
+          {profile.avatar_path && (
             <form action={removeAvatar}>
               <button type="submit" className={btnGhost}>
                 {S.photoRemove}

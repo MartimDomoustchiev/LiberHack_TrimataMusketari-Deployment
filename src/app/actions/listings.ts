@@ -10,6 +10,7 @@ import { todayInSofia } from "@/lib/dates";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
 import { draftCoverLetter, MAX_LETTER } from "@/lib/ai/cover";
+import { moderationError } from "@/lib/moderation";
 import {
   CATEGORIES,
   EMPLOYER_STATUSES,
@@ -81,6 +82,9 @@ export async function saveListing(_prev: ActionState, formData: FormData): Promi
     who_can_apply: str(formData, "who_can_apply", 200),
     skills: csv(str(formData, "skills", 600), 12, 40),
   };
+
+  const blocked = await moderationError(t, [row.title, row.description, row.who_can_apply, row.pay_text, row.term, row.skills.join(", ")]);
+  if (blocked) return { error: blocked };
 
   if (id) {
     if (!UUID.test(id)) return { error: E.generic };
@@ -157,6 +161,8 @@ export async function applyToListing(_prev: ActionState, formData: FormData): Pr
   if (!UUID.test(listingId)) return { error: E.generic };
   const letter = str(formData, "cover_letter", MAX_LETTER + 1);
   if (letter.length > MAX_LETTER) return { error: E.letter };
+  const blockedLetter = await moderationError(t, [letter]);
+  if (blockedLetter) return { error: blockedLetter };
 
   const { data: cv } = await supabase.from("cvs").select("summary, bullets, skills").eq("user_id", user.id).maybeSingle();
   const snapshot = cv
@@ -189,23 +195,20 @@ export async function draftCoverLetterAction(listingId: string): Promise<{ ok: t
   const { data: listing } = await supabase.from("listings").select(LISTING_COLUMNS).eq("id", listingId).maybeSingle<Listing>();
   if (!listing) return { ok: false, error: t.jobs.applyErr.closed };
 
-  const key = cacheKey(["cover", lang, listingId, profile.headline, profile.bio, profile.skills]);
+  // achievements and the dream go into the key too: new achievements must give a new letter
+  const [{ data: achievements }, { data: path }] = await Promise.all([
+    supabase.from("achievements").select("title, description, skills").eq("user_id", user.id).order("achieved_on", { ascending: false }).limit(12),
+    supabase.from("paths").select("dream").eq("user_id", user.id).maybeSingle(),
+  ]);
+  const facts = (achievements ?? []) as { title: string; description: string; skills: string[] }[];
+  const dream = (path?.dream as string | undefined) ?? null;
+  const key = cacheKey(["cover-v2", lang, listingId, profile.full_name, profile.headline, profile.bio, profile.skills, facts, dream]);
   const cached = await readAiCache<{ text: string }>(supabase, user.id, key);
   if (cached?.text) return { ok: true, text: cached.text };
 
   const quota = await takeAiQuota(supabase, user.id, "cover", t);
   if (!quota.ok) return { ok: false, error: quota.message };
-  const [{ data: achievements }, { data: path }] = await Promise.all([
-    supabase.from("achievements").select("title, description, skills").eq("user_id", user.id).order("achieved_on", { ascending: false }).limit(12),
-    supabase.from("paths").select("dream").eq("user_id", user.id).maybeSingle(),
-  ]);
-  const text = await draftCoverLetter(
-    profile,
-    listing,
-    (achievements ?? []) as { title: string; description: string; skills: string[] }[],
-    (path?.dream as string | undefined) ?? null,
-    t,
-  );
+  const text = await draftCoverLetter(profile, listing, facts, dream, t);
   if (!text) return { ok: false, error: t.jobs.aiBusy };
   await writeAiCache(supabase, user.id, key, { text });
   return { ok: true, text };

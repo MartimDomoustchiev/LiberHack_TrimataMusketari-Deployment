@@ -73,6 +73,17 @@ for (const file of pending) {
     await query(wrapped);
     console.log(`  applied ${file}`);
   } catch (err) {
+    // the connection can drop after the server already committed: look before reporting a failure
+    await new Promise((r) => setTimeout(r, 4000));
+    try {
+      const done = await query(`select 1 as ok from supabase_migrations.schema_migrations where version = '${version}'`);
+      if (done.length > 0) {
+        console.log(`  applied ${file} (the connection dropped, but the migration is recorded)`);
+        continue;
+      }
+    } catch {
+      // fall through to the failure message
+    }
     fail(`${file} failed and was rolled back. ${err.message}`);
   }
 }

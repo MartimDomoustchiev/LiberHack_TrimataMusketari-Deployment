@@ -8,6 +8,7 @@ import { csv, httpUrlOrNull, str, type ActionState } from "@/lib/form";
 import { syncProfileSkills } from "@/lib/skills";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { generateCv } from "@/lib/ai/cv";
+import { moderationError } from "@/lib/moderation";
 import type { Achievement, CvBullet } from "@/lib/types";
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -66,11 +67,15 @@ export async function saveCvAction(_prev: ActionState, formData: FormData): Prom
     if (ownIds.has(id) && texts[i]) bullets.push({ achievement_id: id, text: texts[i] });
   });
 
+  const cvSkills = csv(str(formData, "skills", 600), 20);
+  const blocked = await moderationError(t, [summary, ...bullets.map((b) => b.text), cvSkills.join(", ")]);
+  if (blocked) return { error: blocked };
+
   const { error } = await supabase.from("cvs").upsert({
     user_id: user.id,
     summary,
     bullets,
-    skills: csv(str(formData, "skills", 600), 20),
+    skills: cvSkills,
     updated_at: new Date().toISOString(),
   });
   if (error) return { error: t.cv.err.save };
@@ -90,6 +95,8 @@ export async function guidedAnswersAction(_prev: ActionState, formData: FormData
     .map((title) => ({ user_id: user.id, title, description: "", skills: [] as string[], proof_url: httpUrlOrNull("") }));
 
   if (rows.length === 0) return { error: t.cv.err.answer };
+  const blocked = await moderationError(t, rows.map((r) => r.title));
+  if (blocked) return { error: blocked };
   const { error } = await supabase.from("achievements").insert(rows);
   if (error) return { error: t.cv.err.answersSave };
   await syncProfileSkills(supabase, user.id);

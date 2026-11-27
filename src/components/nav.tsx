@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogOut, Settings, UserPlus } from "lucide-react";
+import { avatarUrl } from "@/lib/anonymous";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
@@ -94,7 +95,7 @@ export async function Nav() {
                   href="/settings"
                   className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
                 >
-                  <Avatar name={profile.full_name || "Me"} size={30} src={profile.avatar_url} />
+                  <Avatar name={profile.full_name || "Me"} size={30} src={avatarUrl(profile.avatar_path)} />
                   <Settings size={15} aria-hidden="true" />
                   <span className="sr-only">{t.common.settings}</span>
                 </Link>

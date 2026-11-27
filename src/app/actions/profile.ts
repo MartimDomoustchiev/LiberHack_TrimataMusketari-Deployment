@@ -10,6 +10,7 @@ import { fallbackPath, generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
 import { replacePath } from "@/lib/paths";
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
+import { moderationError } from "@/lib/moderation";
 
 function openTo(formData: FormData): string[] {
   return formData
@@ -28,6 +29,17 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
 
   const full_name = str(formData, "full_name", 80) || profile.full_name;
   if (full_name.length < 2) return { error: t.profileActions.errName };
+  const blockedProfile = await moderationError(t, [
+    full_name,
+    str(formData, "city", 80),
+    str(formData, "headline", 120),
+    str(formData, "bio", 1000),
+    str(formData, "skills", 600),
+    str(formData, "company_name", 100),
+    str(formData, "dream", MAX_DREAM_LENGTH),
+    str(formData, "verification_note", 300),
+  ]);
+  if (blockedProfile) return { error: blockedProfile };
 
   const base = {
     full_name,
@@ -94,6 +106,21 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
   };
   if (profile.role === "employer") update.company_name = str(formData, "company_name", 100);
   if (profile.role === "experienced") update.open_to = openTo(formData);
+
+  // only texts that changed are checked, so saving an unchanged profile never costs an AI call
+  const changed = [
+    [update.full_name, profile.full_name],
+    [update.city, profile.city],
+    [update.headline, profile.headline],
+    [update.bio, profile.bio],
+    [(update.declared_skills as string[]).join(", "), profile.declared_skills.join(", ")],
+    [update.company_name, profile.company_name],
+    [update.verification_note, profile.verification_note],
+  ]
+    .filter(([next, prev]) => typeof next === "string" && next !== (prev ?? ""))
+    .map(([next]) => next as string);
+  const blocked = await moderationError(t, changed);
+  if (blocked) return { error: blocked };
   if (profile.role !== "employer") {
     update.is_discoverable = formData.get("is_discoverable") === "on";
     update.is_anonymous = formData.get("is_anonymous") === "on";
