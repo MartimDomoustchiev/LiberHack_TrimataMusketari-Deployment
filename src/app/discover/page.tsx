@@ -414,7 +414,7 @@ export default async function DiscoverPage({
                         </span>
                       ) : (
                         <span className="mr-1 font-bold text-brand">
-                          ✨ {D.aiSummary}
+                          {D.aiSummary}
                         </span>
                       )}
                       {reason}
