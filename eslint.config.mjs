@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // folders kept out of iCloud Drive (see .gitignore)
     "node_modules.nosync/**",
     ".next.nosync/**",
+    // the React Native app has its own tooling
+    "mobile/**",
   ]),
 ]);
 
