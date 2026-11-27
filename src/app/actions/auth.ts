@@ -25,6 +25,18 @@ function confirmLink(hashedToken: string, type: string, next: string) {
   return `${siteUrl()}/auth/confirm?${params.toString()}`;
 }
 
+/**
+ * On the live site we never fall back to Supabase's own emails (wrong branding, tiny rate limit).
+ * Locally, without Resend, Supabase's emails are fine for development.
+ */
+function supabaseFallbackAllowed(): boolean {
+  if (process.env.VERCEL) {
+    console.error("[email] RESEND_API_KEY and SUPABASE_SERVICE_ROLE_KEY must be set on Vercel; not sending Supabase emails");
+    return false;
+  }
+  return true;
+}
+
 async function sendAuthEmail(kind: AuthEmailKind, lang: Lang, to: string, name: string, link: string) {
   const email = renderAuthEmail(kind, lang, { name, link, siteUrl: siteUrl() });
   return sendEmail({ to, ...email });
@@ -81,6 +93,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   }
 
   // Fallback (local development without Resend): Supabase's own email, still linking to our website.
+  if (!supabaseFallbackAllowed()) return { error: t.auth.err.emailFailed };
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email,
@@ -118,6 +131,7 @@ export async function resendVerification(_prev: ActionState, formData: FormData)
     await sendSignInLink(lang, email); // same answer either way, so emails can't be probed
     return { ok: true, message: t.auth.resent };
   }
+  if (!supabaseFallbackAllowed()) return { error: t.auth.err.emailFailed };
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${siteUrl()}/auth/callback` } });
   if (error) return { error: error.message };
@@ -140,6 +154,7 @@ export async function requestPasswordReset(_prev: ActionState, formData: FormDat
     return { ok: true, message: t.auth.resetSent };
   }
 
+  if (!supabaseFallbackAllowed()) return { error: t.auth.err.emailFailed };
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/callback?next=/reset-password` });
   return { ok: true, message: t.auth.resetSent };
