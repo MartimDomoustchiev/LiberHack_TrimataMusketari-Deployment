@@ -65,6 +65,9 @@ export function sofiaDay(date: string | Date): string {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
+const TRUE_WORD = /^(true|вярно|правилно|да|yes)[.!]?$/iu;
+const FALSE_WORD = /^(false|невярно|грешно|неправилно|не|no)[.!]?$/iu;
+
 /** Raw question from the AI → a clean question, or null if it can't be used. Shuffles choice options. */
 export function cleanQuestion(raw: { kind?: string; prompt?: string; options?: string[]; answer?: number; explain?: string }, random = Math.random): QuizQuestion | null {
   const kind: QuestionKind = raw.kind === "truefalse" || raw.kind === "fill" ? raw.kind : "choice";
@@ -76,7 +79,13 @@ export function cleanQuestion(raw: { kind?: string; prompt?: string; options?: s
   if (new Set(options.map((o) => o.toLowerCase())).size !== options.length) return null;
   if (kind === "truefalse" ? options.length !== 2 : options.length < 3 || options.length > 4) return null;
   if (kind === "fill" && !prompt.includes("___")) return null;
-  if (kind === "truefalse") return { kind, prompt, options, answer, explain };
+  if (kind === "truefalse") {
+    // the server swaps in its own "True, False" words in that order: if the AI wrote them the other way
+    // round, flip them here so the answer still points at the same truth
+    const falseFirst = FALSE_WORD.test(options[0]) && TRUE_WORD.test(options[1]);
+    if (falseFirst) return { kind, prompt, options: [options[1], options[0]], answer: 1 - answer, explain };
+    return { kind, prompt, options, answer, explain };
+  }
   // the model tends to put the right answer first: shuffle, then find it again
   const correct = options[answer];
   const shuffled = [...options];

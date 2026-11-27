@@ -50,6 +50,11 @@ describe("quiz rules", () => {
     expect(cleanQuestion({ kind: "choice", prompt: "Duplicate options", options: ["a", "A", "c"], answer: 0, explain: "" })).toBeNull();
     expect(cleanQuestion({ kind: "fill", prompt: "No blank in this one", options: ["a", "b", "c"], answer: 0, explain: "" })).toBeNull();
     expect(cleanQuestion({ kind: "truefalse", prompt: "HTML is a language.", options: ["True", "False"], answer: 0, explain: "" })?.options).toEqual(["True", "False"]);
+    // the server replaces true/false words with its own in "True, False" order, so a reversed pair is flipped first
+    const reversed = cleanQuestion({ kind: "truefalse", prompt: "CSS е език за програмиране.", options: ["Невярно", "Вярно"], answer: 0, explain: "" });
+    expect(reversed).toMatchObject({ options: ["Вярно", "Невярно"], answer: 1 });
+    expect(cleanQuestion({ kind: "truefalse", prompt: "HTML is a language.", options: ["False.", "True."], answer: 1, explain: "" }))
+      .toMatchObject({ options: ["True.", "False."], answer: 0 });
   });
 
   it("drops malformed stored questions", () => {
