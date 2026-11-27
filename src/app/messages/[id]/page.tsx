@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { cache } from "react";
 import { notFound } from "next/navigation";
-import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+import { getOptionalUser, requireOnboarded } from "@/lib/session";
+import { shownAvatar, shownName } from "@/lib/anonymous";
 import { ReportButton } from "@/components/report-button";
 
 import { ActionForm } from "@/components/action-form";
@@ -11,19 +13,29 @@ import type { Message } from "@/lib/types";
 import { formatMoment } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 
-export async function generateMetadata() {
-  const { t } = await getT();
-  return { title: t.titles.conversation };
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Cached per request: the page and its metadata both need the other person. */
+const loadPartner = cache(async (id: string) => {
+  if (!UUID.test(id)) return null;
+  const { supabase } = await getOptionalUser();
+  const { data } = await supabase.from("profiles").select("id, full_name, company_name, role, is_anonymous, avatar_path").eq("id", id).maybeSingle();
+  return data;
+});
+
+export async function generateMetadata({ params }: PageProps<"/messages/[id]">) {
+  const [{ id }, { t }] = await Promise.all([params, getT()]);
+  return { title: (await loadPartner(id)) ? t.titles.conversation : t.titles.notFound };
 }
 
 export default async function ThreadPage({ params }: PageProps<"/messages/[id]">) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!UUID.test(id)) notFound();
 
   const { supabase, user } = await requireOnboarded();
   const { t } = await getT();
   const M = t.messages;
-  const { data: partner } = await supabase.from("profiles").select("id, full_name, company_name, role, is_anonymous, avatar_path").eq("id", id).maybeSingle();
+  const partner = await loadPartner(id);
   if (!partner) notFound();
 
   const { data: messages } = await supabase

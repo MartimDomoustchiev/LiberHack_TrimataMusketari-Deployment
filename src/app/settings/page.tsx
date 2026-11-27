@@ -141,6 +141,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <div>
             <label htmlFor="current_password" className={label}>{S.passwordCurrent}</label>
             <PasswordInput id="current_password" name="current_password" autoComplete="current-password" showLabel={t.common.showPassword} />
+            <Link href="/forgot-password" className="mt-1 inline-block text-xs font-bold text-brand">
+              {S.forgotCurrent}
+            </Link>
           </div>
           <div>
             <label htmlFor="new_password" className={label}>{S.passwordNew}</label>

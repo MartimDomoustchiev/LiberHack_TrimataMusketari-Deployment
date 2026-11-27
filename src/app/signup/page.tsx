@@ -1,9 +1,9 @@
-import { PasswordInput } from "@/components/password-input";
 import Link from "next/link";
 import { Briefcase, Building, GraduationCap } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
 import { signUp } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
+import { PasswordInput } from "@/components/password-input";
 import { IconTile, input, label, hint, type IconType, type Tone } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
 

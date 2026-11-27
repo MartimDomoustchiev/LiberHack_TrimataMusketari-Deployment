@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { BadgeCheck, Briefcase, Building, Clock, Flag, ShieldCheck, ShieldOff } from "lucide-react";
-import { requireOnboarded } from "@/lib/session";
+import { getOptionalUser, requireOnboarded } from "@/lib/session";
 import { closeReport, removeReportedPhoto, setVerified } from "@/app/actions/admin";
 import { avatarUrl } from "@/lib/anonymous";
 import { Avatar, Card, EmptyState, IconTile, PageHeader, Tag, btn, btnGhost } from "@/components/ui";
@@ -8,8 +8,9 @@ import type { Profile } from "@/lib/types";
 import { formatDate, getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
-  const { t } = await getT();
-  return { title: t.titles.admin };
+  // anyone who is not an admin gets a 404, so the tab title must not give away that this page exists
+  const [{ t }, { profile }] = await Promise.all([getT(), getOptionalUser()]);
+  return { title: profile?.is_admin ? t.titles.admin : t.titles.notFound };
 }
 
 type ReportRow = {

@@ -1,9 +1,11 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { Award, BadgeCheck, BriefcaseBusiness, Clock, Crown, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
-import { requireOnboarded } from "@/lib/session";import { isAnonymousTo, shownAvatar, shownName } from "@/lib/anonymous";
+import { getOptionalUser, requireOnboarded } from "@/lib/session";
+import { isAnonymousTo, shownAvatar, shownName } from "@/lib/anonymous";
 
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
@@ -14,19 +16,29 @@ import { ReportButton } from "@/components/report-button";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
 
-export async function generateMetadata() {
-  const { t } = await getT();
-  return { title: t.titles.profile };
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Cached per request: the page and its metadata both need the profile. */
+const loadProfile = cache(async (id: string) => {
+  if (!UUID.test(id)) return null;
+  const { supabase } = await getOptionalUser();
+  const { data } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle<Profile>();
+  return data;
+});
+
+export async function generateMetadata({ params }: PageProps<"/profile/[id]">) {
+  const [{ id }, { t }] = await Promise.all([params, getT()]);
+  return { title: (await loadProfile(id)) ? t.titles.profile : t.titles.notFound };
 }
 
 export default async function ProfilePage({ params }: PageProps<"/profile/[id]">) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!UUID.test(id)) notFound();
 
   const { supabase, user, profile: viewer } = await requireOnboarded();
   const { t } = await getT();
   const P = t.profile;
-  const { data: p } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle<Profile>();
+  const p = await loadProfile(id);
   if (!p) notFound();
 
   const isOwner = p.id === user.id;

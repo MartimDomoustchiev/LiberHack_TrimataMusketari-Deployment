@@ -13,7 +13,8 @@ import {
   Telescope,
   Users,
 } from "lucide-react";
-import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+import { requireOnboarded } from "@/lib/session";
+import { shownAvatar, shownName } from "@/lib/anonymous";
 
 import { takeAiQuota } from "@/lib/ai/usage";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";

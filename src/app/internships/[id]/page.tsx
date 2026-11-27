@@ -1,12 +1,11 @@
 import Link from "next/link";
+import { cache } from "react";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Banknote, Bookmark, BookmarkCheck, BriefcaseBusiness, Check, ChevronRight, MapPin, Plus, Sparkles } from "lucide-react";
+import { BadgeCheck, Banknote, Bookmark, BriefcaseBusiness, Check, ChevronRight, MapPin, Sparkles } from "lucide-react";
 import { CompanyLogo, StatusBadge, postedLabel } from "@/components/listing-ui";
-import { BarLink, CopyLinkButton, StickyApplyBar } from "@/components/listing-client";
-import { SubmitButton } from "@/components/action-form";
+import { AddSkillsButton, BarLink, CopyLinkButton, SaveToggle, StickyApplyBar } from "@/components/listing-client";
 import { ClearNotice } from "@/components/clear-notice";
 import { btnLg, roundIcon } from "@/components/ui";
-import { addSkillsToPath, toggleSaved } from "@/app/actions/listings";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
@@ -14,17 +13,18 @@ import { LISTING_COLUMNS, formatPay, isLive, skillMatch, type ApplicationStatus,
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function loadListing(id: string) {
+/** Cached per request: the page and its metadata both need the listing. */
+const loadListing = cache(async (id: string) => {
   if (!UUID.test(id)) return null;
   const { supabase } = await getOptionalUser();
   const { data } = await supabase.from("listings").select(LISTING_COLUMNS).eq("id", id).maybeSingle<Listing>();
   return data;
-}
+});
 
 export async function generateMetadata({ params }: PageProps<"/internships/[id]">) {
-  const { id } = await params;
+  const [{ id }, { t }] = await Promise.all([params, getT()]);
   const l = await loadListing(id);
-  return l ? { title: `${l.title} · ${l.company}`, description: l.description.slice(0, 160) } : {};
+  return l ? { title: `${l.title} · ${l.company}`, description: l.description.slice(0, 160) } : { title: t.titles.notFound };
 }
 
 const glanceLabel = "eyebrow text-[0.7rem] text-heading";
@@ -38,7 +38,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   const isOwner = user?.id === l.employer_id;
   const candidate = Boolean(profile && profile.role !== "employer");
   const live = isLive(l);
-  const [appRes, savedRes, companyRes, pathRes] = await Promise.all([
+  const [appRes, savedRes, companyRes, pathRes, stepsRes] = await Promise.all([
     candidate && user
       ? supabase.from("applications").select("id, status").eq("listing_id", l.id).eq("applicant_id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -47,12 +47,18 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
       : Promise.resolve({ data: null }),
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("employer_id", l.employer_id).eq("status", "open"),
     candidate && user ? supabase.from("paths").select("id").eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    candidate && user
+      ? supabase.from("path_steps").select("title, paths!inner(user_id)").eq("paths.user_id", user.id)
+      : Promise.resolve({ data: null }),
   ]);
   const application = appRes.data as { id: string; status: ApplicationStatus } | null;
   const saved = Boolean(savedRes.data);
   const openRoles = companyRes.count ?? 0;
   const match = candidate && profile ? skillMatch(l.skills, profile.skills) : null;
   const notice = typeof sp.notice === "string" ? sp.notice : "";
+  // true when every missing skill already has its "learn …" step, so the button gives way to a link to the path
+  const stepTitles = new Set(((stepsRes.data ?? []) as { title: string }[]).map((s) => s.title.toLowerCase()));
+  const alreadyOnPath = Boolean(match) && match!.missing.length > 0 && match!.missing.slice(0, 5).every((s) => stepTitles.has(J.learnStep(s).slice(0, 80).toLowerCase()));
   const applyHref = `/internships/${l.id}/apply`;
 
   const place = l.workplace === "remote" ? J.workplace.remote : [J.workplace[l.workplace], l.city].filter(Boolean).join(" · ");
@@ -109,12 +115,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
             <div id="apply-anchor" className="mt-6 flex flex-wrap items-center gap-3">
               {applyArea}
               {candidate ? (
-                <form action={toggleSaved.bind(null, l.id, !saved)}>
-                  <SubmitButton className={`${roundIcon} ${saved ? "border-accent text-flame-ink" : ""}`}>
-                    {saved ? <BookmarkCheck size={18} aria-hidden="true" /> : <Bookmark size={18} aria-hidden="true" />}
-                    <span className="sr-only">{saved ? J.saved : J.save}</span>
-                  </SubmitButton>
-                </form>
+                <SaveToggle listingId={l.id} saved={saved} label={J.save} />
               ) : !user ? (
                 <Link href={`/login?next=/internships/${l.id}`} className={roundIcon} aria-label={J.save} title={J.save}>
                   <Bookmark size={18} aria-hidden="true" />
@@ -231,14 +232,12 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
                           <li key={s} className="rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-heading">{s}</li>
                         ))}
                       </ul>
-                      {notice === "added" ? (
-                        <p role="status" className="mt-4 rounded-lg bg-success-soft px-3 py-2 text-sm text-success">{J.matchAdded}</p>
-                      ) : pathRes.data ? (
-                        <form action={addSkillsToPath.bind(null, l.id)} className="mt-4">
-                          <SubmitButton className="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
-                            <Plus size={16} aria-hidden="true" /> {J.matchAddToPath}
-                          </SubmitButton>
-                        </form>
+                      {pathRes.data ? (
+                        <AddSkillsButton
+                          listingId={l.id}
+                          alreadyOnPath={alreadyOnPath}
+                          labels={{ button: J.matchAddToPath, addedOne: J.matchAddedOne, addedMany: J.matchAddedMany, already: J.matchAlready, seePath: J.matchSeePath }}
+                        />
                       ) : (
                         <p className="mt-4 text-sm text-muted">
                           {J.matchNoPath}{" "}
@@ -278,9 +277,6 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
           </div>
           <Link href="/signup?role=youth" className={`${btnLg} shrink-0`}>{J.promoCta}</Link>
         </div>
-      )}
-      {notice === "nopath" && (
-        <p role="status" className="fixed inset-x-4 bottom-4 z-30 mx-auto max-w-md rounded-2xl bg-heading px-4 py-3 text-center text-sm text-surface shadow-lift">{J.matchNoPath}</p>
       )}
     </div>
   );

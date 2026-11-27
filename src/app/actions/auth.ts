@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -8,6 +9,7 @@ import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site-url";
 import { safeNext } from "@/lib/safe-next";
+import { RECOVERY_COOKIE } from "@/lib/recovery";
 import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { authUserStatus, emailAllowed } from "@/lib/email/limits";
 import { renderAuthEmail, type AuthEmailKind } from "@/lib/email/templates";
@@ -212,6 +214,10 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
   if (pw.length < 8 || pw.length > 72) return { error: t.auth.err.password };
   if (pw !== password(formData, "confirm")) return { error: t.auth.err.mismatch };
 
+  // only after a password-reset link was used (Settings has its own form that asks for the current password)
+  const jar = await cookies();
+  if (!jar.get(RECOVERY_COOKIE)) return { error: t.auth.err.resetExpired };
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -220,6 +226,7 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
 
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) return { error: authError(t, error) };
+  jar.delete(RECOVERY_COOKIE);
   redirect("/dashboard");
 }
 

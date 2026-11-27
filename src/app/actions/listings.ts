@@ -18,6 +18,7 @@ import {
   SCHEDULES,
   WORKPLACES,
   skillMatch,
+  type AddSkillsState,
   type Listing,
 } from "@/lib/listings";
 import type { Dict } from "@/lib/i18n/dictionaries";
@@ -236,15 +237,15 @@ export async function toggleSaved(listingId: string, save: boolean) {
 }
 
 /** The skills a role asks for that the person doesn't have yet become new steps on their path. */
-export async function addSkillsToPath(listingId: string) {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- the (prev state, form data) signature is what useActionState passes
+export async function addSkillsToPath(listingId: string, _prev: AddSkillsState, _formData: FormData): Promise<AddSkillsState> {
   const { supabase, user, profile } = await requireOnboarded();
   const { t } = await getT();
-  if (!UUID.test(listingId) || profile.role === "employer") redirect("/internships");
-  const back = `/internships/${listingId}`;
+  if (!UUID.test(listingId) || profile.role === "employer") return { error: t.jobs.applyErr.generic };
   const { data: listing } = await supabase.from("listings").select("title, skills").eq("id", listingId).maybeSingle();
-  if (!listing) redirect("/internships");
+  if (!listing) return { error: t.jobs.applyErr.closed };
   const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).maybeSingle();
-  if (!path) redirect(`${back}?notice=nopath`);
+  if (!path) return { error: t.jobs.matchNoPath };
 
   const missing = skillMatch((listing.skills as string[]) ?? [], profile.skills).missing.slice(0, 5);
   const { data: steps } = await supabase.from("path_steps").select("title, position").eq("path_id", path.id).order("position", { ascending: false });
@@ -256,9 +257,13 @@ export async function addSkillsToPath(listingId: string) {
     .map((title) => ({ path_id: path.id, position: ++position, title, description: t.jobs.learnStepBody(String(listing.title)).slice(0, 400) }));
   if (rows.length) {
     const { error } = await supabase.from("path_steps").insert(rows);
-    if (error) console.error("[path from listing]", error.code, error.message);
+    if (error) {
+      console.error("[path from listing]", error.code, error.message);
+      return { error: t.jobs.applyErr.generic };
+    }
   }
   revalidatePath("/path");
   revalidatePath("/dashboard");
-  redirect(`${back}?notice=added`);
+  revalidatePath(`/internships/${listingId}`);
+  return { ok: true, added: rows.length };
 }

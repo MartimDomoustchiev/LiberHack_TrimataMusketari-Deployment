@@ -3,7 +3,10 @@ import { updatePassword } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { label, hint } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
-import { requireUser } from "@/lib/session";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { RECOVERY_COOKIE } from "@/lib/recovery";
+import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -12,8 +15,10 @@ export async function generateMetadata() {
 }
 
 export default async function ResetPasswordPage() {
-  // The reset link signs the user in for this one step.
-  await requireUser();
+  // The reset link signs the user in and sets a short-lived cookie for this one step.
+  // Without them (an expired link, or just typing the address) say so instead of silently going to the sign-in page.
+  const [{ user }, jar] = await Promise.all([getOptionalUser(), cookies()]);
+  if (!user || !jar.get(RECOVERY_COOKIE)) redirect("/forgot-password?error=expired");
   const { t } = await getT();
   return (
     <AuthShell title={t.auth.resetTitle} subtitle={t.auth.resetSub}>

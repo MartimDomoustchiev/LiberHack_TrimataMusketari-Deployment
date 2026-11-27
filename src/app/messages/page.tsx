@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { requireOnboarded } from "@/lib/session";import { shownName } from "@/lib/anonymous";
+import { requireOnboarded } from "@/lib/session";
+import { shownName } from "@/lib/anonymous";
 
 import { MessageCircle } from "lucide-react";
 import { Avatar, Card, EmptyState, PageHeader } from "@/components/ui";

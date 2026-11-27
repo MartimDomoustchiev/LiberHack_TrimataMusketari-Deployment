@@ -168,6 +168,9 @@ export function searchWords(q: string): { words: string[]; category: Category | 
   return { words, category };
 }
 
+/** Result of "add the missing skills to my path". */
+export type AddSkillsState = { ok: true; added: number } | { ok?: false; error: string } | undefined;
+
 // ------------------------------------------------------------------ pay text
 /** Whole Bulgarian words and phrases employers often type in the pay field, and their English form. */
 const PAY_WORDS: [string, string][] = [

@@ -7,7 +7,8 @@ import { SubmitButton } from "@/components/action-form";
 import { ClearNotice } from "@/components/clear-notice";
 import { Avatar, EmptyState, Tag, input } from "@/components/ui";
 import { setApplicationStatus } from "@/app/actions/listings";
-import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+import { requireOnboarded } from "@/lib/session";
+import { shownAvatar, shownName } from "@/lib/anonymous";
 
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";

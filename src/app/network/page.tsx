@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BadgeCheck, Eye, MapPin, Search, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
-import { requireOnboarded } from "@/lib/session";import { shownAvatar, shownName } from "@/lib/anonymous";
+import { requireOnboarded } from "@/lib/session";
+import { shownAvatar, shownName } from "@/lib/anonymous";
 
 import { ConnectionControls } from "@/components/connection-controls";
 import { Avatar, Card, EmptyState, IconTile, PageHeader, Tag, btn, input, label } from "@/components/ui";

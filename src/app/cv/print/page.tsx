@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { FileText } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { PrintButton } from "@/components/print-button";
-import { btnGhost } from "@/components/ui";
+import { EmptyState, btnGhost } from "@/components/ui";
 import type { Cv } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 
@@ -15,7 +15,10 @@ export default async function CvPrintPage() {
   const { supabase, user, profile } = await requireOnboarded();
   const { t } = await getT();
   const { data: cv } = await supabase.from("cvs").select("*").eq("user_id", user.id).maybeSingle<Cv>();
-  if (!cv) redirect("/cv");
+  // shown on the page itself (a redirect here would be streamed under the loading screen and look like a blank page)
+  if (!cv || (!cv.summary && cv.bullets.length === 0 && cv.skills.length === 0)) {
+    return <EmptyState icon={FileText} tone="flame" title={t.cv.printEmptyTitle} body={t.cv.printEmptyBody} href="/cv" cta={t.cv.generate} />;
+  }
   const { data: own } = await supabase.from("achievements").select("id").eq("user_id", user.id);
   const existing = new Set((own ?? []).map((a) => a.id as string));
   cv.bullets = cv.bullets.filter((b) => existing.has(b.achievement_id));
