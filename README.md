@@ -120,6 +120,8 @@ Creates already-confirmed demo users, with Bulgarian demo content (admin `admin@
 4. Seed demo data against production only if you want the demo accounts there: `SEED_PASSWORD=… npm run seed -- --yes` (uses the keys in `.env.local`).
 5. Before going public, rotate any key that was ever pasted into chat or a shared file.
 
+**Team workflow:** Vercel builds only `main` (`git.deploymentEnabled` in `vercel.json`). The project is on the Hobby plan, and Hobby only builds a private repo's commits when the author is the team owner, so builds of teammates' branches would be "Blocked". Teammates push a branch and open a pull request. The owner merges it, and the merge deploys to production. Start new branches from an up-to-date `main`, because Vercel reads `vercel.json` from the branch itself. Each teammate also sets `git config --global user.email` to an email that is on their GitHub account.
+
 If the AI is unavailable the app falls back to a generic path, a plain CV and keyword matching, so a model outage never breaks the demo.
 
 **AI limits:** a free-tier Gemini key allows only about 20 requests per model per day. For the demo, turn on billing for the key's
