@@ -3,11 +3,10 @@ import { LogOut, Settings, UserPlus } from "lucide-react";
 import { avatarUrl } from "@/lib/anonymous";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
-import { setLang } from "@/app/actions/lang";
 import { Avatar, LogoMark } from "@/components/ui";
 import { MobileMenu, NavLinks, PublicLinks, type NavItem } from "@/components/nav-links";
 import { getT } from "@/lib/i18n/server";
-import type { Dict, Lang } from "@/lib/i18n/dictionaries";
+import type { Dict } from "@/lib/i18n/dictionaries";
 
 const menuLink = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-bold text-heading hover:bg-surface-2";
 const pillOutline =
@@ -51,27 +50,8 @@ function publicLinks(t: Dict): NavItem[] {
   ];
 }
 
-/** БГ / EN switch. A plain form, so it works without JavaScript too. */
-function LangSwitch({ lang, label }: { lang: Lang; label: string }) {
-  return (
-    <div className="flex rounded-full border border-border bg-surface p-0.5 text-xs font-bold" role="group" aria-label={label}>
-      {(["bg", "en"] as const).map((l) => (
-        <form key={l} action={setLang.bind(null, l)}>
-          <button
-            aria-pressed={lang === l}
-            lang={l}
-            className={`min-h-11 min-w-11 rounded-full px-2 py-1 transition md:min-h-0 md:min-w-0 md:px-2.5 ${lang === l ? "bg-heading text-surface" : "text-muted hover:text-heading"}`}
-          >
-            {l === "bg" ? "БГ" : "EN"}
-          </button>
-        </form>
-      ))}
-    </div>
-  );
-}
-
 export async function Nav() {
-  const [{ user, profile }, { lang, t }] = await Promise.all([getOptionalUser(), getT()]);
+  const [{ user, profile }, { t }] = await Promise.all([getOptionalUser(), getT()]);
   const items = profile?.onboarded ? [...links(t)[profile.role]] : [];
   if (profile?.is_admin) items.push({ href: "/admin", label: t.nav.admin, icon: "admin" });
   const pub = user ? [] : publicLinks(t);
@@ -87,7 +67,6 @@ export async function Nav() {
         </Link>
         {user ? <NavLinks items={items} /> : <PublicLinks items={pub} />}
         <div className="ml-auto hidden items-center gap-2 md:flex">
-          <LangSwitch lang={lang} label={t.nav.language} />
           {user ? (
             <>
               {profile?.onboarded && (
@@ -144,10 +123,6 @@ export async function Nav() {
                 <UserPlus size={18} aria-hidden="true" /> {t.jobs.nav.signUp}
               </Link>
             )}
-            <div className="mt-1 flex items-center justify-between gap-2 border-t border-border px-3 pt-2 pb-1">
-              <span className="text-sm font-semibold text-muted">{t.nav.language}</span>
-              <LangSwitch lang={lang} label={t.nav.language} />
-            </div>
           </MobileMenu>
         </div>
       </nav>
