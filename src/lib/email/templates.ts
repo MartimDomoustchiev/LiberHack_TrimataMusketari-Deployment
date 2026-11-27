@@ -24,7 +24,7 @@ const COPY = {
     },
     fallback: "Ако бутонът не работи, копирай този линк в браузъра:",
     ignore: "Ако не си поискал този имейл, просто го игнорирай. Линкът важи ограничено време.",
-    tagline: "Един за всички, всички за един",
+    tagline: "От първия стаж до мечтаната работа",
   },
   en: {
     confirm: {
@@ -47,7 +47,7 @@ const COPY = {
     },
     fallback: "If the button doesn't work, copy this link into your browser:",
     ignore: "If you didn't ask for this email, you can ignore it. The link expires after a while.",
-    tagline: "All for one, one for all",
+    tagline: "From your first internship to your dream job",
   },
 } as const;
 

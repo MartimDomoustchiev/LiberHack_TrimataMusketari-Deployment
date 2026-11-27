@@ -6,7 +6,7 @@ export const en = {
   locale: "en-GB",
   jobs: jobsEn,
   common: {
-    appTagline: "All for one, one for all",
+    appTagline: "From your first internship to your dream job",
     save: "Save",
     saving: "Saving…",
     saved: "Saved.",
@@ -607,7 +607,7 @@ export const bg: Dict = {
   locale: "bg-BG",
   jobs: jobsBg,
   common: {
-    appTagline: "Един за всички, всички за един",
+    appTagline: "От първия стаж до мечтаната работа",
     save: "Запази",
     saving: "Запазване…",
     saved: "Запазено.",

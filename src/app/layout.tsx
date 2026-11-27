@@ -22,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   return {
     metadataBase: new URL(siteUrl()),
-    title: { default: `OneForAll — ${t.auth.shellTitle}`, template: "%s · OneForAll" },
+    title: { default: `OneForAll — ${t.common.appTagline}`, template: "%s · OneForAll" },
     description: t.landing.sub,
     appleWebApp: { capable: true, title: "OneForAll", statusBarStyle: "default" },
   };
