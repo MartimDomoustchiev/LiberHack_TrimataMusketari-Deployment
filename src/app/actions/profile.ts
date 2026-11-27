@@ -135,66 +135,40 @@ export async function changeName(_prev: ActionState, formData: FormData): Promis
 }
 
 /**
- * Changes ONE field of the profile (headline, city, about, skills, open to, company, verification note).
- * Each has its own bubble in Settings, so only the field that was edited is checked and saved.
+ * Saves the whole Profile section at once (one pencil, one Save). Only the texts that changed are checked
+ * by moderation, so saving an unchanged profile never costs an AI call.
  */
-export async function changeProfileField(_prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function updateSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
-  const field = str(formData, "field", 20);
-  const isEmployer = profile.role === "employer";
-  const isExperienced = profile.role === "experienced";
-
-  const next: Record<string, unknown> = {};
-  let texts: string[] = [];
-  let skills = false;
-
-  if (field === "headline") {
-    const v = str(formData, "value", 120);
-    next.headline = v;
-    texts = [v];
-  } else if (field === "city") {
-    const v = str(formData, "value", 80);
-    next.city = v;
-    texts = [v];
-  } else if (field === "bio") {
-    const v = str(formData, "value", 1000);
-    next.bio = v;
-    texts = [v];
-  } else if (field === "skills" && !isEmployer) {
-    const list = csv(str(formData, "value", 600));
-    if (isExperienced && list.length === 0) return { error: t.profileActions.errSkill };
-    next.declared_skills = list;
-    texts = [list.join(", ")];
-    skills = true;
-  } else if (field === "company_name" && isEmployer) {
-    const v = str(formData, "value", 100);
-    if (!v) return { error: t.profileActions.errCompany };
-    next.company_name = v;
-    texts = [v];
-  } else if (field === "open_to" && isExperienced) {
-    next.open_to = openTo(formData);
-  } else if (field === "verification_note" && profile.role !== "youth" && "verification_note" in profile) {
-    const v = str(formData, "value", 300);
-    next.verification_note = v;
-    texts = [v];
-  } else {
-    return { error: t.profileActions.errSettings };
+  const update: Record<string, unknown> = {
+    city: str(formData, "city", 80),
+    headline: str(formData, "headline", 120),
+    bio: str(formData, "bio", 1000),
+    declared_skills: csv(str(formData, "skills", 600)),
+    ...verificationNote(profile, formData),
+  };
+  if (profile.role === "employer") {
+    const company_name = str(formData, "company_name", 100);
+    if (!company_name) return { error: t.profileActions.errCompany };
+    update.company_name = company_name;
+  }
+  if (profile.role === "experienced") {
+    if ((update.declared_skills as string[]).length === 0) return { error: t.profileActions.errSkill };
+    update.open_to = openTo(formData);
   }
 
-  // an unchanged field is saved without a moderation call (and without a database write)
   const current = profile as unknown as Record<string, unknown>;
-  const unchanged = Object.entries(next).every(
-    ([k, v]) => JSON.stringify(v) === JSON.stringify(current[k] ?? (Array.isArray(v) ? [] : "")),
-  );
-  if (unchanged) return { ok: true, message: t.settings.profileUpdated };
-
-  const blocked = await moderationError(t, texts);
+  const changed = Object.entries(update)
+    .filter(([k, v]) => typeof v === "string" && v !== (current[k] ?? ""))
+    .map(([, v]) => v as string);
+  if (JSON.stringify(update.declared_skills) !== JSON.stringify(profile.declared_skills)) changed.push((update.declared_skills as string[]).join(", "));
+  const blocked = await moderationError(t, changed);
   if (blocked) return { error: blocked };
 
-  const { error } = await supabase.from("profiles").update(next).eq("id", user.id);
+  const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
   if (error) return { error: t.profileActions.errSettings };
-  if (skills) await syncProfileSkills(supabase, user.id);
+  await syncProfileSkills(supabase, user.id);
   revalidatePath("/", "layout");
   return { ok: true, message: t.settings.profileUpdated };
 }
