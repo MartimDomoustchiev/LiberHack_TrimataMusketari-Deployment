@@ -7,9 +7,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site-url";
+import { safeNext } from "@/lib/safe-next";
 import { emailConfigured, sendEmail } from "@/lib/email/send";
+import { authUserStatus, emailAllowed } from "@/lib/email/limits";
 import { renderAuthEmail, type AuthEmailKind } from "@/lib/email/templates";
-import type { Lang } from "@/lib/i18n/dictionaries";
+import type { Dict, Lang } from "@/lib/i18n/dictionaries";
 
 function password(formData: FormData, key = "password") {
   const v = formData.get(key);
@@ -18,7 +20,8 @@ function password(formData: FormData, key = "password") {
 
 /**
  * Link to OUR website (never Supabase's domain, never a Vercel deployment URL).
- * /auth/confirm verifies the token and signs the person in, on any device.
+ * /auth/confirm shows a button that verifies the token, so email scanners that open links
+ * can't use it up, and it works on any device.
  */
 function confirmLink(hashedToken: string, type: string, next: string) {
   const params = new URLSearchParams({ token_hash: hashedToken, type, next });
@@ -37,30 +40,46 @@ function supabaseFallbackAllowed(): boolean {
   return true;
 }
 
+/** Supabase error messages are English and technical; show our own text instead. */
+function authError(t: Dict, error: { code?: string; message?: string; status?: number }): string {
+  const code = error.code ?? "";
+  const msg = error.message ?? "";
+  if (code === "same_password" || /different from the old/i.test(msg)) return t.auth.err.samePassword;
+  if (code === "weak_password" || /weak|pwned|leaked/i.test(msg)) return t.auth.err.weakPassword;
+  if (code.includes("rate_limit") || error.status === 429 || /rate limit/i.test(msg)) return t.auth.err.tooMany;
+  if (code === "email_address_invalid" || /invalid.*email/i.test(msg)) return t.auth.err.email;
+  console.error("[auth]", code || error.status, msg);
+  return t.auth.err.generic;
+}
+
 async function sendAuthEmail(kind: AuthEmailKind, lang: Lang, to: string, name: string, link: string) {
   const email = renderAuthEmail(kind, lang, { name, link, siteUrl: siteUrl() });
   return sendEmail({ to, ...email });
 }
 
-/** Sign-in link for an existing account (also confirms an unconfirmed email). */
+/** Sign-in link for an existing account (opening it also confirms an unconfirmed email). */
 async function sendSignInLink(lang: Lang, email: string): Promise<boolean> {
   const { data, error } = await createAdminClient().auth.admin.generateLink({ type: "magiclink", email });
   if (error || !data.properties) return false;
   const name = (data.user?.user_metadata?.full_name as string | undefined) ?? "";
-  const sent = await sendAuthEmail("signin", lang, email, name, confirmLink(data.properties.hashed_token, "magiclink", "/dashboard"));
+  const link = confirmLink(data.properties.hashed_token, data.properties.verification_type || "magiclink", "/dashboard");
+  const sent = await sendAuthEmail("signin", lang, email, name, link);
+  if (!sent.ok) console.error("sign-in email failed", sent.error);
   return sent.ok;
 }
+
+const checkEmailPage = (email: string) => `/auth/check-email?email=${encodeURIComponent(email)}`;
 
 export async function signUp(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { lang, t } = await getT();
   const schema = z.object({
     email: z.string().email(t.auth.err.email),
-    password: z.string().min(8, t.auth.err.password),
+    password: z.string().min(8, t.auth.err.password).max(72, t.auth.err.password),
     full_name: z.string().min(2, t.auth.err.name).max(80),
     role: z.enum(["youth", "experienced", "employer"], { message: t.auth.err.role }),
   });
   const parsed = schema.safeParse({
-    email: str(formData, "email", 200),
+    email: str(formData, "email", 200).toLowerCase(),
     password: password(formData),
     full_name: str(formData, "full_name", 80),
     role: str(formData, "role", 20),
@@ -69,27 +88,40 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const { email, full_name, role } = parsed.data;
 
   if (emailConfigured()) {
+    if (!(await emailAllowed(email))) return { error: t.auth.err.tooMany };
+    const admin = createAdminClient();
+
+    // An account already exists for this email (confirmed or not): send a sign-in link for THAT
+    // account, without revealing that it exists. Never replace its password: otherwise someone could
+    // sign up with another person's pending email and know the password once that person confirms.
+    const existing = await authUserStatus(email);
+    if (existing && existing !== "none") {
+      await sendSignInLink(lang, email);
+      redirect(checkEmailPage(email));
+    }
+
     // Our own branded email: Supabase creates the account and the token, but sends nothing.
-    const { data, error } = await createAdminClient().auth.admin.generateLink({
+    const { data, error } = await admin.auth.admin.generateLink({
       type: "signup",
       email,
       password: parsed.data.password,
       options: { data: { role, full_name } },
     });
     if (error) {
-      // Email already registered: send a sign-in link instead, without revealing that the account exists.
+      // (before migration 7 we can't check first) email already registered: send a sign-in link instead
       if (/already|exists|registered/i.test(error.message)) {
         await sendSignInLink(lang, email);
-        redirect(`/auth/check-email?email=${encodeURIComponent(email)}`);
+        redirect(checkEmailPage(email));
       }
-      return { error: error.message };
+      return { error: authError(t, error) };
     }
-    const sent = await sendAuthEmail("confirm", lang, email, full_name, confirmLink(data.properties.hashed_token, "signup", "/dashboard"));
+    const link = confirmLink(data.properties.hashed_token, data.properties.verification_type || "signup", "/dashboard");
+    const sent = await sendAuthEmail("confirm", lang, email, full_name, link);
     if (!sent.ok) {
       console.error("verification email failed", sent.error);
       return { error: t.auth.err.emailFailed };
     }
-    redirect(`/auth/check-email?email=${encodeURIComponent(email)}`);
+    redirect(checkEmailPage(email));
   }
 
   // Fallback (local development without Resend): Supabase's own email, still linking to our website.
@@ -100,8 +132,8 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
     password: parsed.data.password,
     options: { data: { role, full_name }, emailRedirectTo: `${siteUrl()}/auth/callback` },
   });
-  if (error) return { error: error.message };
-  redirect(`/auth/check-email?email=${encodeURIComponent(email)}`);
+  if (error) return { error: authError(t, error) };
+  redirect(checkEmailPage(email));
 }
 
 export async function signIn(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -112,8 +144,14 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
 
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
-  if (error) return { error: /not confirmed/i.test(error.message) ? t.auth.err.notConfirmed : t.auth.err.credentials };
-  redirect("/dashboard");
+  if (error) {
+    if (/not confirmed/i.test(error.message) || error.code === "email_not_confirmed") return { error: t.auth.err.notConfirmed };
+    if (error.status === 429 || /rate limit/i.test(error.message)) return { error: t.auth.err.tooMany };
+    return { error: t.auth.err.credentials };
+  }
+  // back to the page the person wanted to open before signing in
+  const next = safeNext(str(formData, "next", 300));
+  redirect(/^\/(login|signup|auth)\b/.test(next) ? "/dashboard" : next);
 }
 
 export async function signOut() {
@@ -124,31 +162,39 @@ export async function signOut() {
 
 export async function resendVerification(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { lang, t } = await getT();
-  const email = str(formData, "email", 200);
+  const email = str(formData, "email", 200).toLowerCase();
   if (!email) return { error: t.auth.err.missingEmail };
 
   if (emailConfigured()) {
-    await sendSignInLink(lang, email); // same answer either way, so emails can't be probed
+    if (!(await emailAllowed(email))) return { error: t.auth.err.tooMany };
+    // Only accounts that exist get an email; the answer is the same either way, so emails can't be probed.
+    const status = await authUserStatus(email);
+    if (status !== "none") await sendSignInLink(lang, email);
     return { ok: true, message: t.auth.resent };
   }
   if (!supabaseFallbackAllowed()) return { error: t.auth.err.emailFailed };
   const supabase = await createClient();
   const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${siteUrl()}/auth/callback` } });
-  if (error) return { error: error.message };
+  if (error) return { error: authError(t, error) };
   return { ok: true, message: t.auth.resent };
 }
 
 export async function requestPasswordReset(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { lang, t } = await getT();
-  const email = str(formData, "email", 200);
+  const email = str(formData, "email", 200).toLowerCase();
   if (!z.string().email().safeParse(email).success) return { error: t.auth.err.email };
 
   if (emailConfigured()) {
-    const { data, error } = await createAdminClient().auth.admin.generateLink({ type: "recovery", email });
-    if (!error && data.properties) {
-      const name = (data.user?.user_metadata?.full_name as string | undefined) ?? "";
-      const sent = await sendAuthEmail("reset", lang, email, name, confirmLink(data.properties.hashed_token, "recovery", "/reset-password"));
-      if (!sent.ok) console.error("reset email failed", sent.error);
+    if (!(await emailAllowed(email))) return { error: t.auth.err.tooMany };
+    const status = await authUserStatus(email);
+    if (status !== "none") {
+      const { data, error } = await createAdminClient().auth.admin.generateLink({ type: "recovery", email });
+      if (!error && data.properties) {
+        const name = (data.user?.user_metadata?.full_name as string | undefined) ?? "";
+        const link = confirmLink(data.properties.hashed_token, data.properties.verification_type || "recovery", "/reset-password");
+        const sent = await sendAuthEmail("reset", lang, email, name, link);
+        if (!sent.ok) console.error("reset email failed", sent.error);
+      }
     }
     // Same answer whether or not the account exists, so emails can't be probed.
     return { ok: true, message: t.auth.resetSent };
@@ -163,7 +209,7 @@ export async function requestPasswordReset(_prev: ActionState, formData: FormDat
 export async function updatePassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { t } = await getT();
   const pw = password(formData);
-  if (pw.length < 8) return { error: t.auth.err.password };
+  if (pw.length < 8 || pw.length > 72) return { error: t.auth.err.password };
   if (pw !== password(formData, "confirm")) return { error: t.auth.err.mismatch };
 
   const supabase = await createClient();
@@ -173,6 +219,6 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
   if (!user) return { error: t.auth.err.resetExpired };
 
   const { error } = await supabase.auth.updateUser({ password: pw });
-  if (error) return { error: error.message };
+  if (error) return { error: authError(t, error) };
   redirect("/dashboard");
 }

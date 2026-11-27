@@ -4,6 +4,7 @@ import { signIn } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { input, label } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
+import { safeNext } from "@/lib/safe-next";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -20,6 +21,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </p>
       )}
       <ActionForm action={signIn} submitLabel={t.common.signIn} pendingLabel={t.common.signingIn}>
+        <input type="hidden" name="next" value={safeNext(typeof sp.next === "string" ? sp.next : null)} />
         <div>
           <label htmlFor="email" className={label}>{t.common.email}</label>
           <input id="email" name="email" type="email" autoComplete="email" required className={input} />

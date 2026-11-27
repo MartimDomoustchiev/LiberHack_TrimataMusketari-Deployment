@@ -126,6 +126,8 @@
     background: var(--background);
     color: var(--foreground);
     font-family: var(--font-body), system-ui, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+    /* long words and links that people type never push the page wider than the screen */
+    overflow-wrap: break-word;
   }
 
   h1,

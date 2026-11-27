@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { DICTS, type Dict, type Lang } from "./dictionaries";
+import { formatDay } from "@/lib/dates";
 
 export type { Dict, Lang };
 
@@ -16,6 +17,5 @@ export async function getT(): Promise<{ lang: Lang; t: Dict }> {
 }
 
 export function formatDate(t: Dict, iso: string): string {
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString(t.locale, { day: "numeric", month: "short", year: "numeric" });
+  return formatDay(t.locale, iso);
 }

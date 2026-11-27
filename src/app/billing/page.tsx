@@ -3,8 +3,10 @@ import { CircleCheck, CreditCard, Crown, MessageCircle, Search, TriangleAlert } 
 import { requireOnboarded } from "@/lib/session";
 import { openBillingPortal, setCancelAtPeriodEnd, startCheckout } from "@/app/actions/billing";
 import { Card, IconTile, PageHeader, btn, btnGhost } from "@/components/ui";
-import { applySubscription, getStripe, isTestMode } from "@/lib/stripe";
+import { SubmitButton } from "@/components/action-form";
+import { endsAt, getStripe, isTestMode, syncCustomer } from "@/lib/stripe";
 import { FREE_LIMITS, isPremium } from "@/lib/types";
+import { loadPrivateFields } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -21,12 +23,16 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
 
   // Returning from Stripe Checkout: confirm the payment with Stripe directly (works without webhooks).
   let notice: { tone: "ok" | "warn"; text: string } | null = null;
+  let synced = false;
   if (typeof sp.session_id === "string" && stripe) {
     try {
-      const session = await stripe.checkout.sessions.retrieve(sp.session_id, { expand: ["subscription"] });
-      if (session.client_reference_id === user.id && session.status === "complete" && session.subscription && typeof session.subscription !== "string") {
-        const saved = await applySubscription(session.subscription, user.id);
-        notice = saved.ok ? { tone: "ok", text: B.success } : { tone: "warn", text: B.saveFailed };
+      const session = await stripe.checkout.sessions.retrieve(sp.session_id);
+      const customerId = typeof session.customer === "string" ? session.customer : session.customer?.id;
+      if (session.client_reference_id === user.id && session.status === "complete" && customerId) {
+        const result = await syncCustomer(stripe, customerId, user.id);
+        synced = true;
+        if (!result.ok) notice = { tone: "warn", text: B.saveFailed };
+        else notice = result.active && ["active", "trialing"].includes(result.active.status) ? { tone: "ok", text: B.success } : { tone: "warn", text: B.successPending };
       } else {
         notice = { tone: "warn", text: B.successPending };
       }
@@ -36,35 +42,32 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
     }
   }
   if (sp.portal === "unavailable") notice = { tone: "warn", text: B.portalUnavailable };
+  if (sp.error) notice = { tone: "warn", text: B.error };
 
-  // Paid but never came back (closed the tab)? Find the active subscription in Stripe and sync it.
-  if (!notice && !isPremium(profile) && stripe) {
+  // Paid but never came back (closed the tab), or a renewal event was missed? Ask Stripe and sync.
+  const renewalOverdue = isOverdue(profile.plan_renews_at);
+  if (!synced && stripe && (!isPremium(profile) || renewalOverdue)) {
     try {
-      const found = await stripe.subscriptions.search({ query: `metadata['user_id']:'${user.id}' AND status:'active'`, limit: 1 });
-      if (found.data[0]) {
-        const saved = await applySubscription(found.data[0], user.id);
-        if (!saved.ok) notice = { tone: "warn", text: B.saveFailed };
+      const customerId = profile.stripe_customer_id;
+      if (customerId) {
+        const result = await syncCustomer(stripe, customerId, user.id);
+        if (!result.ok && !notice) notice = { tone: "warn", text: B.saveFailed };
       }
     } catch (err) {
-      console.error("subscription lookup failed", err);
+      console.error("subscription sync failed", err);
     }
   }
 
   // Re-read the plan after a possible change. A different column list than the earlier profile read,
   // because Next.js reuses identical requests within one render and would return the old plan.
-  const { data: billingCols } = await supabase
-    .from("profiles")
-    .select("plan, plan_renews_at, stripe_customer_id, stripe_subscription_id")
-    .eq("id", user.id)
-    .maybeSingle();
-  const me = { ...profile, ...(billingCols ?? {}) };
+  const { data: planCol } = await supabase.from("profiles").select("plan").eq("id", user.id).maybeSingle();
+  const me = { ...profile, ...(planCol ?? {}), ...(await loadPrivateFields(supabase, user.id)) };
   const premium = isPremium(me);
 
   let cancelAt: number | null = null;
   if (premium && stripe && me.stripe_subscription_id) {
     try {
-      const sub = await stripe.subscriptions.retrieve(me.stripe_subscription_id);
-      cancelAt = sub.cancel_at_period_end ? (sub.items.data[0]?.current_period_end ?? null) : null;
+      cancelAt = endsAt(await stripe.subscriptions.retrieve(me.stripe_subscription_id));
     } catch {
       cancelAt = null;
     }
@@ -110,10 +113,10 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
           </div>
           <div className="relative mt-6 flex flex-wrap gap-2">
             <form action={openBillingPortal}>
-              <button className="rounded-full bg-[#f4a261] px-5 py-2.5 text-sm font-bold text-[#264653]">{B.manage}</button>
+              <SubmitButton className="rounded-full bg-[#f4a261] px-5 py-2.5 text-sm font-bold text-[#264653] disabled:opacity-60">{B.manage}</SubmitButton>
             </form>
             <form action={setCancelAtPeriodEnd.bind(null, !cancelAt)}>
-              <button className="rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10">{cancelAt ? B.resume : B.cancel}</button>
+              <SubmitButton className="rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white hover:bg-white/10 disabled:opacity-60">{cancelAt ? B.resume : B.cancel}</SubmitButton>
             </form>
           </div>
         </div>
@@ -145,12 +148,12 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
           </div>
           <div className="flex flex-wrap gap-2">
             <form action={startCheckout.bind(null, "monthly")}>
-              <button className={btn}>
+              <SubmitButton className={btn}>
                 <Crown size={16} aria-hidden="true" /> {B.upgradeMonthly}
-              </button>
+              </SubmitButton>
             </form>
             <form action={startCheckout.bind(null, "yearly")}>
-              <button className={btnGhost}>{B.upgradeYearly}</button>
+              <SubmitButton className={btnGhost}>{B.upgradeYearly}</SubmitButton>
             </form>
           </div>
           {isTestMode() && <p className="rounded-xl bg-surface-2 px-3 py-2 text-xs text-muted">{B.testMode}</p>}
@@ -158,6 +161,11 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
       )}
     </div>
   );
+}
+
+/** Is the paid period over? (a helper, so the page component itself stays pure) */
+function isOverdue(renewsAt: string | null | undefined): boolean {
+  return Boolean(renewsAt && new Date(renewsAt).getTime() < Date.now());
 }
 
 /** Timestamp N hours ago (a helper, so the page component itself stays pure). */

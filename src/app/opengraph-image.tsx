@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "OneForAll: your progress is your CV";
+// Bulgarian, like the site's default language (the bundled Geist font has Cyrillic letters)
+export const alt = "OneForAll: твоят напредък е твоето CV";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -29,11 +30,14 @@ export default function OpengraphImage() {
           </div>
           <div style={{ fontSize: 44, fontWeight: 700 }}>OneForAll</div>
         </div>
-        <div style={{ fontSize: 92, fontWeight: 700, lineHeight: 1.05, marginTop: 40, display: "flex", flexWrap: "wrap" }}>
-          Your&nbsp;<span style={{ color: "#f4a261" }}>progress</span>&nbsp;is your CV.
+        <div style={{ fontSize: 84, fontWeight: 700, lineHeight: 1.08, marginTop: 40, display: "flex", flexDirection: "column" }}>
+          <div style={{ display: "flex" }}>
+            Твоят&nbsp;<span style={{ color: "#f4a261" }}>напредък</span>
+          </div>
+          <div style={{ display: "flex" }}>е твоето CV.</div>
         </div>
         <div style={{ fontSize: 32, marginTop: 28, color: "#e9dfcf", fontFamily: "sans-serif" }}>
-          Career paths · Achievement log · AI CV · Get found by employers
+          Кариерен път · Дневник на постиженията · CV с AI · Бъди открит
         </div>
       </div>
     ),

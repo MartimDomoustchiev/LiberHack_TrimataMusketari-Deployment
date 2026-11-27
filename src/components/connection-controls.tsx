@@ -34,9 +34,11 @@ export function ConnectionControls({ state, otherId, t, compact = false }: { sta
         <span className="inline-flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun-ink">
           <Clock size={12} aria-hidden="true" /> {N.pending}
         </span>
-        <form action={removeConnection.bind(null, state.id)}>
-          <button className="text-xs font-semibold text-muted hover:text-danger">{N.cancel}</button>
-        </form>
+        {state.cancellable && (
+          <form action={removeConnection.bind(null, state.id)}>
+            <button className="text-xs font-semibold text-muted hover:text-danger">{N.cancel}</button>
+          </form>
+        )}
       </div>
     );
   }
@@ -45,18 +47,20 @@ export function ConnectionControls({ state, otherId, t, compact = false }: { sta
     return (
       <div className="space-y-2">
         <p className="text-xs font-bold text-brand">{N.theyAsked}</p>
-        {state.note && <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm italic">“{state.note}”</p>}
+        {state.note && <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm italic wrap-anywhere">“{state.note}”</p>}
         <div className="flex flex-wrap gap-2">
           <form action={respondToRequest.bind(null, state.id, true)}>
             <button className={compact ? btnSoft : btn}>
               <Check size={compact ? 13 : 16} aria-hidden="true" /> {N.accept}
             </button>
           </form>
-          <form action={respondToRequest.bind(null, state.id, false)}>
-            <button className={compact ? "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-muted hover:text-danger" : btnGhost}>
-              <X size={compact ? 13 : 16} aria-hidden="true" /> {N.decline}
-            </button>
-          </form>
+          {!state.declinedBefore && (
+            <form action={respondToRequest.bind(null, state.id, false)}>
+              <button className={compact ? "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-muted hover:text-danger" : btnGhost}>
+                <X size={compact ? 13 : 16} aria-hidden="true" /> {N.decline}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     );

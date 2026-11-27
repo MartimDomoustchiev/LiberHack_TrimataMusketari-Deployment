@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { FileText, MessageCircleQuestionMark, NotebookPen, Printer, WandSparkles } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
+import { ClearNotice } from "@/components/clear-notice";
 import { generateCvAction, guidedAnswersAction, saveCvAction } from "@/app/actions/cv";
 import { Card, IconTile, PageHeader, btn, input, label, hint } from "@/components/ui";
 import type { Achievement, Cv } from "@/lib/types";
@@ -15,10 +16,10 @@ export async function generateMetadata() {
 
 const GUIDED_NAMES = ["school", "help", "proud"] as const;
 
-export default async function CvPage() {
+export default async function CvPage({ searchParams }: PageProps<"/cv">) {
   const { supabase, user, profile } = await requireOnboarded();
   if (profile.role === "employer") redirect("/dashboard");
-  const { t } = await getT();
+  const [sp, { t }] = await Promise.all([searchParams, getT()]);
   const C = t.cv;
 
   const [{ data: cv }, { data: achievements }] = await Promise.all([
@@ -45,6 +46,13 @@ export default async function CvPage() {
           ) : undefined
         }
       />
+
+      {sp.notice === "answers" && hasAchievements && (
+        <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 text-sm font-semibold text-success">
+          <ClearNotice />
+          {C.answersSaved}
+        </p>
+      )}
 
       {!hasAchievements && (
         <Card className="space-y-3">

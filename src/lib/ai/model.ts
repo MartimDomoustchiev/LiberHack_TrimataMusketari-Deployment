@@ -24,17 +24,21 @@ export function getModels() {
 
 type Model = ReturnType<typeof getModels>[number];
 
-const COOLDOWN_MS = 10 * 60 * 1000;
 const cooldownUntil = new Map<string, number>();
 
 function modelKey(model: Model): string {
   return typeof model === "string" ? model : model.modelId;
 }
 
-/** A model that says its quota is used up is skipped for a while instead of being retried on every request. */
-function isQuotaError(err: unknown): boolean {
+/**
+ * A model that says it's out of quota is skipped for a while instead of being retried on every
+ * request: 10 minutes when the daily quota or credits are used up, 1 minute for per-minute limits.
+ */
+export function cooldownMs(err: unknown): number {
   const text = err instanceof Error ? `${err.message} ${String((err as { cause?: unknown }).cause ?? "")}` : String(err);
-  return /quota|rate.?limit|429|prepayment credits/i.test(text);
+  if (/per.?day|daily|prepayment credits|billing|insufficient.?(credit|fund)/i.test(text)) return 10 * 60 * 1000;
+  if (/quota|rate.?limit|429|too many requests|resource.?exhausted/i.test(text)) return 60 * 1000;
+  return 0;
 }
 
 /**
@@ -57,7 +61,8 @@ export async function withModelFallback<T>(
       return await run(model, AbortSignal.timeout(Math.min(perModelMs, remaining)));
     } catch (err) {
       lastError = err;
-      if (isQuotaError(err)) cooldownUntil.set(key, Date.now() + COOLDOWN_MS);
+      const wait = cooldownMs(err);
+      if (wait) cooldownUntil.set(key, Date.now() + wait);
       console.error(`AI model ${key} failed, trying next if any:`, err instanceof Error ? err.message.slice(0, 160) : err);
     }
   }

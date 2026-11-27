@@ -18,6 +18,11 @@ export async function regeneratePath(_prev: ActionState, formData: FormData): Pr
   if (!quota.ok) return { error: quota.message };
 
   const { steps, usedFallback } = await generatePath(dream, t);
+  if (usedFallback) {
+    // the AI is busy: keep the current path instead of replacing it with the generic one
+    const { count } = await supabase.from("paths").select("id", { count: "exact", head: true }).eq("user_id", user.id);
+    if (count) return { error: t.path.err.aiBusy };
+  }
   const saved = await replacePath(supabase, user.id, dream, steps);
   if (!saved.ok) return { error: t.path.err.save };
 
@@ -59,7 +64,7 @@ export async function updateStep(_prev: ActionState, formData: FormData): Promis
   const { error } = await supabase.from("path_steps").update({ title, description }).eq("id", step.id);
   if (error) return { error: t.path.err.save };
   revalidatePath("/path");
-  return { ok: true };
+  return { ok: true, message: t.path.stepSaved };
 }
 
 export async function addStep(_prev: ActionState, formData: FormData): Promise<ActionState> {

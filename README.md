@@ -13,9 +13,11 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
    [20261125000003_hardening.sql](supabase/migrations/20261125000003_hardening.sql) (security fixes), then
    [20261125000004_verification.sql](supabase/migrations/20261125000004_verification.sql) (employer and mentor verification), then
    [20261125000005_premium.sql](supabase/migrations/20261125000005_premium.sql) (premium plan and free-plan limits), then
-   [20261125000006_connections.sql](supabase/migrations/20261125000006_connections.sql) (network: connection requests) in the
+   [20261125000006_connections.sql](supabase/migrations/20261125000006_connections.sql) (network: connection requests), then
+   [20261125000007_bugfixes.sql](supabase/migrations/20261125000007_bugfixes.sql) (limits that can't be bypassed, private profile fields, AI cache, email rate limit) in the
    Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`). Check the rules with `npm run test:rls`.
-   **Shortcut:** after the first two files, paste [supabase/run-all-pending.sql](supabase/run-all-pending.sql) once. It contains files 3 to 6 and is safe to run again.
+   **Shortcut:** after the first two files, paste [supabase/run-all-pending.sql](supabase/run-all-pending.sql) once. It contains files 3 to 6 and is safe to run again; then run file 7.
+   **Upgrading a live site to file 7:** deploy the new app code first, check the site works, and only then run file 7. It hides private profile columns, and older app versions read every column.
 3. **Auth settings** (Supabase dashboard → Authentication):
    - Providers → Email: **Confirm email = on**.
    - URL Configuration: Site URL = your site URL; add `http://localhost:3000/**` and `https://<your-vercel-domain>/**` to Redirect URLs (the `/**` lets the password-reset link carry `?next=/reset-password`).

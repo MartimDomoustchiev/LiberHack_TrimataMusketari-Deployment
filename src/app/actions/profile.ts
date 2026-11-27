@@ -6,7 +6,7 @@ import { requireUser } from "@/lib/session";
 import { csv, str, type ActionState } from "@/lib/form";
 import { syncProfileSkills } from "@/lib/skills";
 import { takeAiQuota } from "@/lib/ai/usage";
-import { generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
+import { fallbackPath, generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
 import { replacePath } from "@/lib/paths";
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -70,8 +70,7 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   // Build the path first, and only then mark onboarding done, so a failure never leaves
   // someone "onboarded" without a path.
   const quota = await takeAiQuota(supabase, user.id, "path", t);
-  if (!quota.ok) return { error: quota.message };
-  const { steps, usedFallback } = await generatePath(dream, t);
+  const { steps, usedFallback } = quota.ok ? await generatePath(dream, t) : { steps: fallbackPath(dream, t), usedFallback: true };
   const saved = await replacePath(supabase, user.id, dream, steps);
   if (!saved.ok) return { error: t.profileActions.errSave };
 

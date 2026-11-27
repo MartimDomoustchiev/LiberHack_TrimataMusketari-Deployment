@@ -3,7 +3,8 @@ import { BadgeCheck, Eye, MapPin, Search, ShieldCheck, Sparkles, UserPlus, Users
 import { requireOnboarded } from "@/lib/session";
 import { ConnectionControls } from "@/components/connection-controls";
 import { Avatar, Card, EmptyState, IconTile, PageHeader, Tag, btn, input, label } from "@/components/ui";
-import { connectionState, isVerified, type Connection, type Profile } from "@/lib/types";
+import { canNetwork, connectionState, isVerified, type Connection, type Profile } from "@/lib/types";
+import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
 
@@ -51,6 +52,9 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
   if (profile.role === "employer") {
     return <EmptyState icon={Users} title={N.title} body={N.employersNote} href="/discover" cta={t.nav.findTalent} />;
   }
+  if (!canNetwork(profile)) {
+    return <EmptyState icon={Users} title={N.title} body={N.lockedPending} href="/settings" cta={t.common.settings} />;
+  }
 
   const { data: rows, error } = await supabase
     .from("connections")
@@ -75,10 +79,11 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
   const [{ data: people }, { data: myPath }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("*")
+      .select(PROFILE_COLUMNS)
       .eq("is_discoverable", true)
       .eq("onboarded", true)
       .in("role", ["youth", "experienced"])
+      .or("role.eq.youth,is_verified.eq.true") // mentors waiting for verification aren't in the network yet
       .neq("id", user.id)
       .order("created_at", { ascending: false })
       .limit(200)
@@ -89,7 +94,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
   // profiles of people in my requests and connections (RLS shows the ones I'm allowed to see)
   const otherIds = [...new Set(connections.map((c) => (c.requester_id === user.id ? c.addressee_id : c.requester_id)))];
   const { data: related } = otherIds.length
-    ? await supabase.from("profiles").select("*").in("id", otherIds).returns<Profile[]>()
+    ? await supabase.from("profiles").select(PROFILE_COLUMNS).in("id", otherIds).returns<Profile[]>()
     : { data: [] as Profile[] };
 
   const allIds = [...new Set([...(people ?? []).map((p) => p.id), ...otherIds])];
@@ -131,7 +136,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
         <div className="min-w-0">
           <Link href={`/profile/${p.id}`} className="flex items-center gap-1.5 font-heading text-lg font-bold text-heading hover:text-brand">
             <span className="truncate">{p.full_name}</span>
-            {p.role === "experienced" && isVerified(p) && <BadgeCheck size={16} className="shrink-0 text-lagoon" aria-label={t.common.verified} />}
+            {p.role === "experienced" && isVerified(p) && <BadgeCheck size={16} className="shrink-0 text-lagoon" role="img" aria-label={t.common.verified} />}
           </Link>
           <p className="truncate text-sm text-muted">{p.headline || t.common.roles[p.role]}</p>
           {p.city && (
@@ -142,7 +147,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
         </div>
       </div>
       {p.dream && (
-        <p className="text-xs text-muted">
+        <p className="text-xs text-muted wrap-anywhere">
           <Sparkles size={12} className="mr-1 inline text-accent" aria-hidden="true" />
           {p.dream}
         </p>
@@ -156,9 +161,11 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
           ))}
         </div>
       )}
-      <div className="mt-auto">
-        <ConnectionControls state={connectionState(user.id, p.id, connections)} otherId={p.id} t={t} compact />
-      </div>
+      {canNetwork(p) && (
+        <div className="mt-auto">
+          <ConnectionControls state={connectionState(user.id, p.id, connections)} otherId={p.id} t={t} compact />
+        </div>
+      )}
     </Card>
   );
 
@@ -229,7 +236,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
                 <li key={c.id} className="flex items-center gap-2 rounded-full border border-border bg-surface py-1 pl-1 pr-3 text-sm">
                   <Avatar name={p?.full_name ?? "?"} size={26} />
                   <span className="font-semibold text-heading">{p?.full_name ?? t.messages.someone}</span>
-                  <ConnectionControls state={{ kind: "sent", id: c.id }} otherId={c.addressee_id} t={t} compact />
+                  <ConnectionControls state={{ kind: "sent", id: c.id, cancellable: c.status === "pending" }} otherId={c.addressee_id} t={t} compact />
                 </li>
               );
             })}

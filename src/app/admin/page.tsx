@@ -11,7 +11,7 @@ export async function generateMetadata() {
   return { title: t.titles.admin };
 }
 
-type Row = Profile & { created_at: string };
+type Row = Pick<Profile, "id" | "role" | "full_name" | "company_name" | "headline" | "verification_note" | "is_verified"> & { created_at: string };
 
 export default async function AdminPage() {
   const { supabase, profile } = await requireOnboarded();
@@ -19,15 +19,23 @@ export default async function AdminPage() {
   const { t } = await getT();
   const A = t.admin;
 
-  const { data } = await supabase
-    .from("profiles")
-    .select("*")
-    .in("role", ["employer", "experienced"])
-    .eq("onboarded", true)
-    .order("created_at", { ascending: false })
-    .limit(200)
-    .returns<Row[]>();
-  const rows = data ?? [];
+  // admin_review_profiles() returns verification notes to admins only (migration 7);
+  // before that migration, read the table directly.
+  let rows: Row[] = [];
+  const { data: reviewed, error: rpcError } = await supabase.rpc("admin_review_profiles");
+  if (!rpcError) {
+    rows = (reviewed ?? []) as Row[];
+  } else {
+    const { data } = await supabase
+      .from("profiles")
+      .select("id, role, full_name, company_name, headline, verification_note, is_verified, created_at")
+      .in("role", ["employer", "experienced"])
+      .eq("onboarded", true)
+      .order("created_at", { ascending: false })
+      .limit(200)
+      .returns<Row[]>();
+    rows = data ?? [];
+  }
   const pending = rows.filter((r) => !r.is_verified);
   const verified = rows.filter((r) => r.is_verified);
 

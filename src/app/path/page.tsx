@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Award, Check, ChevronDown, ChevronUp, Pencil, Plus, Route, Sparkles, Trash } from "lucide-react";
+import { Award, Check, ChevronDown, ChevronUp, Pencil, Plus, Route, Sparkles } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { ClearNotice } from "@/components/clear-notice";
 import { addStep, deleteStep, moveStep, regeneratePath, toggleStep, updateStep } from "@/app/actions/path";
 import { Card, IconTile, PageHeader, ProgressBar, btnGhost, btnSoft, iconBtn, input, label } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
@@ -46,6 +48,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
 
       {sp.notice === "fallback" && (
         <p role="status" className="rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">
+          <ClearNotice />
           {P.fallback}
         </p>
       )}
@@ -126,11 +129,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
                       <ChevronDown size={18} aria-hidden="true" />
                     </button>
                   </form>
-                  <form action={deleteStep.bind(null, s.id)}>
-                    <button className={`${iconBtn} hover:text-danger`} aria-label={P.deleteStep(s.title)} title={P.deleteStep(s.title)}>
-                      <Trash size={16} aria-hidden="true" />
-                    </button>
-                  </form>
+                  <ConfirmDelete action={deleteStep.bind(null, s.id)} label={P.deleteStep(s.title)} confirmLabel={t.common.confirmDelete} />
                   <details className="group ml-1 [&[open]]:basis-full">
                     <summary className={`${iconBtn} cursor-pointer list-none`} aria-label={P.editStep(s.title)} title={P.editStep(s.title)}>
                       <Pencil size={15} aria-hidden="true" />

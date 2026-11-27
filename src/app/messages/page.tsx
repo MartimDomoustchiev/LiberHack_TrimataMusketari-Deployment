@@ -61,7 +61,12 @@ export default async function MessagesPage() {
                         {m.body}
                       </p>
                     </div>
-                    {m.sender_id !== user.id && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-label={M.latestFromThem} />}
+                    {m.sender_id !== user.id && (
+                      <>
+                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                        <span className="sr-only">{M.latestFromThem}</span>
+                      </>
+                    )}
                   </Card>
                 </Link>
               </li>

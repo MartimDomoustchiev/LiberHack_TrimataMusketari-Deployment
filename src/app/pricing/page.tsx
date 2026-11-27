@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Briefcase, Check, Crown, GraduationCap, ShieldCheck } from "lucide-react";
 import { startCheckout } from "@/app/actions/billing";
 import { IconTile, btn, btnGhost } from "@/components/ui";
+import { SubmitButton } from "@/components/action-form";
 import { getOptionalUser } from "@/lib/session";
 import { isPremium } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -100,10 +101,10 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
             {isEmployer && !premium && (
               <>
                 <form action={startCheckout.bind(null, "monthly")}>
-                  <button className="w-full rounded-full bg-[#f4a261] px-5 py-3 font-bold text-[#264653] transition hover:brightness-105">{B.upgradeMonthly}</button>
+                  <SubmitButton className="w-full rounded-full bg-[#f4a261] px-5 py-3 font-bold text-[#264653] transition hover:brightness-105 disabled:opacity-60">{B.upgradeMonthly}</SubmitButton>
                 </form>
                 <form action={startCheckout.bind(null, "yearly")}>
-                  <button className="w-full rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/10">{B.upgradeYearly}</button>
+                  <SubmitButton className="w-full rounded-full border border-white/30 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-white/10 disabled:opacity-60">{B.upgradeYearly}</SubmitButton>
                 </form>
               </>
             )}

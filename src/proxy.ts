@@ -10,6 +10,10 @@ const PROTECTED = [
   "/discover",
   "/messages",
   "/settings",
+  "/network",
+  "/billing",
+  "/admin",
+  "/profile",
 ];
 
 export async function proxy(request: NextRequest) {
@@ -43,9 +47,11 @@ export async function proxy(request: NextRequest) {
   const isProtected = PROTECTED.some((p) => path === p || path.startsWith(p + "/"));
 
   if (!user && isProtected) {
+    // come back to this page after signing in
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
+    url.searchParams.set("next", path + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 

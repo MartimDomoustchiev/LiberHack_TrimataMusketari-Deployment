@@ -6,6 +6,7 @@ import { sendMessage } from "@/app/actions/social";
 import { Avatar, Card, input, label } from "@/components/ui";
 import type { Message } from "@/lib/types";
 
+import { formatMoment } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -50,7 +51,7 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
             <li key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
               <div className={`max-w-[80%] whitespace-pre-wrap rounded-3xl px-4 py-2.5 text-sm shadow-card ${mine ? "rounded-br-md bg-brand text-brand-fg" : "rounded-bl-md border border-border bg-surface"}`}>
                 {m.body}
-                <p className={`mt-1 text-[10px] ${mine ? "opacity-70" : "text-muted"}`}>{new Date(m.created_at).toLocaleString(t.locale, { dateStyle: "medium", timeStyle: "short" })}</p>
+                <p className={`mt-1 text-[10px] ${mine ? "opacity-70" : "text-muted"}`}>{formatMoment(t.locale, m.created_at)}</p>
               </div>
             </li>
           );

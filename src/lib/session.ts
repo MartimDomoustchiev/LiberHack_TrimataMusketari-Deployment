@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types";
+import { PROFILE_COLUMNS, loadPrivateFields } from "@/lib/profile-columns";
 
 /** Signed-in user + their profile, or redirect to /login. Use at the top of protected pages and actions. */
 export async function requireUser() {
@@ -10,12 +11,13 @@ export async function requireUser() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: profile } = await supabase
+  const { data: publicFields } = await supabase
     .from("profiles")
-    .select("*")
+    .select(PROFILE_COLUMNS)
     .eq("id", user.id)
     .single<Profile>();
-  if (!profile) redirect("/login");
+  if (!publicFields) redirect("/login");
+  const profile: Profile = { ...publicFields, ...(await loadPrivateFields(supabase, user.id)) };
 
   return { supabase, user, profile };
 }
@@ -33,10 +35,12 @@ export async function getOptionalUser() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { supabase, user: null, profile: null };
-  const { data: profile } = await supabase
+  const { data: publicFields } = await supabase
     .from("profiles")
-    .select("*")
+    .select(PROFILE_COLUMNS)
     .eq("id", user.id)
     .single<Profile>();
-  return { supabase, user, profile: profile ?? null };
+  if (!publicFields) return { supabase, user, profile: null };
+  const profile: Profile = { ...publicFields, ...(await loadPrivateFields(supabase, user.id)) };
+  return { supabase, user, profile };
 }

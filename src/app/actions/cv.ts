@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { csv, httpUrlOrNull, str, type ActionState } from "@/lib/form";
@@ -30,6 +31,11 @@ export async function generateCvAction(_prev: ActionState, _formData: FormData):
 
   const { data: path } = await supabase.from("paths").select("dream").eq("user_id", user.id).maybeSingle();
   const { cv, usedFallback } = await generateCv(profile, path?.dream ?? null, achievements, t);
+  if (usedFallback) {
+    // the AI is busy: keep the CV the person already has
+    const { count } = await supabase.from("cvs").select("user_id", { count: "exact", head: true }).eq("user_id", user.id);
+    if (count) return { error: t.cv.err.aiBusy };
+  }
 
   const { error } = await supabase.from("cvs").upsert({
     user_id: user.id,
@@ -89,5 +95,6 @@ export async function guidedAnswersAction(_prev: ActionState, formData: FormData
   await syncProfileSkills(supabase, user.id);
   revalidatePath("/cv");
   revalidatePath("/log");
-  return { ok: true, message: t.cv.answersSaved };
+  // the questions disappear once there are achievements, so show the message on the page itself
+  redirect("/cv?notice=answers");
 }

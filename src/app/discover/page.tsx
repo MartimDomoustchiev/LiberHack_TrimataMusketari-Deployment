@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { takeAiQuota } from "@/lib/ai/usage";
+import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
 import {
   keywordRanking,
   keywordScore,
@@ -40,6 +41,7 @@ import {
   needsVerification,
   type Profile,
 } from "@/lib/types";
+import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -55,7 +57,7 @@ export default async function DiscoverPage({
   const { supabase, user, profile } = await requireOnboarded();
   if (profile.role === "youth") redirect("/dashboard");
   const isEmployer = profile.role === "employer";
-  const { t } = await getT();
+  const { t, lang } = await getT();
   const D = t.discover;
 
   const sp = await searchParams;
@@ -72,7 +74,7 @@ export default async function DiscoverPage({
   // 1) SQL filters: only discoverable people
   let query = supabase
     .from("profiles")
-    .select("*")
+    .select(PROFILE_COLUMNS)
     .eq("is_discoverable", true)
     .eq("onboarded", true)
     .in("role", ["youth", "experienced"])
@@ -143,15 +145,26 @@ export default async function DiscoverPage({
       .slice(0, MAX_CANDIDATES)
       .map((x) => x.c);
 
-    const quota = await takeAiQuota(supabase, user.id, "match", t);
-    if (!quota.ok) {
-      ranked = keywordRanking(q, list, D.keywordReason);
-      limitHit = isEmployer && !premium;
-      note = limitHit ? t.billing.searchLimit : D.keywordNote(quota.message);
+    // the same search over the same people shows the saved AI answer (no new AI search used)
+    const key = cacheKey(["match", lang, q.toLowerCase(), city.toLowerCase(), level, openTo, endorsedOnly, list.map((c) => c.id)]);
+    const cached = list.length ? await readAiCache<RankedCandidate[]>(supabase, user.id, key) : null;
+    const listIds = new Set(list.map((c) => c.id));
+    if (list.length === 0) {
+      ranked = [];
+    } else if (cached) {
+      ranked = cached.filter((r) => listIds.has(r.candidateId));
     } else {
-      const result = await rankCandidates(q, list, t);
-      ranked = result.ranked;
-      if (result.usedFallback) note = D.aiBusy;
+      const quota = await takeAiQuota(supabase, user.id, "match", t);
+      if (!quota.ok) {
+        ranked = keywordRanking(q, list, D.keywordReason);
+        limitHit = isEmployer && !premium;
+        note = limitHit ? t.billing.searchLimit : D.keywordNote(quota.message);
+      } else {
+        const result = await rankCandidates(q, list, t);
+        ranked = result.ranked;
+        if (result.usedFallback) note = D.aiBusy;
+        else await writeAiCache(supabase, user.id, key, ranked);
+      }
     }
   }
 
@@ -365,6 +378,7 @@ export default async function DiscoverPage({
                             <BadgeCheck
                               size={17}
                               className="text-lagoon"
+                              role="img"
                               aria-label={t.common.verified}
                             />
                           )}

@@ -134,8 +134,16 @@ async function ensureUser(p: Person): Promise<string> {
   if (!error && data.user) return data.user.id;
   const existing = await findUserId(p.email);
   if (!existing) throw error ?? new Error(`could not create ${p.email}`);
+  // re-run: the demo login always uses the SEED_PASSWORD given now
+  const { error: updateError } = await admin.auth.admin.updateUserById(existing, { password, email_confirm: true });
+  if (updateError) throw updateError;
   return existing;
 }
+
+/** Only rows between two demo accounts; conversations with real people are never touched. */
+let demoIds: string[] = [];
+const betweenDemo = (a: string, b: string, id: string) =>
+  `and(${a}.eq.${id},${b}.in.(${demoIds.join(",")})),and(${b}.eq.${id},${a}.in.(${demoIds.join(",")}))`;
 
 const day = (daysAgo: number) => new Date(Date.now() - daysAgo * 864e5).toISOString().slice(0, 10);
 function must<T>(r: { data: unknown; error: { message: string } | null }, what: string): T {
@@ -145,12 +153,10 @@ function must<T>(r: { data: unknown; error: { message: string } | null }, what: 
 
 let warnedFlags = false;
 
-async function seedPerson(p: Person): Promise<{ id: string; achievementIds: string[] }> {
-  const id = await ensureUser(p);
-
+async function seedPerson(p: Person, id: string): Promise<{ id: string; achievementIds: string[] }> {
   // reset previous demo data for a clean re-run
-  await admin.from("connections").delete().or(`requester_id.eq.${id},addressee_id.eq.${id}`);
-  await admin.from("messages").delete().or(`sender_id.eq.${id},recipient_id.eq.${id}`);
+  await admin.from("connections").delete().or(betweenDemo("requester_id", "addressee_id", id));
+  await admin.from("messages").delete().or(betweenDemo("sender_id", "recipient_id", id));
   await admin.from("paths").delete().eq("user_id", id);
   await admin.from("achievements").delete().eq("user_id", id);
 
@@ -162,7 +168,6 @@ async function seedPerson(p: Person): Promise<{ id: string; achievementIds: stri
       .eq("id", id);
     if (freshError) throw freshError;
     await admin.from("cvs").delete().eq("user_id", id);
-    await admin.from("messages").delete().or(`sender_id.eq.${id},recipient_id.eq.${id}`);
     await admin.from("ai_usage").delete().eq("user_id", id);
     console.log(`✓ ${p.role.padEnd(11)} ${p.name}  <${p.email}>  (fresh: starts at onboarding)`);
     return { id, achievementIds: [] };
@@ -247,7 +252,10 @@ async function seedPerson(p: Person): Promise<{ id: string; achievementIds: stri
 
 async function main() {
   const seeded = new Map<string, { id: string; achievementIds: string[] }>();
-  for (const p of people) seeded.set(p.email, await seedPerson(p));
+  const ids: string[] = [];
+  for (const p of people) ids.push(await ensureUser(p));
+  demoIds = ids;
+  for (const [i, p] of people.entries()) seeded.set(p.email, await seedPerson(p, ids[i]));
 
   // Ivana (experienced) endorses Teodora's logo project
   const ivana = seeded.get("ivana@demo.oneforall.test")!;

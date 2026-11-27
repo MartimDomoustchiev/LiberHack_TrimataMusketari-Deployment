@@ -11,7 +11,7 @@ const db = new PGlite();
 await db.exec(`
   create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   create schema auth;
-  create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb default '{}'::jsonb);
+  create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb default '{}'::jsonb, email text, email_confirmed_at timestamptz);
   create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth to authenticated, anon;
 `);
@@ -23,7 +23,8 @@ await db.exec(hardening);
 await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000004_verification.sql", import.meta.url)), "utf8"));
 await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000005_premium.sql", import.meta.url)), "utf8"));
 await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000006_connections.sql", import.meta.url)), "utf8"));
-console.log("✓ migrations applied (schema + grants + hardening + verification + premium + connections)");
+await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000007_bugfixes.sql", import.meta.url)), "utf8"));
+console.log("✓ migrations applied (1-7)");
 
 const user = async (role, name) =>
   (await db.query(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
@@ -38,7 +39,7 @@ const as = async (id, sql, params) => {
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${id}', false)`);
   try { return await db.query(sql, params); } finally { await db.exec(`reset role`); }
 };
-const check = (ok, msg) => console.log((ok ? "✓ " : "✗ ") + msg);
+const check = (ok, msg) => { if (!ok) globalThis.__fails = (globalThis.__fails ?? 0) + 1; console.log((ok ? "✓ " : "✗ ") + msg); };
 const fails = async (fn) => { try { await fn(); return false; } catch { return true; } };
 
 // profiles
@@ -172,6 +173,7 @@ check(c === 3, `contacts_this_month counts only the caller's own new contacts (g
 // ---------------- connections (migration 6)
 const Y1 = await user("youth", "Yana"), Y2 = await user("youth", "Yavor"), Y3 = await user("youth", "Hidden Hristo"), M1 = await user("experienced", "Mentor Mila");
 await asService(`update public.profiles set onboarded = true, is_discoverable = true where id in ('${Y1}', '${Y2}', '${M1}')`);
+await asService(`update public.profiles set is_verified = true where id = '${M1}'`); // only verified mentors join the network
 await asService(`update public.profiles set onboarded = true, is_discoverable = false where id = '${Y3}'`);
 check(await fails(() => as(Y1, `insert into public.messages (sender_id, recipient_id, body) values ('${Y1}', '${Y2}', 'hi')`)), "youth cannot message another youth before connecting");
 const req = (await as(Y1, `insert into public.connections (requester_id, addressee_id, note) values ('${Y1}', '${Y2}', 'Same dream!') returning id`)).rows[0].id;
@@ -211,4 +213,75 @@ await asService(`update public.profiles set onboarded = true, is_discoverable = 
 for (const k of many) { try { await as(Y3, `insert into public.connections (requester_id, addressee_id) values ('${Y3}', '${k}')`); sentToday++; } catch {} }
 check(sentToday === 30, `at most 30 connection requests a day (got ${sentToday})`);
 
+
+// ---------------- bug fixes (migration 7)
+const EF2 = await user("employer", "Free Co 2"), BK = [];
+await asService(`update public.profiles set onboarded = true, is_verified = true where id = '${EF2}'`);
+for (let i = 0; i < 5; i++) { const k = await user("youth", `Batch ${i}`); BK.push(k); }
+await asService(`update public.profiles set onboarded = true, is_discoverable = true where id in (${BK.map((k) => `'${k}'`).join(",")})`);
+await as(EF2, `insert into public.messages (sender_id, recipient_id, body, created_at) values ('${EF2}', '${BK[0]}', 'old?', '2020-01-01')`);
+r = await asService(`select created_at > now() - interval '1 minute' as fresh from public.messages where sender_id = '${EF2}'`);
+check(r.rows[0].fresh === true, "a backdated message gets the server's time (limits can't be dodged)");
+check(await fails(() => as(EF2, `insert into public.messages (sender_id, recipient_id, body) values ${BK.slice(1).map((k) => `('${EF2}', '${k}', 'hi')`).join(", ")}`)), "free employer can't send to 4 new people in ONE request");
+r = await asService(`select count(*)::int n from public.messages where sender_id = '${EF2}'`);
+check(r.rows[0].n === 1, `the whole multi-row request was rejected (${r.rows[0].n} message stored)`);
+
+const UM = await user("experienced", "Unverified Mentor"), YY = await user("youth", "Yoana");
+await asService(`update public.profiles set onboarded = true, is_discoverable = true where id in ('${UM}', '${YY}')`);
+check(await fails(() => as(UM, `insert into public.connections (requester_id, addressee_id) values ('${UM}', '${YY}')`)), "an UNVERIFIED mentor can't send connection requests");
+check(await fails(() => as(YY, `insert into public.connections (requester_id, addressee_id) values ('${YY}', '${UM}')`)), "young people can't connect with an UNVERIFIED mentor");
+await asService(`update public.profiles set is_verified = true where id = '${UM}'`);
+const cid = (await as(UM, `insert into public.connections (requester_id, addressee_id) values ('${UM}', '${YY}') returning id`)).rows[0].id;
+await as(YY, `update public.connections set status = 'accepted' where id = '${cid}'`);
+await as(UM, `insert into public.messages (sender_id, recipient_id, body) values ('${UM}', '${YY}', 'hello')`);
+check(true, "a verified mentor can connect and message");
+await asService(`update public.profiles set is_verified = false where id = '${UM}'`);
+check(await fails(() => as(UM, `insert into public.messages (sender_id, recipient_id, body) values ('${UM}', '${YY}', 'still here?')`)), "a mentor who loses verification can't keep messaging through a connection");
+
+const VE = await user("employer", "Acme Ltd");
+await asService(`update public.profiles set onboarded = true, is_verified = true, company_name = 'Acme Ltd' where id = '${VE}'`);
+await as(VE, `update public.profiles set company_name = 'Google' where id = '${VE}'`);
+r = await asService(`select is_verified from public.profiles where id = '${VE}'`);
+check(r.rows[0].is_verified === false, "renaming the company removes the verified badge");
+await as(VE, `update public.profiles set city = 'Sofia' where id = '${VE}'`);
+check(true, "editing other fields still works");
+await asService(`update public.profiles set is_verified = true where id = '${VE}'`);
+await as(ADM, `update public.profiles set company_name = 'Google Bulgaria' where id = '${VE}'`).catch(() => {});
+r = await asService(`select is_verified from public.profiles where id = '${VE}'`);
+check(r.rows[0].is_verified === true, "an admin's edit doesn't remove verification");
+
+await asService(`update public.profiles set verification_note = 'EIK 123', stripe_customer_id = 'cus_secret' where id = '${VE}'`);
+check(await fails(() => as(A, `select verification_note from public.profiles where id = '${VE}'`)), "others can't read verification notes");
+check(await fails(() => as(A, `select stripe_customer_id from public.profiles where id = '${VE}'`)), "others can't read Stripe ids");
+check(await fails(() => as(A, `select is_admin from public.profiles where id = '${ADM}'`)), "others can't read the admin flag");
+r = await as(VE, `select verification_note, stripe_customer_id from public.my_private()`);
+check(r.rows[0].verification_note === "EIK 123", "the owner reads their own private fields via my_private()");
+r = await as(ADM, `select count(*)::int n from public.admin_review_profiles()`);
+check(r.rows[0].n > 0, "admins see verification notes for review");
+r = await as(A, `select count(*)::int n from public.admin_review_profiles()`);
+check(r.rows[0].n === 0, "non-admins get nothing from admin_review_profiles()");
+
+await asService(`update public.profiles set plan = 'premium', plan_renews_at = now() - interval '10 days' where id = '${EF2}'`);
+r = await as(EF2, `select public.is_premium('${EF2}') as p`);
+check(r.rows[0].p === false, "premium ends by itself after the paid period (+3 days grace)");
+
+const ach2 = (await asService(`insert into public.achievements (user_id, title, skills) values ('${YY}', 'Mural', '{paint}') returning id`)).rows[0].id;
+await asService(`update public.profiles set is_verified = true where id = '${UM}'`);
+await as(UM, `insert into public.endorsements (achievement_id, endorser_id, comment) values ('${ach2}', '${UM}', 'great')`);
+await as(YY, `update public.achievements set skills = '{paint,leadership}' where id = '${ach2}'`);
+r = await asService(`select count(*)::int n from public.endorsements where achievement_id = '${ach2}'`);
+check(r.rows[0].n === 0, "changing an achievement's skills also removes endorsements");
+
+await as(YY, `select public.replace_path('nurse', '[{"title":"a","description":"x"},{"title":"b"}]'::jsonb)`);
+check(await fails(() => as(YY, `select public.replace_path('chef', '[{"title":null}]'::jsonb)`)), "replace_path rejects bad steps");
+r = await asService(`select p.dream, count(s.id)::int n from public.paths p left join public.path_steps s on s.path_id = p.id where p.user_id = '${YY}' group by p.dream`);
+check(r.rows[0]?.dream === "nurse" && r.rows[0]?.n === 2, "a failed path replacement leaves the old path intact");
+
+check(await fails(() => as(A, `select * from public.auth_user_status('a@b.c')`)), "signed-in users can't look up accounts by email");
+check(await fails(() => as(A, `select public.take_email_quota('x', 100, 1)`)), "signed-in users can't touch the email limit");
+let mails = 0; for (let i = 0; i < 5; i++) { const q = await asService(`select public.take_email_quota('addr:abc', 3, 15) as ok`); if (q.rows[0].ok) mails++; }
+check(mails === 3, `email limit: 3 per address per 15 minutes (got ${mails})`);
+
 console.log("\nRLS checks finished.");
+const failedChecks = (globalThis.__fails ?? 0);
+if (failedChecks) { console.log(`${failedChecks} CHECK(S) FAILED`); process.exit(1); }

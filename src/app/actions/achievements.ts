@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { pastOrToday, todayInSofia } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { csv, httpUrlOrNull, str, type ActionState } from "@/lib/form";
@@ -26,7 +27,7 @@ export async function addAchievement(_prev: ActionState, formData: FormData): Pr
   if (proofRaw && !proof_url) return { error: t.log.err.proof };
 
   const dateRaw = str(formData, "achieved_on", 10);
-  const achieved_on = /^\d{4}-\d{2}-\d{2}$/.test(dateRaw) ? dateRaw : new Date().toISOString().slice(0, 10);
+  const achieved_on = pastOrToday(dateRaw) ?? todayInSofia();
 
   // the step must belong to this user's own path
   let step_id: string | null = null;
@@ -85,7 +86,8 @@ export async function updateAchievement(_prev: ActionState, formData: FormData):
     skills: csv(str(formData, "skills", 400), 10),
     proof_url,
   };
-  if (/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)) update.achieved_on = dateRaw;
+  const day = pastOrToday(dateRaw);
+  if (day) update.achieved_on = day;
 
   // .eq("user_id") as well as RLS: only your own achievements can change
   const { data, error } = await supabase.from("achievements").update(update).eq("id", id).eq("user_id", user.id).select("id");

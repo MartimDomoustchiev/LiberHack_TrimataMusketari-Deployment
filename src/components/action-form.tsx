@@ -1,15 +1,16 @@
 "use client";
 
-import { useActionState, type ReactNode } from "react";
+import { startTransition, useActionState, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { btn } from "@/components/ui";
 import type { ActionState } from "@/lib/form";
 
-export function SubmitButton({ children, pendingLabel = "…", className = btn }: { children: ReactNode; pendingLabel?: string; className?: string }) {
+/** Submit button for plain server-action forms: disabled while the action runs, so it can't be sent twice. */
+export function SubmitButton({ children, pendingLabel, className = btn }: { children: ReactNode; pendingLabel?: string; className?: string }) {
   const { pending } = useFormStatus();
   return (
-    <button type="submit" disabled={pending} className={className}>
-      {pending ? pendingLabel : children}
+    <button type="submit" disabled={pending} aria-busy={pending} className={className}>
+      {pending && pendingLabel ? pendingLabel : children}
     </button>
   );
 }
@@ -33,7 +34,11 @@ export function FormMessage({ state }: { state: ActionState }) {
   return null;
 }
 
-/** Wraps a server action with pending state and an inline error/success message. */
+/**
+ * Wraps a server action with pending state and an inline error/success message.
+ * Submits through onSubmit (not the form `action` prop) so React does not clear what the
+ * person typed when the server returns an error.
+ */
 export function ActionForm({
   action,
   children,
@@ -49,20 +54,30 @@ export function ActionForm({
   className?: string;
   resetOnSuccess?: boolean;
 }) {
-  const [state, formAction] = useActionState(async (prev: ActionState, fd: FormData) => {
+  const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
     const result = await action(prev, fd);
     return result ? { ...result, nonce: Date.now() } : result;
   }, undefined as ActionState);
 
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (pending) return;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter;
+    const fd = new FormData(event.currentTarget, submitter instanceof HTMLButtonElement || submitter instanceof HTMLInputElement ? submitter : null);
+    startTransition(() => formAction(fd));
+  }
+
   return (
     <form
-      action={formAction}
+      onSubmit={onSubmit}
       className={className}
       key={resetOnSuccess && state?.ok ? `reset-${state.nonce}` : "form"}
     >
       {children}
       <FormMessage state={state} />
-      <SubmitButton pendingLabel={pendingLabel}>{submitLabel}</SubmitButton>
+      <button type="submit" disabled={pending} aria-busy={pending} className={btn}>
+        {pending ? (pendingLabel ?? "…") : submitLabel}
+      </button>
     </form>
   );
 }

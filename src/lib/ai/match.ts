@@ -92,6 +92,22 @@ export function keywordScore(query: string, c: Candidate): number {
   return tokens.reduce((n, t) => n + (haystack.includes(t) ? 1 : 0), 0);
 }
 
+/** Which profile fields and achievements contain the search words (shown as "based on"). */
+export function keywordEvidence(query: string, c: Candidate): string[] {
+  const tokens = query
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}+#]+/u)
+    .filter((t) => t.length > 2);
+  const hit = (text: string) => tokens.some((t) => text.toLowerCase().includes(t));
+  const out: string[] = [];
+  if (hit(c.headline)) out.push("headline");
+  if (hit(c.skills.join(" "))) out.push("skills");
+  if (c.dream && hit(c.dream)) out.push("dream");
+  if (hit(c.city)) out.push("city");
+  for (const a of c.achievements) if (hit(`${a.title} ${a.skills.join(" ")}`)) out.push(a.id);
+  return out.slice(0, 6);
+}
+
 /** Non-AI ranking by search words. Used when the AI fails, returns nothing usable, or the quota is used up. */
 export function keywordRanking(query: string, candidates: Candidate[], reason: string = en.discover.keywordReason): RankedCandidate[] {
   return candidates
@@ -103,7 +119,7 @@ export function keywordRanking(query: string, candidates: Candidate[], reason: s
       candidateId: c.id,
       score: Math.min(100, s * 20),
       reason,
-      evidence: ["skills"],
+      evidence: keywordEvidence(query, c),
       byKeywords: true,
     }));
 }

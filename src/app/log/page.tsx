@@ -1,8 +1,10 @@
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
+import { ConfirmDelete } from "@/components/confirm-delete";
+import { todayInSofia } from "@/lib/dates";
 import { addAchievement, deleteAchievement, updateAchievement } from "@/app/actions/achievements";
-import { Award, ExternalLink, NotebookPen, Pencil, Sparkles, Trash } from "lucide-react";
-import { Card, EmptyState, IconTile, PageHeader, Tag, iconBtn, input, label, hint, type Tone } from "@/components/ui";
+import { Award, ExternalLink, NotebookPen, Pencil, Sparkles } from "lucide-react";
+import { Card, EmptyState, IconTile, PageHeader, Tag, input, label, hint, type Tone } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
 import { formatDate, getT } from "@/lib/i18n/server";
 
@@ -28,7 +30,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
     ? await supabase.from("path_steps").select("*").eq("path_id", path.id).order("position").returns<PathStep[]>()
     : { data: [] as PathStep[] };
   const stepTitle = new Map((steps ?? []).map((s) => [s.id, s.title]));
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayInSofia();
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
@@ -91,11 +93,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                         {a.step_id && stepTitle.get(a.step_id) ? ` · ${L.stepLabel(stepTitle.get(a.step_id)!)}` : ""}
                       </p>
                     </div>
-                    <form action={deleteAchievement.bind(null, a.id)}>
-                      <button className={`${iconBtn} hover:text-danger`} aria-label={L.deleteAria(a.title)} title={t.common.delete}>
-                        <Trash size={16} aria-hidden="true" />
-                      </button>
-                    </form>
+                    <ConfirmDelete action={deleteAchievement.bind(null, a.id)} label={L.deleteAria(a.title)} confirmLabel={t.common.confirmDelete} />
                   </div>
                   {a.description && <p className="mt-2 text-sm">{a.description}</p>}
                   {a.skills.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{a.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>}

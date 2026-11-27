@@ -3,9 +3,10 @@ import { Award, BadgeCheck, Clock, Crown, ExternalLink, Lock, MapPin, Quote, Sen
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
-import { Avatar, Card, IconTile, ProgressBar, Tag, input, label, type Tone } from "@/components/ui";
-import { FREE_LIMITS, connectionState, isPremium, isVerified, needsVerification, type Achievement, type Connection, type Endorsement, type PathStep, type Profile } from "@/lib/types";
+import { Avatar, Card, IconTile, ProgressBar, Tag, btn, input, label, type Tone } from "@/components/ui";
+import { FREE_LIMITS, canNetwork, connectionState, isPremium, isVerified, needsVerification, type Achievement, type Connection, type Endorsement, type PathStep, type Profile } from "@/lib/types";
 import { ConnectionControls } from "@/components/connection-controls";
+import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -20,7 +21,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   const { supabase, user, profile: viewer } = await requireOnboarded();
   const { t } = await getT();
   const P = t.profile;
-  const { data: p } = await supabase.from("profiles").select("*").eq("id", id).maybeSingle<Profile>();
+  const { data: p } = await supabase.from("profiles").select(PROFILE_COLUMNS).eq("id", id).maybeSingle<Profile>();
   if (!p) notFound();
 
   const isOwner = p.id === user.id;
@@ -51,7 +52,8 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   const showVerified = p.role !== "youth" && isVerified(p);
 
   // network: young people and mentors can connect with each other
-  const networkable = !isOwner && viewer.role !== "employer" && p.role !== "employer";
+  // (mentors take part once an admin verified them)
+  const networkable = !isOwner && canNetwork(viewer) && canNetwork(p);
   const { data: links, error: linksError } = networkable
     ? await supabase
         .from("connections")
@@ -160,13 +162,22 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               </a>
             </p>
           )}
-          <ActionForm action={sendMessage} submitLabel={P.sendMessage} pendingLabel={t.common.sending} resetOnSuccess>
-            <input type="hidden" name="recipient_id" value={p.id} />
-            <div>
-              <label htmlFor="body" className={label}>{P.message}</label>
-              <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={P.messagePh(p.full_name.split(" ")[0])} />
+          {contactsLeft === 0 ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-accent bg-sun-soft p-4">
+              <p className="min-w-0 flex-1 text-sm font-semibold text-sun-ink">{t.billing.limitReached}</p>
+              <a href="/pricing" className={btn}>
+                <Crown size={16} aria-hidden="true" /> {t.billing.upgrade}
+              </a>
             </div>
-          </ActionForm>
+          ) : (
+            <ActionForm action={sendMessage} submitLabel={P.sendMessage} pendingLabel={t.common.sending} resetOnSuccess>
+              <input type="hidden" name="recipient_id" value={p.id} />
+              <div>
+                <label htmlFor="body" className={label}>{P.message}</label>
+                <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={P.messagePh(p.full_name.split(" ")[0])} />
+              </div>
+            </ActionForm>
+          )}
         </Card>
       )}
       {isEmployerViewer && viewerPending && (

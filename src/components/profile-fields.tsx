@@ -9,6 +9,11 @@ export function ProfileFields({ profile, t, onboarding = false }: { profile: Pro
   const f = t.fields;
   return (
     <>
+      {!onboarding && profile.role !== "youth" && profile.is_verified && (
+        <p role="note" className="rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">
+          {isEmployer ? f.reverifyEmployer : f.reverify}
+        </p>
+      )}
       <div>
         <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
         <input id="full_name" name="full_name" defaultValue={profile.full_name} required className={input} />
