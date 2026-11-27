@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Action, Card, MapBackdrop, Mark, StatusPill, styles } from '@/components';
+import { InternshipsMapCard } from '@/features/internships/map-card';
 import { useApp } from '@/lib/app-context';
 import { careerTheme } from '@/lib/career';
 import { Step } from '@/lib/data';
@@ -89,6 +90,7 @@ export default function MapScreen() {
       <StatusPill />
       <View style={styles.row}><Mark /><View style={{ flex: 1 }}><Text style={styles.heading}>OneForAll</Text>
         {data.path && <Text style={styles.muted}>{data.path.dream}</Text>}</View></View>
+      <InternshipsMapCard />
       </View>
     <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20, flexGrow: 1 }}>
       {!data.path ? <Card><Mark size={44} /><Text style={styles.text}>{t('noPath')}</Text>
