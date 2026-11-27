@@ -395,6 +395,36 @@ for (let i = 0; i < 25; i++) { try { await post(EPR, `Bulk ${i}`); } catch { /* 
 r = await asService(`select count(*)::int n from public.listings where employer_id = '${EPR}'`);
 check(r.rows[0].n === 20, `at most 20 new listings a day (got ${r.rows[0].n})`);
 
+// migrations 9-15: account, listing search, moderation, name parts, weekly league
+await db.exec(`
+  create schema if not exists storage;
+  create table if not exists storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+  create table if not exists storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid);
+  alter table storage.objects enable row level security;
+  create or replace function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
+`);
+for (const f of ["20261127000009_account", "20261128000010_listing_search", "20261128000011_moderation", "20261128000012_reports_hardening", "20261128000013_remove_anonymous", "20261128000014_name_parts", "20261129000015_weekly_league"]) {
+  await db.exec(readFileSync(fileURLToPath(new URL(`../supabase/migrations/${f}.sql`, import.meta.url)), "utf8"));
+}
+console.log("✓ migrations applied (9-15)");
+
+// weekly league: only people you may see, first name + initial + points, never ids
+await asService(`update public.profiles set is_discoverable = false where id in ('${A}', '${B}')`);
+await asService(`update public.profiles set first_name = 'Boris', last_name = 'Petrov' where id = '${B}'`);
+r = await as(A, `select * from public.weekly_league()`);
+check(r.rows.length === 1 && r.rows[0].is_me === true, "league: a hidden classmate is not on your list, you are");
+check(JSON.stringify(r.fields.map((f) => f.name)) === JSON.stringify(["position", "first_name", "initials", "xp", "is_me"]), "league returns no ids, emails or full names");
+await asService(`update public.profiles set is_discoverable = true where id = '${B}'`);
+await asService(`insert into public.achievements (user_id, title, achieved_on) values ('${B}', 'League test', (now() at time zone 'Europe/Sofia')::date)`);
+r = await as(A, `select * from public.weekly_league()`);
+const boris = r.rows.find((x) => !x.is_me);
+check(boris?.first_name === "Boris" && boris?.initials === "P" && boris?.xp === 40 && boris?.position === 1, `league: a visible classmate shows as "Boris P" with 40 XP for this week's achievement (got ${JSON.stringify(boris)})`);
+check(!r.rows.some((x) => x.first_name === "Emp" || x.first_name === "Senior"), "league lists only young people");
+await asService(`insert into public.achievements (user_id, title, achieved_on) values ('${B}', 'Old', (now() at time zone 'Europe/Sofia')::date - 14)`);
+r = await as(A, `select xp from public.weekly_league() where not is_me`);
+check(r.rows[0]?.xp === 40, "league counts only this week");
+check(await fails(() => asAnon(`select * from public.weekly_league()`)), "signed-out visitors can't read the league");
+
 console.log("\nRLS checks finished.");
 const failedChecks = (globalThis.__fails ?? 0);
 if (failedChecks) { console.log(`${failedChecks} CHECK(S) FAILED`); process.exit(1); }
