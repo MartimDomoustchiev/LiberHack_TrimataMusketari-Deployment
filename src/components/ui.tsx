@@ -215,12 +215,12 @@ export function Avatar({ name, size = 44, src }: { name: string; size?: number; 
   );
 }
 
-export function EmptyState({ title, body, href, cta, icon, tone = "sun" }: { title: string; body: string; href?: string; cta?: string; icon?: IconType; tone?: Tone }) {
+export function EmptyState({ title, body, href, cta, icon, tone = "sun" }: { title: string; body?: string; href?: string; cta?: string; icon?: IconType; tone?: Tone }) {
   return (
     <Card className="flex flex-col items-center py-10 text-center">
       {icon && <IconTile icon={icon} tone={tone} size="lg" />}
       <p className="mt-3 font-heading text-xl font-bold text-heading">{title}</p>
-      <p className="mx-auto mt-1 max-w-md text-sm text-muted">{body}</p>
+      {body && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{body}</p>}
       {href && cta && (
         <Link href={href} className={`${btn} mt-5`}>
           {cta}

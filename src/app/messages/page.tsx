@@ -41,9 +41,9 @@ export default async function MessagesPage() {
 
   return (
     <div>
-      <PageHeader icon={MessageCircle} tone="peach" title={M.title} subtitle={M.sub} />
+      <PageHeader icon={MessageCircle} tone="peach" title={M.title} />
       {partnerIds.length === 0 ? (
-        <EmptyState icon={MessageCircle} tone="peach" title={M.emptyTitle} body={M.emptyBody} />
+        <EmptyState icon={MessageCircle} tone="peach" title={M.emptyTitle} />
       ) : (
         <ul className="space-y-2">
           {partnerIds.map((id) => {
