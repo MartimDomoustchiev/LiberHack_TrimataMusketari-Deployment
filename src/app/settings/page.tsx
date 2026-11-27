@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronDown, LogOut, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { changeName, updateSettings } from "@/app/actions/profile";
-import { changePassword, deleteAccount, removeAvatar, uploadAvatar } from "@/app/actions/account";
+import { changePassword, deleteAccount } from "@/app/actions/account";
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
 import { setTheme } from "@/app/actions/preferences";
@@ -11,9 +11,9 @@ import { ClearNotice } from "@/components/clear-notice";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { InlineEditor } from "@/components/inline-editor";
 import { PasswordInput } from "@/components/password-input";
-import { PhotoInput } from "@/components/photo-input";
+import { AvatarEditor } from "@/components/avatar-editor";
 import { ProfileFields } from "@/components/profile-fields";
-import { Avatar, Card, PageHeader, btnGhost, chip, hint, input, label } from "@/components/ui";
+import { Card, PageHeader, btnGhost, chip, hint, input, label } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
@@ -118,27 +118,22 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       )}
 
       <Section id="photo-title" title={S.photo} sub={S.photoHint}>
-        <div className="flex items-center gap-4">
-          <Avatar name={profile.full_name || "?"} size={72} src={avatarUrl(profile.avatar_path)} />
-          {profile.avatar_path && (
-            <form action={removeAvatar}>
-              <button type="submit" className={btnGhost}>
-                {S.photoRemove}
-              </button>
-            </form>
-          )}
-        </div>
-        <ActionForm action={uploadAvatar} submitLabel={S.photoUpload} pendingLabel={t.common.saving} resetOnSuccess>
-          <div>
-            <label htmlFor="avatar" className={label}>{S.photoUpload}</label>
-            <PhotoInput
-              id="avatar"
-              maxBytes={2 * 1024 * 1024}
-              tooBigMessage={S.errPhotoSize}
-              className="block w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-4 file:py-2 file:font-bold file:text-heading"
-            />
-          </div>
-        </ActionForm>
+        <AvatarEditor
+          name={profile.full_name}
+          src={avatarUrl(profile.avatar_path)}
+          labels={{
+            change: S.photoChange,
+            choose: S.photoChoose,
+            preview: S.photoPreview,
+            none: S.photoNone,
+            done: S.photoDone,
+            saving: t.common.saving,
+            cancel: t.common.cancel,
+            remove: S.photoRemove,
+            errType: S.errPhotoType,
+            errSize: S.errPhotoSize,
+          }}
+        />
       </Section>
 
       <Section id="profile-title" title={S.profile} sub={S.profileSub}>
