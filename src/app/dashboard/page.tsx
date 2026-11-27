@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Award, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, Users } from "lucide-react";
+import { ArrowRight, Award, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, UserPlus, Users } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input, type Tone } from "@/components/ui";
 import { needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
@@ -60,6 +60,12 @@ export default async function DashboardPage() {
     ? await supabase.from("endorsements").select("id", { count: "exact", head: true }).in("achievement_id", ids)
     : { count: 0 };
 
+  const { count: requests } = await supabase
+    .from("connections")
+    .select("id", { count: "exact", head: true })
+    .eq("addressee_id", user.id)
+    .eq("status", "pending");
+
   const done = steps?.filter((s) => s.done).length ?? 0;
   const total = steps?.length ?? 0;
   const pct = total ? Math.round((done / total) * 100) : 0;
@@ -71,6 +77,20 @@ export default async function DashboardPage() {
       <Hello name={profile.full_name} title={d.hi(firstName)} subtitle={profile.headline || d.keepGoing} />
 
       {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
+
+      {(requests ?? 0) > 0 && (
+        <Link
+          href="/network"
+          className="flex flex-wrap items-center gap-4 rounded-3xl border-2 border-lagoon/40 bg-lagoon-soft p-4 transition hover:-translate-y-0.5 hover:shadow-lift"
+        >
+          <IconTile icon={UserPlus} tone="lagoon" />
+          <div className="min-w-0 flex-1">
+            <p className="font-bold text-heading">{t.network.dashTitle(requests ?? 0)}</p>
+            <p className="text-sm text-muted">{t.network.dashBody}</p>
+          </div>
+          <ArrowRight size={18} className="text-lagoon-ink" aria-hidden="true" />
+        </Link>
+      )}
 
       {!profile.is_discoverable && (
         <div className="flex flex-wrap items-center gap-4 rounded-3xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">

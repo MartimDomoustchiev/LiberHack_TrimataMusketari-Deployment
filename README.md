@@ -12,8 +12,10 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
    [20261125000002_grants.sql](supabase/migrations/20261125000002_grants.sql) (table privileges for the API roles), then
    [20261125000003_hardening.sql](supabase/migrations/20261125000003_hardening.sql) (security fixes), then
    [20261125000004_verification.sql](supabase/migrations/20261125000004_verification.sql) (employer and mentor verification), then
-   [20261125000005_premium.sql](supabase/migrations/20261125000005_premium.sql) (premium plan and free-plan limits) in the
+   [20261125000005_premium.sql](supabase/migrations/20261125000005_premium.sql) (premium plan and free-plan limits), then
+   [20261125000006_connections.sql](supabase/migrations/20261125000006_connections.sql) (network: connection requests) in the
    Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`). Check the rules with `npm run test:rls`.
+   **Shortcut:** after the first two files, paste [supabase/run-all-pending.sql](supabase/run-all-pending.sql) once. It contains files 3 to 6 and is safe to run again.
 3. **Auth settings** (Supabase dashboard → Authentication):
    - Providers → Email: **Confirm email = on**.
    - URL Configuration: Site URL = your site URL; add `http://localhost:3000/**` and `https://<your-vercel-domain>/**` to Redirect URLs (the `/**` lets the password-reset link carry `?next=/reset-password`).
@@ -33,6 +35,12 @@ The service-role key is for server code and the seed script only. Never prefix i
 The site is in **Bulgarian by default** with a БГ / EN switch in the header (saved in a `lang` cookie). All text lives in
 [src/lib/i18n/dictionaries.ts](src/lib/i18n/dictionaries.ts). The AI writes paths, CVs and match reasons in the chosen language.
 Supabase's own emails (verification, password reset) are edited in Supabase → Authentication → Email Templates.
+
+## Network
+
+Young people and mentors find each other at `/network` (search by name, skill, city or dream, plus "people like you"
+suggestions), send a connection request with an optional note, and can message each other once it is accepted.
+Employers are not part of the network. Max 30 requests a day.
 
 ## Premium plan (Stripe)
 

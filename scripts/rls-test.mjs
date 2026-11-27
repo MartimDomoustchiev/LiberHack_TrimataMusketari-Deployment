@@ -22,7 +22,8 @@ const hardening = readFileSync(fileURLToPath(new URL("../supabase/migrations/202
 await db.exec(hardening);
 await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000004_verification.sql", import.meta.url)), "utf8"));
 await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000005_premium.sql", import.meta.url)), "utf8"));
-console.log("✓ migrations applied (schema + grants + hardening + verification + premium)");
+await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000006_connections.sql", import.meta.url)), "utf8"));
+console.log("✓ migrations applied (schema + grants + hardening + verification + premium + connections)");
 
 const user = async (role, name) =>
   (await db.query(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
@@ -166,5 +167,48 @@ for (let i = 0; i < 5; i++) { const q = await as(EP, `select public.take_ai_quot
 check(premiumSearches === 5, `premium employer is not limited to 3 searches (got ${premiumSearches})`);
 const c = (await as(EF, `select public.contacts_this_month() as n`)).rows[0].n;
 check(c === 3, `contacts_this_month counts only the caller's own new contacts (got ${c})`);
+
+
+// ---------------- connections (migration 6)
+const Y1 = await user("youth", "Yana"), Y2 = await user("youth", "Yavor"), Y3 = await user("youth", "Hidden Hristo"), M1 = await user("experienced", "Mentor Mila");
+await asService(`update public.profiles set onboarded = true, is_discoverable = true where id in ('${Y1}', '${Y2}', '${M1}')`);
+await asService(`update public.profiles set onboarded = true, is_discoverable = false where id = '${Y3}'`);
+check(await fails(() => as(Y1, `insert into public.messages (sender_id, recipient_id, body) values ('${Y1}', '${Y2}', 'hi')`)), "youth cannot message another youth before connecting");
+const req = (await as(Y1, `insert into public.connections (requester_id, addressee_id, note) values ('${Y1}', '${Y2}', 'Same dream!') returning id`)).rows[0].id;
+check(true, "youth can send a connection request to a discoverable youth");
+check(await fails(() => as(Y1, `insert into public.connections (requester_id, addressee_id) values ('${Y1}', '${Y3}')`)), "cannot send a request to a NON-discoverable person");
+check(await fails(() => as(E, `insert into public.connections (requester_id, addressee_id) values ('${E}', '${Y2}')`)), "employers cannot use connections (no way around the free-plan limits)");
+check(await fails(() => as(Y2, `insert into public.connections (requester_id, addressee_id) values ('${Y2}', '${Y1}')`)), "only one request per pair");
+r = await as(Y1, `update public.connections set status = 'accepted' where id = '${req}'`);
+check(r.affectedRows === 0, "the requester cannot accept their own request");
+check(await fails(() => as(Y2, `update public.connections set note = 'changed' where id = '${req}'`)), "the note and people on a request cannot be changed");
+r = await as(Y2, `select id from public.profiles where id = '${Y1}'`);
+check(r.rows.length === 1, "the receiver can see who sent the request");
+r = await as(Y2, `update public.connections set status = 'accepted' where id = '${req}'`);
+check(r.affectedRows === 1, "the receiver can accept the request");
+await as(Y1, `insert into public.messages (sender_id, recipient_id, body) values ('${Y1}', '${Y2}', 'hello friend')`);
+await as(Y2, `insert into public.messages (sender_id, recipient_id, body) values ('${Y2}', '${Y1}', 'hello back')`);
+check(true, "connected people can message each other both ways");
+await asService(`update public.profiles set is_discoverable = false where id = '${Y2}'`);
+r = await as(Y1, `select id from public.achievements where user_id = '${Y2}'`);
+await asService(`insert into public.achievements (user_id, title) values ('${Y2}', 'Private-ish')`);
+r = await as(Y1, `select id from public.achievements where user_id = '${Y2}'`);
+check(r.rows.length === 1, "connections see each other's achievements even when not discoverable");
+r = await as(Y3, `select id from public.achievements where user_id = '${Y2}'`);
+check(r.rows.length === 0, "people who are not connected still cannot");
+r = await as(Y1, `select public.connected_with('${Y2}') as c`);
+check(r.rows[0].c === true, "connected_with() answers only for the signed-in user");
+await as(Y1, `delete from public.connections where id = '${req}'`);
+check(await fails(() => as(Y1, `insert into public.messages (sender_id, recipient_id, body) values ('${Y1}', '${M1}', 'hi')`)), "no messaging a mentor without a connection");
+const req2 = (await as(M1, `insert into public.connections (requester_id, addressee_id) values ('${M1}', '${Y1}') returning id`)).rows[0].id;
+r = await as(Y1, `update public.connections set status = 'declined' where id = '${req2}'`);
+check(r.affectedRows === 1, "a request can be declined");
+check(await fails(() => as(M1, `insert into public.messages (sender_id, recipient_id, body) values ('${M1}', '${Y1}', 'please')`)), "after a decline the sender still cannot message");
+let sentToday = 0;
+const many = [];
+for (let i = 0; i < 31; i++) { const k = await user("youth", `Peer ${i}`); many.push(k); }
+await asService(`update public.profiles set onboarded = true, is_discoverable = true where id in (${many.map((k) => `'${k}'`).join(",")})`);
+for (const k of many) { try { await as(Y3, `insert into public.connections (requester_id, addressee_id) values ('${Y3}', '${k}')`); sentToday++; } catch {} }
+check(sentToday === 30, `at most 30 connection requests a day (got ${sentToday})`);
 
 console.log("\nRLS checks finished.");

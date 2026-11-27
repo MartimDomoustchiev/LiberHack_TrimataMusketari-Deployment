@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Award, Crown, FileText, House, MessageCircle, Route, Search, ShieldCheck, Telescope } from "lucide-react";
+import { Award, Crown, FileText, House, MessageCircle, Route, Search, ShieldCheck, Telescope, Users } from "lucide-react";
 
-const ICONS = { home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search, youth: Telescope, admin: ShieldCheck, premium: Crown };
+const ICONS = { home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search, youth: Telescope, admin: ShieldCheck, premium: Crown, network: Users };
 export type NavIcon = keyof typeof ICONS;
 export type NavItem = { href: string; label: string; icon: NavIcon };
 

@@ -4,7 +4,8 @@ import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
 import { Avatar, Card, IconTile, ProgressBar, Tag, input, label, type Tone } from "@/components/ui";
-import { FREE_LIMITS, isPremium, isVerified, needsVerification, type Achievement, type Endorsement, type PathStep, type Profile } from "@/lib/types";
+import { FREE_LIMITS, connectionState, isPremium, isVerified, needsVerification, type Achievement, type Connection, type Endorsement, type PathStep, type Profile } from "@/lib/types";
+import { ConnectionControls } from "@/components/connection-controls";
 import { formatDate, getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -48,6 +49,17 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   const canMessage = isEmployerViewer && !viewerPending;
   const title = p.role === "employer" ? p.company_name || p.full_name : p.full_name;
   const showVerified = p.role !== "youth" && isVerified(p);
+
+  // network: young people and mentors can connect with each other
+  const networkable = !isOwner && viewer.role !== "employer" && p.role !== "employer";
+  const { data: links, error: linksError } = networkable
+    ? await supabase
+        .from("connections")
+        .select("*")
+        .or(`and(requester_id.eq.${user.id},addressee_id.eq.${p.id}),and(requester_id.eq.${p.id},addressee_id.eq.${user.id})`)
+        .returns<Connection[]>()
+    : { data: [] as Connection[], error: null };
+  const connection = networkable && !linksError ? connectionState(user.id, p.id, links ?? []) : null;
 
   // free employers: how many new conversations are left this month
   let contactsLeft: number | null = null;
@@ -120,6 +132,11 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                 <p className="mb-2 font-heading text-lg font-bold text-heading">{path.dream}</p>
                 {steps && steps.length > 0 && <ProgressBar done={steps.filter((s) => s.done).length} total={steps.length} t={t} />}
               </div>
+            </div>
+          )}
+          {connection && (
+            <div className="rounded-2xl border border-border bg-surface-2 p-4">
+              <ConnectionControls state={connection} otherId={p.id} t={t} />
             </div>
           )}
           {isOwner && !p.is_discoverable && p.role !== "employer" && (

@@ -4,6 +4,7 @@
 alter table public.profiles add column if not exists is_verified boolean not null default false;
 alter table public.profiles add column if not exists is_admin boolean not null default false;
 alter table public.profiles add column if not exists verification_note text not null default '';
+alter table public.profiles drop constraint if exists profiles_verification_note_len;
 alter table public.profiles add constraint profiles_verification_note_len check (char_length(verification_note) <= 300) not valid;
 
 create or replace function public.is_admin(uid uuid)

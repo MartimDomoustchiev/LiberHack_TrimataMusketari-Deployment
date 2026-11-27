@@ -7,6 +7,7 @@ alter table public.profiles add column if not exists plan text not null default 
 alter table public.profiles add column if not exists plan_renews_at timestamptz;
 alter table public.profiles add column if not exists stripe_customer_id text;
 alter table public.profiles add column if not exists stripe_subscription_id text;
+alter table public.profiles drop constraint if exists profiles_plan_values;
 alter table public.profiles add constraint profiles_plan_values check (plan in ('free', 'premium')) not valid;
 
 create or replace function public.is_premium(uid uuid)

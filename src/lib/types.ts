@@ -81,4 +81,31 @@ export type Message = {
   created_at: string;
 };
 
+export type Connection = {
+  id: string;
+  requester_id: string;
+  addressee_id: string;
+  status: "pending" | "accepted" | "declined";
+  note: string;
+  created_at: string;
+};
+
+/** How the signed-in user relates to someone else in the network. */
+export type ConnectionState =
+  | { kind: "none" }
+  | { kind: "sent"; id: string }
+  | { kind: "incoming"; id: string; note: string }
+  | { kind: "connected"; id: string };
+
+export function connectionState(me: string, other: string, rows: Connection[]): ConnectionState {
+  const c = rows.find(
+    (r) => (r.requester_id === me && r.addressee_id === other) || (r.requester_id === other && r.addressee_id === me),
+  );
+  if (!c) return { kind: "none" };
+  if (c.status === "accepted") return { kind: "connected", id: c.id };
+  // a declined request looks "sent" to the sender, so a decline is never announced
+  if (c.requester_id === me) return { kind: "sent", id: c.id };
+  return c.status === "pending" ? { kind: "incoming", id: c.id, note: c.note } : { kind: "none" };
+}
+
 export const OPEN_TO_OPTIONS = ["full-time", "part-time", "advisory", "mentoring"] as const;

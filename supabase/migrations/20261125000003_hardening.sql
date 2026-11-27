@@ -61,16 +61,27 @@ create trigger achievements_clear_endorsements
 
 -- ---------------------------------------------------------------- limits enforced by the database
 -- (the app checks these too; NOT VALID = enforced for new and changed rows, existing rows untouched)
+alter table public.achievements drop constraint if exists achievements_title_len;
 alter table public.achievements add constraint achievements_title_len check (char_length(title) between 1 and 200) not valid;
+alter table public.achievements drop constraint if exists achievements_desc_len;
 alter table public.achievements add constraint achievements_desc_len check (char_length(description) <= 2000) not valid;
+alter table public.achievements drop constraint if exists achievements_proof_http;
 alter table public.achievements add constraint achievements_proof_http check (proof_url is null or proof_url ~* '^https?://') not valid;
+alter table public.profiles drop constraint if exists profiles_name_len;
 alter table public.profiles add constraint profiles_name_len check (char_length(full_name) <= 80) not valid;
+alter table public.profiles drop constraint if exists profiles_headline_len;
 alter table public.profiles add constraint profiles_headline_len check (char_length(headline) <= 160) not valid;
+alter table public.profiles drop constraint if exists profiles_bio_len;
 alter table public.profiles add constraint profiles_bio_len check (char_length(bio) <= 1000) not valid;
+alter table public.profiles drop constraint if exists profiles_city_len;
 alter table public.profiles add constraint profiles_city_len check (char_length(city) <= 80) not valid;
+alter table public.profiles drop constraint if exists profiles_company_len;
 alter table public.profiles add constraint profiles_company_len check (char_length(company_name) <= 100) not valid;
+alter table public.paths drop constraint if exists paths_dream_len;
 alter table public.paths add constraint paths_dream_len check (char_length(dream) <= 120) not valid;
+alter table public.path_steps drop constraint if exists steps_title_len;
 alter table public.path_steps add constraint steps_title_len check (char_length(title) <= 120) not valid;
+alter table public.path_steps drop constraint if exists steps_desc_len;
 alter table public.path_steps add constraint steps_desc_len check (char_length(description) <= 500) not valid;
 
 -- ---------------------------------------------------------------- AI rate limit without races

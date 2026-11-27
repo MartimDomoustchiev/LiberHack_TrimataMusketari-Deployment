@@ -15,13 +15,14 @@ function links(t: Dict): Record<"youth" | "experienced" | "employer", NavItem[]>
       { href: "/path", label: t.nav.path, icon: "path" },
       { href: "/log", label: t.nav.log, icon: "log" },
       { href: "/cv", label: t.nav.cv, icon: "cv" },
+      { href: "/network", label: t.network.navLabel, icon: "network" },
       { href: "/messages", label: t.nav.messages, icon: "messages" },
     ],
     experienced: [
       { href: "/dashboard", label: t.nav.home, icon: "home" },
       { href: "/discover", label: t.nav.youth, icon: "youth" },
+      { href: "/network", label: t.network.navLabel, icon: "network" },
       { href: "/log", label: t.nav.log, icon: "log" },
-      { href: "/cv", label: t.nav.cv, icon: "cv" },
       { href: "/messages", label: t.nav.messages, icon: "messages" },
     ],
     employer: [
