@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useId, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Award, Crown, FileText, House, MessageCircle, Route, Search, ShieldCheck, Telescope, Users } from "lucide-react";
+import { Award, Crown, FileText, House, Menu, MessageCircle, Route, Search, ShieldCheck, Telescope, Users, X } from "lucide-react";
 
 const ICONS = { home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search, youth: Telescope, admin: ShieldCheck, premium: Crown, network: Users };
 export type NavIcon = keyof typeof ICONS;
@@ -42,41 +43,49 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   );
 }
 
-/**
- * Phone: a fixed bottom tab bar. Rendered outside the header, because the header's
- * backdrop blur would otherwise become the containing block for position: fixed.
- */
-export function MobileTabBar({ items, label }: { items: NavItem[]; label: string }) {
+/** The native popover handles Escape, outside taps and keyboard focus. */
+export function MobileMenu({ items, label, children }: { items: NavItem[]; label: string; children: ReactNode }) {
   const pathname = usePathname();
-  if (items.length === 0) return null;
+  const id = useId();
 
   return (
-      <div
-        className="no-print fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/95 px-2 pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 backdrop-blur md:hidden"
+    <div className="group md:hidden">
+      <button
+        type="button"
+        popoverTarget={id}
         aria-label={label}
-        role="navigation"
+        className="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-heading"
       >
-        <div className="mx-auto flex max-w-md justify-around">
-          {items.map(({ href, label, icon }) => {
-            const Icon = ICONS[icon];
-            const active = isActive(pathname, href);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-current={active ? "page" : undefined}
-                className={`flex min-w-14 flex-col items-center gap-0.5 rounded-2xl px-2 py-1 text-[11px] font-bold transition ${
-                  active ? "text-brand" : "text-muted"
-                }`}
-              >
-                <span className={`flex h-8 w-12 items-center justify-center rounded-full ${active ? "bg-brand-soft" : ""}`}>
-                  <Icon size={20} strokeWidth={2.3} aria-hidden="true" />
-                </span>
-                {label}
-              </Link>
-            );
-          })}
-        </div>
+        <Menu size={20} className="group-has-[:popover-open]:hidden" aria-hidden="true" />
+        <X size={20} className="hidden group-has-[:popover-open]:block" aria-hidden="true" />
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        role="group"
+        aria-label={label}
+        className="fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:hidden"
+        onClick={(event) => {
+          if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.hidePopover();
+        }}
+        onSubmit={(event) => event.currentTarget.hidePopover()}
+      >
+        {items.map(({ href, label, icon }) => {
+          const Icon = ICONS[icon];
+          const active = isActive(pathname, href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold ${active ? "bg-brand-soft text-brand" : "hover:bg-surface-2"}`}
+            >
+              <Icon size={18} aria-hidden="true" /> {label}
+            </Link>
+          );
+        })}
+        {children}
       </div>
+    </div>
   );
 }

@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { LogOut, Settings } from "lucide-react";
+import { LogOut, Settings, Tag, UserPlus } from "lucide-react";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
 import { Avatar, btn, btnGhost, LogoMark } from "@/components/ui";
-import { MobileTabBar, NavLinks, type NavItem } from "@/components/nav-links";
+import { MobileMenu, NavLinks, type NavItem } from "@/components/nav-links";
 import { getT } from "@/lib/i18n/server";
 import type { Dict, Lang } from "@/lib/i18n/dictionaries";
+
+const menuLink = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-bold text-heading hover:bg-surface-2";
 
 function links(t: Dict): Record<"youth" | "experienced" | "employer", NavItem[]> {
   return {
@@ -43,7 +45,7 @@ function LangSwitch({ lang, label }: { lang: Lang; label: string }) {
           <button
             aria-pressed={lang === l}
             lang={l}
-            className={`rounded-full px-2 py-1 transition sm:px-2.5 ${lang === l ? "bg-brand text-brand-fg" : "text-muted hover:text-heading"}`}
+            className={`min-h-11 min-w-11 rounded-full px-2 py-1 transition md:min-h-0 md:min-w-0 md:px-2.5 ${lang === l ? "bg-brand text-brand-fg" : "text-muted hover:text-heading"}`}
           >
             {l === "bg" ? "БГ" : "EN"}
           </button>
@@ -59,56 +61,85 @@ export async function Nav() {
   if (profile?.is_admin) items.push({ href: "/admin", label: t.nav.admin, icon: "admin" });
 
   return (
-    <>
-      <header className="no-print sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur-lg">
-        <nav className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-3" aria-label={t.nav.top}>
-          <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 font-heading text-xl font-bold text-heading">
-            <LogoMark />
-            <span>
-              One<span className="text-brand">ForAll</span>
-            </span>
-          </Link>
-          <NavLinks items={items} />
-          <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <LangSwitch lang={lang} label={t.nav.language} />
+    <header className="no-print sticky top-0 z-20 border-b border-border/70 bg-background/95 backdrop-blur-lg">
+      <nav className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 md:h-auto md:gap-3 md:py-3" aria-label={t.nav.top}>
+        <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 font-heading text-xl font-bold text-heading">
+          <LogoMark />
+          <span>
+            One<span className="text-brand">ForAll</span>
+          </span>
+        </Link>
+        <NavLinks items={items} />
+        <div className="ml-auto hidden items-center gap-2 md:flex">
+          <LangSwitch lang={lang} label={t.nav.language} />
+          {user ? (
+            <>
+              {profile?.onboarded && (
+                <Link
+                  href="/settings"
+                  className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
+                >
+                  <Avatar name={profile.full_name || "Me"} size={30} />
+                  <Settings size={15} aria-hidden="true" />
+                  <span className="sr-only">{t.common.settings}</span>
+                </Link>
+              )}
+              <form action={signOut}>
+                <button
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-danger"
+                  aria-label={t.common.signOut}
+                  title={t.common.signOut}
+                >
+                  <LogOut size={18} aria-hidden="true" />
+                </button>
+              </form>
+            </>
+          ) : (
+            <>
+              <Link href="/login" className={btnGhost}>
+                {t.common.signIn}
+              </Link>
+              <Link href="/signup" className={btn}>
+                {t.common.joinFree}
+              </Link>
+            </>
+          )}
+        </div>
+        <div className="ml-auto flex items-center gap-2 md:hidden">
+          {!user && (
+            <Link href="/login" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-heading hover:text-brand">{t.common.signIn}</Link>
+          )}
+          <MobileMenu items={items} label={t.nav.menu}>
             {user ? (
               <>
                 {profile?.onboarded && (
-                  <Link
-                    href="/settings"
-                    className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
-                  >
-                    <Avatar name={profile.full_name || "Me"} size={30} />
-                    <Settings size={15} aria-hidden="true" />
-                    <span className="sr-only">{t.common.settings}</span>
+                  <Link href="/settings" className={menuLink}>
+                    <Settings size={18} aria-hidden="true" /> {t.common.settings}
                   </Link>
                 )}
                 <form action={signOut}>
-                  <button
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-danger"
-                    aria-label={t.common.signOut}
-                    title={t.common.signOut}
-                  >
-                    <LogOut size={18} aria-hidden="true" />
+                  <button className={menuLink}>
+                    <LogOut size={18} aria-hidden="true" /> {t.common.signOut}
                   </button>
                 </form>
               </>
             ) : (
               <>
-                <span className="hidden sm:block">
-                  <Link href="/login" className={btnGhost}>
-                    {t.common.signIn}
-                  </Link>
-                </span>
-                <Link href="/signup" className={btn.replace("px-5", "px-3.5 sm:px-5")}>
-                  {t.common.joinFree}
+                <Link href="/signup" className={menuLink}>
+                  <UserPlus size={18} aria-hidden="true" /> {t.common.joinFree}
+                </Link>
+                <Link href="/pricing" className={menuLink}>
+                  <Tag size={18} aria-hidden="true" /> {t.nav.pricing}
                 </Link>
               </>
             )}
-          </div>
-        </nav>
-      </header>
-      <MobileTabBar items={items} label={t.nav.main} />
-    </>
+            <div className="mt-1 flex items-center justify-between gap-2 border-t border-border px-3 pt-2 pb-1">
+              <span className="text-sm font-semibold text-muted">{t.nav.language}</span>
+              <LangSwitch lang={lang} label={t.nav.language} />
+            </div>
+          </MobileMenu>
+        </div>
+      </nav>
+    </header>
   );
 }

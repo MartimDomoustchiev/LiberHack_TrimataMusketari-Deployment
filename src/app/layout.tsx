@@ -29,10 +29,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {t.nav.skip}
         </a>
         <Nav />
-        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-28 pt-8 md:pb-12">
+        <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 pb-10 pt-8 sm:pb-12">
           {children}
         </main>
-        <footer className="no-print hidden border-t border-border py-6 text-center text-sm text-muted md:block">
+        <footer className="no-print border-t border-border px-4 py-5 text-center text-sm text-muted sm:py-6">
           <span className="font-heading font-semibold">OneForAll</span> · {t.common.appTagline} ·{" "}
           <a href="/pricing" className="font-semibold hover:text-brand">
             {t.nav.pricing}
