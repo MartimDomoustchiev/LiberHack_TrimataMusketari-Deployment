@@ -82,9 +82,11 @@ export async function generateCv(
   };
 
   try {
-    const { output } = await withModelFallback((model) =>
+    const { output } = await withModelFallback((model, abortSignal) =>
       generateText({
       model,
+      abortSignal,
+      maxRetries: 1, // fail over to the next model quickly
       output: Output.object({ schema: CvSchema }),
       system:
         "You write honest, concise CVs for young people with little experience. " +

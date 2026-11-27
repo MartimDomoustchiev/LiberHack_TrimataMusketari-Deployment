@@ -107,9 +107,11 @@ export async function rankCandidates(
   if (candidates.length === 0) return { ranked: [], usedFallback: false };
 
   try {
-    const { output } = await withModelFallback((model) =>
+    const { output } = await withModelFallback((model, abortSignal) =>
       generateText({
       model,
+      abortSignal,
+      maxRetries: 1, // fail over to the next model quickly
       output: Output.object({ schema: RankingSchema }),
       system:
         "You help employers find the right person. Rank the candidates for the employer's need and give a one-sentence reason for each, " +

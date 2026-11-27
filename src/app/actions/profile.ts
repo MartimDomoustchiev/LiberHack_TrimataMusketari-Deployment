@@ -39,6 +39,7 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
       .update({ ...base, company_name, declared_skills: [] })
       .eq("id", user.id);
     if (error) return { error: "Could not save your profile. Try again." };
+    revalidatePath("/", "layout"); // refresh the nav for the new role
     redirect("/dashboard");
   }
 
@@ -51,6 +52,7 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
       .eq("id", user.id);
     if (error) return { error: "Could not save your profile. Try again." };
     await syncProfileSkills(supabase, user.id);
+    revalidatePath("/", "layout"); // refresh the nav for the new role
     redirect("/dashboard");
   }
 
@@ -67,6 +69,7 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   const { steps, usedFallback } = await generatePath(dream);
   const saved = await replacePath(supabase, user.id, dream, steps);
   if (!saved.ok) return { error: saved.message };
+  revalidatePath("/", "layout"); // refresh the nav for the new role
   redirect(usedFallback ? "/path?notice=fallback" : "/path");
 }
 

@@ -36,9 +36,11 @@ export async function generatePath(
   dream: string,
 ): Promise<{ steps: GeneratedStep[]; usedFallback: boolean }> {
   try {
-    const { output } = await withModelFallback((model) =>
+    const { output } = await withModelFallback((model, abortSignal) =>
       generateText({
       model,
+      abortSignal,
+      maxRetries: 1, // fail over to the next model quickly
       output: Output.object({ schema: PathSchema }),
       system:
         "You are a friendly career coach for young people in Bulgaria and Europe who have little or no experience. " +

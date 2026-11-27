@@ -46,7 +46,7 @@ Creates already-confirmed demo users (employer `pixel@demo.oneforall.test`, seni
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publishable key (`sb_publishable_…`) |
    | `SUPABASE_SERVICE_ROLE_KEY` | secret key. Needed only for the seed script, so you can leave it out of Vercel |
    | `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini key (used when set) |
-   | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite`, `gemini-2.5-flash-lite` |
+   | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite`, `gemini-3.5-flash,gemini-3.6-flash` (backups, comma-separated) |
    | `AI_GATEWAY_API_KEY`, `AI_MODEL` | only if you use the AI Gateway instead of Gemini |
 
    `RESEND_API_KEY` is **not** read by the app. It lives in Supabase's SMTP settings.
