@@ -105,30 +105,30 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   redirect(usedFallback ? "/path?notice=fallback" : "/path");
 }
 
-const PART_COLUMN = { first: "first_name", middle: "middle_name", last: "last_name" } as const;
-
 /**
- * Changes ONE part of the name: first, middle or last (each has its own box in Settings). The database
- * joins the parts into full_name. A verified employer or mentor must be verified again, as with any name change.
+ * Changes the whole name at once: first, middle (optional) and last name come from one form in Settings.
+ * The database joins the parts into full_name. A verified employer or mentor must be verified again,
+ * as with any name change.
  */
-export async function changeNamePart(_prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function changeName(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
-  const part = str(formData, "part", 10);
-  if (part !== "first" && part !== "middle" && part !== "last") return { error: t.profileActions.errSettings };
-  const parts = {
-    first: profile.first_name ?? "",
-    middle: profile.middle_name ?? "",
-    last: profile.last_name ?? "",
-  };
-  parts[part] = str(formData, "value", NAME_PART_MAX + 1);
-  const check = checkNameParts(parts);
+  const check = checkNameParts({
+    first: str(formData, "first_name", NAME_PART_MAX + 1),
+    middle: str(formData, "middle_name", NAME_PART_MAX + 1),
+    last: str(formData, "last_name", NAME_PART_MAX + 1),
+  });
   if (!check.ok) return { error: nameError(t, check.part) };
-  const value = check.parts[part];
-  if (value === parts[part] && value === (profile[PART_COLUMN[part]] ?? "")) return { ok: true, message: t.settings.nameSaved };
-  const blocked = await moderationError(t, [value]);
+  const { first, middle, last } = check.parts;
+  const unchanged =
+    first === (profile.first_name ?? "") && middle === (profile.middle_name ?? "") && last === (profile.last_name ?? "");
+  if (unchanged) return { ok: true, message: t.settings.nameSaved };
+  const blocked = await moderationError(t, [joinName(check.parts)]);
   if (blocked) return { error: blocked };
-  const { error } = await supabase.from("profiles").update({ [PART_COLUMN[part]]: value }).eq("id", user.id);
+  const { error } = await supabase
+    .from("profiles")
+    .update({ first_name: first, middle_name: middle, last_name: last })
+    .eq("id", user.id);
   if (error) return { error: t.profileActions.errSettings };
   revalidatePath("/", "layout");
   return { ok: true, message: t.settings.nameSaved };

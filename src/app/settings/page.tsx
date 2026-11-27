@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogOut, Pencil, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { changeNamePart, updateSettings } from "@/app/actions/profile";
+import { changeName, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount } from "@/app/actions/account";
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
@@ -85,9 +85,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   const S = t.settings;
   const deleteFailed = sp.deleteFailed === "1";
   const nameParts = [
-    { part: "first", label: t.common.firstName, value: profile.first_name ?? "", autoComplete: "given-name" },
-    { part: "middle", label: t.common.middleName.replace(/\s*\(.*\)$/, ""), value: profile.middle_name ?? "", autoComplete: "additional-name" },
-    { part: "last", label: t.common.lastName, value: profile.last_name ?? "", autoComplete: "family-name" },
+    { id: "first_name", label: t.common.firstName, value: profile.first_name ?? "", autoComplete: "given-name", optional: false },
+    { id: "middle_name", label: t.common.middleName, value: profile.middle_name ?? "", autoComplete: "additional-name", optional: true },
+    { id: "last_name", label: t.common.lastName, value: profile.last_name ?? "", autoComplete: "family-name", optional: false },
   ] as const;
   const emailChange = typeof sp.emailChange === "string" ? sp.emailChange : "";
   const emailNotice =
@@ -172,41 +172,41 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       <Section id="account-title" title={S.account} sub={S.accountSub}>
         {/* each is a bubble that shows its value (the password stays hidden); pressing it opens the form to change it */}
-        {/* the name is three bubbles: first, middle (optional) and last name, each changed on its own */}
-        {nameParts.map(({ part, label: text, value, autoComplete }) => (
-          <InlineEditor
-            key={part}
-            className={bubble}
-            summaryClassName={bubbleSummary}
-            summary={<BubbleRow label={text} value={value || S.notSet} change={S.change} />}
-            action={changeNamePart}
-            submitLabel={t.common.save}
-            pendingLabel={t.common.saving}
-            cancelLabel={t.common.cancel}
-            formClassName={bubbleForm}
-            showSavedMessage
-          >
-            {profile.role !== "youth" && profile.is_verified && (
-              <p role="note" className="rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
-                {profile.role === "employer" ? t.fields.reverifyEmployer : t.fields.reverify}
-              </p>
-            )}
-            <input type="hidden" name="part" value={part} />
-            <div>
-              <label htmlFor={`name-${part}`} className={label}>{text}</label>
-              <input
-                id={`name-${part}`}
-                name="value"
-                defaultValue={value}
-                required={part !== "middle"}
-                minLength={part === "middle" ? undefined : 2}
-                maxLength={40}
-                autoComplete={autoComplete}
-                className={input}
-              />
-            </div>
-          </InlineEditor>
-        ))}
+        {/* one name bubble: pressing it opens all three parts (first, middle, last) together */}
+        <InlineEditor
+          className={bubble}
+          summaryClassName={bubbleSummary}
+          summary={<BubbleRow label={S.nameTitle} value={profile.full_name} change={S.change} />}
+          action={changeName}
+          submitLabel={S.nameSave}
+          pendingLabel={t.common.saving}
+          cancelLabel={t.common.cancel}
+          formClassName={bubbleForm}
+          showSavedMessage
+        >
+          {profile.role !== "youth" && profile.is_verified && (
+            <p role="note" className="rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
+              {profile.role === "employer" ? t.fields.reverifyEmployer : t.fields.reverify}
+            </p>
+          )}
+          <div className="grid gap-3 sm:grid-cols-3">
+            {nameParts.map(({ id, label: text, value, autoComplete, optional }) => (
+              <div key={id}>
+                <label htmlFor={`name-${id}`} className={label}>{text}</label>
+                <input
+                  id={`name-${id}`}
+                  name={id}
+                  defaultValue={value}
+                  required={!optional}
+                  minLength={optional ? undefined : 2}
+                  maxLength={40}
+                  autoComplete={autoComplete}
+                  className={input}
+                />
+              </div>
+            ))}
+          </div>
+        </InlineEditor>
 
         <InlineEditor
           className={bubble}
