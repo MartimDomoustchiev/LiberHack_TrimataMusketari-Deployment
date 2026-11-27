@@ -79,7 +79,7 @@ export function ActionForm({
   disabled?: boolean;
   note?: ReactNode;
   secondary?: ReactNode;
-  onSuccess?: () => void;
+  onSuccess?: (message?: string) => void;
   successExtra?: ReactNode;
 }) {
   const noteId = useId();
@@ -91,12 +91,14 @@ export function ActionForm({
   }, undefined as ActionState);
 
   const onSuccessRef = useRef(onSuccess);
+  const messageRef = useRef<string | undefined>(undefined);
   useEffect(() => {
     onSuccessRef.current = onSuccess;
+    messageRef.current = state?.message;
   });
   const nonce = state?.ok ? state.nonce : undefined;
   useEffect(() => {
-    if (nonce) onSuccessRef.current?.();
+    if (nonce) onSuccessRef.current?.(messageRef.current);
   }, [nonce]);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {

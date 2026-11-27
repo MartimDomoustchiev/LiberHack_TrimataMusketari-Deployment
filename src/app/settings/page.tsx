@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LogOut, Settings } from "lucide-react";
+import { ChevronDown, LogOut, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { changeName, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount, removeAvatar, uploadAvatar } from "@/app/actions/account";
@@ -9,6 +9,7 @@ import { setLang } from "@/app/actions/lang";
 import { setTheme } from "@/app/actions/preferences";
 import { ClearNotice } from "@/components/clear-notice";
 import { ConfirmDelete } from "@/components/confirm-delete";
+import { InlineEditor } from "@/components/inline-editor";
 import { PasswordInput } from "@/components/password-input";
 import { PhotoInput } from "@/components/photo-input";
 import { ProfileFields } from "@/components/profile-fields";
@@ -24,9 +25,25 @@ export async function generateMetadata() {
   return { title: t.titles.settings };
 }
 
-/** One rectangular box inside a section, for a single thing the person can change. */
-const box = "space-y-3 rounded-2xl border border-border p-4 sm:p-5";
-const boxTitle = "font-heading text-base font-bold text-heading";
+/** A bubble for one thing the person can change: closed it shows the value, open it shows the form. */
+const bubble = "rounded-2xl border border-border bg-surface-2 transition open:bg-surface open:shadow-card";
+const bubbleSummary =
+  "flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-2xl px-4 py-3 transition hover:bg-surface sm:px-5 [&::-webkit-details-marker]:hidden";
+const bubbleForm = "space-y-4 border-t border-border p-4 sm:p-5";
+
+function BubbleRow({ label: text, value, change }: { label: string; value: string; change: string }) {
+  return (
+    <>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs font-semibold text-muted">{text}</span>
+        <span className="block truncate font-bold text-heading">{value}</span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand">
+        {change} <ChevronDown size={16} aria-hidden="true" />
+      </span>
+    </>
+  );
+}
 
 function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: ReactNode }) {
   return (
@@ -145,60 +162,80 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       </Section>
 
       <Section id="account-title" title={S.account} sub={S.accountSub}>
-        {/* one box for each thing that can be changed, each with its own button */}
-        <div className={box}>
-          <h3 className={boxTitle}>{S.nameTitle}</h3>
+        {/* each is a bubble that shows its value (the password stays hidden); pressing it opens the form to change it */}
+        <InlineEditor
+          className={bubble}
+          summaryClassName={bubbleSummary}
+          summary={<BubbleRow label={S.nameTitle} value={profile.full_name} change={S.change} />}
+          action={changeName}
+          submitLabel={S.nameSave}
+          pendingLabel={t.common.saving}
+          cancelLabel={t.common.cancel}
+          formClassName={bubbleForm}
+          showSavedMessage
+        >
           {profile.role !== "youth" && profile.is_verified && (
             <p role="note" className="rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
               {profile.role === "employer" ? t.fields.reverifyEmployer : t.fields.reverify}
             </p>
           )}
-          <ActionForm action={changeName} submitLabel={S.nameSave} pendingLabel={t.common.saving}>
-            <div>
-              <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
-              <input id="full_name" name="full_name" defaultValue={profile.full_name} required maxLength={80} autoComplete="name" className={input} />
-            </div>
-          </ActionForm>
-        </div>
+          <div>
+            <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
+            <input id="full_name" name="full_name" defaultValue={profile.full_name} required maxLength={80} autoComplete="name" className={input} />
+          </div>
+        </InlineEditor>
 
-        <div className={box}>
-          <h3 className={boxTitle}>{S.emailTitle}</h3>
-          <p className="text-sm">
-            <span className="font-bold text-heading">{S.emailCurrent}:</span> <span className="break-all text-muted">{user.email}</span>
-          </p>
-          <ActionForm action={requestEmailChange} submitLabel={S.emailSend} pendingLabel={t.common.saving}>
-            <div>
-              <label htmlFor="new-email" className={label}>{S.emailNew}</label>
-              <input id="new-email" name="email" type="email" autoComplete="email" required className={input} />
-            </div>
-            <div>
-              <label htmlFor="email-password" className={label}>{S.passwordCurrent}</label>
-              <PasswordInput id="email-password" name="password" autoComplete="current-password" showLabel={t.common.showPassword} />
-              <p className={hint}>{S.emailHint}</p>
-            </div>
-          </ActionForm>
-        </div>
+        <InlineEditor
+          className={bubble}
+          summaryClassName={bubbleSummary}
+          summary={<BubbleRow label={S.emailLabel} value={user.email ?? ""} change={S.change} />}
+          action={requestEmailChange}
+          submitLabel={S.emailSend}
+          pendingLabel={t.common.saving}
+          cancelLabel={t.common.cancel}
+          formClassName={bubbleForm}
+          showSavedMessage
+          clearOnSuccess
+        >
+          <div>
+            <label htmlFor="new-email" className={label}>{S.emailNew}</label>
+            <input id="new-email" name="email" type="email" autoComplete="email" required className={input} />
+          </div>
+          <div>
+            <label htmlFor="email-password" className={label}>{S.passwordCurrent}</label>
+            <PasswordInput id="email-password" name="password" autoComplete="current-password" showLabel={t.common.showPassword} />
+            <p className={hint}>{S.emailHint}</p>
+          </div>
+        </InlineEditor>
 
-        <div className={box}>
-          <h3 className={boxTitle}>{S.passwordTitle}</h3>
-          <ActionForm action={changePassword} submitLabel={S.passwordSave} pendingLabel={t.common.saving} resetOnSuccess>
-            <div>
-              <label htmlFor="current_password" className={label}>{S.passwordCurrent}</label>
-              <PasswordInput id="current_password" name="current_password" autoComplete="current-password" showLabel={t.common.showPassword} />
-              <Link href="/forgot-password" className="mt-1 inline-block text-xs font-bold text-brand">
-                {S.forgotCurrent}
-              </Link>
-            </div>
-            <div>
-              <label htmlFor="new_password" className={label}>{S.passwordNew}</label>
-              <PasswordInput id="new_password" name="new_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
-            </div>
-            <div>
-              <label htmlFor="confirm_password" className={label}>{S.passwordConfirm}</label>
-              <PasswordInput id="confirm_password" name="confirm_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
-            </div>
-          </ActionForm>
-        </div>
+        <InlineEditor
+          className={bubble}
+          summaryClassName={bubbleSummary}
+          summary={<BubbleRow label={S.passwordLabel} value="••••••••" change={S.change} />}
+          action={changePassword}
+          submitLabel={S.passwordSave}
+          pendingLabel={t.common.saving}
+          cancelLabel={t.common.cancel}
+          formClassName={bubbleForm}
+          showSavedMessage
+          clearOnSuccess
+        >
+          <div>
+            <label htmlFor="current_password" className={label}>{S.passwordCurrent}</label>
+            <PasswordInput id="current_password" name="current_password" autoComplete="current-password" showLabel={t.common.showPassword} />
+            <Link href="/forgot-password" className="mt-1 inline-block text-xs font-bold text-brand">
+              {S.forgotCurrent}
+            </Link>
+          </div>
+          <div>
+            <label htmlFor="new_password" className={label}>{S.passwordNew}</label>
+            <PasswordInput id="new_password" name="new_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
+          </div>
+          <div>
+            <label htmlFor="confirm_password" className={label}>{S.passwordConfirm}</label>
+            <PasswordInput id="confirm_password" name="confirm_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
+          </div>
+        </InlineEditor>
       </Section>
 
       <Section id="appearance-title" title={S.appearance} sub={S.appearanceSub}>
