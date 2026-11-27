@@ -85,7 +85,9 @@ export function ActionForm({
   const noteId = useId();
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
     const result = await action(prev, fd);
-    return result ? { ...result, nonce: Date.now() } : result;
+    // each success of a form that empties itself bumps `resets`: that is the form's key, so it remounts once,
+    // and a later error keeps the same key (the form is NOT remounted, so what the person typed stays)
+    return result ? { ...result, nonce: Date.now(), resets: (prev?.resets ?? 0) + (result.ok && resetOnSuccess ? 1 : 0) } : result;
   }, undefined as ActionState);
 
   const onSuccessRef = useRef(onSuccess);
@@ -106,11 +108,8 @@ export function ActionForm({
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className={className}
-      key={resetOnSuccess && state?.ok ? `reset-${state.nonce}` : "form"}
-    >
+    // method="post": if the page is submitted before it has loaded, nothing (a password!) ends up in the address
+    <form onSubmit={onSubmit} method="post" className={className} key={`form-${state?.resets ?? 0}`}>
       {children}
       <FormMessage state={state} />
       {state?.ok && successExtra}

@@ -55,10 +55,11 @@ export async function translatePathAction(_prev: ActionState, _formData: FormDat
   if (!out) return { error: t.path.translate.busy };
 
   // only the steps that were sent are changed, and only inside this person's own path
-  await Promise.all(
+  const saves = await Promise.all(
     out.map((s) => supabase.from("path_steps").update({ title: s.title, description: s.description }).eq("id", s.id).eq("path_id", path.id)),
   );
   revalidatePath("/path");
+  if (saves.every((r) => r.error)) return { error: t.path.err.save };
   return { ok: true, message: t.path.translate.done };
 }
 

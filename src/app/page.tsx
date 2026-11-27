@@ -185,9 +185,9 @@ export default async function Home() {
       ? [
           // internships and jobs are counted apart, like the two tabs on the board, so the numbers match what people click into
           stats.internships && stats.internships > 0 ? { value: stats.internships, label: L.statInternships } : { value: stats.open, label: L.statOpen },
-          stats.jobs && stats.jobs > 0
+          stats.jobs && stats.jobs > 0 && stats.jobs !== stats.open
             ? { value: stats.jobs, label: L.statJobs }
-            : stats.paid && stats.paid > 0
+            : stats.paid && stats.paid > 0 && stats.paid !== stats.open
               ? { value: stats.paid, label: L.statPaid }
               : { value: stats.companies, label: L.statCompanies },
         ]

@@ -7,9 +7,15 @@
 -- address, so nobody can set a photo that loads from another website.
 alter table public.profiles add column if not exists avatar_path text;
 
-update public.profiles
-   set avatar_path = substring(avatar_url from '/avatars/(.*)$')
- where avatar_path is null and avatar_url is not null and to_regclass('public.profiles') is not null;
+do $$
+begin
+  if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'avatar_url') then
+    update public.profiles
+       set avatar_path = substring(avatar_url from '/avatars/(.*)$')
+     where avatar_path is null and avatar_url is not null;
+  end if;
+end;
+$$;
 
 alter table public.profiles drop constraint if exists profiles_avatar_url_len;
 alter table public.profiles drop column if exists avatar_url;

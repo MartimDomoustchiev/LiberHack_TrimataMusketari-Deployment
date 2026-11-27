@@ -84,7 +84,7 @@ export async function saveListing(_prev: ActionState, formData: FormData): Promi
     skills: csv(str(formData, "skills", 600), 12, 40),
   };
 
-  const blocked = await moderationError(t, [row.title, row.description, row.who_can_apply, row.pay_text, row.term, row.skills.join(", ")]);
+  const blocked = await moderationError(t, [row.title, row.city, row.description, row.who_can_apply, row.pay_text, row.term, row.skills.join(", ")]);
   if (blocked) return { error: blocked };
 
   if (id) {
@@ -160,7 +160,8 @@ export async function applyToListing(_prev: ActionState, formData: FormData): Pr
   if (profile.role === "employer") return { error: E.employer };
   const listingId = str(formData, "listing_id", 40);
   if (!UUID.test(listingId)) return { error: E.generic };
-  const letter = str(formData, "cover_letter", MAX_LETTER + 1);
+  // the browser sends line breaks as two characters; count them as one, like the counter next to the box does
+  const letter = str(formData, "cover_letter", MAX_LETTER * 2).replace(/\r\n/g, "\n").slice(0, MAX_LETTER + 1);
   if (letter.length > MAX_LETTER) return { error: E.letter };
   const blockedLetter = await moderationError(t, [letter]);
   if (blockedLetter) return { error: blockedLetter };

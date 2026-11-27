@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { PROTECTED, PROTECTED_PATTERNS } from "@/lib/routes";
-import { safeNext } from "@/lib/safe-next";
+import { afterSignInTarget } from "@/lib/safe-next";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -52,9 +52,7 @@ export async function proxy(request: NextRequest) {
   // already signed in: the sign-in and sign-up forms have no use (/forgot-password stays open: it is
   // the only way to recover a forgotten current password from Settings)
   if (user && (path === "/login" || path === "/signup")) {
-    const next = safeNext(request.nextUrl.searchParams.get("next"));
-    const target = /^\/(login|signup|auth)\b/.test(next) ? "/dashboard" : next;
-    return redirectTo(new URL(target, request.url));
+    return redirectTo(new URL(afterSignInTarget(request.nextUrl.searchParams.get("next")), request.url));
   }
 
   return response;

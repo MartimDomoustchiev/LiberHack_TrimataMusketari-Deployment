@@ -513,6 +513,11 @@ export const en = {
     emailSend: "Send confirmation link",
     emailHint: "We'll send a link to the new address. Open it to confirm the change.",
     emailSent: "We sent a link to the new address. Open it to finish the change.",
+    emailConfirmSub: "One more tap to make this your new email.",
+    emailConfirmButton: "Confirm new email",
+    emailChangeDone: "Your email was changed.",
+    emailChangeExpired: "That link has expired or does not belong to this account. Ask for a new one below.",
+    errGeneric: "Something went wrong. Try again.",
     passwordTitle: "Change password",
     passwordCurrent: "Current password",
     passwordNew: "New password",
@@ -542,7 +547,7 @@ export const en = {
     errDelete: "The account could not be deleted. Try again.",
   },
   moderation: {
-    blocked: "This text can't be saved. Please remove inappropriate words and try again.",
+    blocked: "This text can't be saved because it may contain inappropriate content. Please reword it and try again. If you think this is a mistake, try other words.",
   },
   report: {
     button: "Report",
@@ -1206,6 +1211,11 @@ export const bg: Dict = {
     emailSend: "Изпрати линк за потвърждение",
     emailHint: "Ще пратим линк на новия адрес. Отвори го, за да потвърдиш смяната.",
     emailSent: "Изпратихме линк на новия адрес. Отвори го, за да довършим смяната.",
+    emailConfirmSub: "Още едно докосване, за да стане това новият ти имейл.",
+    emailConfirmButton: "Потвърди новия имейл",
+    emailChangeDone: "Имейлът ти е сменен.",
+    emailChangeExpired: "Линкът е изтекъл или не е за този акаунт. Поискай нов по-долу.",
+    errGeneric: "Нещо се обърка. Опитай пак.",
     passwordTitle: "Смяна на парола",
     passwordCurrent: "Текуща парола",
     passwordNew: "Нова парола",
@@ -1235,7 +1245,7 @@ export const bg: Dict = {
     errDelete: "Акаунтът не можа да се изтрие. Опитай пак.",
   },
   moderation: {
-    blocked: "Този текст не може да бъде запазен. Махни неподходящите думи и опитай пак.",
+    blocked: "Този текст не може да бъде запазен, защото може да съдържа неподходящо съдържание. Преформулирай го и опитай пак. Ако мислиш, че е грешка, опитай с други думи.",
   },
   report: {
     button: "Докладвай",

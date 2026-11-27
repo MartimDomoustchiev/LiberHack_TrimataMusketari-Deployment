@@ -18,11 +18,32 @@ function mapChars(text: string, map: Record<string, string>): string {
   return out;
 }
 
-/** Lower case, one script per look-alike, digits to letters, repeated letters squeezed ("fuuuck" -> "fuck"). */
-export function normalize(text: string): string {
-  const base = text.normalize("NFKC").toLowerCase().replace(/ё/g, "е");
-  return mapChars(base, LEET).replace(/(\p{L})\1{2,}/gu, "$1");
+/**
+ * Lower case with accents and invisible characters removed: "cócaine", "co\u200bcaine" and "COCAINE" all become
+ * "cocaine". Bulgarian "й" loses its mark too (it becomes "и"), which is why the word lists go through
+ * the same function before they are compared.
+ */
+function fold(text: string): string {
+  return text
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, "")
+    .toLowerCase()
+    .replace(/ё/g, "е");
 }
+
+/** fold(), digits and symbols back to letters, repeated letters squeezed ("fuuuck" -> "fuck"). */
+export function normalize(text: string): string {
+  return mapChars(fold(text), LEET).replace(/(\p{L})\1{2,}/gu, "$1");
+}
+
+/** The word lists, written the same way as the text they are compared with. */
+const LISTS = (Object.entries(TERMS) as [TermCategory, (typeof TERMS)[TermCategory]][]).map(([cat, l]) => ({
+  cat,
+  exact: new Set(l.exact.map(fold)),
+  prefix: l.prefix.map(fold),
+  phrases: l.phrases.map(fold),
+}));
 
 /** Joins letters spaced out one by one ("m e t h", "c.o.c.a.i.n.e") back into words. */
 function joinSpacedLetters(text: string): string {
@@ -45,9 +66,9 @@ function variants(word: string): string[] {
 
 function matchWord(word: string): TermCategory | null {
   for (const v of variants(word)) {
-    for (const [cat, lists] of Object.entries(TERMS) as [TermCategory, (typeof TERMS)[TermCategory]][]) {
-      if (lists.exact.includes(v)) return cat;
-      if (lists.prefix.some((p) => v.startsWith(p))) return cat;
+    for (const l of LISTS) {
+      if (l.exact.has(v)) return l.cat;
+      if (l.prefix.some((p) => v.startsWith(p))) return l.cat;
     }
   }
   return null;
@@ -57,8 +78,8 @@ function matchWord(word: string): TermCategory | null {
 export function blocklistHit(text: string): TermCategory | null {
   const normalized = joinSpacedLetters(normalize(text));
   const spaced = ` ${normalized.replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-  for (const [cat, lists] of Object.entries(TERMS) as [TermCategory, (typeof TERMS)[TermCategory]][]) {
-    if (lists.phrases.some((p) => spaced.includes(` ${p} `))) return cat;
+  for (const l of LISTS) {
+    if (l.phrases.some((p) => spaced.includes(` ${p} `))) return l.cat;
   }
   for (const word of spaced.trim().split(" ")) {
     if (word.length < 2) continue;

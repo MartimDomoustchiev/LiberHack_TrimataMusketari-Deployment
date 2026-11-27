@@ -32,6 +32,14 @@ describe("blocklistHit", () => {
     expect(blocklistHit("p.o.r.n.o")).toBe("sexual");
   });
 
+  it("sees through invisible characters, accents and the Bulgarian й", () => {
+    expect(blocklistHit("c\u200bocaine")).toBe("drugs");
+    expect(blocklistHit("cócaine")).toBe("drugs");
+    expect(blocklistHit("ху\u200bй")).toBe("abuse");
+    expect(blocklistHit("хуй")).toBe("abuse");
+    expect(blocklistHit("Ха̀уй")).toBeNull(); // not a listed word, accents or not
+  });
+
   it("does not block ordinary profile text", () => {
     for (const ok of [
       "Ученик в 11 клас, обичам програмиране и футбол.",

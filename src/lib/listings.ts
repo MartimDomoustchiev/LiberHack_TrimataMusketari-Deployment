@@ -161,11 +161,15 @@ const CATEGORY_ALIASES: Record<string, Category> = {
   media: "media", journalism: "media", медии: "media", журналистика: "media",
 };
 
-/** The search words of a query (2+ letters, at most 6) and, for a single word, the category it names. */
+/**
+ * The search words of a query (3+ letters, at most 6) and, for a single word, the category it names.
+ * Two-letter words such as "it", "ai" or "ux" would match almost every description as plain text,
+ * so they only count when they name a category (then the search is that category).
+ */
 export function searchWords(q: string): { words: string[]; category: Category | null } {
-  const words = safeSearchTerm(q).toLowerCase().split(" ").filter((w) => w.length >= 2).slice(0, 6);
-  const category = words.length === 1 ? (CATEGORY_ALIASES[words[0]] ?? null) : null;
-  return { words, category };
+  const raw = safeSearchTerm(q).toLowerCase().split(" ").filter(Boolean).slice(0, 6);
+  const category = raw.length === 1 ? (CATEGORY_ALIASES[raw[0]] ?? null) : null;
+  return { words: raw.filter((w) => w.length >= 3), category };
 }
 
 /** Result of "add the missing skills to my path". */
@@ -232,7 +236,9 @@ export function applyBoardFilters<Q>(query: Q, f: Filters, today: string): Q {
   if (f.summer) q = q.eq("is_summer", true);
   if (f.part !== f.full) q = q.eq("schedule", f.part ? "part_time" : "full_time");
   const { words, category } = searchWords(f.q);
-  if (words.length === 1) {
+  if (words.length === 0) {
+    if (category) q = q.eq("category", category);
+  } else if (words.length === 1) {
     q = q.or(`search_text.ilike.*${words[0]}*${category ? `,category.eq.${category}` : ""}`);
   } else {
     for (const w of words) q = q.ilike("search_text", `%${w}%`);

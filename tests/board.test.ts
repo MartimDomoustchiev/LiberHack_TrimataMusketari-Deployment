@@ -19,8 +19,14 @@ describe("searchWords", () => {
     expect(searchWords("DESIGN")).toEqual({ words: ["design"], category: "design" });
     expect(searchWords("дизайн")).toEqual({ words: ["дизайн"], category: "design" });
   });
-  it("keeps several words, without a category, and drops 1-letter words and wildcards", () => {
+  it("keeps several words, without a category, and drops short words and wildcards", () => {
     expect(searchWords("web  design % a")).toEqual({ words: ["web", "design"], category: null });
+    expect(searchWords("web it")).toEqual({ words: ["web"], category: null });
+  });
+  it("lets a two-letter word search only the category it names, and ignores other short words", () => {
+    expect(searchWords("it")).toEqual({ words: [], category: "engineering" });
+    expect(searchWords("ит")).toEqual({ words: [], category: "engineering" });
+    expect(searchWords("xx")).toEqual({ words: [], category: null });
   });
   it("is empty for an empty search", () => {
     expect(searchWords("   ")).toEqual({ words: [], category: null });
@@ -43,6 +49,12 @@ describe("applyBoardFilters", () => {
     const second = recorder();
     applyBoardFilters(second.q, { ...base, q: "DESIGN" }, "2026-11-27");
     expect(second.calls).toContain("or(search_text.ilike.*design*,category.eq.design)");
+  });
+  it("searches a category only for a two-letter category word", () => {
+    const { q, calls } = recorder();
+    applyBoardFilters(q, { ...base, q: "ux" }, "2026-11-27");
+    expect(calls).toContain("eq(category, design)");
+    expect(calls.some((c) => c.includes("search_text"))).toBe(false);
   });
   it("requires every word when there are several", () => {
     const { q, calls } = recorder();

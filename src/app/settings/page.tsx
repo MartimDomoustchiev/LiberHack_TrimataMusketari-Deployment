@@ -7,8 +7,10 @@ import { changePassword, deleteAccount, removeAvatar, uploadAvatar } from "@/app
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
 import { setTheme } from "@/app/actions/preferences";
+import { ClearNotice } from "@/components/clear-notice";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { PasswordInput } from "@/components/password-input";
+import { PhotoInput } from "@/components/photo-input";
 import { ProfileFields } from "@/components/profile-fields";
 import { Avatar, Card, PageHeader, btn, btnGhost, chip, hint, input, label } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
@@ -53,6 +55,17 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   ]);
   const S = t.settings;
   const deleteFailed = sp.deleteFailed === "1";
+  const emailChange = typeof sp.emailChange === "string" ? sp.emailChange : "";
+  const emailNotice =
+    emailChange === "done"
+      ? { ok: true, text: S.emailChangeDone }
+      : emailChange === "taken"
+        ? { ok: false, text: S.errEmailTaken }
+        : emailChange === "expired"
+          ? { ok: false, text: S.emailChangeExpired }
+          : emailChange === "failed"
+            ? { ok: false, text: S.errGeneric }
+            : null;
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
@@ -67,6 +80,15 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           </Link>
         }
       />
+
+      {emailNotice && (
+        <>
+          <ClearNotice param="emailChange" />
+          <p role={emailNotice.ok ? "status" : "alert"} className={`rounded-2xl px-4 py-3 text-sm font-semibold ${emailNotice.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
+            {emailNotice.text}
+          </p>
+        </>
+      )}
 
       {deleteFailed && (
         <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
@@ -88,12 +110,10 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         <ActionForm action={uploadAvatar} submitLabel={S.photoUpload} pendingLabel={t.common.saving} resetOnSuccess>
           <div>
             <label htmlFor="avatar" className={label}>{S.photoUpload}</label>
-            <input
+            <PhotoInput
               id="avatar"
-              name="avatar"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              required
+              maxBytes={2 * 1024 * 1024}
+              tooBigMessage={S.errPhotoSize}
               className="block w-full text-sm text-muted file:mr-3 file:rounded-full file:border-0 file:bg-surface-2 file:px-4 file:py-2 file:font-bold file:text-heading"
             />
           </div>

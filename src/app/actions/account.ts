@@ -108,12 +108,14 @@ export async function deleteAccount() {
     }
   }
 
+  // photos first (needs the person's own session), then the account; the person stays signed in if it fails
   await removeAvatarFiles(supabase, user.id);
-  await supabase.auth.signOut();
   const { error } = await createAdminClient().auth.admin.deleteUser(user.id);
   if (error) {
     console.error("account delete failed", error.message);
     redirect("/settings?deleteFailed=1");
   }
+  // the account is gone: just drop the cookies here (no call to the server for a user that no longer exists)
+  await supabase.auth.signOut({ scope: "local" });
   redirect("/");
 }

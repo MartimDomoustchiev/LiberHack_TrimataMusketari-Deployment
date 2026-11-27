@@ -1,4 +1,5 @@
-export type ActionState = { error?: string; ok?: boolean; message?: string; nonce?: number } | undefined;
+/** `resets` counts successful saves of a form that empties itself afterwards (see ActionForm). */
+export type ActionState = { error?: string; ok?: boolean; message?: string; nonce?: number; resets?: number } | undefined;
 
 export function str(formData: FormData, key: string, max = 500): string {
   const v = formData.get(key);

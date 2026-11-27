@@ -8,8 +8,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
 import { siteUrl } from "@/lib/site-url";
-import { safeNext } from "@/lib/safe-next";
+import { afterSignInTarget } from "@/lib/safe-next";
 import { RECOVERY_COOKIE } from "@/lib/recovery";
+import { signEmailChange } from "@/lib/email-change";
+import { moderationError } from "@/lib/moderation";
 import { emailConfigured, sendEmail } from "@/lib/email/send";
 import { authUserStatus, emailAllowed } from "@/lib/email/limits";
 import { renderAuthEmail, type AuthEmailKind } from "@/lib/email/templates";
@@ -88,6 +90,8 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const { email, full_name, role } = parsed.data;
+  const blockedName = await moderationError(t, [full_name]);
+  if (blockedName) return { error: blockedName };
 
   if (emailConfigured()) {
     if (!(await emailAllowed(email))) return { error: t.auth.err.tooMany };
@@ -152,13 +156,15 @@ export async function signIn(_prev: ActionState, formData: FormData): Promise<Ac
     return { error: t.auth.err.credentials };
   }
   // back to the page the person wanted to open before signing in
-  const next = safeNext(str(formData, "next", 300));
-  redirect(/^\/(login|signup|auth)\b/.test(next) ? "/dashboard" : next);
+  // a reset-link permission from an earlier session must not carry over to this one
+  (await cookies()).delete(RECOVERY_COOKIE);
+  redirect(afterSignInTarget(str(formData, "next", 400)));
 }
 
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(RECOVERY_COOKIE);
   redirect("/");
 }
 
@@ -227,6 +233,8 @@ export async function updatePassword(_prev: ActionState, formData: FormData): Pr
   const { error } = await supabase.auth.updateUser({ password: pw });
   if (error) return { error: authError(t, error) };
   jar.delete(RECOVERY_COOKIE);
+  // anyone who had this account open elsewhere (for example with the old password) is signed out
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/dashboard");
 }
 
@@ -259,14 +267,18 @@ export async function requestEmailChange(_prev: ActionState, formData: FormData)
   }
 
   if (!(await emailAllowed(newEmail))) return { error: t.auth.err.tooMany };
-  const { data, error } = await createAdminClient().auth.admin.generateLink({ type: "email_change_new", email: currentEmail, newEmail });
-  if (error || !data.properties) {
-    if (error && /already|exists|registered/i.test(error.message)) return { error: t.settings.errEmailTaken };
-    console.error("email change link failed", error?.message);
+  const taken = await authUserStatus(newEmail);
+  if (taken && taken !== "none") return { error: t.settings.errEmailTaken };
+  // Our own signed link (see lib/email-change.ts): Supabase's change links need a second confirmation from the
+  // old address on projects with "Secure email change", and cannot be finished from a single email.
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) {
+    console.error("email change: SUPABASE_SERVICE_ROLE_KEY is not set");
     return { error: t.auth.err.generic };
   }
+  const token = signEmailChange({ uid: user.id, from: currentEmail, to: newEmail }, secret);
+  const link = `${siteUrl()}/auth/email-change?token=${encodeURIComponent(token)}`;
   const name = (user.user_metadata?.full_name as string | undefined) ?? "";
-  const link = confirmLink(data.properties.hashed_token, data.properties.verification_type || "email_change", "/settings");
   const sent = await sendAuthEmail("email_change", lang, newEmail, name, link);
   if (!sent.ok) {
     console.error("email change email failed", sent.error);

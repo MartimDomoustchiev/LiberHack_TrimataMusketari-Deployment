@@ -51,7 +51,7 @@ export function ApplyForm({ listingId, labels, max }: { listingId: string; label
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} method="post" className="space-y-4">
       <input type="hidden" name="listing_id" value={listingId} />
       <div>
         <div className="mb-1.5 flex flex-wrap items-end justify-between gap-2">
