@@ -3,7 +3,7 @@ import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
 import type { Dict } from "@/lib/i18n/dictionaries";
 
 /** Shared field set for onboarding and settings. */
-export function ProfileFields({ profile, t, onboarding = false }: { profile: Profile; t: Dict; onboarding?: boolean }) {
+export function ProfileFields({ profile, t, onboarding = false, showName = true }: { profile: Profile; t: Dict; onboarding?: boolean; showName?: boolean }) {
   const isEmployer = profile.role === "employer";
   const isExperienced = profile.role === "experienced";
   const f = t.fields;
@@ -14,10 +14,12 @@ export function ProfileFields({ profile, t, onboarding = false }: { profile: Pro
           {isEmployer ? f.reverifyEmployer : f.reverify}
         </p>
       )}
-      <div>
-        <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
-        <input id="full_name" name="full_name" defaultValue={profile.full_name} required className={input} />
-      </div>
+      {showName && (
+        <div>
+          <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
+          <input id="full_name" name="full_name" defaultValue={profile.full_name} required className={input} />
+        </div>
+      )}
       {isEmployer && (
         <div>
           <label htmlFor="company_name" className={label}>{f.company}</label>

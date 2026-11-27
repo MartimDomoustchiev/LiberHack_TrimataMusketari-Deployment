@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
-import { updateSettings } from "@/app/actions/profile";
+import { changeName, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount, removeAvatar, uploadAvatar } from "@/app/actions/account";
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
@@ -23,6 +23,10 @@ export async function generateMetadata() {
   const { t } = await getT();
   return { title: t.titles.settings };
 }
+
+/** One rectangular box inside a section, for a single thing the person can change. */
+const box = "space-y-3 rounded-2xl border border-border p-4 sm:p-5";
+const boxTitle = "font-heading text-base font-bold text-heading";
 
 function Section({ id, title, sub, children }: { id: string; title: string; sub?: string; children: ReactNode }) {
   return (
@@ -136,44 +140,65 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             </Link>
           }
         >
-          <ProfileFields profile={profile} t={t} />
+          <ProfileFields profile={profile} t={t} showName={false} />
         </ActionForm>
       </Section>
 
       <Section id="account-title" title={S.account} sub={S.accountSub}>
-        <div className="rounded-2xl bg-surface-2 px-4 py-3 text-sm">
-          <span className="font-bold text-heading">{S.emailCurrent}:</span> <span className="break-all text-muted">{user.email}</span>
+        {/* one box for each thing that can be changed, each with its own button */}
+        <div className={box}>
+          <h3 className={boxTitle}>{S.nameTitle}</h3>
+          {profile.role !== "youth" && profile.is_verified && (
+            <p role="note" className="rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
+              {profile.role === "employer" ? t.fields.reverifyEmployer : t.fields.reverify}
+            </p>
+          )}
+          <ActionForm action={changeName} submitLabel={S.nameSave} pendingLabel={t.common.saving}>
+            <div>
+              <label htmlFor="full_name" className={label}>{t.common.fullName}</label>
+              <input id="full_name" name="full_name" defaultValue={profile.full_name} required maxLength={80} autoComplete="name" className={input} />
+            </div>
+          </ActionForm>
         </div>
-        <ActionForm action={requestEmailChange} submitLabel={S.emailSend} pendingLabel={t.common.saving}>
-          <p className="text-sm font-bold text-heading">{S.emailTitle}</p>
-          <div>
-            <label htmlFor="new-email" className={label}>{S.emailNew}</label>
-            <input id="new-email" name="email" type="email" autoComplete="email" required className={input} />
-          </div>
-          <div>
-            <label htmlFor="email-password" className={label}>{S.passwordCurrent}</label>
-            <PasswordInput id="email-password" name="password" autoComplete="current-password" showLabel={t.common.showPassword} />
-            <p className={hint}>{S.emailHint}</p>
-          </div>
-        </ActionForm>
-        <ActionForm action={changePassword} submitLabel={S.passwordTitle} pendingLabel={t.common.saving} resetOnSuccess>
-          <p className="text-sm font-bold text-heading">{S.passwordTitle}</p>
-          <div>
-            <label htmlFor="current_password" className={label}>{S.passwordCurrent}</label>
-            <PasswordInput id="current_password" name="current_password" autoComplete="current-password" showLabel={t.common.showPassword} />
-            <Link href="/forgot-password" className="mt-1 inline-block text-xs font-bold text-brand">
-              {S.forgotCurrent}
-            </Link>
-          </div>
-          <div>
-            <label htmlFor="new_password" className={label}>{S.passwordNew}</label>
-            <PasswordInput id="new_password" name="new_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
-          </div>
-          <div>
-            <label htmlFor="confirm_password" className={label}>{S.passwordConfirm}</label>
-            <PasswordInput id="confirm_password" name="confirm_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
-          </div>
-        </ActionForm>
+
+        <div className={box}>
+          <h3 className={boxTitle}>{S.emailTitle}</h3>
+          <p className="text-sm">
+            <span className="font-bold text-heading">{S.emailCurrent}:</span> <span className="break-all text-muted">{user.email}</span>
+          </p>
+          <ActionForm action={requestEmailChange} submitLabel={S.emailSend} pendingLabel={t.common.saving}>
+            <div>
+              <label htmlFor="new-email" className={label}>{S.emailNew}</label>
+              <input id="new-email" name="email" type="email" autoComplete="email" required className={input} />
+            </div>
+            <div>
+              <label htmlFor="email-password" className={label}>{S.passwordCurrent}</label>
+              <PasswordInput id="email-password" name="password" autoComplete="current-password" showLabel={t.common.showPassword} />
+              <p className={hint}>{S.emailHint}</p>
+            </div>
+          </ActionForm>
+        </div>
+
+        <div className={box}>
+          <h3 className={boxTitle}>{S.passwordTitle}</h3>
+          <ActionForm action={changePassword} submitLabel={S.passwordSave} pendingLabel={t.common.saving} resetOnSuccess>
+            <div>
+              <label htmlFor="current_password" className={label}>{S.passwordCurrent}</label>
+              <PasswordInput id="current_password" name="current_password" autoComplete="current-password" showLabel={t.common.showPassword} />
+              <Link href="/forgot-password" className="mt-1 inline-block text-xs font-bold text-brand">
+                {S.forgotCurrent}
+              </Link>
+            </div>
+            <div>
+              <label htmlFor="new_password" className={label}>{S.passwordNew}</label>
+              <PasswordInput id="new_password" name="new_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
+            </div>
+            <div>
+              <label htmlFor="confirm_password" className={label}>{S.passwordConfirm}</label>
+              <PasswordInput id="confirm_password" name="confirm_password" autoComplete="new-password" minLength={8} showLabel={t.common.showPassword} />
+            </div>
+          </ActionForm>
+        </div>
       </Section>
 
       <Section id="appearance-title" title={S.appearance} sub={S.appearanceSub}>

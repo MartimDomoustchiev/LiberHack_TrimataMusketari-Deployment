@@ -93,6 +93,21 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   redirect(usedFallback ? "/path?notice=fallback" : "/path");
 }
 
+/** Changes only the name (its own box in Settings). A verified employer or mentor must be verified again, as with any identity change. */
+export async function changeName(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user, profile } = await requireUser();
+  const { t } = await getT();
+  const full_name = str(formData, "full_name", 80);
+  if (full_name.length < 2) return { error: t.profileActions.errName };
+  if (full_name === profile.full_name) return { ok: true, message: t.settings.nameSaved };
+  const blocked = await moderationError(t, [full_name]);
+  if (blocked) return { error: blocked };
+  const { error } = await supabase.from("profiles").update({ full_name }).eq("id", user.id);
+  if (error) return { error: t.profileActions.errSettings };
+  revalidatePath("/", "layout");
+  return { ok: true, message: t.settings.nameSaved };
+}
+
 export async function updateSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
