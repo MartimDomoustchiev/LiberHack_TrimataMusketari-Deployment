@@ -1,7 +1,10 @@
 import { Ionicons } from '@/components/icons';
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
+import { heartsNow } from '@/features/quiz/model';
+import { MAX_HEARTS } from '@/features/quiz/rules';
+import { strings as quizStrings } from '@/features/quiz/strings';
 import { useApp } from '@/lib/app-context';
 import { formatDays } from '@/lib/i18n';
 import { calculateProgress } from '@/lib/progress';
@@ -45,6 +48,14 @@ export function Action({ label, onPress, secondary = false, disabled = false }: 
 }
 export function StatusPill() {
   const { data, t, language } = useApp();
+  const [now, setNow] = useState(() => new Date());
+  // quiz hearts (5 until the quiz is set up); one comes back every 30 minutes, so tick while some are missing
+  const hearts = heartsNow(data?.quiz, now);
+  useEffect(() => {
+    if (hearts >= MAX_HEARTS) return;
+    const timer = setInterval(() => setNow(new Date()), 60_000);
+    return () => clearInterval(timer);
+  }, [hearts]);
   if (!data) return null;
   const p = calculateProgress(data);
   return <View style={{ ...styles.row, justifyContent: 'space-around', backgroundColor: c.cream,
@@ -53,6 +64,10 @@ export function StatusPill() {
       <Text style={styles.bold}>{formatDays(language, p.streak)}</Text></View>
     <Text style={styles.bold}>{p.xp} XP</Text>
     <Text style={styles.bold}>{t('level')} {p.level}</Text>
+    <View accessible accessibilityLabel={quizStrings[language].hearts(hearts)} style={{ ...styles.row, gap: 6 }}>
+      <Ionicons name="heart" size={18} color={c.danger} />
+      <Text style={styles.bold}>{hearts}</Text>
+    </View>
   </View>;
 }
 export function ProgressBar({ value }: { value: number }) {

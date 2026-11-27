@@ -25,11 +25,17 @@ const paths: Record<string, string> = {
   settings: 'M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M4.9 4.9 L7 7 M17 17 L19.1 19.1 M4.9 19.1 L7 17 M17 7 L19.1 4.9',
   'git-branch': 'M6 3 V15 M6 21 A3 3 0 1 0 6 15 A3 3 0 1 0 6 21 M18 9 A3 3 0 1 0 18 3 A3 3 0 1 0 18 9 M18 9 C18 14 12 13 7 17',
   'chevron-forward': 'M9 5 L16 12 L9 19',
+  heart: 'M12 20.6 L10.7 19.4 C5.6 14.8 2.5 12 2.5 8.4 C2.5 5.6 4.7 3.4 7.5 3.4 C9.1 3.4 10.7 4.2 12 5.4 '
+    + 'C13.3 4.2 14.9 3.4 16.5 3.4 C19.3 3.4 21.5 5.6 21.5 8.4 C21.5 12 18.4 14.8 13.3 19.4 Z',
+  school: 'M2 9 L12 4 L22 9 L12 14 Z M6 11 V16 C6 17.5 9 19 12 19 C15 19 18 17.5 18 16 V11 M22 9 V14',
 };
+/** Drawn filled; their "-outline" names stay line icons. */
+const filled = new Set(['flame', 'heart']);
 export function Ionicons({ name, size = 24, color = '#000' }: { name: string; size?: number; color?: string }) {
-  const key = name.replace('-outline', '');
+  // a missing name (e.g. an icon list shorter than the badge list) draws the fallback circle instead of crashing
+  const key = (name ?? '').replace('-outline', '');
   return <Svg width={size} height={size} viewBox="0 0 24 24">
-    {paths[key] ? <Path d={paths[key]} fill={name === 'flame' ? color : 'none'} stroke={color} strokeWidth={1.8}
+    {paths[key] ? <Path d={paths[key]} fill={filled.has(name) ? color : 'none'} stroke={color} strokeWidth={1.8}
       strokeLinecap="round" strokeLinejoin="round" /> : <Circle cx="12" cy="12" r="8" fill="none" stroke={color} />}
   </Svg>;
 }

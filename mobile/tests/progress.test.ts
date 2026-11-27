@@ -5,8 +5,11 @@ describe('progress', () => {
   it('scores categories and ignores withdrawals and steps in weekly XP', () => {
     const p = calculateProgress({ steps: [{done: true}, {done: false}], achievements: [{achieved_on:'2026-11-25'}], endorsements: [{created_at:'2026-11-25T12:00:00Z'}], applications: [{status:'applied', created_at:'2026-11-25T12:00:00Z'}, {status:'withdrawn', created_at:'2026-11-25T12:00:00Z'}] }, new Date('2026-11-25T12:00:00Z'));
     expect([p.xp, p.level, p.weeklyXp, p.dailyXp, p.streak]).toEqual([190, 2, 90, 90, 1]);
-    expect(p.quests.map(q => q.current)).toEqual([1, 1, 60]);
-    expect(p.badges.map(b => b.unlocked)).toEqual([true, true, false, true, false, true, true, false]);
+    // lessons today, perfect lesson today, 60 XP today, achievement today
+    expect(p.quests.map(q => q.key)).toEqual(['lessonsToday', 'perfectToday', 'earnToday', 'logToday']);
+    expect(p.quests.map(q => q.current)).toEqual([0, 0, 60, 1]);
+    expect(p.badges.map(b => b.unlocked))
+      .toEqual([true, true, false, true, false, true, true, false, false, false]);
   });
   it('uses rising level thresholds', () => { expect(calculateProgress({ ...empty, steps: Array.from({length: 3}, () => ({done:true})) }).level).toBe(3); });
   it('handles Sofia midnight and daylight saving changes', () => {
@@ -21,5 +24,31 @@ describe('progress', () => {
     expect(calculateProgress(data, new Date('2026-11-25T12:00:00Z')).streak).toBe(2);
     expect(calculateProgress(data, new Date('2026-11-26T12:00:00Z')).streak).toBe(0);
     expect(calculateProgress(empty).badges.every(b => !b.unlocked)).toBe(true);
+  });
+  it('counts quiz XP, lessons and perfect lessons, and a finished lesson as streak activity', () => {
+    const attempt = (lesson_id: string, correct: number, xp: number, created_at: string) =>
+      ({ lesson_id, correct, total: 6, xp, created_at });
+    const quiz = { attempts: [
+      attempt('a', 6, 40, '2026-11-25T09:00:00Z'),
+      attempt('a', 6, 20, '2026-11-25T10:00:00Z'),
+      attempt('b', 4, 20, '2026-11-24T21:30:00Z'), // 23:30 in Sofia, still the 24th
+      attempt('c', 6, 40, '2026-11-20T10:00:00Z'), // last week
+    ] };
+    const p = calculateProgress({ ...empty, quiz }, new Date('2026-11-25T12:00:00Z'));
+    expect([p.xp, p.dailyXp, p.weeklyXp, p.streak]).toEqual([120, 60, 80, 2]);
+    expect(p.quests.map(q => q.current)).toEqual([2, 1, 60, 0]);
+    expect(p.activity).toEqual([false, true, true, false, false, false, false]);
+    const badges = Object.fromEntries(p.badges.map(b => [b.key, b]));
+    expect(badges.firstLesson.unlocked).toBe(true);
+    // two different perfect lessons; replaying "a" doesn't count twice
+    expect(badges.fivePerfect.current).toBe(2);
+    expect(badges.fivePerfect.unlocked).toBe(false);
+  });
+  it('caps lesson quests and ignores a quiz that is not set up', () => {
+    const many = { attempts: Array.from({ length: 4 }, (_, i) =>
+      ({ lesson_id: `l${i}`, correct: 3, total: 6, xp: 15, created_at: '2026-11-25T09:00:00Z' })) };
+    const p = calculateProgress({ ...empty, quiz: many }, new Date('2026-11-25T12:00:00Z'));
+    expect(p.quests.map(q => q.current)).toEqual([2, 0, 60, 0]);
+    expect(calculateProgress({ ...empty, quiz: null }).xp).toBe(0);
   });
 });
