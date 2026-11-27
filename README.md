@@ -48,7 +48,7 @@ Young people are always free. Employers: free plan (3 AI searches a day, 3 new c
 **Premium €29/month or €290/year** (excl. VAT) via Stripe Checkout. Business case: [docs/ECONOMICS.md](docs/ECONOMICS.md).
 
 - `STRIPE_SECRET_KEY`: use an `sk_test_` key until launch. The Premium product and prices are created automatically on first checkout.
-- Test card: `4242 4242 4242 4242`, any future date, any CVC.
+- Test card: `4242 4242 4242 4242`, any future date, any CVC. Before re-running a demo: `npm run stripe:reset-test` (cancels test subscriptions), then `npm run seed -- --yes`.
 - After paying, `/billing` confirms the payment with Stripe directly, so it works without webhooks.
 - For renewals and cancellations, add a webhook in Stripe → Developers → Webhooks: endpoint `https://<your-domain>/api/stripe/webhook`,
   events `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,

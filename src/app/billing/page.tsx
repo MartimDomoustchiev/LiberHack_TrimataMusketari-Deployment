@@ -50,9 +50,14 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
     }
   }
 
-  // fresh profile after a possible plan change
-  const { data: fresh } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-  const me = fresh ?? profile;
+  // Re-read the plan after a possible change. A different column list than the earlier profile read,
+  // because Next.js reuses identical requests within one render and would return the old plan.
+  const { data: billingCols } = await supabase
+    .from("profiles")
+    .select("plan, plan_renews_at, stripe_customer_id, stripe_subscription_id")
+    .eq("id", user.id)
+    .maybeSingle();
+  const me = { ...profile, ...(billingCols ?? {}) };
   const premium = isPremium(me);
 
   let cancelAt: number | null = null;
@@ -124,8 +129,18 @@ export default async function BillingPage({ searchParams }: PageProps<"/billing"
           <div>
             <p className="mb-2 text-sm font-bold text-heading">{B.usage}</p>
             <ul className="grid gap-3 sm:grid-cols-2">
-              <Usage icon={MessageCircle} label={B.contactsUsed(Number(contacts ?? 0))} used={Number(contacts ?? 0)} max={FREE_LIMITS.contactsPerMonth} />
-              <Usage icon={Search} label={B.searchesUsed(searches ?? 0)} used={searches ?? 0} max={FREE_LIMITS.aiSearchesPerDay} />
+              <Usage
+                icon={MessageCircle}
+                label={B.contactsUsed(Math.min(Number(contacts ?? 0), FREE_LIMITS.contactsPerMonth))}
+                used={Number(contacts ?? 0)}
+                max={FREE_LIMITS.contactsPerMonth}
+              />
+              <Usage
+                icon={Search}
+                label={B.searchesUsed(Math.min(searches ?? 0, FREE_LIMITS.aiSearchesPerDay))}
+                used={searches ?? 0}
+                max={FREE_LIMITS.aiSearchesPerDay}
+              />
             </ul>
           </div>
           <div className="flex flex-wrap gap-2">

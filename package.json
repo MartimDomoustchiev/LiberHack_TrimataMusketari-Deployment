@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "next typegen && tsc --noEmit",
     "seed": "tsx --env-file=.env.local scripts/seed.ts",
-    "test:rls": "node scripts/rls-test.mjs"
+    "test:rls": "node scripts/rls-test.mjs",
+    "stripe:reset-test": "tsx --env-file=.env.local scripts/cancel-test-subscriptions.mts"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.126",

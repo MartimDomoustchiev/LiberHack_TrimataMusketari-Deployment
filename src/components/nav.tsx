@@ -61,7 +61,7 @@ export async function Nav() {
   return (
     <>
       <header className="no-print sticky top-0 z-20 border-b border-border/70 bg-background/80 backdrop-blur-lg">
-        <nav className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-3 sm:gap-3" aria-label={t.nav.top}>
+        <nav className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-3 sm:gap-3" aria-label={t.nav.top}>
           <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2 font-heading text-xl font-bold text-heading">
             <LogoMark />
             <span>
@@ -79,7 +79,6 @@ export async function Nav() {
                     className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
                   >
                     <Avatar name={profile.full_name || "Me"} size={30} />
-                    <span className="hidden sm:inline">{profile.full_name.split(" ")[0]}</span>
                     <Settings size={15} aria-hidden="true" />
                     <span className="sr-only">{t.common.settings}</span>
                   </Link>

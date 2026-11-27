@@ -114,6 +114,11 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
       return tokens.every((w) => hay.includes(w));
     });
   }
+  // suggestions (no search) skip people already in your requests or connections
+  if (!tokens.length && !role) {
+    const linked = new Set(otherIds);
+    found = found.filter((p) => !linked.has(p.id));
+  }
   const ranked = found
     .map((p) => ({ p, ...reasons(me, p, t) }))
     .sort((a, b) => b.score - a.score)

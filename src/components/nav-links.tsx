@@ -18,7 +18,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
   if (items.length === 0) return null;
 
   return (
-    <div className="hidden flex-1 items-center gap-1 md:flex">
+    <div className="hidden flex-1 items-center gap-0.5 md:flex">
         {items.map(({ href, label, icon }) => {
           const Icon = ICONS[icon];
           const active = isActive(pathname, href);
@@ -27,12 +27,14 @@ export function NavLinks({ items }: { items: NavItem[] }) {
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold transition ${
+              title={label}
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm font-bold transition xl:px-3 ${
                 active ? "bg-brand-soft text-brand" : "text-muted hover:bg-surface-2 hover:text-heading"
               }`}
             >
               <Icon size={16} strokeWidth={2.3} aria-hidden="true" />
-              {label}
+              {/* icons only below 1280px (title shows the name), labels from xl up */}
+              <span className="sr-only xl:not-sr-only">{label}</span>
             </Link>
           );
       })}

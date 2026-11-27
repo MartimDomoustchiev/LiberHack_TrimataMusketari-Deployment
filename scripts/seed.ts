@@ -149,6 +149,8 @@ async function seedPerson(p: Person): Promise<{ id: string; achievementIds: stri
   const id = await ensureUser(p);
 
   // reset previous demo data for a clean re-run
+  await admin.from("connections").delete().or(`requester_id.eq.${id},addressee_id.eq.${id}`);
+  await admin.from("messages").delete().or(`sender_id.eq.${id},recipient_id.eq.${id}`);
   await admin.from("paths").delete().eq("user_id", id);
   await admin.from("achievements").delete().eq("user_id", id);
 
@@ -223,6 +225,11 @@ async function seedPerson(p: Person): Promise<{ id: string; achievementIds: stri
     const { error: flagError } = await admin
       .from("profiles")
       .update({ is_verified: p.verified ?? true, is_admin: p.admin ?? false, verification_note: p.note ?? "" })
+      .eq("id", id);
+    // demo starts on the free plan (ignored if the premium migration hasn't run)
+    await admin
+      .from("profiles")
+      .update({ plan: "free", plan_renews_at: null, stripe_subscription_id: null })
       .eq("id", id);
     if (flagError && !warnedFlags) {
       warnedFlags = true;
