@@ -1,5 +1,8 @@
-create or replace function public.weekly_league()
-returns table (position int, first_name text, initials text, xp int, is_me boolean)
+-- Weekly league for the mobile app: this week's points (Monday–Sunday, Sofia time) for the young people
+-- you may already see on the site, plus yourself. Only first name, last initial and points. Safe to run again.
+drop function if exists public.weekly_league();
+create function public.weekly_league()
+returns table (place int, first_name text, initials text, xp int, is_me boolean)
 language sql stable security definer set search_path = public as $$
   with bounds as (select date_trunc('week', now() at time zone 'Europe/Sofia')::date as monday),
   eligible as (

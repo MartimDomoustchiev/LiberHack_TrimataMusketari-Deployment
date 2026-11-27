@@ -1,3 +1,37 @@
+import { Ionicons } from '@/components/icons';
 import { Tabs } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/lib/app-context';
-export default function TabLayout() { const { t } = useApp(); return <Tabs screenOptions={{ headerShown: false }}><Tabs.Screen name="index" options={{ title: t('map') }} /><Tabs.Screen name="quests" options={{ title: t('quests') }} /><Tabs.Screen name="league" options={{ title: t('league') }} /><Tabs.Screen name="profile" options={{ title: t('profile') }} /></Tabs>; }
+import { theme } from '@/theme';
+
+type TabProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
+function TabBar({ state, navigateToTab, descriptors }: TabProps) {
+  const insets = useSafeAreaInsets();
+  const icons = ['map-outline', 'clipboard-outline', 'trophy-outline', 'person-outline'] as const;
+  return <View style={{ flexDirection: 'row', backgroundColor: theme.card, padding: 8,
+    paddingBottom: Math.max(insets.bottom, 8), borderTopWidth: 1, borderColor: theme.border }}>
+    {state.routes.map((route, index) => {
+      const active = index === state.index;
+      const label = String(descriptors[route.key].options.title ?? route.name);
+      return <Pressable key={route.key} accessibilityRole="tab" accessibilityLabel={label}
+        accessibilityState={{ selected: active }} onPress={() => navigateToTab(route.key)}
+        style={{ flex: 1, minHeight: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: active ? theme.brand : 'transparent' }}>
+        <Ionicons name={icons[index]} size={21} color={active ? '#fff' : theme.text} />
+        <Text style={{ color: active ? '#fff' : theme.text, fontFamily: 'Onest_600SemiBold', fontSize: 12 }}>
+          {label}
+        </Text>
+      </Pressable>;
+    })}
+  </View>;
+}
+export default function TabLayout() {
+  const { t } = useApp();
+  return <Tabs tabBar={props => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
+    <Tabs.Screen name="index" options={{ title: t('map') }} />
+    <Tabs.Screen name="quests" options={{ title: t('quests') }} />
+    <Tabs.Screen name="league" options={{ title: t('league') }} />
+    <Tabs.Screen name="profile" options={{ title: t('profile') }} />
+  </Tabs>;
+}

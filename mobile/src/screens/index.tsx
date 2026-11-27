@@ -1,9 +1,114 @@
-import { useState } from 'react';
-import { Button, View } from 'react-native';
+import { Ionicons } from '@/components/icons';
+import { useEffect, useRef, useState } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { Action, Card, MapBackdrop, Mark, StatusPill, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
-import { setStepDone } from '@/lib/data';
-import { Heading, Label, Screen, Status, WebButton } from '@/lib/ui';
-export default function MapScreen() { const { data, t, refresh } = useApp(); const [busy, setBusy] = useState(false); const [error, setError] = useState(false); if (!data) return null;
-  async function toggle(id: string, done: boolean) { setBusy(true); setError(false); try { await setStepDone(id, done); await refresh(); } catch { setError(true); } finally { setBusy(false); } }
-  return <Screen><Status /><Heading>{t('map')}</Heading>{!data.path ? <><Label>{t('noPath')}</Label><WebButton title={t('createPath')} path="/path" /></> : <><Label>{data.path.dream}</Label>{data.steps.map(step => <View key={step.id}><Label>{step.position}. {step.title} {step.done ? '✓' : ''}{'\n'}{step.description}</Label><Button title={t(step.done ? 'undo' : 'markDone')} disabled={busy} onPress={() => void toggle(step.id, !step.done)} /></View>)}</>}{error && <Label>{t('error')}</Label>}</Screen>;
+import { careerTheme, careerThemes } from '@/lib/career';
+import { Step } from '@/lib/data';
+import { openWeb } from '@/lib/ui';
+import { theme } from '@/theme';
+
+function StepNode({ step, index, current, language, onPress }: {
+  step: Step; index: number; current: boolean; language: string; onPress: () => void;
+}) {
+  const locked = !step.done && !current;
+  return <Pressable accessibilityRole="button" accessibilityLabel={step.title} onPress={onPress}
+    style={{ height: 112, flexDirection: index % 2 ? 'row-reverse' : 'row', alignItems: 'center',
+      gap: 12, paddingHorizontal: 18 }}>
+    <View style={{ width: current ? 62 : 52, height: current ? 62 : 52, borderRadius: 40,
+      alignItems: 'center', justifyContent: 'center', borderWidth: current ? 6 : 0,
+      borderColor: '#ffd9b9', backgroundColor: locked ? '#e6e4ee' : theme.orange }}>
+      <Ionicons name={step.done ? 'checkmark' : locked ? 'lock-closed' : 'navigate'} size={23}
+        color={locked ? theme.muted : '#fff'} />
+    </View>
+    <Card style={{ flex: 1, padding: 12 }}>
+      <Text style={styles.muted}>{current ? (language === 'bg' ? 'Следваща стъпка · ' : 'Next step · ') : ''}
+        {language === 'bg' ? 'Етап' : 'Stage'} {step.position}</Text>
+      <Text style={styles.bold} numberOfLines={2}>{step.title}</Text>
+    </Card>
+  </Pressable>;
+}
+function MapRoute({ steps, current, onSelect, language }: {
+  steps: Step[]; current: number; onSelect: (step: Step) => void; language: string;
+}) {
+  const reversed = [...steps].reverse();
+  const height = reversed.length * 112;
+  let path = '';
+  reversed.forEach((_, i) => {
+    const x = i % 2 ? 300 : 44;
+    const y = i * 112 + 56;
+    path += i === 0 ? `M ${x} ${y}` : ` C ${x === 44 ? 300 : 44} ${y - 56}, ${x} ${y - 56}, ${x} ${y}`;
+  });
+  return <View>
+    <Svg width="100%" height={height} viewBox={`0 0 344 ${height}`}
+      preserveAspectRatio="none" style={{ position: 'absolute' }}>
+      <Path d={path} fill="none" stroke={theme.muted} strokeWidth="3" strokeDasharray="7 7" opacity="0.45" />
+      {reversed.slice(1).map((step, offset) => {
+        const index = offset + 1;
+        if (!step.done) return null;
+        const x = index % 2 ? 300 : 44;
+        const previousX = index % 2 ? 44 : 300;
+        const y = index * 112 + 56;
+        const segment = `M ${previousX} ${y - 112} C ${previousX} ${y - 56}, ${x} ${y - 56}, ${x} ${y}`;
+        return <Path key={step.id} d={segment} fill="none" stroke={theme.orange} strokeWidth="3" />;
+      })}
+    </Svg>
+    {reversed.map((step, index) => <StepNode key={step.id} step={{ ...step,
+      title: step.title }} index={index} current={steps.findIndex(s => s.id === step.id) === current}
+      language={language} onPress={() => onSelect(step)} />)}
+  </View>;
+}
+export default function MapScreen() {
+  const { data, t, language, toggleStep } = useApp();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(false);
+  const scroll = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const current = data?.steps.findIndex(step => !step.done) ?? -1;
+  const selected = data?.steps.find(step => step.id === selectedId);
+  useEffect(() => {
+    if (data?.steps.length) {
+      const index = current < 0 ? 0 : data.steps.length - 1 - current;
+      setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, index * 112 - 80), animated: false }), 100);
+    }
+  }, [data?.path?.id]);
+  if (!data) return null;
+  const palette = careerThemes[careerTheme(data.path?.dream ?? '')].palette;
+  async function toggle() {
+    if (!selected) return;
+    setBusy(true);
+    setError(false);
+    try { await toggleStep(selected.id, !selected.done); } catch { setError(true); } finally { setBusy(false); }
+  }
+  return <>
+    <ScrollView ref={scroll} contentContainerStyle={styles.screen}>
+      <StatusPill />
+      <View style={styles.row}><Mark /><View style={{ flex: 1 }}><Text style={styles.heading}>OneForAll</Text>
+        {data.path && <Text style={styles.muted}>{data.path.dream}</Text>}</View></View>
+      {!data.path ? <Card><Mark size={44} /><Text style={styles.text}>{t('noPath')}</Text>
+        <Action label={t('createPath')} onPress={() => void openWeb('/path')} /></Card> :
+        <MapBackdrop sky={palette.sky} ground={palette.ground}>
+          <View style={{ alignItems: 'center', padding: 20 }}>
+            <Ionicons name="trophy" size={32} color={theme.brand} />
+            <Text style={styles.title}>{language === 'bg' ? 'Мечтаната работа' : 'Dream job'}</Text>
+          </View>
+          <MapRoute steps={data.steps} current={current} onSelect={step => setSelectedId(step.id)} language={language} />
+        </MapBackdrop>}
+    </ScrollView>
+    <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelectedId(null)}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
+        <Pressable accessibilityRole="button" accessibilityLabel={language === 'bg' ? 'Затвори' : 'Close'}
+          onPress={() => setSelectedId(null)} style={{ flex: 1 }} />
+        <View style={{ backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+          padding: 24, paddingBottom: 40, gap: 16 }}>
+          <Text style={styles.title}>{selected?.title}</Text><Text style={styles.text}>{selected?.description}</Text>
+          {error && <Text accessibilityRole="alert" style={{ ...styles.text, color: theme.danger }}>{t('error')}</Text>}
+          <Action label={t(selected?.done ? 'undo' : 'markDone')} disabled={busy} onPress={() => void toggle()} />
+          <Action secondary label={language === 'bg' ? 'Запиши постижение на сайта' : 'Log an achievement on the website'}
+            onPress={() => void openWeb('/log')} />
+        </View>
+      </View>
+    </Modal>
+  </>;
 }

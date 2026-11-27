@@ -409,19 +409,23 @@ for (const f of ["20261127000009_account", "20261128000010_listing_search", "202
 console.log("✓ migrations applied (9-15)");
 
 // weekly league: only people you may see, first name + initial + points, never ids
-await asService(`update public.profiles set is_discoverable = false where id in ('${A}', '${B}')`);
-await asService(`update public.profiles set first_name = 'Boris', last_name = 'Petrov' where id = '${B}'`);
-r = await as(A, `select * from public.weekly_league()`);
-check(r.rows.length === 1 && r.rows[0].is_me === true, "league: a hidden classmate is not on your list, you are");
-check(JSON.stringify(r.fields.map((f) => f.name)) === JSON.stringify(["position", "first_name", "initials", "xp", "is_me"]), "league returns no ids, emails or full names");
-await asService(`update public.profiles set is_discoverable = true where id = '${B}'`);
-await asService(`insert into public.achievements (user_id, title, achieved_on) values ('${B}', 'League test', (now() at time zone 'Europe/Sofia')::date)`);
-r = await as(A, `select * from public.weekly_league()`);
-const boris = r.rows.find((x) => !x.is_me);
-check(boris?.first_name === "Boris" && boris?.initials === "P" && boris?.xp === 40 && boris?.position === 1, `league: a visible classmate shows as "Boris P" with 40 XP for this week's achievement (got ${JSON.stringify(boris)})`);
+// fresh accounts, so earlier sections (which make other people visible) can't affect these checks
+const LC = await user("youth", "Cara Lee"), LD = await user("youth", "Dan Dimitrov");
+await asService(`update public.profiles set onboarded = true, is_discoverable = false, first_name = 'Cara', last_name = 'Lee' where id = '${LC}'`);
+await asService(`update public.profiles set onboarded = true, is_discoverable = false, first_name = 'Dan', last_name = 'Dimitrov' where id = '${LD}'`);
+r = await as(LC, `select * from public.weekly_league()`);
+check(r.rows.some((x) => x.is_me && x.first_name === "Cara"), "league: you are always on your own list");
+check(!r.rows.some((x) => x.first_name === "Dan"), "league: a hidden classmate is not on your list");
+check(JSON.stringify(r.fields.map((f) => f.name)) === JSON.stringify(["place", "first_name", "initials", "xp", "is_me"]), "league returns no ids, emails or full names");
+await asService(`update public.profiles set is_discoverable = true where id = '${LD}'`);
+await asService(`insert into public.achievements (user_id, title, achieved_on) values ('${LD}', 'League test', (now() at time zone 'Europe/Sofia')::date)`);
+r = await as(LC, `select * from public.weekly_league()`);
+const dan = r.rows.find((x) => x.first_name === "Dan");
+const cara = r.rows.find((x) => x.is_me);
+check(dan?.initials === "D" && dan?.xp === 40 && dan.place < cara?.place, `league: a visible classmate shows as "Dan D" with 40 XP this week, ranked above you (got ${JSON.stringify(dan)})`);
 check(!r.rows.some((x) => x.first_name === "Emp" || x.first_name === "Senior"), "league lists only young people");
-await asService(`insert into public.achievements (user_id, title, achieved_on) values ('${B}', 'Old', (now() at time zone 'Europe/Sofia')::date - 14)`);
-r = await as(A, `select xp from public.weekly_league() where not is_me`);
+await asService(`insert into public.achievements (user_id, title, achieved_on) values ('${LD}', 'Old', (now() at time zone 'Europe/Sofia')::date - 14)`);
+r = await as(LC, `select xp from public.weekly_league() where first_name = 'Dan'`);
 check(r.rows[0]?.xp === 40, "league counts only this week");
 check(await fails(() => asAnon(`select * from public.weekly_league()`)), "signed-out visitors can't read the league");
 

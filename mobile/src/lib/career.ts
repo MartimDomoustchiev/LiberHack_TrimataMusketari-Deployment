@@ -1,13 +1,19 @@
 export type Theme = 'tech' | 'design' | 'architecture' | 'health' | 'culinary' | 'business' | 'science' | 'education' | 'law' | 'media' | 'general';
 const themes: [Theme, RegExp][] = [
+  ['architecture', /архитект|architect|строител|civil engineer/i],
+  ['tech', /програм|разработ|софтуер|инженер|данни|анализатор|изкуствен интелект|кибер|тестер|developer|program|software|engineer|data|analyst|\bai\b|machine learning|cyber|\bqa\b/i],
+  ['health', /медицин|лекар|сестра|doctor|nurs|medical|health/i],
+  ['culinary', /готвач|кулинар|chef|cook/i],
+  ['education', /учител|преподав|teacher|education/i],
+  ['law', /адвокат|юрист|право|lawyer|legal/i],
+  ['media', /журналист|меди|journalis|media/i],
   ['business', /менидж|бизнес|маркетинг|management|manager|business|marketing/i],
-  ['architecture', /архитект|architect/i], ['health', /медицин|лекар|сестра|doctor|nurs|medical|health/i],
-  ['culinary', /готвач|кулинар|chef|cook/i], ['education', /учител|преподав|teacher|education/i],
-  ['law', /адвокат|юрист|право|lawyer|legal/i], ['media', /журналист|меди|journalis|media/i],
   ['science', /биолог|наук|химик|физик|scient|biolog|chemist/i],
-  ['design', /дизайн|designer|design/i], ['tech', /програм|разработ|софтуер|developer|program|software|engineer/i],
+  ['design', /дизайн|designer|design/i],
 ];
-export function careerTheme(dream: string): Theme { return themes.find(([, pattern]) => pattern.test(dream))?.[0] ?? 'general'; }
+export function careerTheme(dream: string): Theme {
+  return themes.find(([, pattern]) => pattern.test(dream))?.[0] ?? 'general';
+}
 export const careerThemes: Record<Theme, { bg: string; en: string; palette: { sky: string; ground: string; accent: string } }> = {
   tech: { bg: 'Програмист', en: 'Developer', palette: { sky: '#e3e5ff', ground: '#d6dcf3', accent: '#6d55f0' } },
   design: { bg: 'Дизайнер', en: 'Designer', palette: { sky: '#f1e6ff', ground: '#eadbee', accent: '#6d55f0' } },
