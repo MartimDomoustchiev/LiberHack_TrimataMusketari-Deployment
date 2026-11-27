@@ -1,0 +1,92 @@
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+// RLS regression test: runs the migration in in-memory Postgres (PGlite). No Docker, no cloud.
+// auth.users / auth.uid() / roles are stubbed to mimic Supabase.
+
+const migration = readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000001_init.sql", import.meta.url)), "utf8");
+const db = new PGlite();
+
+await db.exec(`
+  create role anon nologin; create role authenticated nologin;
+  create schema auth;
+  create table auth.users (id uuid primary key default gen_random_uuid(), raw_user_meta_data jsonb default '{}'::jsonb);
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema public, auth to authenticated, anon;
+  alter default privileges in schema public grant all on tables to authenticated;
+  alter default privileges in schema public grant usage, select on sequences to authenticated;
+`);
+await db.exec(migration);
+console.log("✓ migration applied");
+
+const user = async (role, name) =>
+  (await db.query(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
+const A = await user("youth", "Anna"), B = await user("youth", "Boris"), S = await user("experienced", "Senior"), E = await user("employer", "Emp");
+const n = (await db.query("select count(*)::int c from public.profiles")).rows[0].c;
+console.log(n === 4 ? "✓ trigger created 4 profiles" : "✗ profiles: " + n);
+
+await db.exec(`update public.profiles set onboarded = true`);
+const as = async (id, sql, params) => {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${id}', false)`);
+  try { return await db.query(sql, params); } finally { await db.exec(`reset role`); }
+};
+const check = (ok, msg) => console.log((ok ? "✓ " : "✗ ") + msg);
+const fails = async (fn) => { try { await fn(); return false; } catch { return true; } };
+
+// profiles
+let r = await as(A, `update public.profiles set headline='hacked' where id='${B}'`);
+check(r.affectedRows === 0, "user A cannot update user B's profile");
+r = await as(A, `update public.profiles set headline='mine' where id='${A}'`);
+check(r.affectedRows === 1, "user A can update own profile");
+check(await fails(() => as(A, `update public.profiles set role='employer' where id='${A}'`)), "role cannot be changed via API");
+r = await as(E, `select id from public.profiles`);
+check(r.rows.length === 1, "employer sees only themselves while nobody is discoverable");
+await db.exec(`update public.profiles set is_discoverable = true where id in ('${A}','${S}')`);
+r = await as(E, `select id from public.profiles where id <> '${E}'`);
+check(r.rows.length === 2, "employer sees the 2 discoverable profiles only (not Boris)");
+
+// path / achievements
+await as(A, `insert into public.paths (user_id, dream) values ('${A}', 'designer')`);
+const path = (await as(A, `select id from public.paths where user_id='${A}'`)).rows[0].id;
+await as(A, `insert into public.path_steps (path_id, position, title) values ('${path}', 1, 's1')`);
+check(await fails(() => as(B, `insert into public.path_steps (path_id, position, title) values ('${path}', 2, 'evil')`)), "B cannot add a step to A's path");
+const ach = (await as(A, `insert into public.achievements (user_id, title) values ('${A}', 'Logo') returning id`)).rows[0].id;
+r = await as(E, `select id from public.achievements where user_id='${A}'`);
+check(r.rows.length === 1, "employer can read a discoverable user's achievements");
+r = await as(E, `select id from public.paths where user_id='${A}'`);
+check(r.rows.length === 1, "employer can read discoverable user's path");
+const bAch = (await db.query(`insert into public.achievements (user_id, title) values ('${B}', 'Private') returning id`)).rows[0].id;
+r = await as(E, `select id from public.achievements where user_id='${B}'`);
+check(r.rows.length === 0, "employer cannot read a non-discoverable user's achievements");
+
+// cvs
+await as(A, `insert into public.cvs (user_id, summary) values ('${A}', 'x')`);
+r = await as(E, `select * from public.cvs`);
+check(r.rows.length === 0, "CVs are private");
+
+// endorsements
+await as(S, `insert into public.endorsements (achievement_id, endorser_id, comment) values ('${ach}', '${S}', 'solid')`);
+check(true, "senior endorses a discoverable user's achievement");
+check(await fails(() => as(A, `insert into public.endorsements (achievement_id, endorser_id, comment) values ('${ach}', '${A}', 'me')`)), "youth cannot endorse");
+check(await fails(() => as(S, `insert into public.endorsements (achievement_id, endorser_id, comment) values ('${bAch}', '${S}', 'x')`)), "cannot endorse a non-discoverable user's achievement");
+r = await as(A, `select id, full_name from public.profiles where id='${S}'`);
+check(r.rows.length === 1, "endorser's profile is visible next to the endorsement");
+
+// messages
+await as(E, `insert into public.messages (sender_id, recipient_id, body) values ('${E}', '${A}', 'hello')`);
+check(true, "employer can start a conversation");
+check(await fails(() => as(A, `insert into public.messages (sender_id, recipient_id, body) values ('${A}', '${B}', 'spam')`)), "youth cannot start a conversation with another youth");
+await as(A, `insert into public.messages (sender_id, recipient_id, body) values ('${A}', '${E}', 'hi back')`);
+check(true, "youth can reply to an employer who wrote first");
+r = await as(B, `select * from public.messages`);
+check(r.rows.length === 0, "a third user cannot read the conversation");
+check(await fails(() => as(A, `insert into public.messages (sender_id, recipient_id, body) values ('${B}', '${E}', 'spoof')`)), "cannot send as someone else");
+r = await as(A, `select id from public.profiles where id='${E}'`);
+check(r.rows.length === 1, "message partners can read each other's profile");
+
+// ai usage
+await as(A, `insert into public.ai_usage (user_id, route) values ('${A}','path')`);
+check(await fails(() => as(A, `insert into public.ai_usage (user_id, route) values ('${B}','path')`)), "cannot record AI usage for someone else");
+
+console.log("\nRLS checks finished.");

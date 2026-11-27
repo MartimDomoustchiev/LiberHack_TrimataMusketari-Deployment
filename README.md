@@ -1,0 +1,56 @@
+# OneForAll
+
+Build a career path, log what you do, get found by employers. See [docs/IDEA.md](docs/IDEA.md) and [docs/PLAN.md](docs/PLAN.md).
+
+**Stack:** Next.js (App Router) · TypeScript · Tailwind · Supabase (Postgres + Auth + RLS) · Resend (verification email) · Vercel AI Gateway · Vercel.
+
+## Setup (hosted Supabase, no Docker)
+
+1. **Node 22+** (`node -v`), then `npm install`.
+2. **Supabase project:** create one at supabase.com (or via the Vercel Marketplace). Then run the SQL in
+   [supabase/migrations/20261125000001_init.sql](supabase/migrations/20261125000001_init.sql) in the Supabase **SQL editor**
+   (or `supabase link` + `supabase db push`).
+3. **Auth settings** (Supabase dashboard → Authentication):
+   - Providers → Email: **Confirm email = on**.
+   - URL Configuration: Site URL = your site URL; add `http://localhost:3000/auth/callback` and your Vercel URL `/auth/callback` to Redirect URLs.
+   - SMTP Settings: enable custom SMTP with **Resend** (host `smtp.resend.com`, port 465, user `resend`, password = your Resend API key, sender = a verified address). Resend may only deliver to arbitrary recipients once you verify a domain you own; check their docs.
+   - Email Templates → **Confirm signup**: change the link to
+     `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Confirm your email</a>`
+     so verification also works when the email is opened on another device. (`/auth/callback` remains as a fallback.)
+4. Copy `.env.example` to `.env.local` and fill it in (Supabase URL + anon key from Project Settings → API, the service-role key, `AI_GATEWAY_API_KEY`).
+5. `npm run dev` → http://localhost:3000
+
+The service-role key is for server code and the seed script only. Never prefix it with `NEXT_PUBLIC_`.
+
+## Demo data
+
+```bash
+SEED_PASSWORD='pick-a-password' npm run seed -- --yes
+```
+
+Creates already-confirmed demo users (employer `pixel@demo.oneforall.test`, senior `petar@demo.oneforall.test`, endorser `ivana@demo.oneforall.test`, youth `teodora@demo.oneforall.test`, and a fresh youth account `maria@demo.oneforall.test` that starts at onboarding) with paths, achievements and an endorsement. For the demo, sign in as `maria@…` in one window (starts at onboarding, no email needed) and as the employer in an incognito window. A live sign-up is optional and needs Resend working.
+
+## Scripts
+
+`npm run dev` · `npm run build` · `npm run lint` · `npm run typecheck` · `npm test`
+
+## Deploy (Vercel)
+
+1. Push the repo to GitHub, then in Vercel choose **Add New → Project**, import it (framework: Next.js, Node 22+).
+2. Add these **Environment Variables** (Production and Preview). Copy the values from your local `.env.local`:
+
+   | Name | Notes |
+   |---|---|
+   | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publishable key (`sb_publishable_…`) |
+   | `SUPABASE_SERVICE_ROLE_KEY` | secret key. Needed only for the seed script, so you can leave it out of Vercel |
+   | `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini key (used when set) |
+   | `GEMINI_MODEL`, `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite`, `gemini-2.5-flash-lite` |
+   | `AI_GATEWAY_API_KEY`, `AI_MODEL` | only if you use the AI Gateway instead of Gemini |
+
+   `RESEND_API_KEY` is **not** read by the app. It lives in Supabase's SMTP settings.
+3. Deploy. Then in Supabase **Authentication → URL Configuration** set **Site URL** to the Vercel URL and add `https://<your-domain>/auth/callback` to Redirect URLs. Without this, verification links point to localhost.
+4. Seed demo data against production only if you want the demo accounts there: `SEED_PASSWORD=… npm run seed -- --yes` (uses the keys in `.env.local`).
+5. Before going public, rotate any key that was ever pasted into chat or a shared file.
+
+If the AI is unavailable the app falls back to a generic path, a plain CV and keyword matching, so a model outage never breaks the demo.

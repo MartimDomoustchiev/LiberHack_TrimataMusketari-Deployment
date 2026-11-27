@@ -1,0 +1,180 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { requireOnboarded } from "@/lib/session";
+import { takeAiQuota } from "@/lib/ai/usage";
+import { keywordScore, rankCandidates, type Candidate, type RankedCandidate } from "@/lib/ai/match";
+import { Card, EmptyState, PageHeader, Tag, btn, btnGhost, input, label } from "@/components/ui";
+import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
+
+const MAX_CANDIDATES = 20;
+
+export default async function DiscoverPage({ searchParams }: PageProps<"/discover">) {
+  const { supabase, user, profile } = await requireOnboarded();
+  if (profile.role === "youth") redirect("/dashboard");
+  const isEmployer = profile.role === "employer";
+
+  const sp = await searchParams;
+  const get = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string).trim().slice(0, 300) : "");
+  const q = get("q");
+  const city = get("city");
+  // experienced members browse young talent (to endorse and mentor); employers can search everyone
+  const level = isEmployer ? get("level") : "youth";
+  const openTo = isEmployer ? get("open_to") : "";
+
+  // 1) SQL filters: only discoverable people
+  let query = supabase
+    .from("profiles")
+    .select("*")
+    .eq("is_discoverable", true)
+    .eq("onboarded", true)
+    .in("role", ["youth", "experienced"])
+    .limit(100);
+  if (city) query = query.ilike("city", `%${city.replace(/[%_]/g, "")}%`);
+  if (level === "youth" || level === "experienced") query = query.eq("role", level);
+  if ((OPEN_TO_OPTIONS as readonly string[]).includes(openTo)) query = query.contains("open_to", [openTo]);
+  const { data: profiles } = await query.returns<Profile[]>();
+
+  const ids = (profiles ?? []).map((p) => p.id);
+  const [{ data: achievements }, { data: paths }] = ids.length
+    ? await Promise.all([
+        supabase.from("achievements").select("id, user_id, title, skills").in("user_id", ids),
+        supabase.from("paths").select("user_id, dream").in("user_id", ids),
+      ])
+    : [{ data: [] }, { data: [] }];
+  const achievementIds = (achievements ?? []).map((a) => a.id as string);
+  const { data: endorsements } = achievementIds.length
+    ? await supabase.from("endorsements").select("achievement_id").in("achievement_id", achievementIds)
+    : { data: [] };
+
+  const candidates: Candidate[] = (profiles ?? []).map((p) => {
+    const mine = (achievements ?? []).filter((a) => a.user_id === p.id);
+    const mineIds = new Set(mine.map((a) => a.id as string));
+    return {
+      id: p.id,
+      role: p.role as "youth" | "experienced",
+      headline: p.headline,
+      city: p.city,
+      skills: p.skills,
+      open_to: p.open_to,
+      dream: (paths ?? []).find((x) => x.user_id === p.id)?.dream ?? null,
+      achievements: mine.map((a) => ({ id: a.id as string, title: a.title as string, skills: a.skills as string[] })),
+      endorsement_count: (endorsements ?? []).filter((e) => mineIds.has(e.achievement_id as string)).length,
+    };
+  });
+
+  // 2) With a description: keyword pre-filter (max 20), then AI ranks and explains
+  let ranked: RankedCandidate[] = [];
+  let note = "";
+  let list = candidates;
+  if (q) {
+    const scored = candidates
+      .map((c) => ({ c, s: keywordScore(q, c) }))
+      .sort((a, b) => b.s - a.s);
+    const strong = scored.filter((x) => x.s > 0);
+    list = (strong.length >= 5 ? strong : scored).slice(0, MAX_CANDIDATES).map((x) => x.c);
+
+    const quota = await takeAiQuota(supabase, user.id, "match");
+    if (!quota.ok) {
+      note = quota.message;
+    } else {
+      const result = await rankCandidates(q, list);
+      ranked = result.ranked;
+      if (result.usedFallback) note = "The AI is busy, so these are matched by keywords only.";
+    }
+  }
+
+  const byId = new Map(candidates.map((c) => [c.id, c]));
+  const nameById = new Map((profiles ?? []).map((p) => [p.id, p]));
+  const display: { c: Candidate; reason?: string; score?: number; evidence?: string[] }[] = q
+    ? ranked.map((r) => ({ c: byId.get(r.candidateId)!, reason: r.reason, score: r.score, evidence: r.evidence }))
+    : candidates.slice(0, MAX_CANDIDATES).map((c) => ({ c }));
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={isEmployer ? "Find talent" : "Discover young talent"}
+        subtitle={isEmployer ? "Describe who you need in plain words. Only people who chose to be discoverable appear here." : "Find young people on their path, see what they have done, and endorse their work."}
+      />
+
+      <Card>
+        <form className="space-y-4" action="/discover">
+          <div>
+            <label htmlFor="q" className={label}>{isEmployer ? "Who do you need?" : "What field are you interested in?"}</label>
+            <input id="q" name="q" defaultValue={q} placeholder="Junior designer in Sofia, can start part-time" className={input} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <label htmlFor="city" className={label}>City</label>
+              <input id="city" name="city" defaultValue={city} className={input} />
+            </div>
+            {isEmployer && (<>
+            <div>
+              <label htmlFor="level" className={label}>Level</label>
+              <select id="level" name="level" defaultValue={level} className={input}>
+                <option value="">Anyone</option>
+                <option value="youth">Starting out</option>
+                <option value="experienced">Experienced</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="open_to" className={label}>Open to</label>
+              <select id="open_to" name="open_to" defaultValue={openTo} className={input}>
+                <option value="">Any</option>
+                {OPEN_TO_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+            </div>
+            </>)}
+          </div>
+          <button className={btn}>Search</button>
+        </form>
+      </Card>
+
+      {note && <p role="status" className="rounded-lg bg-brand-soft px-3 py-2 text-sm">{note}</p>}
+
+      {display.length === 0 ? (
+        <EmptyState
+          title="No one matches yet"
+          body={q ? "Try fewer or different words, or remove a filter." : "Nobody has made themselves discoverable yet."}
+        />
+      ) : (
+        <ul className="space-y-3">
+          {display.map(({ c, reason, score, evidence }) => {
+            const p = nameById.get(c.id)!;
+            return (
+              <li key={c.id}>
+                <Card className="space-y-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-lg font-semibold">{p.full_name}</p>
+                      <p className="text-sm text-muted">
+                        {c.headline || (c.role === "youth" ? "Starting out" : "Experienced")}
+                        {c.city ? ` · ${c.city}` : ""}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {typeof score === "number" && <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-semibold text-success">{score}% match</span>}
+                      <Tag>{c.role === "youth" ? "Starting out" : "Experienced"}</Tag>
+                    </div>
+                  </div>
+                  {reason && <p className="text-sm">{reason}</p>}
+                  {evidence && evidence.length > 0 && (
+                    <p className="text-xs text-muted">
+                      Based on: {evidence.map((e) => c.achievements.find((a) => a.id === e)?.title ?? e).join(", ")}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-1">{c.skills.slice(0, 6).map((s) => <Tag key={s}>{s}</Tag>)}</div>
+                  {c.open_to.length > 0 && <p className="text-xs text-muted">Open to: {c.open_to.join(", ")}</p>}
+                  <div className="flex gap-2 pt-1">
+                    <Link href={`/profile/${c.id}`} className={btn}>View profile{isEmployer ? " & message" : ""}</Link>
+                    {c.endorsement_count > 0 && <span className="self-center text-xs text-muted">{c.endorsement_count} endorsement(s)</span>}
+                  </div>
+                </Card>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <Link href="/dashboard" className={btnGhost}>Back</Link>
+    </div>
+  );
+}

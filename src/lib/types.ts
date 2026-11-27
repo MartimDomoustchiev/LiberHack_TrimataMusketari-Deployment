@@ -1,0 +1,58 @@
+export type Role = "youth" | "experienced" | "employer";
+
+export type Profile = {
+  id: string;
+  role: Role;
+  full_name: string;
+  headline: string;
+  bio: string;
+  city: string;
+  company_name: string;
+  declared_skills: string[];
+  skills: string[];
+  open_to: string[];
+  is_discoverable: boolean;
+  onboarded: boolean;
+};
+
+export type Path = { id: string; user_id: string; dream: string; created_at: string };
+export type PathStep = {
+  id: string;
+  path_id: string;
+  position: number;
+  title: string;
+  description: string;
+  done: boolean;
+};
+
+export type Achievement = {
+  id: string;
+  user_id: string;
+  step_id: string | null;
+  title: string;
+  description: string;
+  skills: string[];
+  achieved_on: string;
+  proof_url: string | null;
+};
+
+export type Endorsement = {
+  id: string;
+  achievement_id: string;
+  endorser_id: string;
+  comment: string;
+  created_at: string;
+};
+
+export type CvBullet = { achievement_id: string; text: string };
+export type Cv = { user_id: string; summary: string; bullets: CvBullet[]; skills: string[] };
+
+export type Message = {
+  id: string;
+  sender_id: string;
+  recipient_id: string;
+  body: string;
+  created_at: string;
+};
+
+export const OPEN_TO_OPTIONS = ["full-time", "part-time", "advisory", "mentoring"] as const;

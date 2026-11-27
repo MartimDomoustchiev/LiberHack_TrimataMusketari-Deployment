@@ -1,0 +1,63 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f8f9fc;
+  --foreground: #171923;
+  --muted: #5d6478;
+  --surface: #ffffff;
+  --border: #e3e6ef;
+  --brand: #4f46e5;
+  --brand-fg: #ffffff;
+  --brand-soft: #eceafd;
+  --success: #15803d;
+  --success-soft: #e3f5ea;
+  --danger: #b91c1c;
+  --danger-soft: #fde8e8;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0e1017;
+    --foreground: #eceef5;
+    --muted: #9aa1b5;
+    --surface: #171a24;
+    --border: #2a2f3f;
+    --brand: #8b85ff;
+    --brand-fg: #0e1017;
+    --brand-soft: #25234a;
+    --success: #5fd38a;
+    --success-soft: #14301f;
+    --danger: #ff8a8a;
+    --danger-soft: #3a1818;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-border: var(--border);
+  --color-brand: var(--brand);
+  --color-brand-fg: var(--brand-fg);
+  --color-brand-soft: var(--brand-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* CV print page: only the CV is printed */
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff !important; color: #000 !important; }
+  .print-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
+}
