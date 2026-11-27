@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Dict } from "@/lib/i18n/dictionaries";
-import { companyInitials, daysAgo, type ApplicationStatus, type ListingCard } from "@/lib/listings";
+import { companyInitials, daysAgo, formatPay, isFresh, type ApplicationStatus, type ListingCard } from "@/lib/listings";
 
 const LOGO_TONES = [
   "bg-flame-soft text-flame-ink",
@@ -31,7 +31,7 @@ export function CompanyLogo({ name, size = 44 }: { name: string; size?: number }
 export function listingMeta(l: Pick<ListingCard, "company" | "city" | "workplace" | "paid" | "pay_text">, t: Dict, withCompany = true): string {
   const J = t.jobs;
   const place = l.workplace === "remote" ? J.workplace.remote : l.city || J.workplace[l.workplace];
-  const pay = l.paid ? l.pay_text || J.paid : J.unpaid;
+  const pay = formatPay(l, t, J.paid);
   return [withCompany ? l.company : null, place, pay].filter(Boolean).join(" · ");
 }
 
@@ -49,13 +49,13 @@ function MatchPill({ pct, t }: { pct: number; t: Dict }) {
 
 /** One row on the board. The whole row is clickable through the title link. */
 export function ListingRow({ l, t, match }: { l: ListingCard; t: Dict; match?: number | null }) {
-  const fresh = daysAgo(l.created_at) <= 2;
+  const fresh = isFresh(l.created_at);
   return (
     <li className="relative flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 transition hover:border-heading/30 hover:shadow-card sm:gap-4 sm:px-5">
       <CompanyLogo name={l.company} />
       <div className="min-w-0 flex-1">
         <h3 className="font-heading text-base font-bold leading-snug text-heading sm:text-lg">
-          <Link href={`/internships/${l.id}`} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">
+          <Link href={`/internships/${l.id}`} prefetch={false} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">
             {l.title}
           </Link>
         </h3>
@@ -84,7 +84,7 @@ export function ListingTile({ l, t }: { l: ListingCard; t: Dict }) {
         <CompanyLogo name={l.company} size={40} />
         <div className="min-w-0">
           <h3 className="line-clamp-2 font-heading text-base font-bold leading-snug text-heading">
-            <Link href={`/internships/${l.id}`} className="after:absolute after:inset-0 after:rounded-2xl">
+            <Link href={`/internships/${l.id}`} prefetch={false} className="after:absolute after:inset-0 after:rounded-2xl">
               {l.title}
             </Link>
           </h3>

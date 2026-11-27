@@ -14,7 +14,7 @@ export async function generateMetadata() {
 
 export default async function NewListingPage() {
   const [{ t }, { profile }] = await Promise.all([getT(), requireOnboarded()]);
-  if (profile.role !== "employer") redirect("/internships");
+  if (profile.role !== "employer") redirect("/internships?notice=employers");
   if (!isVerified(profile)) redirect("/listings");
   return (
     <div className="mx-auto max-w-3xl">

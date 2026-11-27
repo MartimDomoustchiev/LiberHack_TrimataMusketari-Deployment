@@ -23,16 +23,16 @@ export async function SiteFooter() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <nav aria-label={F.navLabel} className="flex flex-wrap gap-x-8 gap-y-3">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className={linkClass}>
+            <Link key={l.href} href={l.href} prefetch={false} className={linkClass}>
               {l.label}
             </Link>
           ))}
           {!user && (
             <>
-              <Link href="/login" className={linkClass}>
+              <Link href="/login" prefetch={false} className={linkClass}>
                 {F.signIn}
               </Link>
-              <Link href="/signup" className={linkClass}>
+              <Link href="/signup" prefetch={false} className={linkClass}>
                 {J.nav.signUp}
               </Link>
             </>

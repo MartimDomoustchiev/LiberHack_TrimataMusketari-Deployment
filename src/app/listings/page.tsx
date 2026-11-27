@@ -24,7 +24,7 @@ const small = "inline-flex min-h-9 items-center gap-1.5 rounded-full border bord
 
 export default async function ListingsPage({ searchParams }: PageProps<"/listings">) {
   const [sp, { t }, { supabase, user, profile }] = await Promise.all([searchParams, getT(), requireOnboarded()]);
-  if (profile.role !== "employer") redirect("/applications");
+  if (profile.role !== "employer") redirect("/applications?notice=employers");
   const J = t.jobs;
   const notice = typeof sp.notice === "string" ? sp.notice : "";
   const err = typeof sp.error === "string" ? sp.error : "";
@@ -88,12 +88,12 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
             const fresh = l.applications.filter((a) => a.status === "applied").length;
             const state = live ? J.open : l.status === "open" ? J.expired : J.closed;
             return (
-              <li key={l.id} className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+              <li key={l.id} className="relative rounded-2xl border border-border bg-surface p-4 sm:p-5">
                 <div className="flex items-start gap-3 sm:gap-4">
                   <CompanyLogo name={l.company} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <Link href={`/listings/${l.id}`} className="font-heading text-lg font-bold text-heading hover:text-brand">{l.title}</Link>
+                      <Link href={`/listings/${l.id}`} prefetch={false} className="font-heading text-lg font-bold text-heading hover:text-brand after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">{l.title}</Link>
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${live ? "bg-success-soft text-success" : "bg-surface-2 text-muted"}`}>{state}</span>
                     </div>
                     <p className="text-sm text-muted">
@@ -107,7 +107,7 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
                     </p>
                   </div>
                 </div>
-                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
                   <Link href={`/listings/${l.id}/edit`} className={small}><Pencil size={14} aria-hidden="true" /> {t.common.edit}</Link>
                   {live && <Link href={`/internships/${l.id}`} className={small}><ExternalLink size={14} aria-hidden="true" /> {J.viewOnBoard}</Link>}
                   <form action={setListingStatus.bind(null, l.id, live ? "closed" : "open")}>

@@ -10,7 +10,7 @@ import { addSkillsToPath, toggleSaved } from "@/app/actions/listings";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
-import { LISTING_COLUMNS, isLive, skillMatch, type ApplicationStatus, type Listing } from "@/lib/listings";
+import { LISTING_COLUMNS, formatPay, isLive, skillMatch, type ApplicationStatus, type Listing } from "@/lib/listings";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -56,7 +56,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   const applyHref = `/internships/${l.id}/apply`;
 
   const place = l.workplace === "remote" ? J.workplace.remote : [J.workplace[l.workplace], l.city].filter(Boolean).join(" · ");
-  const pay = l.paid ? l.pay_text || J.paid : J.unpaid;
+  const pay = formatPay(l, t, J.paid);
 
   const applyArea = isOwner ? (
     <>
@@ -155,7 +155,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
               </div>
               <div>
                 <dt className={glanceLabel}>{J.pay}</dt>
-                <dd className="mt-1 text-foreground">{l.paid ? l.pay_text || J.payNotListed : J.unpaid}</dd>
+                <dd className="mt-1 text-foreground">{formatPay(l, t, J.payNotListed)}</dd>
               </div>
               {l.skills.length > 0 && (
                 <div className="sm:col-span-2">

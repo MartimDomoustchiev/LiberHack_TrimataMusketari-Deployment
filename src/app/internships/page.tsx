@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Check, ChevronRight, Search, X } from "lucide-react";
+import { ClearNotice } from "@/components/clear-notice";
 import { ListingRow } from "@/components/listing-ui";
 import { btnLg, chip } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
@@ -9,12 +10,13 @@ import {
   CATEGORIES,
   CITIES,
   LISTING_CARD_COLUMNS,
+  NEW_HOURS,
   PAGE_SIZE,
+  applyBoardFilters,
   boardHref,
   isMissingTable,
   parseFilters,
   hoursAgoIso,
-  safeSearchTerm,
   skillMatch,
   type ListingCard,
 } from "@/lib/listings";
@@ -27,7 +29,8 @@ export async function generateMetadata() {
 
 const field = "flex min-w-0 flex-1 flex-col gap-0.5 px-5 py-2.5 text-left";
 const fieldLabel = "text-xs font-semibold text-heading";
-const fieldInput = "w-full min-w-0 bg-transparent text-[0.95rem] text-foreground outline-none placeholder:text-muted";
+// text-base on phones: iOS zooms the page when a field with smaller text gets focus
+const fieldInput = "w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted sm:text-[0.95rem]";
 
 export default async function InternshipsPage({ searchParams }: PageProps<"/internships">) {
   const [sp, { t }, { supabase, profile }] = await Promise.all([searchParams, getT(), getOptionalUser()]);
@@ -35,29 +38,14 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
   const f = parseFilters(sp);
   const today = todayInSofia();
 
-  let query = supabase
-    .from("listings")
-    .select(LISTING_CARD_COLUMNS, { count: "exact" })
-    .eq("status", "open")
-    .eq("kind", f.kind)
-    .or(`closes_at.is.null,closes_at.gte.${today}`);
-  if (f.category) query = query.eq("category", f.category);
-  if (f.city) query = query.ilike("city", `%${safeSearchTerm(f.city)}%`);
-  if (f.remote) query = query.eq("workplace", "remote");
-  if (f.paid) query = query.eq("paid", true);
-  if (f.summer) query = query.eq("is_summer", true);
-  if (f.part !== f.full) query = query.eq("schedule", f.part ? "part_time" : "full_time");
-  const term = safeSearchTerm(f.q);
-  if (term) query = query.or(`title.ilike.*${term}*,company.ilike.*${term}*`);
   const from = (f.page - 1) * PAGE_SIZE;
+  // the list and the "new" count use the same filters, so the two numbers describe the same listings
   const [{ data, count, error }, fresh] = await Promise.all([
-    query.order("created_at", { ascending: false }).range(from, from + PAGE_SIZE - 1).returns<ListingCard[]>(),
-    supabase
-      .from("listings")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "open")
-      .eq("kind", f.kind)
-      .gte("created_at", hoursAgoIso(24)),
+    applyBoardFilters(supabase.from("listings").select(LISTING_CARD_COLUMNS, { count: "exact" }), f, today)
+      .order("created_at", { ascending: false })
+      .range(from, from + PAGE_SIZE - 1)
+      .returns<ListingCard[]>(),
+    applyBoardFilters(supabase.from("listings").select("id", { count: "exact", head: true }), f, today).gte("created_at", hoursAgoIso(NEW_HOURS)),
   ]);
   if (error && !isMissingTable(error)) console.error("[board]", error.code, error.message);
   const listings = data ?? [];
@@ -75,6 +63,12 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
 
   return (
     <div className="mx-auto max-w-5xl">
+      {sp.notice === "employers" && (
+        <>
+          <ClearNotice />
+          <p role="status" className="mb-5 rounded-2xl bg-surface-2 px-4 py-3 text-center text-heading">{J.employersOnlyNotice}</p>
+        </>
+      )}
       <nav aria-label={J.breadcrumb} className="flex items-center gap-1.5 text-sm text-muted">
         <Link href="/" className="hover:text-heading">{J.home}</Link>
         <ChevronRight size={14} aria-hidden="true" />
@@ -94,6 +88,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
             <Link
               key={k}
               href={boardHref({ ...f, kind: k, page: 1 })}
+              prefetch={false}
               aria-current={f.kind === k ? "page" : undefined}
               className={`rounded-full px-4 py-2 text-sm font-bold transition sm:px-5 sm:text-base ${f.kind === k ? "bg-heading text-surface" : "text-heading hover:bg-surface"}`}
             >
@@ -114,7 +109,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
         <span className="mx-5 h-px bg-border sm:mx-0 sm:h-10 sm:w-px" aria-hidden="true" />
         <label className={field}>
           <span className={fieldLabel}>{J.category}</span>
-          <select name="category" defaultValue={f.category} className={`${fieldInput} -ml-1 cursor-pointer`}>
+          <select name="category" defaultValue={f.category} className={`${fieldInput} -ml-1 min-h-11 cursor-pointer sm:min-h-8`}>
             <option value="">{J.allCategories}</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>{J.categories[c]}</option>
@@ -143,7 +138,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
       <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
         <span className="mr-1 text-sm font-bold text-heading">{J.filters}</span>
         {toggles.map(({ key, label }) => (
-          <Link key={key} href={boardHref(f, { [key]: !f[key] })} className={chip(f[key])}>
+          <Link key={key} href={boardHref(f, { [key]: !f[key] })} prefetch={false} className={chip(f[key])}>
             {f[key] && <Check size={14} strokeWidth={3} aria-hidden="true" />}
             {label}
           </Link>
@@ -192,11 +187,11 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
         {pages > 1 && (
           <nav aria-label={J.pageOf(f.page, pages)} className="mt-8 flex items-center justify-center gap-3">
             {f.page > 1 && (
-              <Link href={boardHref(f, { page: f.page - 1 })} className={chip()} rel="prev">← {J.prev}</Link>
+              <Link href={boardHref(f, { page: f.page - 1 })} prefetch={false} className={chip()} rel="prev">← {J.prev}</Link>
             )}
             <span className="text-sm text-muted">{J.pageOf(f.page, pages)}</span>
             {f.page < pages && (
-              <Link href={boardHref(f, { page: f.page + 1 })} className={chip()} rel="next">{J.next} →</Link>
+              <Link href={boardHref(f, { page: f.page + 1 })} prefetch={false} className={chip()} rel="next">{J.next} →</Link>
             )}
           </nav>
         )}

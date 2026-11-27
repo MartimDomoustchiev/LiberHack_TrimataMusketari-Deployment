@@ -16,7 +16,7 @@ export async function generateMetadata() {
 
 export default async function BillingPage({ searchParams }: PageProps<"/billing">) {
   const { supabase, user, profile } = await requireOnboarded();
-  if (profile.role !== "employer") redirect("/pricing");
+  if (profile.role !== "employer") redirect("/pricing?notice=employers");
   const [sp, { t }] = await Promise.all([searchParams, getT()]);
   const B = t.billing;
   const stripe = getStripe();

@@ -66,6 +66,7 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
       {notice && <ClearNotice />}
       <PageHeader icon={ClipboardList} tone="flame" title={J.trackerTitle} subtitle={J.trackerSub} />
       {notice === "sent" && <p role="status" className="mb-5 rounded-2xl bg-success-soft px-4 py-3 font-semibold text-success">{J.sentNotice}</p>}
+      {notice === "employers" && <p role="status" className="mb-5 rounded-2xl bg-surface-2 px-4 py-3 text-heading">{J.employersOnlyNotice}</p>}
       {notice === "withdrawn" && <p role="status" className="mb-5 rounded-2xl bg-surface-2 px-4 py-3 text-heading">{J.withdrawnOk}</p>}
 
       <nav className="mb-6 flex gap-6 border-b border-border" aria-label={J.trackerTitle}>
@@ -88,12 +89,12 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
               const l = a.listing!;
               const canWithdraw = a.status === "applied" || a.status === "viewed" || a.status === "interview";
               return (
-                <li key={a.id} className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
+                <li key={a.id} className="relative rounded-2xl border border-border bg-surface p-4 sm:p-5">
                   <div className="flex items-start gap-3 sm:gap-4">
                     <CompanyLogo name={l.company} />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        <Link href={`/internships/${l.id}`} className="font-heading text-lg font-bold text-heading hover:text-brand">{l.title}</Link>
+                        <Link href={`/internships/${l.id}`} prefetch={false} className="font-heading text-lg font-bold text-heading hover:text-brand after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">{l.title}</Link>
                         <StatusBadge status={a.status} t={t} />
                         {!isLive(l) && <span className="text-xs font-semibold text-muted">{J.listingClosed}</span>}
                       </div>
@@ -103,7 +104,9 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                       <p className="mt-2 text-xs text-muted">{J.appliedOn(formatDay(t.locale, a.created_at))}</p>
                     </div>
                     {canWithdraw && (
-                      <ConfirmDelete action={withdrawApplication.bind(null, a.id)} label={J.withdraw} confirmLabel={J.withdrawConfirm} text={J.withdraw} />
+                      <span className="relative z-10">
+                        <ConfirmDelete action={withdrawApplication.bind(null, a.id)} label={J.withdraw} confirmLabel={J.withdrawConfirm} text={J.withdraw} />
+                      </span>
                     )}
                   </div>
                 </li>
@@ -119,20 +122,20 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
             const l = s.listing!;
             const appliedHere = applied.some((a) => a.listing?.id === l.id);
             return (
-              <li key={l.id} className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 sm:gap-4 sm:p-5">
+              <li key={l.id} className="relative flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 sm:gap-4 sm:p-5">
                 <CompanyLogo name={l.company} />
                 <div className="min-w-0 flex-1">
-                  <Link href={`/internships/${l.id}`} className="font-heading text-lg font-bold text-heading hover:text-brand">{l.title}</Link>
+                  <Link href={`/internships/${l.id}`} prefetch={false} className="font-heading text-lg font-bold text-heading hover:text-brand after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-brand">{l.title}</Link>
                   <p className="text-sm text-muted">{listingMeta(l, t)}</p>
                 </div>
                 {appliedHere ? (
                   <span className="text-sm font-bold text-success">{J.applied}</span>
                 ) : isLive(l) ? (
-                  <Link href={`/internships/${l.id}/apply`} className="hidden min-h-10 items-center rounded-full bg-brand px-4 text-sm font-bold text-brand-fg hover:brightness-110 sm:inline-flex">{J.apply}</Link>
+                  <Link href={`/internships/${l.id}/apply`} className="relative z-10 hidden min-h-10 items-center rounded-full bg-brand px-4 text-sm font-bold text-brand-fg hover:brightness-110 sm:inline-flex">{J.apply}</Link>
                 ) : (
                   <span className="text-sm text-muted">{J.listingClosed}</span>
                 )}
-                <form action={toggleSaved.bind(null, l.id, false)}>
+                <form action={toggleSaved.bind(null, l.id, false)} className="relative z-10">
                   <SubmitButton className="inline-flex size-10 items-center justify-center rounded-full text-flame-ink hover:bg-surface-2">
                     <Bookmark size={18} fill="currentColor" aria-hidden="true" />
                     <span className="sr-only">{t.common.delete}: {l.title}</span>

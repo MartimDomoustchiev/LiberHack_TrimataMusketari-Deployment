@@ -183,8 +183,13 @@ export default async function Home() {
   const statCards =
     stats.open && stats.open > 0
       ? [
-          { value: stats.open, label: L.statOpen },
-          stats.paid && stats.paid > 0 ? { value: stats.paid, label: L.statPaid } : { value: stats.companies, label: L.statCompanies },
+          // internships and jobs are counted apart, like the two tabs on the board, so the numbers match what people click into
+          stats.internships && stats.internships > 0 ? { value: stats.internships, label: L.statInternships } : { value: stats.open, label: L.statOpen },
+          stats.jobs && stats.jobs > 0
+            ? { value: stats.jobs, label: L.statJobs }
+            : stats.paid && stats.paid > 0
+              ? { value: stats.paid, label: L.statPaid }
+              : { value: stats.companies, label: L.statCompanies },
         ]
       : [
           { value: stats.people, label: L.statPeople },
@@ -232,9 +237,9 @@ export default async function Home() {
           </Link>
         </div>
         <nav aria-label={L.browseByField} className="scroll-row -mx-4 mt-6 flex gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
-          <Link href="/internships" className={chip(true)}>{L.all}</Link>
+          <Link href="/internships" prefetch={false} className={chip(true)}>{L.all}</Link>
           {TOP_CATEGORIES.map((c) => (
-            <Link key={c} href={`/internships?category=${c}`} className={chip()}>
+            <Link key={c} href={`/internships?category=${c}`} prefetch={false} className={chip()}>
               {J.categories[c]}
             </Link>
           ))}
@@ -306,7 +311,7 @@ export default async function Home() {
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-6 sm:px-6">
           <p className="eyebrow mr-3 text-heading">{L.browseByField}</p>
           {CATEGORIES.slice(0, 6).map((c) => (
-            <Link key={c} href={`/internships?category=${c}`} className={chip()}>
+            <Link key={c} href={`/internships?category=${c}`} prefetch={false} className={chip()}>
               {J.categories[c]}
             </Link>
           ))}

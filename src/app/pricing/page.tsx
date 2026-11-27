@@ -32,6 +32,9 @@ export default async function PricingPage({ searchParams }: PageProps<"/pricing"
         <p className="mx-auto mt-3 max-w-xl text-lg text-muted">{B.pricingSub}</p>
       </div>
 
+      {sp.notice === "employers" && (
+        <p role="status" className="mx-auto max-w-xl rounded-2xl bg-surface-2 px-4 py-3 text-center text-sm font-semibold text-heading">{B.employersOnly}</p>
+      )}
       {sp.canceled && <p role="status" className="mx-auto max-w-xl rounded-2xl bg-sun-soft px-4 py-3 text-center text-sm font-semibold text-sun-ink">{B.canceled}</p>}
       {sp.error && <p role="alert" className="mx-auto max-w-xl rounded-2xl bg-danger-soft px-4 py-3 text-center text-sm text-danger">{B.error}</p>}
 

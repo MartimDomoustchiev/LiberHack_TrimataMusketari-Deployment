@@ -145,6 +145,98 @@ export function safeSearchTerm(q: string): string {
   return q.replace(/[,()*%_\\:."']/g, " ").replace(/\s+/g, " ").trim();
 }
 
+/** Words people type for a field ("design", "дизайн", "it") and the category they mean. */
+const CATEGORY_ALIASES: Record<string, Category> = {
+  engineering: "engineering", programming: "engineering", developer: "engineering", software: "engineering", it: "engineering", инженер: "engineering", инженерство: "engineering", програмиране: "engineering", ит: "engineering",
+  data: "data", ai: "data", analytics: "data", данни: "data", анализ: "data",
+  design: "design", ux: "design", ui: "design", дизайн: "design",
+  marketing: "marketing", sales: "marketing", маркетинг: "marketing", продажби: "marketing",
+  finance: "finance", accounting: "finance", финанси: "finance", счетоводство: "finance",
+  operations: "operations", logistics: "operations", операции: "operations", логистика: "operations",
+  research: "research", science: "research", наука: "research", изследвания: "research",
+  hospitality: "hospitality", tourism: "hospitality", hotel: "hospitality", туризъм: "hospitality", хотелиерство: "hospitality",
+  education: "education", teaching: "education", образование: "education", обучение: "education",
+  healthcare: "healthcare", health: "healthcare", медицина: "healthcare", здраве: "healthcare",
+  law: "law", legal: "law", право: "law", юридически: "law",
+  media: "media", journalism: "media", медии: "media", журналистика: "media",
+};
+
+/** The search words of a query (2+ letters, at most 6) and, for a single word, the category it names. */
+export function searchWords(q: string): { words: string[]; category: Category | null } {
+  const words = safeSearchTerm(q).toLowerCase().split(" ").filter((w) => w.length >= 2).slice(0, 6);
+  const category = words.length === 1 ? (CATEGORY_ALIASES[words[0]] ?? null) : null;
+  return { words, category };
+}
+
+// ------------------------------------------------------------------ pay text
+/** Whole Bulgarian words and phrases employers often type in the pay field, and their English form. */
+const PAY_WORDS: [string, string][] = [
+  ["на час", "per hour"], ["на ден", "per day"], ["на седмица", "per week"], ["на месец", "per month"], ["на година", "per year"],
+  ["месечно", "per month"], ["годишно", "per year"], ["по договаряне", "negotiable"],
+  ["бруто", "gross"], ["нето", "net"], ["квартира", "accommodation"], ["храна", "meals"], ["транспорт", "transport"],
+  ["бонуси", "bonuses"], ["бонус", "bonus"], ["лв.", "BGN"], ["лв", "BGN"],
+];
+
+/**
+ * The pay line as shown to a person. Employers type it as free text (often in Bulgarian), so in English
+ * mode the common words are translated; text that doesn't match passes through unchanged.
+ */
+export function formatPay(
+  l: { paid: boolean; pay_text: string },
+  t: { locale: string; jobs: { unpaid: string } },
+  paidFallback: string,
+): string {
+  if (!l.paid) return t.jobs.unpaid;
+  const text = l.pay_text.trim();
+  if (!text) return paidFallback;
+  if (!t.locale.toLowerCase().startsWith("en")) return text;
+  let out = text;
+  for (const [bg, en] of PAY_WORDS) {
+    const escaped = bg.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    out = out.replace(new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, "giu"), en);
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------ "new" and board query
+/** A listing counts as new for this many hours, in the badge and in the count line alike. */
+export const NEW_HOURS = 48;
+
+export function isFresh(iso: string, now = Date.now()): boolean {
+  return now - Date.parse(iso) < NEW_HOURS * 3_600_000;
+}
+
+/** The query methods the board uses; every Supabase filter builder has them. */
+type BoardQuery = {
+  eq(column: string, value: string | boolean): BoardQuery;
+  ilike(column: string, pattern: string): BoardQuery;
+  or(filters: string): BoardQuery;
+};
+
+/**
+ * The board's filters on any listings query, so the list and the "new" count always describe the
+ * same set of listings. Search looks in search_text (title, company, city, skills, description...).
+ */
+export function applyBoardFilters<Q>(query: Q, f: Filters, today: string): Q {
+  let q = (query as unknown as BoardQuery)
+    .eq("status", "open")
+    .eq("kind", f.kind)
+    .or(`closes_at.is.null,closes_at.gte.${today}`);
+  if (f.category) q = q.eq("category", f.category);
+  if (f.city) q = q.ilike("city", `%${safeSearchTerm(f.city)}%`);
+  if (f.remote) q = q.eq("workplace", "remote");
+  if (f.paid) q = q.eq("paid", true);
+  if (f.summer) q = q.eq("is_summer", true);
+  if (f.part !== f.full) q = q.eq("schedule", f.part ? "part_time" : "full_time");
+  const { words, category } = searchWords(f.q);
+  if (words.length === 1) {
+    q = q.or(`search_text.ilike.*${words[0]}*${category ? `,category.eq.${category}` : ""}`);
+  } else {
+    for (const w of words) q = q.ilike("search_text", `%${w}%`);
+  }
+  return q as unknown as Q;
+}
+
 // ------------------------------------------------------------------ match
 const norm = (s: string) => s.trim().toLowerCase();
 
