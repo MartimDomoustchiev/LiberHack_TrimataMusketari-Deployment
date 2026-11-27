@@ -1,12 +1,14 @@
+import { router } from 'expo-router';
 import { Ionicons } from '@/components/icons';
 import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Action, Card, MapBackdrop, Mark, StatusPill, styles } from '@/components';
+import { InternshipsMapCard } from '@/features/internships/map-card';
 import { useApp } from '@/lib/app-context';
 import { careerTheme } from '@/lib/career';
 import { Step } from '@/lib/data';
-import { openWeb } from '@/lib/ui';
+import { NotificationBell } from '@/features/hub/NotificationBell';
 import { theme } from '@/theme';
 
 function StepNode({ step, index, current, language, onPress }: {
@@ -88,11 +90,12 @@ export default function MapScreen() {
       <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 16 }}>
       <StatusPill />
       <View style={styles.row}><Mark /><View style={{ flex: 1 }}><Text style={styles.heading}>OneForAll</Text>
-        {data.path && <Text style={styles.muted}>{data.path.dream}</Text>}</View></View>
+        {data.path && <Text style={styles.muted}>{data.path.dream}</Text>}</View><NotificationBell /></View>
+      <InternshipsMapCard />
       </View>
     <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20, flexGrow: 1 }}>
       {!data.path ? <Card><Mark size={44} /><Text style={styles.text}>{t('noPath')}</Text>
-        <Action label={t('createPath')} onPress={() => void openWeb('/path')} /></Card> :
+        <Action label={t('createPath')} onPress={() => router.push('/path')} /></Card> :
         <View onLayout={event => setMapWidth(event.nativeEvent.layout.width)}
           style={{ borderRadius: 20, overflow: 'hidden', minHeight: mapHeight }}>
           {mapWidth > 0 && <MapBackdrop theme={selectedTheme} width={mapWidth} height={mapHeight} />}
@@ -113,8 +116,12 @@ export default function MapScreen() {
           <Text style={styles.title}>{selected?.title}</Text><Text style={styles.text}>{selected?.description}</Text>
           {error && <Text accessibilityRole="alert" style={{ ...styles.text, color: theme.danger }}>{t('error')}</Text>}
           <Action label={t(selected?.done ? 'undo' : 'markDone')} disabled={busy} onPress={() => void toggle()} />
-          <Action secondary label={language === 'bg' ? 'Запиши постижение на сайта' : 'Log an achievement on the website'}
-            onPress={() => void openWeb('/log')} />
+          <Action secondary label={language === 'bg' ? 'Запиши постижение' : 'Log an achievement'}
+            onPress={() => {
+              const stepId = selected?.id;
+              setSelectedId(null);
+              router.push(stepId ? `/log/new?step=${stepId}` : '/log/new');
+            }} />
         </View>
       </View>
     </Modal>

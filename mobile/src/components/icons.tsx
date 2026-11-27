@@ -19,6 +19,12 @@ const paths: Record<string, string> = {
   ribbon: 'M12 3 A6 6 0 1 0 12 15 A6 6 0 1 0 12 3 M8 14 L7 22 L12 19 L17 22 L16 14',
   star: 'M12 2 L15 9 L22 9 L17 14 L19 22 L12 18 L5 22 L7 14 L2 9 H9 Z',
   people: 'M9 11 A4 4 0 1 0 9 3 A4 4 0 1 0 9 11 M2 21 C2 16 5 14 9 14 C13 14 16 16 16 21 M16 4 C21 4 21 11 17 11 M18 14 C21 15 22 17 22 21',
+  'document-text': 'M6 2 H14 L19 7 V22 H6 Z M14 2 V7 H19 M9 12 H16 M9 16 H16 M9 8 H11',
+  chatbubbles: 'M3 5 H15 V13 H8 L4 16 V13 H3 Z M17 9 H21 V17 H20 V20 L16 17 H10 V15',
+  notifications: 'M6 17 V11 A6 6 0 0 1 18 11 V17 L20 19 H4 Z M10 21 H14',
+  settings: 'M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9 M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M4.9 4.9 L7 7 M17 17 L19.1 19.1 M4.9 19.1 L7 17 M17 7 L19.1 4.9',
+  'git-branch': 'M6 3 V15 M6 21 A3 3 0 1 0 6 15 A3 3 0 1 0 6 21 M18 9 A3 3 0 1 0 18 3 A3 3 0 1 0 18 9 M18 9 C18 14 12 13 7 17',
+  'chevron-forward': 'M9 5 L16 12 L9 19',
 };
 export function Ionicons({ name, size = 24, color = '#000' }: { name: string; size?: number; color?: string }) {
   const key = name.replace('-outline', '');

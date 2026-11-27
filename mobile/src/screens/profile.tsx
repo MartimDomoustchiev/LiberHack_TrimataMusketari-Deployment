@@ -1,4 +1,5 @@
 import { Ionicons } from '@/components/icons';
+import { HubMenu } from '@/features/hub/HubMenu';
 import { Pressable, Text, View } from 'react-native';
 import { Action, Card, IconName, Mascot, Screen, StatusPill, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
@@ -45,7 +46,8 @@ export default function Profile() {
       <Text style={styles.bold}>{p.xp} XP</Text><Text style={styles.bold}>{t('level')} {p.level}</Text>
       <Text style={styles.bold}>{data.steps.filter(step => step.done).length}/{data.steps.length}</Text>
     </Card>
-    <Card><Text style={styles.title}>{language === 'bg' ? 'Настройки' : 'Settings'}</Text>
+    <HubMenu />
+    <Card><Text style={styles.title}>{language === 'bg' ? 'Език и изход' : 'Language & sign out'}</Text>
       <Text style={styles.muted}>{t('language')}</Text>
       <View style={{ ...styles.row, backgroundColor: theme.background, borderRadius: 14, padding: 4 }}>
         {(['bg', 'en'] as const).map(value => <Pressable key={value} accessibilityRole="button"

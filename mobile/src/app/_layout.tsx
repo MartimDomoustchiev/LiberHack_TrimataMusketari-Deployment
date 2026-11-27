@@ -5,6 +5,9 @@ import { Action, styles } from '@/components';
 import { AppProvider, useApp } from '@/lib/app-context';
 import { configurationError } from '@/lib/supabase';
 
+// After sign-in (or when a screen becomes unavailable) go to the tabs — the Map — not the first screen found.
+export const unstable_settings = { anchor: '(tabs)' };
+
 function Routes() {
   const { session, data, loading, error, refresh, t } = useApp();
   const segments = useSegments();
@@ -22,6 +25,8 @@ function Routes() {
     <Stack.Protected guard={galleryEnabled}><Stack.Screen name="gallery" /></Stack.Protected>
     <Stack.Protected guard={!!session && data?.profile.role === 'youth'}>
       <Stack.Screen name="(tabs)" />
+      {/* every screen under src/app/(more)/ (log, CV, messages, network, settings…) */}
+      <Stack.Screen name="(more)" />
     </Stack.Protected>
     <Stack.Protected guard={!!session && !!data && data.profile.role !== 'youth'}>
       <Stack.Screen name="employer" />
