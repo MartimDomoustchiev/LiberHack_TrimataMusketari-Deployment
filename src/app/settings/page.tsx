@@ -258,9 +258,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               </div>
             )}
           </InlineEditor>
-          <Link href={`/profile/${user.id}`} className="mt-5 inline-block text-sm font-bold text-brand">
-            {S.seeAsOthers} →
-          </Link>
         </section>
       </Card>
 
