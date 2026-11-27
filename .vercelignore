@@ -1,2 +1,2 @@
-# The React Native app is not part of the website build
-mobile/
+# The React Native app (top-level folder only; src/app/api/mobile is part of the website)
+/mobile/
