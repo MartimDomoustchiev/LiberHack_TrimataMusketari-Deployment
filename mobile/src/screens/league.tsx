@@ -4,6 +4,7 @@ import { RefreshControl, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Action, Card, Screen, StatusPill, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
+import { formatDays } from '@/lib/i18n';
 import { sofiaDate } from '@/lib/progress';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/theme';
@@ -54,7 +55,7 @@ export default function League() {
     <Card style={{ backgroundColor: theme.lavender, flexDirection: 'row', alignItems: 'center' }}>
       <Shield /><View style={{ flex: 1 }}><Text style={styles.title}>
         {language === 'bg' ? 'Седмична лига' : 'Weekly league'}</Text>
-        <Text style={styles.muted}>{language === 'bg' ? `Остават ${daysLeft} дни` : `${daysLeft} days left`}</Text>
+        <Text style={styles.muted}>{formatDays(language, daysLeft, true)}</Text>
       </View>
     </Card>
     {state === 'loading' && <Text style={styles.text}>{t('loading')}</Text>}

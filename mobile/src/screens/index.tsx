@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Action, Card, MapBackdrop, Mark, StatusPill, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
-import { careerTheme, careerThemes } from '@/lib/career';
+import { careerTheme } from '@/lib/career';
 import { Step } from '@/lib/data';
 import { openWeb } from '@/lib/ui';
 import { theme } from '@/theme';
@@ -62,6 +62,7 @@ function MapRoute({ steps, current, onSelect, language }: {
 export default function MapScreen() {
   const { data, t, language, toggleStep } = useApp();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mapWidth, setMapWidth] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const scroll = useRef<React.ElementRef<typeof ScrollView>>(null);
@@ -74,7 +75,8 @@ export default function MapScreen() {
     }
   }, [data?.path?.id]);
   if (!data) return null;
-  const palette = careerThemes[careerTheme(data.path?.dream ?? '')].palette;
+  const selectedTheme = careerTheme(data.path?.dream ?? '');
+  const mapHeight = 98 + data.steps.length * 112;
   async function toggle() {
     if (!selected) return;
     setBusy(true);
@@ -82,20 +84,26 @@ export default function MapScreen() {
     try { await toggleStep(selected.id, !selected.done); } catch { setError(true); } finally { setBusy(false); }
   }
   return <>
-    <ScrollView ref={scroll} contentContainerStyle={styles.screen}>
+    <View style={{ flex: 1, backgroundColor: theme.background }}>
+      <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 16 }}>
       <StatusPill />
       <View style={styles.row}><Mark /><View style={{ flex: 1 }}><Text style={styles.heading}>OneForAll</Text>
         {data.path && <Text style={styles.muted}>{data.path.dream}</Text>}</View></View>
+      </View>
+    <ScrollView ref={scroll} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 20, flexGrow: 1 }}>
       {!data.path ? <Card><Mark size={44} /><Text style={styles.text}>{t('noPath')}</Text>
         <Action label={t('createPath')} onPress={() => void openWeb('/path')} /></Card> :
-        <MapBackdrop sky={palette.sky} ground={palette.ground}>
-          <View style={{ alignItems: 'center', padding: 20 }}>
+        <View onLayout={event => setMapWidth(event.nativeEvent.layout.width)}
+          style={{ borderRadius: 20, overflow: 'hidden', minHeight: mapHeight }}>
+          {mapWidth > 0 && <MapBackdrop theme={selectedTheme} width={mapWidth} height={mapHeight} />}
+          <View style={{ height: 98, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="trophy" size={32} color={theme.brand} />
             <Text style={styles.title}>{language === 'bg' ? 'Мечтаната работа' : 'Dream job'}</Text>
           </View>
           <MapRoute steps={data.steps} current={current} onSelect={step => setSelectedId(step.id)} language={language} />
-        </MapBackdrop>}
+        </View>}
     </ScrollView>
+    </View>
     <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelectedId(null)}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
         <Pressable accessibilityRole="button" accessibilityLabel={language === 'bg' ? 'Затвори' : 'Close'}

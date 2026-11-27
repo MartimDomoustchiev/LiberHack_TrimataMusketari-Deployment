@@ -4,3 +4,10 @@ export const translations = {
 } as const;
 export type Language = keyof typeof translations;
 export type TranslationKey = keyof typeof translations.en;
+
+export function formatDays(language: Language, count: number, left = false): string {
+  const day = language === 'bg' ? (count === 1 ? 'ден' : 'дни') : (count === 1 ? 'day' : 'days');
+  const value = `${count} ${day}`;
+  if (!left) return value;
+  return language === 'bg' ? `${count === 1 ? 'Остава' : 'Остават'} ${value}` : `${value} left`;
+}

@@ -1,9 +1,9 @@
 import { Ionicons } from '@/components/icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useApp } from '@/lib/app-context';
+import { formatDays } from '@/lib/i18n';
 import { calculateProgress } from '@/lib/progress';
 import { theme as c } from '@/theme';
 
@@ -44,13 +44,13 @@ export function Action({ label, onPress, secondary = false, disabled = false }: 
   </Pressable>;
 }
 export function StatusPill() {
-  const { data, t } = useApp();
+  const { data, t, language } = useApp();
   if (!data) return null;
   const p = calculateProgress(data);
   return <View style={{ ...styles.row, justifyContent: 'space-around', backgroundColor: c.cream,
     borderWidth: 1, borderColor: c.border, borderRadius: 20, minHeight: 44 }}>
     <View style={styles.row}><Ionicons name="flame" size={19} color={c.orange} />
-      <Text style={styles.bold}>{p.streak} {t('days')}</Text></View>
+      <Text style={styles.bold}>{formatDays(language, p.streak)}</Text></View>
     <Text style={styles.bold}>{p.xp} XP</Text>
     <Text style={styles.bold}>{t('level')} {p.level}</Text>
   </View>;
@@ -73,11 +73,5 @@ export function GoalRing({ xp }: { xp: number }) {
     </Svg><Text style={styles.bold}>{Math.min(xp, 60)}/60</Text>
   </View>;
 }
-export function MapBackdrop({ sky, ground, children }: { sky: string; ground: string; children: ReactNode }) {
-  return <LinearGradient colors={[sky, ground]} style={{ borderRadius: 20, overflow: 'hidden' }}>{children}</LinearGradient>;
-}
-export function Mascot({ color, initial }: { color: string; initial: string }) {
-  return <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: color,
-    alignItems: 'center', justifyContent: 'center' }}><Text style={{ ...styles.heading, color: 'white', fontSize: 44 }}>
-    {initial.toLocaleUpperCase()}</Text></View>;
-}
+export { MapBackdrop } from './art/MapBackdrop';
+export { Mascot } from './art/Mascot';

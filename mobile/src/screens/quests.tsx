@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Text, View } from 'react-native';
 import { Card, GoalRing, IconName, ProgressBar, Screen, StatusPill, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
-import { TranslationKey } from '@/lib/i18n';
+import { formatDays, TranslationKey } from '@/lib/i18n';
 import { calculateProgress, sofiaDate } from '@/lib/progress';
 import { theme } from '@/theme';
 
@@ -19,7 +19,7 @@ export default function Quests() {
     <LinearGradient colors={[theme.lavender, '#e5ddfc']} style={{ borderRadius: 20, padding: 22 }}>
       <View style={{ ...styles.row, justifyContent: 'space-between' }}>
         <View><Text style={{ ...styles.heading, fontSize: 48 }}>{p.streak}</Text>
-          <Text style={styles.title}>{language === 'bg' ? 'дни поредица' : 'day streak'}</Text></View>
+          <Text style={styles.title}>{language === 'bg' ? `${formatDays(language, p.streak).split(' ')[1]} поредица` : 'day streak'}</Text></View>
         <Ionicons name="flame" size={88} color={theme.orange} />
       </View>
     </LinearGradient>

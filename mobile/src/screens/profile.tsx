@@ -16,20 +16,21 @@ function BadgeMedallion({ title, unlocked, progress, icon }: {
     <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center',
       backgroundColor: unlocked ? theme.softOrange : theme.border }}>
       <Ionicons name={unlocked ? icon : 'lock-closed'} size={24} color={unlocked ? theme.brand : theme.muted} />
-    </View><Text style={{ ...styles.muted, textAlign: 'center' }} numberOfLines={2}>{title}</Text>
+    </View><Text style={{ ...styles.muted, fontSize: 11, lineHeight: 14, textAlign: 'center' }} numberOfLines={2}>{title}</Text>
     {!unlocked && <Text style={styles.muted}>{progress}</Text>}
   </View>;
 }
 export default function Profile() {
   const { data, t, language, setLanguage } = useApp();
   if (!data) return null;
-  const career = careerThemes[careerTheme(data.path?.dream ?? '')];
+  const selectedTheme = careerTheme(data.path?.dream ?? '');
+  const career = careerThemes[selectedTheme];
   const p = calculateProgress(data);
   const icons: IconName[] = ['footsteps', 'flag', 'trophy', 'ribbon', 'star', 'people', 'briefcase', 'flame'];
   return <Screen><StatusPill /><Text style={styles.heading}>
     {language === 'bg' ? 'Награди и профил' : 'Rewards & profile'}</Text>
     <Card style={{ backgroundColor: theme.lavender, alignItems: 'center', padding: 24 }}>
-      <Mascot color={career.palette.accent} initial={career[language].charAt(0)} />
+      <Mascot theme={selectedTheme} size={120} />
       <Text style={styles.title}>{t('mascot')}: {career[language]}</Text>
       <Text style={{ ...styles.muted, textAlign: 'center' }}>{language === 'bg'
         ? 'Облеклото следва мечтаната ти професия' : 'Their outfit follows your dream job'}</Text>
