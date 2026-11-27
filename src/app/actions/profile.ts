@@ -134,36 +134,67 @@ export async function changeName(_prev: ActionState, formData: FormData): Promis
   return { ok: true, message: t.settings.nameSaved };
 }
 
-export async function updateSettings(_prev: ActionState, formData: FormData): Promise<ActionState> {
+/**
+ * Changes ONE field of the profile (headline, city, about, skills, open to, company, verification note).
+ * Each has its own bubble in Settings, so only the field that was edited is checked and saved.
+ */
+export async function changeProfileField(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
-  const update: Record<string, unknown> = {
-    city: str(formData, "city", 80),
-    headline: str(formData, "headline", 120),
-    bio: str(formData, "bio", 1000),
-    declared_skills: csv(str(formData, "skills", 600)),
-    ...verificationNote(profile, formData),
-  };
-  if (profile.role === "employer") update.company_name = str(formData, "company_name", 100);
-  if (profile.role === "experienced") update.open_to = openTo(formData);
+  const field = str(formData, "field", 20);
+  const isEmployer = profile.role === "employer";
+  const isExperienced = profile.role === "experienced";
 
-  // only texts that changed are checked, so saving an unchanged profile never costs an AI call
-  const changed = [
-    [update.city, profile.city],
-    [update.headline, profile.headline],
-    [update.bio, profile.bio],
-    [(update.declared_skills as string[]).join(", "), profile.declared_skills.join(", ")],
-    [update.company_name, profile.company_name],
-    [update.verification_note, profile.verification_note],
-  ]
-    .filter(([next, prev]) => typeof next === "string" && next !== (prev ?? ""))
-    .map(([next]) => next as string);
-  const blocked = await moderationError(t, changed);
+  const next: Record<string, unknown> = {};
+  let texts: string[] = [];
+  let skills = false;
+
+  if (field === "headline") {
+    const v = str(formData, "value", 120);
+    next.headline = v;
+    texts = [v];
+  } else if (field === "city") {
+    const v = str(formData, "value", 80);
+    next.city = v;
+    texts = [v];
+  } else if (field === "bio") {
+    const v = str(formData, "value", 1000);
+    next.bio = v;
+    texts = [v];
+  } else if (field === "skills" && !isEmployer) {
+    const list = csv(str(formData, "value", 600));
+    if (isExperienced && list.length === 0) return { error: t.profileActions.errSkill };
+    next.declared_skills = list;
+    texts = [list.join(", ")];
+    skills = true;
+  } else if (field === "company_name" && isEmployer) {
+    const v = str(formData, "value", 100);
+    if (!v) return { error: t.profileActions.errCompany };
+    next.company_name = v;
+    texts = [v];
+  } else if (field === "open_to" && isExperienced) {
+    next.open_to = openTo(formData);
+  } else if (field === "verification_note" && profile.role !== "youth" && "verification_note" in profile) {
+    const v = str(formData, "value", 300);
+    next.verification_note = v;
+    texts = [v];
+  } else {
+    return { error: t.profileActions.errSettings };
+  }
+
+  // an unchanged field is saved without a moderation call (and without a database write)
+  const current = profile as unknown as Record<string, unknown>;
+  const unchanged = Object.entries(next).every(
+    ([k, v]) => JSON.stringify(v) === JSON.stringify(current[k] ?? (Array.isArray(v) ? [] : "")),
+  );
+  if (unchanged) return { ok: true, message: t.settings.profileUpdated };
+
+  const blocked = await moderationError(t, texts);
   if (blocked) return { error: blocked };
 
-  const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
+  const { error } = await supabase.from("profiles").update(next).eq("id", user.id);
   if (error) return { error: t.profileActions.errSettings };
-  await syncProfileSkills(supabase, user.id);
+  if (skills) await syncProfileSkills(supabase, user.id);
   revalidatePath("/", "layout");
   return { ok: true, message: t.settings.profileUpdated };
 }

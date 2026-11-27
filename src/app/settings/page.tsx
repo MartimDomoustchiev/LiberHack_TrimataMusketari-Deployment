@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogOut, Pencil, Settings } from "lucide-react";
-import { ActionForm, SubmitButton } from "@/components/action-form";
-import { changeName, updateDiscoverable, updateSettings } from "@/app/actions/profile";
+import { SubmitButton } from "@/components/action-form";
+import { changeName, changeProfileField, updateDiscoverable } from "@/app/actions/profile";
 import { changePassword, deleteAccount } from "@/app/actions/account";
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
@@ -12,10 +12,10 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { InlineEditor } from "@/components/inline-editor";
 import { PasswordInput } from "@/components/password-input";
 import { AvatarEditor } from "@/components/avatar-editor";
-import { ProfileFields } from "@/components/profile-fields";
 import { DiscoverableSwitch } from "@/components/discoverable-switch";
 import { Card, PageHeader, btnGhost, chip, hint, input, label } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
+import { OPEN_TO_OPTIONS } from "@/lib/types";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { getTheme, type Theme } from "@/lib/theme";
@@ -51,6 +51,25 @@ function BubbleRow({ label: text, value, change }: { label: string; value?: stri
         <span className="sr-only">{change}</span>
       </span>
     </>
+  );
+}
+
+function ProfileBubble({ field, title, shown, t, children }: { field: string; title: string; shown: string; t: Dict; children: ReactNode }) {
+  return (
+    <InlineEditor
+      className={bubble}
+      summaryClassName={bubbleSummary}
+      summary={<BubbleRow label={title} value={shown} change={t.settings.change} />}
+      action={changeProfileField}
+      submitLabel={t.common.save}
+      pendingLabel={t.common.saving}
+      cancelLabel={t.common.cancel}
+      formClassName={bubbleForm}
+      showSavedMessage
+    >
+      <input type="hidden" name="field" value={field} />
+      {children}
+    </InlineEditor>
   );
 }
 
@@ -152,23 +171,104 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       </Section>
 
       <Section id="profile-title" title={S.profile} sub={S.profileSub}>
-        <ActionForm
-          action={updateSettings}
-          submitLabel={t.common.save}
-          pendingLabel={t.common.saving}
-          secondary={
-            <button type="reset" className={btnGhost}>
-              {t.common.cancel}
-            </button>
-          }
-          successExtra={
-            <Link href={`/profile/${user.id}`} className="inline-block text-sm font-bold text-brand">
-              {S.seeAsOthers} →
-            </Link>
-          }
+        {/* each field is a bubble with a pencil: pressing it opens just that field to change */}
+        {profile.role === "employer" && (
+          <ProfileBubble field="company_name" title={t.fields.company} shown={profile.company_name || S.notSet} t={t}>
+            <div>
+              <label htmlFor="profile-company" className={label}>{t.fields.company}</label>
+              <input id="profile-company" name="value" defaultValue={profile.company_name} required maxLength={100} className={input} />
+            </div>
+          </ProfileBubble>
+        )}
+
+        <ProfileBubble
+          field="headline"
+          title={profile.role === "employer" ? t.fields.headlineEmployer : t.fields.headline}
+          shown={profile.headline || S.notSet}
+          t={t}
         >
-          <ProfileFields profile={profile} t={t} showName={false} />
-        </ActionForm>
+          <div>
+            <label htmlFor="profile-headline" className={label}>{profile.role === "employer" ? t.fields.headlineEmployer : t.fields.headline}</label>
+            <input id="profile-headline" name="value" defaultValue={profile.headline} maxLength={120} className={input} />
+          </div>
+        </ProfileBubble>
+
+        <ProfileBubble field="city" title={t.fields.city} shown={profile.city || S.notSet} t={t}>
+          <div>
+            <label htmlFor="profile-city" className={label}>{t.fields.city}</label>
+            <input id="profile-city" name="value" defaultValue={profile.city} maxLength={80} className={input} />
+          </div>
+        </ProfileBubble>
+
+        <ProfileBubble field="bio" title={t.fields.about} shown={profile.bio || S.notSet} t={t}>
+          <div>
+            <label htmlFor="profile-bio" className={label}>{t.fields.about}</label>
+            <textarea id="profile-bio" name="value" rows={3} defaultValue={profile.bio} maxLength={1000} className={input} />
+          </div>
+        </ProfileBubble>
+
+        {profile.role !== "employer" && (
+          <ProfileBubble
+            field="skills"
+            title={profile.role === "experienced" ? t.fields.skillsExperienced : t.fields.skillsYouth}
+            shown={profile.declared_skills.join(", ") || S.notSet}
+            t={t}
+          >
+            <div>
+              <label htmlFor="profile-skills" className={label}>
+                {profile.role === "experienced" ? t.fields.skillsExperienced : t.fields.skillsYouth}
+              </label>
+              <input
+                id="profile-skills"
+                name="value"
+                defaultValue={profile.declared_skills.join(", ")}
+                placeholder={t.fields.skillsPh}
+                required={profile.role === "experienced"}
+                maxLength={600}
+                className={input}
+              />
+              <p className={hint}>{t.fields.skillsAuto}</p>
+            </div>
+          </ProfileBubble>
+        )}
+
+        {profile.role === "experienced" && (
+          <ProfileBubble
+            field="open_to"
+            title={t.fields.openTo}
+            shown={profile.open_to.map((o) => t.common.openTo[o]).join(", ") || S.notSet}
+            t={t}
+          >
+            <fieldset>
+              <legend className={label}>{t.fields.openTo}</legend>
+              <div className="flex flex-wrap gap-2">
+                {OPEN_TO_OPTIONS.map((o) => (
+                  <label
+                    key={o}
+                    className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft has-[:checked]:text-lagoon-ink"
+                  >
+                    <input type="checkbox" name="open_to" value={o} defaultChecked={profile.open_to.includes(o)} className="h-5 w-5" />
+                    {t.common.openTo[o]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </ProfileBubble>
+        )}
+
+        {profile.role !== "youth" && "verification_note" in profile && (
+          <ProfileBubble field="verification_note" title={t.fields.verifyLabel} shown={profile.verification_note || S.notSet} t={t}>
+            <div>
+              <label htmlFor="profile-verify" className={label}>{t.fields.verifyLabel}</label>
+              <input id="profile-verify" name="value" defaultValue={profile.verification_note ?? ""} placeholder={t.fields.verifyPh} maxLength={300} className={input} />
+              <p className={hint}>{t.fields.verifyHint}</p>
+            </div>
+          </ProfileBubble>
+        )}
+
+        <Link href={`/profile/${user.id}`} className="inline-block text-sm font-bold text-brand">
+          {S.seeAsOthers} →
+        </Link>
       </Section>
 
       <Section id="account-title" title={S.account} sub={S.accountSub}>
