@@ -60,15 +60,17 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   const dream = str(formData, "dream", MAX_DREAM_LENGTH);
   if (dream.length < 3) return { error: "Tell us your dream career, for example “graphic designer”." };
 
-  const { error } = await supabase.from("profiles").update(base).eq("id", user.id);
-  if (error) return { error: "Could not save your profile. Try again." };
-  await syncProfileSkills(supabase, user.id);
-
+  // Build the path first, and only then mark onboarding done, so a failure never leaves
+  // someone "onboarded" without a path.
   const quota = await takeAiQuota(supabase, user.id, "path");
   if (!quota.ok) return { error: quota.message };
   const { steps, usedFallback } = await generatePath(dream);
   const saved = await replacePath(supabase, user.id, dream, steps);
   if (!saved.ok) return { error: saved.message };
+
+  const { error } = await supabase.from("profiles").update(base).eq("id", user.id);
+  if (error) return { error: "Could not save your profile. Try again." };
+  await syncProfileSkills(supabase, user.id);
   revalidatePath("/", "layout"); // refresh the nav for the new role
   redirect(usedFallback ? "/path?notice=fallback" : "/path");
 }

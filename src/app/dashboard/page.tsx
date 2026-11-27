@@ -4,6 +4,8 @@ import { requireOnboarded } from "@/lib/session";
 import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
 
+export const metadata = { title: "Home" };
+
 export default async function DashboardPage() {
   const { supabase, user, profile } = await requireOnboarded();
   const firstName = profile.full_name.split(" ")[0] || "there";

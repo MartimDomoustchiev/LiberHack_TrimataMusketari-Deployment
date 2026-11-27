@@ -7,6 +7,8 @@ import { FileText, Printer, WandSparkles } from "lucide-react";
 import { Card, IconTile, PageHeader, btn, input, label, hint } from "@/components/ui";
 import type { Achievement, Cv } from "@/lib/types";
 
+export const metadata = { title: "CV builder" };
+
 export default async function CvPage() {
   const { supabase, user, profile } = await requireOnboarded();
   if (profile.role === "employer") redirect("/dashboard");
@@ -16,6 +18,8 @@ export default async function CvPage() {
     supabase.from("achievements").select("*").eq("user_id", user.id).order("achieved_on", { ascending: false }).returns<Achievement[]>(),
   ]);
   const titleById = new Map((achievements ?? []).map((a) => [a.id, a.title]));
+  // lines whose achievement was deleted are dropped: every line must point at something real
+  if (cv) cv.bullets = cv.bullets.filter((b) => titleById.has(b.achievement_id));
   const hasAchievements = (achievements?.length ?? 0) > 0;
 
   return (

@@ -9,15 +9,18 @@ Build a career path, log what you do, get found by employers. See [docs/IDEA.md]
 1. **Node 22+** (`node -v`), then `npm install`.
 2. **Supabase project:** create one at supabase.com (or via the Vercel Marketplace). Then run the SQL in
    [20261125000001_init.sql](supabase/migrations/20261125000001_init.sql) and then
-   [20261125000002_grants.sql](supabase/migrations/20261125000002_grants.sql) (table privileges for the API roles) in the
-   Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`).
+   [20261125000002_grants.sql](supabase/migrations/20261125000002_grants.sql) (table privileges for the API roles), then
+   [20261125000003_hardening.sql](supabase/migrations/20261125000003_hardening.sql) (security fixes) in the
+   Supabase **SQL editor**, in that order (or `supabase link` + `supabase db push`). Check the rules with `npm run test:rls`.
 3. **Auth settings** (Supabase dashboard → Authentication):
    - Providers → Email: **Confirm email = on**.
-   - URL Configuration: Site URL = your site URL; add `http://localhost:3000/auth/callback` and your Vercel URL `/auth/callback` to Redirect URLs.
+   - URL Configuration: Site URL = your site URL; add `http://localhost:3000/**` and `https://<your-vercel-domain>/**` to Redirect URLs (the `/**` lets the password-reset link carry `?next=/reset-password`).
    - SMTP Settings: enable custom SMTP with **Resend** (host `smtp.resend.com`, port 465, user `resend`, password = your Resend API key, sender = a verified address). Resend may only deliver to arbitrary recipients once you verify a domain you own; check their docs.
    - Email Templates → **Confirm signup**: change the link to
      `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email">Confirm your email</a>`
      so verification also works when the email is opened on another device. (`/auth/callback` remains as a fallback.)
+   - Email Templates → **Reset password** (optional, same reason):
+     `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password">Reset password</a>`
 4. Copy `.env.example` to `.env.local` and fill it in (Supabase URL + anon key from Project Settings → API, the service-role key, `AI_GATEWAY_API_KEY`).
 5. `npm run dev` → http://localhost:3000
 
@@ -55,3 +58,7 @@ Creates already-confirmed demo users (employer `pixel@demo.oneforall.test`, seni
 5. Before going public, rotate any key that was ever pasted into chat or a shared file.
 
 If the AI is unavailable the app falls back to a generic path, a plain CV and keyword matching, so a model outage never breaks the demo.
+
+**AI limits:** a free-tier Gemini key allows only about 20 requests per model per day. For the demo, turn on billing for the key's
+Google AI Studio project (flash-lite costs fractions of a cent per call), or also set `AI_GATEWAY_API_KEY`, which the app tries
+after Gemini. Models that report "quota exceeded" are skipped for 10 minutes.

@@ -95,7 +95,14 @@ export function ProgressBar({ done, total }: { done: number; total: number }) {
         </span>
         <span className="text-brand">{pct}%</span>
       </div>
-      <div className="h-3 overflow-hidden rounded-full bg-sand-soft" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+      <div
+        className="h-3 overflow-hidden rounded-full bg-sand-soft"
+        role="progressbar"
+        aria-label={`Path progress: ${done} of ${total} steps`}
+        aria-valuenow={pct}
+        aria-valuemin={0}
+        aria-valuemax={100}
+      >
         <div className="h-full rounded-full bg-linear-to-r from-accent via-accent-2 to-sand transition-all duration-700" style={{ width: `${pct}%` }} />
       </div>
     </div>

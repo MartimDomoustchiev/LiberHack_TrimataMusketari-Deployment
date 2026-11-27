@@ -1,9 +1,11 @@
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
-import { addAchievement, deleteAchievement } from "@/app/actions/achievements";
-import { Award, ExternalLink, NotebookPen, Sparkles, Trash } from "lucide-react";
+import { addAchievement, deleteAchievement, updateAchievement } from "@/app/actions/achievements";
+import { Award, ExternalLink, NotebookPen, Pencil, Sparkles, Trash } from "lucide-react";
 import { Card, EmptyState, IconTile, PageHeader, Tag, iconBtn, input, label, hint, type Tone } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
+
+export const metadata = { title: "Achievements" };
 
 export default async function LogPage({ searchParams }: PageProps<"/log">) {
   const { supabase, user, profile } = await requireOnboarded();
@@ -96,6 +98,39 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                       <ExternalLink size={14} aria-hidden="true" /> View proof
                     </a>
                   )}
+                  <details className="mt-3">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-xs font-bold text-muted hover:text-heading">
+                      <Pencil size={13} aria-hidden="true" /> Edit
+                    </summary>
+                    <ActionForm action={updateAchievement} submitLabel="Save changes" pendingLabel="Saving…" className="mt-3 space-y-3">
+                      <input type="hidden" name="id" value={a.id} />
+                      <p className="rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
+                        Changing the title or details removes endorsements on this achievement, so they always match what was endorsed.
+                      </p>
+                      <div>
+                        <label htmlFor={`et-${a.id}`} className={label}>Title</label>
+                        <input id={`et-${a.id}`} name="title" defaultValue={a.title} required maxLength={100} className={input} />
+                      </div>
+                      <div>
+                        <label htmlFor={`ed-${a.id}`} className={label}>Details</label>
+                        <textarea id={`ed-${a.id}`} name="description" rows={2} defaultValue={a.description} maxLength={600} className={input} />
+                      </div>
+                      <div>
+                        <label htmlFor={`es-${a.id}`} className={label}>Skills</label>
+                        <input id={`es-${a.id}`} name="skills" defaultValue={a.skills.join(", ")} className={input} />
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <div>
+                          <label htmlFor={`edt-${a.id}`} className={label}>Date</label>
+                          <input id={`edt-${a.id}`} name="achieved_on" type="date" defaultValue={a.achieved_on} max={today} className={input} />
+                        </div>
+                        <div>
+                          <label htmlFor={`ep-${a.id}`} className={label}>Proof link</label>
+                          <input id={`ep-${a.id}`} name="proof_url" type="url" defaultValue={a.proof_url ?? ""} className={input} />
+                        </div>
+                      </div>
+                    </ActionForm>
+                  </details>
                 </Card>
               </li>
             ))}

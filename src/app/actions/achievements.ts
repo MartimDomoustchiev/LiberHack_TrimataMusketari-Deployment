@@ -64,3 +64,31 @@ export async function deleteAchievement(id: string) {
   await syncProfileSkills(supabase, user.id);
   refresh();
 }
+
+export async function updateAchievement(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user } = await requireUser();
+  const id = str(formData, "id", 60);
+  const title = str(formData, "title", 100);
+  if (title.length < 3) return { error: "Give your achievement a short title." };
+
+  const proofRaw = str(formData, "proof_url", 300);
+  const proof_url = httpUrlOrNull(proofRaw);
+  if (proofRaw && !proof_url) return { error: "Proof link must start with http:// or https://" };
+
+  const dateRaw = str(formData, "achieved_on", 10);
+  const update: Record<string, unknown> = {
+    title,
+    description: str(formData, "description", 600),
+    skills: csv(str(formData, "skills", 400), 10),
+    proof_url,
+  };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(dateRaw)) update.achieved_on = dateRaw;
+
+  // .eq("user_id") as well as RLS: only your own achievements can change
+  const { data, error } = await supabase.from("achievements").update(update).eq("id", id).eq("user_id", user.id).select("id");
+  if (error || !data?.length) return { error: "Could not save your changes. Try again." };
+
+  await syncProfileSkills(supabase, user.id);
+  refresh();
+  return { ok: true, message: "Saved." };
+}

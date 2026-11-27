@@ -5,10 +5,15 @@ import { PrintButton } from "@/components/print-button";
 import { btnGhost } from "@/components/ui";
 import type { Cv } from "@/lib/types";
 
+export const metadata = { title: "My CV" };
+
 export default async function CvPrintPage() {
   const { supabase, user, profile } = await requireOnboarded();
   const { data: cv } = await supabase.from("cvs").select("*").eq("user_id", user.id).maybeSingle<Cv>();
   if (!cv) redirect("/cv");
+  const { data: own } = await supabase.from("achievements").select("id").eq("user_id", user.id);
+  const existing = new Set((own ?? []).map((a) => a.id as string));
+  cv.bullets = cv.bullets.filter((b) => existing.has(b.achievement_id));
 
   return (
     <div className="mx-auto max-w-2xl">

@@ -7,6 +7,8 @@ import { addStep, deleteStep, moveStep, regeneratePath, toggleStep, updateStep }
 import { Card, IconTile, PageHeader, ProgressBar, btnGhost, btnSoft, iconBtn, input, label } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
 
+export const metadata = { title: "My path" };
+
 export default async function PathPage({ searchParams }: PageProps<"/path">) {
   const sp = await searchParams;
   const { supabase, user, profile } = await requireOnboarded();

@@ -5,6 +5,8 @@ import { Settings } from "lucide-react";
 import { Card, PageHeader } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 
+export const metadata = { title: "Settings" };
+
 export default async function SettingsPage() {
   const { profile } = await requireOnboarded();
   return (

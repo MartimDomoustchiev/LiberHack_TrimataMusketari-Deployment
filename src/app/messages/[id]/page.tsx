@@ -6,6 +6,8 @@ import { sendMessage } from "@/app/actions/social";
 import { Avatar, Card, input, label } from "@/components/ui";
 import type { Message } from "@/lib/types";
 
+export const metadata = { title: "Conversation" };
+
 export default async function ThreadPage({ params }: PageProps<"/messages/[id]">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();

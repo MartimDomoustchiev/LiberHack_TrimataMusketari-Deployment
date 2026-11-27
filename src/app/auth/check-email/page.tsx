@@ -2,6 +2,8 @@ import { ActionForm } from "@/components/action-form";
 import { resendVerification } from "@/app/actions/auth";
 import { Card } from "@/components/ui";
 
+export const metadata = { title: "Check your email" };
+
 export default async function CheckEmailPage({ searchParams }: PageProps<"/auth/check-email">) {
   const sp = await searchParams;
   const email = typeof sp.email === "string" ? sp.email : "";

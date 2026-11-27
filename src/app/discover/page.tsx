@@ -2,12 +2,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireOnboarded } from "@/lib/session";
 import { takeAiQuota } from "@/lib/ai/usage";
-import { keywordScore, rankCandidates, type Candidate, type RankedCandidate } from "@/lib/ai/match";
+import { keywordRanking, keywordScore, rankCandidates, type Candidate, type RankedCandidate } from "@/lib/ai/match";
 import { MapPin, Search, Star, Telescope, Users } from "lucide-react";
 import { Avatar, Card, EmptyState, PageHeader, Tag, btn, btnGhost, input, label } from "@/components/ui";
 
 const SUGGESTIONS = ["Junior designer in Sofia, part-time", "Web developer intern", "Senior DevOps advisor", "Social media helper"];
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
+
+export const metadata = { title: "Find talent" };
 
 const MAX_CANDIDATES = 20;
 
@@ -31,6 +33,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
     .eq("is_discoverable", true)
     .eq("onboarded", true)
     .in("role", ["youth", "experienced"])
+    .order("created_at", { ascending: false })
     .limit(100);
   if (city) query = query.ilike("city", `%${city.replace(/[%_]/g, "")}%`);
   if (level === "youth" || level === "experienced") query = query.eq("role", level);
@@ -40,7 +43,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
   const ids = (profiles ?? []).map((p) => p.id);
   const [{ data: achievements }, { data: paths }] = ids.length
     ? await Promise.all([
-        supabase.from("achievements").select("id, user_id, title, skills").in("user_id", ids),
+        supabase.from("achievements").select("id, user_id, title, skills").in("user_id", ids).order("achieved_on", { ascending: false }).limit(1000),
         supabase.from("paths").select("user_id, dream").in("user_id", ids),
       ])
     : [{ data: [] }, { data: [] }];
@@ -78,7 +81,8 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
 
     const quota = await takeAiQuota(supabase, user.id, "match");
     if (!quota.ok) {
-      note = quota.message;
+      ranked = keywordRanking(q, list);
+      note = `${quota.message} Showing matches by keywords for now.`;
     } else {
       const result = await rankCandidates(q, list);
       ranked = result.ranked;
@@ -181,7 +185,12 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
                       <Tag tone={c.role === "youth" ? "flame" : "lagoon"}>{c.role === "youth" ? "Starting out" : "Experienced"}</Tag>
                     </div>
                   </div>
-                  {reason && <p className="rounded-2xl bg-surface-2 px-3 py-2 text-sm">✨ {reason}</p>}
+                  {reason && (
+                    <p className="rounded-2xl bg-surface-2 px-3 py-2 text-sm">
+                      <span className="mr-1 font-bold text-brand">✨ AI summary:</span>
+                      {reason}
+                    </p>
+                  )}
                   {evidence && evidence.length > 0 && (
                     <p className="text-xs text-muted">
                       Based on: {evidence.map((e) => c.achievements.find((a) => a.id === e)?.title ?? e).join(", ")}

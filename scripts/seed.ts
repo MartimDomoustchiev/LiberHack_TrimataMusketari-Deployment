@@ -151,6 +151,8 @@ async function seedPerson(p: Person): Promise<{ id: string; achievementIds: stri
       .eq("id", id);
     if (freshError) throw freshError;
     await admin.from("cvs").delete().eq("user_id", id);
+    await admin.from("messages").delete().or(`sender_id.eq.${id},recipient_id.eq.${id}`);
+    await admin.from("ai_usage").delete().eq("user_id", id);
     console.log(`✓ ${p.role.padEnd(11)} ${p.name}  <${p.email}>  (fresh: starts at onboarding)`);
     return { id, achievementIds: [] };
   }

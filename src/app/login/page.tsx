@@ -4,6 +4,8 @@ import { signIn } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { input, label } from "@/components/ui";
 
+export const metadata = { title: "Sign in" };
+
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   return (
@@ -19,7 +21,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <input id="email" name="email" type="email" autoComplete="email" required className={input} />
         </div>
         <div>
-          <label htmlFor="password" className={label}>Password</label>
+          <div className="flex items-baseline justify-between">
+            <label htmlFor="password" className={label}>Password</label>
+            <Link href="/forgot-password" className="text-xs font-bold text-brand">
+              Forgot password?
+            </Link>
+          </div>
           <input id="password" name="password" type="password" autoComplete="current-password" required className={input} />
         </div>
       </ActionForm>

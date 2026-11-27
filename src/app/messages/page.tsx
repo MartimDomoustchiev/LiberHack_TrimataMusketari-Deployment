@@ -4,6 +4,8 @@ import { MessageCircle } from "lucide-react";
 import { Avatar, Card, EmptyState, PageHeader } from "@/components/ui";
 import type { Message } from "@/lib/types";
 
+export const metadata = { title: "Messages" };
+
 export default async function MessagesPage() {
   const { supabase, user } = await requireOnboarded();
   const { data: messages } = await supabase

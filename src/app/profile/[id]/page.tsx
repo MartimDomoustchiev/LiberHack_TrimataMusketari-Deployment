@@ -6,6 +6,8 @@ import { Award, BadgeCheck, ExternalLink, Lock, MapPin, Quote, Send, Star, Targe
 import { Avatar, Card, IconTile, ProgressBar, Tag, input, label, type Tone } from "@/components/ui";
 import type { Achievement, Endorsement, PathStep, Profile } from "@/lib/types";
 
+export const metadata = { title: "Profile" };
+
 export default async function ProfilePage({ params }: PageProps<"/profile/[id]">) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
@@ -84,7 +86,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
           )}
           {isOwner && !p.is_discoverable && p.role !== "employer" && (
             <p className="inline-flex items-center gap-2 rounded-2xl bg-surface-2 px-3 py-2 text-sm text-muted">
-              <Lock size={14} aria-hidden="true" /> Only you can see this profile. Turn on “discoverable” in settings to let employers find you.
+              <Lock size={14} aria-hidden="true" /> Employers can&apos;t find you in search yet. Turn on “discoverable” in settings when you&apos;re ready.
             </p>
           )}
         </div>

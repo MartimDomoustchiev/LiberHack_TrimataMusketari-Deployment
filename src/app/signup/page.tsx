@@ -5,6 +5,8 @@ import { signUp } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { IconTile, input, label, hint, type IconType, type Tone } from "@/components/ui";
 
+export const metadata = { title: "Create account" };
+
 const ROLES: [string, string, string, IconType, Tone][] = [
   ["youth", "I'm starting out", "Build a path, log progress, get a CV", GraduationCap, "flame"],
   ["experienced", "I'm experienced", "Be found, mentor and endorse", Briefcase, "lagoon"],

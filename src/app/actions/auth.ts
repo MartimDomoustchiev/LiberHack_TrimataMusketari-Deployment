@@ -75,3 +75,31 @@ export async function resendVerification(_prev: ActionState, formData: FormData)
   if (error) return { error: error.message };
   return { ok: true, message: "Verification email sent again." };
 }
+
+export async function requestPasswordReset(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const email = str(formData, "email", 200);
+  if (!z.string().email().safeParse(email).success) return { error: "Enter a valid email address." };
+  const supabase = await createClient();
+  await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${await siteOrigin()}/auth/callback?next=/reset-password`,
+  });
+  // Same answer whether or not the account exists, so emails can't be probed.
+  return { ok: true, message: "If an account exists for that email, a reset link is on its way." };
+}
+
+export async function updatePassword(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const password = typeof formData.get("password") === "string" ? (formData.get("password") as string) : "";
+  const confirm = typeof formData.get("confirm") === "string" ? (formData.get("confirm") as string) : "";
+  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  if (password !== confirm) return { error: "The two passwords don't match." };
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Your reset link has expired. Request a new one." };
+
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: error.message };
+  redirect("/dashboard");
+}

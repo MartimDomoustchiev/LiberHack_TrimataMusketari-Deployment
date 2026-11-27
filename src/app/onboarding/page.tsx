@@ -7,6 +7,8 @@ import { Card, PageHeader } from "@/components/ui";
 import { DreamPicker } from "@/components/dream-picker";
 import { requireUser } from "@/lib/session";
 
+export const metadata = { title: "Get started" };
+
 export default async function OnboardingPage() {
   const { profile } = await requireUser();
   if (profile.onboarded) redirect("/dashboard");

@@ -18,7 +18,9 @@ await db.exec(`
 await db.exec(migration);
 // like a new Supabase project: no automatic table privileges, so the grants migration must provide them
 await db.exec(readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000002_grants.sql", import.meta.url)), "utf8"));
-console.log("✓ migrations applied (schema + grants)");
+const hardening = readFileSync(fileURLToPath(new URL("../supabase/migrations/20261125000003_hardening.sql", import.meta.url)), "utf8");
+await db.exec(hardening);
+console.log("✓ migrations applied (schema + grants + hardening)");
 
 const user = async (role, name) =>
   (await db.query(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
@@ -88,5 +90,30 @@ check(r.rows.length === 1, "message partners can read each other's profile");
 // ai usage
 await as(A, `insert into public.ai_usage (user_id, route) values ('${A}','path')`);
 check(await fails(() => as(A, `insert into public.ai_usage (user_id, route) values ('${B}','path')`)), "cannot record AI usage for someone else");
+
+
+// ---------------- hardening (migration 3)
+check(await fails(() => as(E, `insert into public.messages (sender_id, recipient_id, body) values ('${E}', '${B}', 'hi')`)), "employer cannot message a NON-discoverable user");
+const B2 = await user("youth", "Bea");
+await db.exec(`update public.profiles set onboarded = true where id = '${B2}'`);
+const bStep = await (async () => {
+  await db.exec(`insert into public.paths (user_id, dream) values ('${B}', 'nurse')`);
+  const pid = (await db.query(`select id from public.paths where user_id='${B}'`)).rows[0].id;
+  return (await db.query(`insert into public.path_steps (path_id, position, title) values ('${pid}', 1, 'b1') returning id`)).rows[0].id;
+})();
+check(await fails(() => as(A, `insert into public.achievements (user_id, step_id, title) values ('${A}', '${bStep}', 'x')`)), "cannot attach an achievement to someone else's step");
+check(await fails(() => as(A, `insert into public.achievements (user_id, title, proof_url) values ('${A}', 'x', 'javascript:alert(1)')`)), "database rejects non-http proof links");
+// editing an endorsed achievement removes the endorsement
+r = await as(A, `update public.achievements set title = 'Led design at a big company' where id = '${ach}'`);
+r = await db.query(`select count(*)::int c from public.endorsements where achievement_id = '${ach}'`);
+check(r.rows[0].c === 0, "editing an achievement's text removes its endorsements");
+// AI quota: 20 per hour, enforced in one transaction
+let allowed = 0;
+for (let i = 0; i < 25; i++) { const q = await as(B, `select public.take_ai_quota('cv') as ok`); if (q.rows[0].ok) allowed++; }
+check(allowed === 20, `AI quota allows exactly 20 calls per hour (got ${allowed})`);
+check(await fails(() => as(B, `select public.take_ai_quota('cv', 1000)`)), "caller cannot raise their own AI limit");
+// signed-out visitors cannot call helper functions
+const anonCan = (await db.query(`select has_function_privilege('anon', 'public.current_role_of(uuid)', 'execute') as can`)).rows[0].can;
+check(!anonCan, "signed-out visitors cannot call helper functions");
 
 console.log("\nRLS checks finished.");

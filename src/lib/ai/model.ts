@@ -4,6 +4,7 @@ import { google } from "@ai-sdk/google";
  * Which model(s) the app uses, in order of preference.
  * - If GOOGLE_GENERATIVE_AI_API_KEY is set, Gemini is called directly:
  *   GEMINI_MODEL first, then each model in GEMINI_FALLBACK_MODEL (comma-separated) if it is overloaded or failing.
+ *   If AI_GATEWAY_API_KEY is also set, the gateway model (AI_MODEL) is tried last.
  * - Otherwise a plain "provider/model" string is routed through the Vercel AI Gateway
  *   (needs AI_GATEWAY_API_KEY, or the OIDC token on Vercel).
  */
@@ -14,12 +15,27 @@ export function getModels() {
       .map((x) => x.trim())
       .filter(Boolean);
     const ids = [process.env.GEMINI_MODEL ?? "gemini-3.5-flash-lite", ...backups];
-    return [...new Set(ids)].map((id) => google(id));
+    const gemini = [...new Set(ids)].map((id) => google(id));
+    // Optional last resort when Gemini is overloaded or out of free-tier quota.
+    return process.env.AI_GATEWAY_API_KEY ? [...gemini, process.env.AI_MODEL ?? "anthropic/claude-sonnet-5.5"] : gemini;
   }
   return [process.env.AI_MODEL ?? "anthropic/claude-sonnet-5.5"];
 }
 
 type Model = ReturnType<typeof getModels>[number];
+
+const COOLDOWN_MS = 10 * 60 * 1000;
+const cooldownUntil = new Map<string, number>();
+
+function modelKey(model: Model): string {
+  return typeof model === "string" ? model : model.modelId;
+}
+
+/** A model that says its quota is used up is skipped for a while instead of being retried on every request. */
+function isQuotaError(err: unknown): boolean {
+  const text = err instanceof Error ? `${err.message} ${String((err as { cause?: unknown }).cause ?? "")}` : String(err);
+  return /quota|rate.?limit|429|prepayment credits/i.test(text);
+}
 
 /**
  * Runs `run` with each configured model until one succeeds, within a time budget, so an
@@ -33,13 +49,16 @@ export async function withModelFallback<T>(
   const started = Date.now();
   let lastError: unknown = new Error("AI time budget exceeded");
   for (const model of getModels()) {
+    const key = modelKey(model);
+    if ((cooldownUntil.get(key) ?? 0) > Date.now()) continue;
     const remaining = totalMs - (Date.now() - started);
     if (remaining < 2_000) break;
     try {
       return await run(model, AbortSignal.timeout(Math.min(perModelMs, remaining)));
     } catch (err) {
       lastError = err;
-      console.error("AI model failed, trying next if any:", err instanceof Error ? err.message.slice(0, 160) : err);
+      if (isQuotaError(err)) cooldownUntil.set(key, Date.now() + COOLDOWN_MS);
+      console.error(`AI model ${key} failed, trying next if any:`, err instanceof Error ? err.message.slice(0, 160) : err);
     }
   }
   throw lastError;
