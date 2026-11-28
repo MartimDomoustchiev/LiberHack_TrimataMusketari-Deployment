@@ -43,15 +43,16 @@ export const devBg: JobSource = {
   matches,
 
   /**
-   * `seniority` and `workMode` must be sent as "": they default to "5+ години опит" and "hybrid", which would
-   * silently filter every search. `location` is left out (empty = all cities). `fetchDetails: true` is a documented
+   * `seniority` and `workMode` are left out, like `location`: the actor's input schema (checked live on 2026-11-28)
+   * gives them no default, and they are enums, so "" is rejected with HTTP 400 and the run never starts. Left out,
+   * they don't filter anything. `fetchDetails: true` is a documented
    * input and is the only way to get `companyName` (see the page), so it is sent although the plan's list of search
    * inputs does not name it.
    * An empty `searchQuery` returns ALL listings: the caller must refuse an empty keyword (see isSearchableKeyword).
    */
   searchInput(keyword, maxResults) {
     const args = searchArgs(keyword, maxResults);
-    return { searchQuery: args.keyword, maxResults: args.maxResults, seniority: "", workMode: "", fetchDetails: true };
+    return { searchQuery: args.keyword, maxResults: args.maxResults, fetchDetails: true };
   },
 
   /**

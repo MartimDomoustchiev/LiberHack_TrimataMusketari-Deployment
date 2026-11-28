@@ -49,15 +49,13 @@ describe("dev.bg source", () => {
     ]);
   });
 
-  it("uses the documented search input: the two bad defaults are blanked and the location is left out", () => {
+  it("sends only valid inputs: the enum filters and the location are left out (\"\" makes Apify answer 400)", () => {
     expect(devBg.searchInput("junior developer", 20)).toEqual({
       searchQuery: "junior developer",
       maxResults: 20,
-      seniority: "",
-      workMode: "",
       fetchDetails: true,
     });
-    expect(devBg.searchInput("x", 20)).not.toHaveProperty("location");
+    for (const key of ["location", "seniority", "workMode"]) expect(devBg.searchInput("x", 20)).not.toHaveProperty(key);
   });
 
   it("clamps the keyword and the result count", () => {
