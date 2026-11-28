@@ -74,11 +74,13 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
       { href: "/jobs", label: t.nav.jobs, icon: "discover" },
     );
   } else if (v3Enabled && profile?.onboarded && profile.role === "experienced") {
-    // Experienced job seekers can learn too (decided 2026-11-28): the lessons and the chapter interview.
-    // Career and Jobs stay out of their menu; the pages themselves work for anyone who is not an employer.
+    // Experienced job seekers get the same v3 menu as young people (decided 2026-11-28): lessons, the chapter
+    // interview, careers and jobs. The pages work for anyone who is not an employer.
     items.push(
       { href: "/learn", label: t.nav.learn, icon: "learn" },
       { href: "/interview", label: t.nav.interview, icon: "interview" },
+      { href: "/career", label: t.nav.career, icon: "career" },
+      { href: "/jobs", label: t.nav.jobs, icon: "discover" },
     );
   }
   if (profile?.is_admin) items.push({ href: "/admin", label: t.nav.admin, icon: "admin" });
