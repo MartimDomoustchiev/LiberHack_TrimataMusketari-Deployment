@@ -20,7 +20,10 @@ export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });
 export function Screen({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) {
-  return <ScrollView contentContainerStyle={styles.screen} refreshControl={refreshControl}>{children}</ScrollView>;
+  // "automatic": tab screens (no header) start below the status bar / Dynamic Island; screens under a
+  // stack header get no extra space, because the header already covers the safe area
+  return <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.screen}
+    refreshControl={refreshControl}>{children}</ScrollView>;
 }
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <View style={[{
