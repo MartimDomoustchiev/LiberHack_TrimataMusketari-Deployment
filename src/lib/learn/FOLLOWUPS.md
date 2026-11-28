@@ -110,10 +110,14 @@ Last updated 2026-11-28 (second follow-ups pass: confirm-replace, pasted jobs, A
 
 ## Left on purpose (2026-11-28, second follow-ups pass)
 Looked at and not done, so nobody has to rediscover why:
-- **League XP for v3 exercises (Martin, MAR-5).** `weekly_league()` still counts `quiz_attempts.xp` only, so v3 lesson XP
-  (`lesson_attempts.xp`) doesn't appear in the league. The phone app reads that function (`mobile/src/screens/league.tsx`),
-  so its output shape is a contract: add a term to the existing sums, change no columns.
-- **Phone app parity for chapters, v3 lessons and the mentor (Martin, MAR-5, Q5 still open).**
+- **League XP for v3 exercises.** Done in `alex/mobile-v3` (migration 053): `weekly_league()` has one more term, the weekly
+  sum of `lesson_attempts.xp`; same columns. Open for a decision: separate quiz and v3 daily caps allow up to twice the old
+  weekly maximum, the league lists only `youth`, and the XP, level, streak and daily goal in the app's status pill (worked
+  out in the app from quiz attempts, `mobile/src/lib/progress.ts`) still do not count v3 exercises.
+- **Phone app parity for chapters, v3 lessons and the mentor (Q5: yes).** First version in `alex/mobile-v3`: the home tab
+  shows chapters and lessons for a user with a v3 path (the quiz map stays for v2 paths); a lesson is read, exercised and
+  followed by the mentor's note. Not in it: creating a path (needs up to 3 minutes of AI, so it stays on the website), the
+  tutor, voice, the review test and the interview. Never looked at on a device.
 - **One shared background job search per chosen career (Denislav, DEN-4 phase 3).** The team capped Apify at
   `APIFY_MAX_RUNS_PER_DAY=8`; one career pick across the four enabled sources would use half of it. Build it only if it
   reuses runs that are already cached.

@@ -21,6 +21,9 @@ import { submitReport } from "@/app/actions/reports";
 import { changeName, completeOnboarding, updateDiscoverable, updateSettings } from "@/app/actions/profile";
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
 import { finishLesson, startLesson } from "@/app/actions/quiz";
+import { reviewAttempt } from "@/app/actions/coach";
+import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
+import { openLesson } from "@/app/actions/learn-lesson";
 
 /**
  * Bridge for the phone app: runs the website's own server actions (same validation, moderation, limits,
@@ -71,7 +74,24 @@ const ACTIONS: Record<string, Adapter> = {
   // quiz game: the server writes the lesson (AI) and scores it; the app only sends choices
   startLesson: (form) => startLesson(id(form, "step_id"), Number(str(form, "lesson_no", 2))),
   finishLesson: (form) => finishLesson(id(form, "lesson_id"), str(form, "answers", 200)),
+
+  // v3 learning loop: chapters, lessons, exercises and the mentor. The server writes the lesson (AI) the first time it is
+  // opened, scores the exercise and reviews it; the app only sends ids, choices and reading time.
+  openLesson: (form) => openLesson(id(form, "lesson_id")),
+  // up to 1024 characters, the same limit finishExercise itself enforces (a longer string would be cut into broken JSON)
+  finishExercise: (form) => finishExercise(id(form, "lesson_id"), str(form, "answers", MAX_EXERCISE_ANSWERS)),
+  markLessonRead: (form) => markLessonRead(id(form, "lesson_id"), Number(str(form, "time_spent_s", 8)), Number(str(form, "replays", 5))),
+  reviewAttempt: (form) => reviewAttempt(id(form, "attempt_id")),
 };
+
+/** Same as MAX_ANSWERS_JSON in src/lib/learn/exercise.ts. */
+const MAX_EXERCISE_ANSWERS = 1024;
+
+/**
+ * Opening a v3 lesson for the first time has the AI write it (up to two minutes, like the website's lesson page, which
+ * allows the same). Every other action is quick; a higher ceiling does not slow them down.
+ */
+export const maxDuration = 120;
 
 /** Below Vercel's 4.5 MB request limit; the photo action itself allows 2 MB. */
 const MAX_BODY = 4_000_000;

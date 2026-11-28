@@ -1,0 +1,121 @@
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+// The phone app's bridge (src/app/api/mobile/[action]/route.ts) for the v3 learning loop: which action each name runs, with
+// which arguments, and what the app gets back. The actions themselves are tested in their own files; here they are stubs.
+
+const m = vi.hoisted(() => ({
+  openLesson: vi.fn(), finishExercise: vi.fn(), markLessonRead: vi.fn(), reviewAttempt: vi.fn(),
+  getUser: vi.fn(),
+}));
+
+vi.mock("@/app/actions/learn-lesson", () => ({ openLesson: m.openLesson }));
+vi.mock("@/app/actions/learn-exercise", () => ({ finishExercise: m.finishExercise, markLessonRead: m.markLessonRead }));
+vi.mock("@/app/actions/coach", () => ({ reviewAttempt: m.reviewAttempt }));
+// the actions the bridge already had: only their names matter for loading the route
+vi.mock("@/app/actions/achievements", () => ({ addAchievement: vi.fn(), deleteAchievement: vi.fn(), updateAchievement: vi.fn() }));
+vi.mock("@/app/actions/listings", () => ({
+  addSkillsToPath: vi.fn(), applyToListing: vi.fn(), draftCoverLetterAction: vi.fn(), toggleSaved: vi.fn(), withdrawApplication: vi.fn(),
+}));
+vi.mock("@/app/actions/path", () => ({
+  addStep: vi.fn(), deleteStep: vi.fn(), moveStep: vi.fn(), regeneratePath: vi.fn(), translatePathAction: vi.fn(), updateStep: vi.fn(),
+}));
+vi.mock("@/app/actions/cv", () => ({ generateCvAction: vi.fn(), guidedAnswersAction: vi.fn(), saveCvAction: vi.fn() }));
+vi.mock("@/app/actions/network", () => ({ removeConnection: vi.fn(), respondToRequest: vi.fn(), sendConnectionRequest: vi.fn() }));
+vi.mock("@/app/actions/social", () => ({ sendMessage: vi.fn() }));
+vi.mock("@/app/actions/reports", () => ({ submitReport: vi.fn() }));
+vi.mock("@/app/actions/profile", () => ({ changeName: vi.fn(), completeOnboarding: vi.fn(), updateDiscoverable: vi.fn(), updateSettings: vi.fn() }));
+vi.mock("@/app/actions/account", () => ({ removeAvatar: vi.fn(), uploadAvatar: vi.fn() }));
+vi.mock("@/app/actions/quiz", () => ({ finishLesson: vi.fn(), startLesson: vi.fn() }));
+vi.mock("@/lib/mobile-context", () => ({ runAsMobile: (_context: unknown, run: () => Promise<unknown>) => run() }));
+vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { getUser: m.getUser } }) }));
+
+import * as route from "@/app/api/mobile/[action]/route";
+
+const LESSON = "0f8b3c2e-1111-4222-8333-444455556666";
+
+async function call(action: string, fields: Record<string, string> = {}, headers: Record<string, string> = { authorization: "Bearer token" }) {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(fields)) body.append(key, value);
+  const request = new NextRequest(`http://localhost/api/mobile/${action}`, { method: "POST", headers, body });
+  const response = await route.POST(request, { params: Promise.resolve({ action }) } as never);
+  return { status: response.status, body: await response.json() as Record<string, unknown>, headers: response.headers };
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  m.getUser.mockResolvedValue({ data: { user: { id: "user-1" } }, error: null });
+});
+
+describe("the bridge's v3 learning actions", () => {
+  it("openLesson runs the website's action for the lesson id and returns its answer, including the reason", async () => {
+    m.openLesson.mockResolvedValue({ ok: false, reason: "locked", error: "Finish the lesson before." });
+    const reply = await call("openLesson", { lesson_id: LESSON });
+    expect(m.openLesson).toHaveBeenCalledExactlyOnceWith(LESSON);
+    expect(reply).toMatchObject({ status: 200, body: { ok: true, result: { ok: false, reason: "locked", error: "Finish the lesson before." } } });
+    expect(reply.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("openLesson cuts the id to 60 characters and trims it, like every other id on the bridge", async () => {
+    m.openLesson.mockResolvedValue({ ok: false, reason: "not_found", error: "x" });
+    await call("openLesson", { lesson_id: `  ${"a".repeat(80)}  ` });
+    expect(m.openLesson).toHaveBeenCalledWith("a".repeat(60));
+    await call("openLesson", {});
+    expect(m.openLesson).toHaveBeenLastCalledWith("");
+  });
+
+  it("finishExercise passes the whole answer array: the action itself accepts 1024 characters, so the bridge must not cut it earlier", async () => {
+    m.finishExercise.mockResolvedValue({ ok: true, attemptId: "att-1", correct: 1, total: 1, xp: 5, results: [] });
+    const answers = JSON.stringify(Array.from({ length: 12 }, (_, i) => i % 4));
+    await call("finishExercise", { lesson_id: LESSON, answers });
+    expect(m.finishExercise).toHaveBeenCalledExactlyOnceWith(LESSON, answers);
+
+    const padded = "[" + "0,".repeat(600) + "0]"; // 1203 characters: longer than the action allows
+    await call("finishExercise", { lesson_id: LESSON, answers: padded });
+    const sent = m.finishExercise.mock.calls[1][1] as string;
+    expect(sent).toHaveLength(1024);
+    expect(sent).toBe(padded.slice(0, 1024)); // cut to the action's own limit; the action then refuses it as invalid JSON
+  });
+
+  it("markLessonRead turns the fields into numbers; anything that is not a number reaches the action as NaN, which it refuses", async () => {
+    m.markLessonRead.mockResolvedValue({ ok: true });
+    await call("markLessonRead", { lesson_id: LESSON, time_spent_s: "125", replays: "0" });
+    expect(m.markLessonRead).toHaveBeenLastCalledWith(LESSON, 125, 0);
+    await call("markLessonRead", { lesson_id: LESSON, time_spent_s: "abc", replays: "2" });
+    expect(m.markLessonRead).toHaveBeenLastCalledWith(LESSON, Number.NaN, 2);
+    await call("markLessonRead", { lesson_id: LESSON });
+    expect(m.markLessonRead).toHaveBeenLastCalledWith(LESSON, 0, 0);
+  });
+
+  it("reviewAttempt takes the attempt id", async () => {
+    m.reviewAttempt.mockResolvedValue({ ok: true, source: "ai", review: { summary: "Good." } });
+    const reply = await call("reviewAttempt", { attempt_id: "att-1" });
+    expect(m.reviewAttempt).toHaveBeenCalledExactlyOnceWith("att-1");
+    expect(reply.body).toMatchObject({ ok: true, result: { ok: true, review: { summary: "Good." } } });
+  });
+
+  it("nothing runs without a valid token", async () => {
+    expect((await call("openLesson", { lesson_id: LESSON }, {})).status).toBe(401);
+    m.getUser.mockResolvedValue({ data: { user: null }, error: { message: "expired" } });
+    expect((await call("finishExercise", { lesson_id: LESSON, answers: "[]" })).status).toBe(401);
+    for (const action of [m.openLesson, m.finishExercise, m.markLessonRead, m.reviewAttempt]) expect(action).not.toHaveBeenCalled();
+  });
+
+  it("an action that throws is a server error, not a crash with details", async () => {
+    m.openLesson.mockRejectedValue(new Error("secret detail"));
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const reply = await call("openLesson", { lesson_id: LESSON });
+    expect(reply).toMatchObject({ status: 500, body: { error: "server_error" } });
+    expect(JSON.stringify(reply.body)).not.toContain("secret detail");
+  });
+
+  it("only listed actions can be called: the v3 actions that need a browser (path creation, tutor, voice) are not on the bridge", async () => {
+    for (const action of ["createLearningPath", "educateMeForJob", "saveVoicePosition", "startReviewTest", "constructor", "__proto__"]) {
+      expect((await call(action)).status, action).toBe(404);
+    }
+  });
+
+  it("allows the time an AI needs to write a lesson the first time (the website's lesson page allows the same)", () => {
+    expect(route.maxDuration).toBe(120);
+  });
+});
