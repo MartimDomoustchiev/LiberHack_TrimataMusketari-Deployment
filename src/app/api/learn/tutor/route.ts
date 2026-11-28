@@ -4,9 +4,10 @@ import { takeAiQuota } from "@/lib/ai/usage";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { getT, type Lang } from "@/lib/i18n/server";
 import { parseLessonContent } from "@/lib/learn/content";
+import { exerciseForClient } from "@/lib/learn/questions";
 import { isNotReady } from "@/lib/learn/save";
 import { buildTutorPrompt, parseTutorRequest, TUTOR_HISTORY_LIMIT, type TutorHistoryMessage } from "@/lib/learn/tutor";
-import { runAsMobile } from "@/lib/mobile-context";
+import { clientQuestionKinds, questionKindsFromHeaders, runAsMobile } from "@/lib/mobile-context";
 import { moderationError } from "@/lib/moderation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -93,7 +94,10 @@ async function handle(request: Request) {
     if (history.error) return readError(history.error.code);
     const prompt = buildTutorPrompt({
       request: input,
-      lesson: { title: lesson.data.title, lang: lesson.data.lang, content },
+      lesson: {
+        title: lesson.data.title, lang: lesson.data.lang,
+        content: { ...content, exercise: exerciseForClient(content.exercise, clientQuestionKinds()) },
+      },
       history: (history.data ?? []).reverse().map(({ message_role, message_content }) => ({
         role: message_role,
         content: message_content,
@@ -176,5 +180,5 @@ export function POST(request: Request) {
   const lang = request.headers.get("x-lang") === "en" ? "en" : "bg";
   // The reply stream and its saves only use values captured inside handle() and the service-role client, so they do
   // not need the mobile context after handle() has returned.
-  return runAsMobile({ token, lang }, () => handle(request));
+  return runAsMobile({ token, lang, kinds: questionKindsFromHeaders(request.headers) }, () => handle(request));
 }

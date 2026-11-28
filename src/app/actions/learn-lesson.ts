@@ -9,6 +9,9 @@ import type { OpenLessonResult } from "@/lib/learn/api";
 import { LessonContentSchema, parseLessonContent } from "@/lib/learn/content";
 import { loadLessonContent } from "@/lib/learn/lesson-content";
 import { lessonStates, nextLessonId, type LessonActivity, type PathLessonRow } from "@/lib/learn/progress";
+import { exerciseForClient } from "@/lib/learn/questions";
+import { sealModelAnswer } from "@/lib/learn/task-seal";
+import { clientQuestionKinds } from "@/lib/mobile-context";
 import { isNotReady } from "@/lib/learn/save";
 import { getOpenAlex } from "@/lib/openalex";
 import { requireUser } from "@/lib/session";
@@ -131,6 +134,8 @@ export async function openLesson(lessonId: string): Promise<OpenLessonResult> {
     pathTitle,
     sourceIds: lesson.source_ids,
     stored: lesson.lesson_content,
+    // UUIDs spread the opportunity for a practical task across about half the lessons.
+    includeTask: parseInt(lesson.id.slice(-1), 16) % 2 === 0,
   }, {
     async takeQuota() {
       const quota = await takeAiQuota(supabase, user.id, "lesson_v3", t);
@@ -144,7 +149,14 @@ export async function openLesson(lessonId: string): Promise<OpenLessonResult> {
     async save(content) {
       // Normally only an empty lesson is written (a parallel open may have saved first). Stored content that no
       // longer parses is replaced too, or that lesson would be stuck on the fallback for good.
-      const update = createAdminClient().from("path_lessons").update({ lesson_content: content })
+      const exercise = content.exercise.map((question) => {
+        if (question.kind !== "task" || !("modelAnswer" in question)) return question;
+        const { modelAnswer, ...publicQuestion } = question;
+        return { ...publicQuestion, sealedModelAnswer: sealModelAnswer(modelAnswer, {
+          userId: user.id, lessonId: lesson.id, questionId: question.id,
+        }, process.env.SUPABASE_SERVICE_ROLE_KEY ?? "") };
+      });
+      const update = createAdminClient().from("path_lessons").update({ lesson_content: { ...content, exercise } })
         .eq("id", lesson.id).eq("user_id", user.id);
       const { data, error } = await (storedIsBroken ? update : update.is("lesson_content", null)).select("id");
       if (error) {
@@ -163,6 +175,12 @@ export async function openLesson(lessonId: string): Promise<OpenLessonResult> {
   });
   if (!result.ok) return result.reason === "quota" ? result : fail(result.reason);
 
+  const exercise = exerciseForClient(result.content.exercise, clientQuestionKinds()).map((question) => {
+    if (question.kind !== "task") return question;
+    const { id, concept, kind, prompt, explain, rubric, starter } = question;
+    return { id, concept, kind, prompt, explain, rubric, ...(starter !== undefined && { starter }) };
+  });
+
   return {
     ok: true,
     lesson: {
@@ -170,7 +188,8 @@ export async function openLesson(lessonId: string): Promise<OpenLessonResult> {
       title: lesson.title,
       lang: lesson.lang,
       concepts: concepts.data,
-      content: result.content,
+      // The shared LessonView still declares only the closed kinds until the player work is merged.
+      content: { ...result.content, exercise } as Extract<OpenLessonResult, { ok: true }>["lesson"]["content"],
       stepId: step.id,
       stepTitle: step.title,
       chapterId: chapter.id,

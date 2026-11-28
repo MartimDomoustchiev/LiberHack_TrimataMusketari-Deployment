@@ -8,11 +8,12 @@ const m = vi.hoisted(() => ({
   createLearningPath: vi.fn(), openLesson: vi.fn(), finishExercise: vi.fn(), markLessonRead: vi.fn(), reviewAttempt: vi.fn(),
   saveVoicePosition: vi.fn(), loadVoicePosition: vi.fn(),
   startReviewTest: vi.fn(), answerReviewQuestion: vi.fn(), startInterview: vi.fn(), answerInterview: vi.fn(), finishInterview: vi.fn(),
-  getUser: vi.fn(),
+  getUser: vi.fn(), gradeTask: vi.fn(),
 }));
 
 vi.mock("@/app/actions/learn", () => ({ createLearningPath: m.createLearningPath }));
 vi.mock("@/app/actions/learn-lesson", () => ({ openLesson: m.openLesson }));
+vi.mock("@/app/actions/learn-task", () => ({ gradeTask: m.gradeTask }));
 vi.mock("@/app/actions/learn-exercise", () => ({ finishExercise: m.finishExercise, markLessonRead: m.markLessonRead }));
 vi.mock("@/app/actions/learn-progress", () => ({ saveVoicePosition: m.saveVoicePosition, loadVoicePosition: m.loadVoicePosition }));
 vi.mock("@/app/actions/coach", () => ({ reviewAttempt: m.reviewAttempt }));
@@ -35,9 +36,14 @@ vi.mock("@/app/actions/reports", () => ({ submitReport: vi.fn() }));
 vi.mock("@/app/actions/profile", () => ({ changeName: vi.fn(), completeOnboarding: vi.fn(), updateDiscoverable: vi.fn(), updateSettings: vi.fn() }));
 vi.mock("@/app/actions/account", () => ({ removeAvatar: vi.fn(), uploadAvatar: vi.fn() }));
 vi.mock("@/app/actions/quiz", () => ({ finishLesson: vi.fn(), startLesson: vi.fn() }));
-vi.mock("@/lib/mobile-context", () => ({ runAsMobile: (_context: unknown, run: () => Promise<unknown>) => run() }));
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/mobile-context", async (load) => {
+  const actual = await load<typeof import("@/lib/mobile-context")>();
+  return { ...actual, runAsMobile: vi.fn(actual.runAsMobile) };
+});
 vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({ auth: { getUser: m.getUser } }) }));
 
+import { runAsMobile } from "@/lib/mobile-context";
 import * as route from "@/app/api/mobile/[action]/route";
 
 const LESSON = "0f8b3c2e-1111-4222-8333-444455556666";
@@ -91,17 +97,39 @@ describe("the bridge's v3 learning actions", () => {
     expect(m.openLesson).toHaveBeenLastCalledWith("");
   });
 
-  it("finishExercise passes the whole answer array: the action itself accepts 1024 characters, so the bridge must not cut it earlier", async () => {
-    m.finishExercise.mockResolvedValue({ ok: true, attemptId: "att-1", correct: 1, total: 1, xp: 5, results: [] });
-    const answers = JSON.stringify(Array.from({ length: 12 }, (_, i) => i % 4));
-    await call("finishExercise", { lesson_id: LESSON, answers });
-    expect(m.finishExercise).toHaveBeenCalledExactlyOnceWith(LESSON, answers);
+  it("negotiates the exercise kinds from the exact version header and allows the header through CORS", async () => {
+    for (const [header, kinds] of [[undefined, "closed"], ["1", "closed"], ["2", "all"]] as const) {
+      const headers: Record<string, string> = { authorization: "Bearer token", "x-lang": "en" };
+      if (header) headers["x-question-kinds"] = header;
+      await call("openLesson", { lesson_id: LESSON }, headers);
+      expect(runAsMobile).toHaveBeenLastCalledWith({ token: "token", lang: "en", kinds }, expect.any(Function));
+    }
+    expect(route.OPTIONS().headers.get("access-control-allow-headers")).toContain("x-question-kinds");
+  });
 
-    const padded = "[" + "0,".repeat(600) + "0]"; // 1203 characters: longer than the action allows
-    await call("finishExercise", { lesson_id: LESSON, answers: padded });
-    const sent = m.finishExercise.mock.calls[1][1] as string;
-    expect(sent).toHaveLength(1024);
-    expect(sent).toBe(padded.slice(0, 1024)); // cut to the action's own limit; the action then refuses it as invalid JSON
+  it("finishExercise passes optional seals and all 6000 answer characters, and refuses oversized input without truncating it", async () => {
+    m.finishExercise.mockResolvedValue({ ok: true, attemptId: "att-1", correct: 1, total: 1, xp: 5, results: [] });
+    const oldAnswers = "[1,2,3]";
+    await call("finishExercise", { lesson_id: LESSON, answers: oldAnswers });
+    expect(m.finishExercise).toHaveBeenCalledExactlyOnceWith(LESSON, oldAnswers, undefined);
+
+    const answers = '[0, [1, 2], "git status"]'.padEnd(6000);
+    const seals = '{"task":"signed"}';
+    await call("finishExercise", { lesson_id: LESSON, answers, seals });
+    expect(m.finishExercise).toHaveBeenLastCalledWith(LESSON, answers, seals);
+    await call("finishExercise", { lesson_id: LESSON, answers: answers + " ", seals });
+    expect(m.finishExercise).toHaveBeenLastCalledWith(LESSON, "", seals);
+  });
+
+  it("gradeTask forwards the ids and the entire text to the action and returns its seal", async () => {
+    const answer = `  ${"а".repeat(1500)}  `;
+    const grade = { criteria: [{ text: "Uses Grid", met: true }], score: 1, feedback: "Good.", modelAnswer: "Sample." };
+    m.gradeTask.mockResolvedValue({ ok: true, grade, seal: "signed" });
+    expect(await call("gradeTask", { lesson_id: LESSON, question_id: "task-1", answer }))
+      .toMatchObject({ status: 200, body: { ok: true, result: { ok: true, grade, seal: "signed" } } });
+    expect(m.gradeTask).toHaveBeenCalledExactlyOnceWith(LESSON, "task-1", answer);
+    expect((await call("gradeTask", {}, {})).status).toBe(401);
+    expect(m.gradeTask).toHaveBeenCalledTimes(1);
   });
 
   it("markLessonRead turns the fields into numbers; anything that is not a number reaches the action as NaN, which it refuses", async () => {

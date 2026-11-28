@@ -5,6 +5,7 @@ import { normalizeSkill } from "@/lib/contracts";
 import { DICTS } from "@/lib/i18n/dictionaries";
 import type { LessonContent, TutorRequest } from "@/lib/learn/api";
 import { buildTutorPrompt, MAX_TUTOR_MESSAGE_LENGTH, parseTutorRequest, type TutorHistoryMessage } from "@/lib/learn/tutor";
+import { match, multi, order, task, typed } from "./fixtures/v3/exercise-kinds";
 import * as phone from "../mobile/src/features/learn/tutor/model";
 
 const fakes = vi.hoisted(() => ({
@@ -129,7 +130,7 @@ describe("buildTutorPrompt", () => {
 
   it("includes the answer index, correct option and explanation after Check", () => {
     const result = buildTutorPrompt({ request: { ...exercise, checked: true }, lesson, history: [] });
-    expect(result?.system).toContain("explain why the correct option is right");
+    expect(result?.system).toContain("explain the reasoning behind the solution");
     expect(JSON.parse(result!.prompt).question).toEqual({
       prompt: question.prompt,
       options: question.options,
@@ -137,6 +138,36 @@ describe("buildTutorPrompt", () => {
       correctOption: question.options[question.answer],
       explanation: question.explain,
     });
+  });
+
+  it.each([
+    [multi, { options: multi.options }, { correct: multi.correct }],
+    [order, { items: order.items }, { order: order.order }],
+    [match, { left: match.left, right: match.right }, { pairs: match.pairs }],
+    [typed, { hint: typed.hint }, { accepted: typed.accepted }],
+  ] as const)("keeps the %s answer data out of hints until Check", (question, visible, correct) => {
+    const mixed = { ...lesson, content: { ...content, exercise: [...content.exercise, question, task] } };
+    const prompt = (checked?: boolean) => buildTutorPrompt({
+      request: { ...exercise, questionId: question.id, checked }, lesson: mixed, history: [],
+    })!;
+    expect(JSON.parse(prompt().prompt).question).toEqual({ prompt: question.prompt, ...visible });
+    expect(JSON.parse(prompt(false).prompt).question).toEqual({ prompt: question.prompt, ...visible });
+    expect(JSON.parse(prompt(true).prompt).question).toEqual({
+      prompt: question.prompt, ...visible, ...correct, explanation: question.explain,
+    });
+    expect(prompt(true).prompt).not.toContain(task.modelAnswer);
+  });
+
+  it.each([false, true])("never exposes the task rubric or sample through a tutor request with checked=%s", (checked) => {
+    const result = buildTutorPrompt({
+      request: { ...exercise, questionId: task.id, checked },
+      lesson: { ...lesson, content: { ...content, exercise: [...content.exercise, task] } },
+      history: [{ role: "assistant", content: task.modelAnswer }],
+    })!;
+    expect(JSON.parse(result.prompt).question).toEqual({ prompt: task.prompt, starter: task.starter });
+    expect(result.prompt).not.toContain(task.rubric[0]);
+    expect(result.prompt).not.toContain(task.modelAnswer);
+    expect(result.system).toContain("Give a hint");
   });
 
   it("includes only the current section, the lesson title and the concepts", () => {

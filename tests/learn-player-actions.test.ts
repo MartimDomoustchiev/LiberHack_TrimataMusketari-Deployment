@@ -7,6 +7,7 @@ import { getT } from "@/lib/i18n/server";
 import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("@/lib/contracts/evidence", () => ({ recordSkillEvidence: vi.fn() }));
 vi.mock("@/lib/contracts/flags", () => ({ isV3Enabled: vi.fn() }));

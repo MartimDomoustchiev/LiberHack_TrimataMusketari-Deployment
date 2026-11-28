@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { normalizeSkill } from "@/lib/contracts";
+import { addedKinds, match, multi, order, task } from "./fixtures/v3/exercise-kinds";
+import { isClosedQuestion } from "@/lib/learn/questions";
 import { parseLessonContent } from "@/lib/learn/content";
 import { buildLessonPrompt, fallbackLessonContent, loadLessonContent, sanitizeLessonContent, type LessonInput } from "@/lib/learn/lesson-content";
 
@@ -67,7 +69,9 @@ describe("lesson draft sanitizing", () => {
     expect(result?.exercise.map(({ id, kind }) => [id, kind])).toEqual([
       ["q1", "choice"], ["q2", "choice"], ["q3", "choice"], ["q4", "choice"], ["q5", "truefalse"], ["q6", "fill"],
     ]);
-    expect(result?.exercise[0].options[result.exercise[0].answer]).toBe("Grid");
+    const question = result?.exercise[0];
+    if (!question || !isClosedQuestion(question)) throw new Error("Expected a closed question");
+    expect(question.options[question.answer]).toBe("Grid");
     expect(result?.exercise[4]).toMatchObject({ options: ["True", "False"], answer: 1, concept: "grid" });
     expect(result?.exercise[5]).toMatchObject({ concept: "gap", prompt: fill.prompt });
   });
@@ -101,7 +105,8 @@ describe("lesson draft sanitizing", () => {
     expect(section?.speakable).not.toMatch(/[×😀]|[\r\n]/u);
     const question = result?.exercise[0];
     expect(question?.prompt).toHaveLength(220);
-    expect(question?.options[question.answer]).toHaveLength(100);
+    if (!question || !isClosedQuestion(question)) throw new Error("Expected a closed question");
+    expect(question.options[question.answer]).toHaveLength(100);
     expect(question?.explain).toHaveLength(240);
   });
 
@@ -116,10 +121,67 @@ describe("lesson draft sanitizing", () => {
     expect(section?.speakable).toContain("Например p е абзац, а nav е навигация.");
   });
 
-  it("rejects drafts without enough sections or without the requested mix", () => {
+  it("rejects a draft without enough sections or any valid exercise questions", () => {
     expect(sanitizeLessonContent({ ...draft, sections: draft.sections.slice(0, 2) }, input, [])).toBeNull();
-    expect(sanitizeLessonContent({ ...draft, exercise: draft.exercise.slice(0, 6) }, input, [])).toBeNull();
+    expect(sanitizeLessonContent({ ...draft, exercise: [] }, input, [])).toBeNull();
   });
+
+  it("keeps all supported kinds and a closed minimum, drops bad questions and remaps stable shuffles", () => {
+    const raw = {
+      ...draft,
+      exercise: [
+        { ...order, prompt: "Bad order", order: [1, 1, 0] },
+        { ...match, prompt: "Bad match", pairs: [1, 0, 3] },
+        { ...multi, prompt: "Bad multi", options: ["A", "Ａ", "B", "C"] },
+        { ...task, prompt: "Bad task", rubric: ["Uses Grid"] },
+        ...addedKinds,
+        { ...task, prompt: "A second task" },
+        { ...addedKinds[3], prompt: addedKinds[3].prompt.toUpperCase() },
+      ],
+    };
+    const result = sanitizeLessonContent(raw, input, []);
+    expect(result).toEqual(sanitizeLessonContent(raw, input, []));
+    expect(result?.exercise).toHaveLength(8);
+    expect(result?.exercise.filter(isClosedQuestion)).toHaveLength(3);
+    expect(result?.exercise.filter(({ kind }) => kind === "task")).toHaveLength(1);
+    expect(result?.exercise.filter(({ kind }) => kind === "typed")).toHaveLength(1);
+    expect(result?.exercise.some(({ prompt }) => prompt.startsWith("Bad"))).toBe(false);
+    expect(result?.exercise.find(({ kind }) => kind === "task")).toMatchObject({ modelAnswer: task.modelAnswer, starter: task.starter });
+    for (const question of result?.exercise ?? []) {
+      if (question.kind === "multi") {
+        expect(question.options).not.toEqual(multi.options);
+        expect(question.correct.map((index) => question.options[index]).sort()).toEqual(["flex", "grid"]);
+      }
+      if (question.kind === "order") {
+        expect(question.items).not.toEqual(order.items);
+        expect(question.order.map((index) => question.items[index])).toEqual(order.order.map((index) => order.items[index]));
+      }
+      if (question.kind === "match") {
+        expect(question.right).not.toEqual(match.right);
+        expect(question.pairs.map((index) => question.right[index])).toEqual(match.pairs.map((index) => match.right[index]));
+      }
+    }
+    const withoutTask = sanitizeLessonContent(raw, { ...input, includeTask: false }, []);
+    expect(withoutTask?.exercise.some(({ kind }) => kind === "task")).toBe(false);
+  });
+
+  it("parses legacy content unchanged and rejects malformed stored new kinds", () => {
+    const old = fallbackLessonContent(input.concepts, "en");
+    expect(parseLessonContent(old)).toEqual(old);
+    const storedMixed = { ...old, exercise: [...old.exercise, ...addedKinds] };
+    expect(parseLessonContent(storedMixed)).toEqual(storedMixed);
+    for (const question of [
+      { ...multi, correct: [0, 0] },
+      { ...order, order: [0, 1] },
+      { ...match, right: ["A", "B"] },
+      { ...addedKinds[3], accepted: ["`...`"] },
+      { ...task, rubric: ["One criterion"] },
+    ]) {
+      expect(parseLessonContent({ ...old, exercise: [...old.exercise, question] })).toBeNull();
+    }
+    expect(parseLessonContent({ ...storedMixed, exercise: [...storedMixed.exercise, { ...task, id: "other" }] })).toBeNull();
+  });
+
 });
 
 describe("lesson prompt and fallback", () => {

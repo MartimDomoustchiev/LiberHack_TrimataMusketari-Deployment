@@ -1,20 +1,36 @@
 import { z } from "zod";
 import type { generateStructured } from "@/lib/ai/claude";
-import type { Concept, JobLevel, LessonContent, LessonSection, LessonSource } from "@/lib/contracts";
+import type { Concept, ExerciseQuestion, JobLevel, LessonContent, LessonSection, LessonSource } from "@/lib/contracts";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import type { OpenAlexSource } from "@/lib/openalex/parse";
 import { cleanQuestion, pickLessonQuestions, QUESTIONS_PER_LESSON } from "@/lib/quiz";
-import { parseLessonContent } from "./content";
+import { ExerciseQuestionSchema, parseLessonContent, type StoredExerciseQuestion, type StoredLessonContent } from "./content";
+import { isClosedQuestion, normalizeTyped, QUESTION_LIMITS, validExerciseText } from "./questions";
 
 const RawSection = z.object({ heading: z.string(), body: z.string() });
 const RawQuestion = z.object({
   kind: z.string(),
   prompt: z.string(),
-  options: z.array(z.string()),
-  answer: z.number(),
   explain: z.string(),
   concept: z.string(),
+  options: z.array(z.string()).optional(),
+  answer: z.number().optional(),
+  correct: z.array(z.number()).optional(),
+  items: z.array(z.string()).optional(),
+  order: z.array(z.number()).optional(),
+  left: z.array(z.string()).optional(),
+  right: z.array(z.string()).optional(),
+  pairs: z.array(z.number()).optional(),
+  accepted: z.array(z.string()).optional(),
+  hint: z.string().optional(),
+  rubric: z.array(z.string()).optional(),
+  starter: z.string().optional(),
+  modelAnswer: z.string().optional(),
 });
+
+const limits = QUESTION_LIMITS;
+const MIN_CLOSED_QUESTIONS = 3;
+const MAX_LESSON_QUESTIONS = 8;
 
 // Keep validation constraints out of the schema sent to the providers.
 export const LessonDraftSchema = z.object({
@@ -36,6 +52,7 @@ export type LessonInput = {
   step: { title: string; description: string };
   chapter: { title: string; level: JobLevel };
   pathTitle: string;
+  includeTask?: boolean;
 };
 
 export function buildLessonPrompt(input: LessonInput, sources: readonly ResolvedSource[]) {
@@ -51,9 +68,19 @@ export function buildLessonPrompt(input: LessonInput, sources: readonly Resolved
     "Give each section a short heading and a body of at most 1500 characters with blank lines between paragraphs.",
     "Use plain prose suitable for reading aloud. Avoid markup, links, code blocks and emoji.",
     "Use the supplied sources when they support a claim. Never invent a source or cite one outside the request.",
-    "Write 6 to 8 exercise questions that test how to use the concepts. Mix all three kinds.",
+    "Write 6 to 8 exercise questions that test how to use the concepts. About half should be choice, fill or truefalse. Use at least three of those in each lesson.",
+    "Use the remaining questions for multi, order, match and typed. Vary the kinds according to what fits the concepts.",
     "Use kind choice with 3 or 4 options, kind fill with ___ in the prompt and 3 or 4 options, and kind truefalse with these two options in order: " + trueFalse.join(", ") + ".",
-    "Set answer to the zero-based index of the correct option. Give a one-sentence explain and the exact concept tag each question tests.",
+    "For choice, fill and truefalse set answer to the zero-based correct option index.",
+    "For multi, give 4 to 6 options and a correct array of every correct option index.",
+    "For order, give 3 to 6 items and an order array of the item indexes in the correct sequence.",
+    "For match, give 3 to 5 distinct strings on each side (left and right) and set pairs[i] to the right index matching left[i].",
+    "For typed, give an accepted array with up to 8 short accepted answers and an optional hint that leaves the answer for the learner to find.",
+    input.includeTask === false
+      ? "Do not include a task question in this lesson."
+      : "If concrete practice fits the lesson, make exactly one of the exercise questions a task. Ask for a query, function, command sequence or short message. Supply a rubric of 2 to 6 distinct criteria, an optional starter, and a modelAnswer. Keep the rubric focused on what makes the answer good. Leave the sample solution out of the other fields.",
+    "For every question give the exact concept tag it tests and a one-sentence explain. For a task the explanation should describe the skill being practised without giving a solution.",
+    "Use zero-based indexes. Keep prompts under 500 characters, explanations under 600, item text under 120, accepted answers and rubric criteria under 200, starters under 600 and model answers under 1500.",
   ].join(" ");
   const prompt = JSON.stringify({
     title: input.title.slice(0, 120),
@@ -133,12 +160,131 @@ function resolvedSources(ids: readonly string[], results: readonly OpenAlexSourc
   });
 }
 
+function seededRandom(seed: string): () => number {
+  let state = 2166136261;
+  for (let i = 0; i < seed.length; i++) state = Math.imul(state ^ seed.charCodeAt(i), 16777619);
+  return () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 2 ** 32;
+  };
+}
+
+function shuffledIndexes(size: number, random: () => number): number[] {
+  const indexes = Array.from({ length: size }, (_, index) => index);
+  for (let i = size - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [indexes[i], indexes[j]] = [indexes[j], indexes[i]];
+  }
+  return indexes;
+}
+
+function cleanCode(value: string | undefined, limit: number): string | undefined {
+  const text = value?.trim().replace(/^(```|~~~)[^\n]*\n([\s\S]*?)\n\1$/, "$2")
+    .replace(/[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3]/gu, "");
+  return text && validExerciseText(text, limit) ? text : undefined;
+}
+
+function cleanDraftQuestion(
+  item: z.infer<typeof RawQuestion>, concept: string, lang: Lang, randomOverride?: () => number,
+): StoredExerciseQuestion | null {
+  const { kind } = item;
+  const prompt = plainText(item.prompt, limits.prompt);
+  const explain = plainText(item.explain, limits.explain);
+  if (!prompt || !explain) return null;
+  const base = { id: "draft", concept, prompt, explain };
+  const random = randomOverride ?? seededRandom(JSON.stringify([kind, prompt, concept]));
+  const cleanItems = (values?: string[]) => values?.map((value) => plainText(value, limits.item));
+  let candidate: unknown;
+  switch (kind) {
+    case "choice":
+    case "truefalse":
+    case "fill": {
+      const trueFalse = DICTS[lang].learn.lesson.trueFalse;
+      const options = item.options?.map((option) => plainText(option, 100)).map((option) => kind === "truefalse"
+        ? trueFalse.find((label) => label.toLowerCase() === option.toLowerCase().replace(/[.!]$/, "")) ?? ""
+        : option);
+      if (!options?.length || options.some((option) => !option)) return null;
+      const closed = cleanQuestion({ kind, prompt, explain, options, answer: item.answer }, random);
+      return closed ? { ...base, ...closed } : null;
+    }
+    case "multi":
+      candidate = { ...base, kind, options: cleanItems(item.options), correct: item.correct };
+      break;
+    case "order":
+      candidate = { ...base, kind, items: cleanItems(item.items), order: item.order };
+      break;
+    case "match":
+      candidate = { ...base, kind, left: cleanItems(item.left), right: cleanItems(item.right), pairs: item.pairs };
+      break;
+    case "typed": {
+      const normalized = new Map<string, string>();
+      for (const value of item.accepted ?? []) {
+        const text = cleanCode(value, limits.typedAnswer);
+        if (text && normalizeTyped(text)) normalized.set(normalizeTyped(text), text);
+      }
+      candidate = {
+        ...base, kind, accepted: [...normalized.values()].slice(0, limits.typedAccepted),
+        hint: item.hint && plainText(item.hint, limits.item) || undefined,
+      };
+      break;
+    }
+    case "task":
+      candidate = {
+        ...base, kind, rubric: item.rubric?.map((value) => plainText(value, limits.rubricItem)),
+        starter: cleanCode(item.starter, limits.taskStarter), modelAnswer: cleanCode(item.modelAnswer, limits.modelAnswer),
+      };
+      break;
+    default: return null;
+  }
+
+  // Validate the original indexes before remapping them to the shuffled display order.
+  const parsed = ExerciseQuestionSchema.safeParse(candidate);
+  if (!parsed.success) return null;
+  const question = parsed.data;
+  if (question.kind === "multi") {
+    const indexes = shuffledIndexes(question.options.length, random);
+    const correct = question.correct.map((index) => indexes.indexOf(index)).sort((a, b) => a - b);
+    return { ...question, options: indexes.map((index) => question.options[index]), correct };
+  }
+  if (question.kind === "order") {
+    const indexes = shuffledIndexes(question.items.length, random);
+    return { ...question, items: indexes.map((index) => question.items[index]), order: question.order.map((index) => indexes.indexOf(index)) };
+  }
+  if (question.kind === "match") {
+    const indexes = shuffledIndexes(question.right.length, random);
+    return { ...question, right: indexes.map((index) => question.right[index]), pairs: question.pairs.map((index) => indexes.indexOf(index)) };
+  }
+  return question;
+}
+
+function pickClosedQuestions(questions: ExerciseQuestion[], count?: number) {
+  const picked = new Set(pickLessonQuestions(questions, count));
+  return questions.filter((question) => picked.has(question));
+}
+
+function pickExerciseQuestions(questions: StoredExerciseQuestion[]): StoredExerciseQuestion[] {
+  const closed = questions.filter(isClosedQuestion);
+  const interactive = questions.filter((question) => !isClosedQuestion(question));
+  if (interactive.length === 0) return pickClosedQuestions(closed);
+
+  const byKind = new Map<StoredExerciseQuestion["kind"], StoredExerciseQuestion>();
+  for (const question of interactive) {
+    if (!byKind.has(question.kind)) byKind.set(question.kind, question);
+  }
+  const varied = [...byKind.values()].sort((a, b) => Number(b.kind === "task") - Number(a.kind === "task"));
+  const openCount = Math.min(interactive.length, varied.length === 5 ? 5 : 4);
+  const pickedClosed = pickClosedQuestions(closed, MAX_LESSON_QUESTIONS - openCount);
+  const pickedOpen = [...new Set([...varied, ...interactive])].slice(0, MAX_LESSON_QUESTIONS - Math.max(pickedClosed.length, MIN_CLOSED_QUESTIONS));
+  const picked = new Set([...pickedClosed, ...pickedOpen]);
+  return questions.filter((question) => picked.has(question));
+}
+
 export function sanitizeLessonContent(
   raw: unknown,
-  input: Pick<LessonInput, "concepts" | "lang">,
+  input: Pick<LessonInput, "concepts" | "lang" | "includeTask">,
   sources: readonly ResolvedSource[],
-  random = Math.random,
-): LessonContent | null {
+  randomOverride?: () => number,
+): StoredLessonContent | null {
   const draft = DraftParts.safeParse(raw);
   const firstConcept = input.concepts[0];
   if (!draft.success || !firstConcept) return null;
@@ -154,36 +300,44 @@ export function sanitizeLessonContent(
   if (sections.length < 3) return null;
 
   const tags = new Set(input.concepts.map(({ tag }) => tag));
-  const trueFalse = DICTS[input.lang].learn.lesson.trueFalse;
-  const questions: (Omit<LessonContent["exercise"][number], "id">)[] = [];
+  const questions: StoredExerciseQuestion[] = [];
   const prompts = new Set<string>();
+  let tasks = 0;
   for (const rawQuestion of draft.data.exercise) {
     const item = RawQuestion.safeParse(rawQuestion);
     if (!item.success) continue;
-    const { kind, answer, concept } = item.data;
-    if (kind !== "choice" && kind !== "truefalse" && kind !== "fill") continue;
-    const options = item.data.options.map((option) => plainText(option, 100)).map((option) => kind === "truefalse"
-      ? trueFalse.find((label) => label.toLowerCase() === option.toLowerCase().replace(/[.!]$/, "")) ?? ""
-      : option);
-    if (options.some((option) => !option)) continue;
-    const prompt = plainText(item.data.prompt, 220);
-    const explain = plainText(item.data.explain, 240);
-    const cleaned = cleanQuestion({ kind, prompt, options, answer, explain }, random);
-    const key = prompt.toLowerCase();
-    if (!cleaned || !explain || prompts.has(key)) continue;
+    if (item.data.kind === "task" && (input.includeTask === false || tasks >= limits.tasksPerLesson)) continue;
+    const concept = tags.has(item.data.concept) ? item.data.concept : firstConcept.tag;
+    const cleaned = cleanDraftQuestion(item.data, concept, input.lang, randomOverride);
+    if (!cleaned) continue;
+    const key = cleaned.prompt.normalize("NFKC").toLowerCase();
+    if (prompts.has(key)) continue;
     prompts.add(key);
-    questions.push({ ...cleaned, concept: tags.has(concept) ? concept : firstConcept.tag });
+    questions.push(cleaned);
+    if (cleaned.kind === "task") tasks++;
+  }
+  if (questions.length === 0) return null;
+
+  let exercise = pickExerciseQuestions(questions);
+  let closed = exercise.filter(isClosedQuestion).length;
+  if (exercise.length < QUESTIONS_PER_LESSON || closed < MIN_CLOSED_QUESTIONS) {
+    // A malformed draft question should not lose the lesson or leave older clients with too few questions.
+    const fallback = fallbackLessonContent(input.concepts, input.lang).exercise;
+    const selectedPrompts = new Set(exercise.map(({ prompt }) => prompt.normalize("NFKC").toLowerCase()));
+    for (const question of fallback) {
+      if (exercise.length >= QUESTIONS_PER_LESSON && closed >= MIN_CLOSED_QUESTIONS) break;
+      if (selectedPrompts.has(question.prompt.normalize("NFKC").toLowerCase())) continue;
+      exercise.push(question);
+      closed++;
+    }
+    if (exercise.length < QUESTIONS_PER_LESSON || closed < MIN_CLOSED_QUESTIONS) exercise = fallback;
   }
 
-  // The shared picker preserves the order and the mix of kinds. Keep the concept attached to each picked object.
-  const picked = new Set(pickLessonQuestions(questions));
-  const exercise = questions.filter((q) => picked.has(q)).map((q, i) => ({ ...q, id: `q${i + 1}` }));
-  if (exercise.length !== QUESTIONS_PER_LESSON || new Set(exercise.map((q) => q.kind)).size !== 3) return null;
   return parseLessonContent({
     sections,
     sources: sources.map(({ openalexId, title, year, url }) => ({ openalexId, title, year, url })),
     concepts: input.concepts,
-    exercise,
+    exercise: exercise.map((question, i) => ({ ...question, id: `q${i + 1}` })),
   });
 }
 
@@ -209,13 +363,13 @@ export function fallbackLessonContent(concepts: readonly Concept[], lang: Lang):
 
 type Unavailable = { ok: false; reason: "not_ready" | "not_found" };
 type Quota = { ok: true } | { ok: false; reason: "quota"; error: string } | Unavailable;
-type ContentResult = { ok: true; content: LessonContent } | Exclude<Quota, { ok: true }>;
+type ContentResult = { ok: true; content: StoredLessonContent } | Exclude<Quota, { ok: true }>;
 
 type ContentDeps = {
   takeQuota: () => Promise<Quota>;
   lookupSources: (ids: readonly string[]) => Promise<OpenAlexSource[]>;
   generate: typeof generateStructured<typeof LessonDraftSchema>;
-  save: (content: LessonContent) => Promise<"saved" | "unchanged" | "not_ready">;
+  save: (content: StoredLessonContent) => Promise<"saved" | "unchanged" | "not_ready">;
   readStored: () => Promise<{ ok: true; value: unknown } | Unavailable>;
 };
 
@@ -232,7 +386,7 @@ export async function loadLessonContent(
   const ids = [...new Set(input.sourceIds.filter((id) => SOURCE_ID.test(id)))].slice(0, SOURCE_LIMIT);
   const results = ids.length ? await deps.lookupSources(ids).catch(() => []) : [];
   const sources = resolvedSources(ids, results);
-  let content: LessonContent | null;
+  let content: StoredLessonContent | null;
   try {
     const { system, prompt } = buildLessonPrompt(input, sources);
     const result = await deps.generate({ task: "lesson", system, prompt, schema: LessonDraftSchema });

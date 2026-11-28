@@ -65,6 +65,19 @@ describe("generateStructured", () => {
     expect(params.betas).toEqual(["server-side-fallback-2026-07-01"]);
   });
 
+  it("grades with Haiku on low effort, one retry and a short Claude budget before Gemini", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { client, parse } = fakeClient({ stop_reason: "refusal", parsed_output: null });
+    const result = await generateStructured({ ...req, task: "grade" }, { client, env, fallback });
+    expect(result.via).toBe("gemini");
+    expect(parse).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      model: "claude-haiku-5-5", output_config: expect.objectContaining({ effort: "low" }),
+    }), expect.objectContaining({ maxRetries: 1, timeout: 15_000, signal: expect.any(AbortSignal) }));
+    const [, remaining] = geminiFallback.mock.calls[0] as unknown as [unknown, number];
+    expect(remaining).toBeGreaterThan(0);
+    expect(remaining).toBeLessThanOrEqual(25_000);
+  });
+
   it("falls back to Gemini when Claude refuses, runs out of tokens or returns nothing parsable", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     for (const response of [

@@ -1,4 +1,4 @@
-import type { AnyExerciseQuestion } from "@/lib/contracts";
+import type { AnyExerciseQuestion, ExerciseQuestion } from "@/lib/contracts";
 
 /**
  * Limits and the typed-answer rule for the question kinds beyond "pick one option" (shapes: src/lib/contracts/learn.ts).
@@ -57,4 +57,27 @@ export function normalizeTyped(text: string): string {
 export function typedMatches(answer: string, accepted: readonly string[]): boolean {
   const given = normalizeTyped(answer);
   return given.length > 0 && accepted.some((option) => normalizeTyped(option) === given);
+}
+
+export type QuestionKinds = "all" | "closed";
+
+export function isClosedQuestion(question: { kind: AnyExerciseQuestion["kind"] }): question is ExerciseQuestion {
+  return question.kind === "choice" || question.kind === "truefalse" || question.kind === "fill";
+}
+
+/** Keep the same question ids and positions in every action that serves or scores an exercise. */
+export function exerciseForClient<Q extends { kind: AnyExerciseQuestion["kind"] }>(
+  questions: readonly Q[], kinds: QuestionKinds,
+): Q[] {
+  return kinds === "all" ? [...questions] : questions.filter(isClosedQuestion);
+}
+
+/** JSONB and the grading providers need text that can round-trip as UTF-8. */
+export function validExerciseText(value: unknown, limit: number): value is string {
+  return typeof value === "string" && value.length <= limit && !/[\u0000\uD800-\uDFFF]/u.test(value);
+}
+
+export function distinctIndexes(indexes: readonly number[], size: number): boolean {
+  return indexes.length <= size && new Set(indexes).size === indexes.length
+    && indexes.every((index) => Number.isInteger(index) && index >= 0 && index < size);
 }
