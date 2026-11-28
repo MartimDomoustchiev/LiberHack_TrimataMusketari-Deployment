@@ -21,7 +21,7 @@ function openTo(formData: FormData): string[] {
 
 /** The verification note is only saved once the verification migration has added the column. */
 function verificationNote(profile: Profile, formData: FormData): Record<string, string> {
-  return "verification_note" in profile && profile.role !== "youth" ? { verification_note: str(formData, "verification_note", 300) } : {};
+  return "verification_note" in profile && profile.role !== "youth" && formData.has("verification_note") ? { verification_note: str(formData, "verification_note", 300) } : {};
 }
 
 /** The message for a name part that is not acceptable. */
@@ -171,6 +171,23 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
   await syncProfileSkills(supabase, user.id);
   revalidatePath("/", "layout");
   return { ok: true, message: t.settings.profileUpdated };
+}
+
+/**
+ * Adds, changes or removes the person's company (Settings). A company is only a name: with it the person gets
+ * "My company" and can post listings (the database checks the same, see employer_ok). Empty = no company.
+ */
+export async function changeCompany(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const { supabase, user, profile } = await requireUser();
+  const { t } = await getT();
+  const company = str(formData, "company_name", 100);
+  if (company === (profile.company_name ?? "").trim()) return { ok: true, message: t.settings.companySaved };
+  const blocked = company ? await moderationError(t, [company]) : null;
+  if (blocked) return { error: blocked };
+  const { error } = await supabase.from("profiles").update({ company_name: company }).eq("id", user.id);
+  if (error) return { error: t.profileActions.errSettings };
+  revalidatePath("/", "layout"); // the menu shows or hides "My company"
+  return { ok: true, message: company ? t.settings.companySaved : t.settings.companyRemoved };
 }
 
 /** The "discoverable to employers" switch lives in Appearance, so it has its own action. */

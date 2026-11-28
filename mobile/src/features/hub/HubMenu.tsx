@@ -9,27 +9,36 @@ import { entries as progressEntries } from '@/features/progress/entry';
 import { entries as learnEntries } from '@/features/learn/entry';
 import { entries as networkEntries } from '@/features/network/entry';
 import { entries as settingsEntries } from '@/features/settings/entry';
+import { entries as companyEntries } from '@/features/company/entry';
+import { entries as messagesEntries } from '@/features/messages/entry';
+import { useUnreadCount } from '@/features/messages/unread';
 import { useNotificationCount } from '@/features/network/notifications';
 
 type Entry = { route: string; icon: string; label: { bg: string; en: string } };
 
 /**
  * Order of the rows in the Profile hub. Features register their screens in their own entry.ts. Messages are only
- * about jobs, so they open from the Internships tab instead.
+ * about jobs (they also open from the Internships tab); "My company" shows only for a person who added a company.
  */
-const ENTRIES: readonly Entry[] = [
-  ...progressEntries,
-  ...learnEntries,
-  ...networkEntries,
-  ...cvEntries,
-  ...settingsEntries,
-];
+function menuEntries(hasCompany: boolean): readonly Entry[] {
+  return [
+    ...progressEntries,
+    ...learnEntries,
+    ...messagesEntries,
+    ...(hasCompany ? companyEntries : []),
+    ...networkEntries,
+    ...cvEntries,
+    ...settingsEntries,
+  ];
+}
 
 /** The Profile tab's menu: every screen outside the four tabs, with unread badges. */
 export function HubMenu() {
-  const { language } = useApp();
+  const { language, data } = useApp();
   const notifications = useNotificationCount();
-  const badges: Record<string, number> = { '/notifications': notifications };
+  const unreadMessages = useUnreadCount();
+  const badges: Record<string, number> = { '/notifications': notifications, '/messages': unreadMessages };
+  const ENTRIES = menuEntries(!!data?.profile.company_name?.trim());
   return (
     <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
       {ENTRIES.map((entry, index) => {

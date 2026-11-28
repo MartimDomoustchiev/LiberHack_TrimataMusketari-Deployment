@@ -59,6 +59,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   // true when every missing skill already has its "learn …" step, so the button gives way to a link to the path
   const stepTitles = new Set(((stepsRes.data ?? []) as { title: string }[]).map((s) => s.title.toLowerCase()));
   const alreadyOnPath = Boolean(match) && match!.missing.length > 0 && match!.missing.slice(0, 5).every((s) => stepTitles.has(J.learnStep(s).slice(0, 80).toLowerCase()));
+  // "apply" is a message to the company now: the page that opens the conversation about this listing
   const applyHref = `/internships/${l.id}/apply`;
   // messages are only about jobs: a job seeker can write to whoever posted this one (live, or one they applied to)
 
@@ -67,7 +68,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
 
   const applyArea = isOwner ? (
     <>
-      <Link href={`/listings/${l.id}`} className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-bold text-brand-fg hover:brightness-110">{J.seeApplicants}</Link>
+      <Link href="/company" className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-bold text-brand-fg hover:brightness-110">{t.nav.company}</Link>
       <Link href={`/listings/${l.id}/edit`} className="inline-flex min-h-11 items-center rounded-full border border-border px-5 font-semibold text-heading hover:border-heading/40">{J.editListing}</Link>
     </>
   ) : application ? (
@@ -77,8 +78,6 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
     </Link>
   ) : !live ? (
     <p className="rounded-full bg-surface-2 px-5 py-2.5 font-semibold text-muted">{J.closedNotice}</p>
-  ) : profile?.role === "employer" ? (
-    <p className="text-sm text-muted">{J.employerCantApply}</p>
   ) : (
     <Link href={applyHref} className="inline-flex min-h-12 items-center rounded-full bg-brand px-7 text-lg font-bold text-brand-fg hover:brightness-110">
       {J.apply}
@@ -202,7 +201,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
               {!user ? (
                 <>
                   <p className="mt-3 text-foreground">{J.matchSignedOut}</p>
-                  <Link href="/signup?role=youth" className={`${textLink} mt-4 font-bold text-brand hover:underline`}>{J.matchCta}</Link>
+                  <Link href="/signup" className={`${textLink} mt-4 font-bold text-brand hover:underline`}>{J.matchCta}</Link>
                 </>
               ) : !match ? (
                 <p className="mt-3 text-sm text-muted">{J.employerCantApply}</p>
@@ -279,7 +278,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
             <p className="font-heading text-2xl font-bold text-heading">{J.promoTitle}</p>
             <p className="mt-1 text-foreground">{J.promoBody}</p>
           </div>
-          <Link href="/signup?role=youth" className={`${btnLg} shrink-0`}>{J.promoCta}</Link>
+          <Link href="/signup" className={`${btnLg} shrink-0`}>{J.promoCta}</Link>
         </div>
       )}
     </div>

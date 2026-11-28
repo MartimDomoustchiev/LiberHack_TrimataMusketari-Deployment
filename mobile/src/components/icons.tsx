@@ -28,6 +28,7 @@ const paths: Record<string, string> = {
   'chevron-forward': 'M9 5 L16 12 L9 19',
   heart: 'M12 20.6 L10.7 19.4 C5.6 14.8 2.5 12 2.5 8.4 C2.5 5.6 4.7 3.4 7.5 3.4 C9.1 3.4 10.7 4.2 12 5.4 '
     + 'C13.3 4.2 14.9 3.4 16.5 3.4 C19.3 3.4 21.5 5.6 21.5 8.4 C21.5 12 18.4 14.8 13.3 19.4 Z',
+  business: 'M4 21 V4 H14 V21 M14 9 H20 V21 M2 21 H22 M7 8 H11 M7 12 H11 M7 16 H11',
   school: 'M2 9 L12 4 L22 9 L12 14 Z M6 11 V16 C6 17.5 9 19 12 19 C15 19 18 17.5 18 16 V11 M22 9 V14',
 };
 /** Drawn filled; their "-outline" names stay line icons. */

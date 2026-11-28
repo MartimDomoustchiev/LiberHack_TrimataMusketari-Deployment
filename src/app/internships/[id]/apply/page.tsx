@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Check, FileText, UserRound } from "lucide-react";
+import { ArrowLeft, Check, UserRound } from "lucide-react";
 import { ApplyForm } from "@/components/apply-form";
 import { CompanyLogo, listingMeta } from "@/components/listing-ui";
 import { Card, textLink } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { LISTING_COLUMNS, isLive, type Listing } from "@/lib/listings";
-import { MAX_LETTER } from "@/lib/ai/cover";
+
+/** sendMessage cuts a message at 2000 characters, so the box stops there too. */
+const MAX_MESSAGE = 2000;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -22,15 +24,8 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
   if (!UUID.test(id)) notFound();
   const { data: l } = await supabase.from("listings").select(LISTING_COLUMNS).eq("id", id).maybeSingle<Listing>();
   if (!l) notFound();
-  if (profile.role === "employer") redirect(`/internships/${id}`);
-
-  const [{ data: existing }, { data: cv }] = await Promise.all([
-    supabase.from("applications").select("id").eq("listing_id", id).eq("applicant_id", user.id).maybeSingle(),
-    supabase.from("cvs").select("summary, bullets, skills").eq("user_id", user.id).maybeSingle(),
-  ]);
-  if (existing) redirect("/applications");
-  if (!isLive(l)) redirect(`/internships/${id}`);
-  const bullets = ((cv?.bullets as { text: string }[] | null) ?? []).length;
+  // your own listing: nothing to write; a closed one: nobody can start a conversation about it
+  if (l.employer_id === user.id || !isLive(l)) redirect(`/internships/${id}`);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -58,24 +53,13 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
             </span>
             <Link href={`/profile/${user.id}`} className={`${textLink} gap-1.5 text-sm font-bold text-brand hover:underline`}><UserRound size={16} className="shrink-0" aria-hidden="true" /> {t.common.viewProfile}</Link>
           </li>
-          <li className="flex flex-wrap items-center gap-3">
-            {cv ? (
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"><Check size={18} strokeWidth={3} aria-hidden="true" /></span>
-            ) : (
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sun-soft text-sun-ink"><FileText size={17} aria-hidden="true" /></span>
-            )}
-            <span className="min-w-0 flex-[1_1_7rem]">
-              <span className="block font-semibold text-heading">{J.yourCv}</span>
-              <span className="block text-sm text-muted">{cv ? `${String(cv.summary).slice(0, 90)}${bullets ? ` · ${bullets} ✓` : ""}` : J.noCv}</span>
-            </span>
-            <Link href="/cv" className={`${textLink} text-sm font-bold text-brand hover:underline`}>{cv ? t.common.edit : J.makeCv}</Link>
-          </li>
         </ul>
       </Card>
 
       <Card className="mt-5">
         <ApplyForm
           listingId={l.id}
+          recipientId={l.employer_id}
           labels={{
             coverLetter: J.coverLetter,
             coverPh: J.coverPh,
@@ -88,7 +72,7 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
             sending: J.sending,
             tooLong: J.coverTooLong,
           }}
-          max={MAX_LETTER}
+          max={MAX_MESSAGE}
         />
       </Card>
     </div>

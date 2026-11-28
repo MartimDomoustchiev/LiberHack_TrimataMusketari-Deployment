@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, Award, BriefcaseBusiness, ClipboardList, Clock, Eye, EyeOff, FileText, Plus, Route, Search, Star, Target, Telescope, User, Users } from "lucide-react";
+import { ArrowRight, Award, Building2, Clock, Eye, EyeOff, FileText, Plus, Route, Star, Target, Telescope, User } from "lucide-react";
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, skillMatch, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
 import { requireOnboarded } from "@/lib/session";
-import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input, textLink, type Tone } from "@/components/ui";
-import { needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
+import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, textLink, type Tone } from "@/components/ui";
+import { hasCompany, needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
 
@@ -20,38 +20,13 @@ export default async function DashboardPage() {
   const d = t.dashboard;
   const firstName = profile.full_name.split(" ")[0] || "";
 
-  if (profile.role === "employer") {
-    const [{ count: candidates }, { data: myListings }] = await Promise.all([
-      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("is_discoverable", true).in("role", ["youth", "experienced"]),
-      supabase.from("listings").select("status, closes_at, applications(status)").eq("employer_id", user.id),
-    ]);
+  // a person who added a company (Settings) sees how many listings are live; the rest is in "My company"
+  let company: { name: string; live: number } | null = null;
+  if (hasCompany(profile)) {
+    const { data: mine } = await supabase.from("listings").select("status, closes_at").eq("employer_id", user.id);
     const today = todayInSofia();
-    const liveListings = (myListings ?? []).filter((l) => l.status === "open" && (!l.closes_at || (l.closes_at as string) >= today)).length;
-    const newApplicants = (myListings ?? []).flatMap((l) => (l.applications as { status: string }[] | null) ?? []).filter((a) => a.status === "applied").length;
-    return (
-      <div className="space-y-6">
-        <Hello name={profile.full_name} title={d.hi(firstName)} subtitle={profile.company_name || profile.headline} />
-        {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
-        <div className="relative overflow-hidden rounded-2xl bg-ink-band p-6 sm:p-8">
-          <span className="absolute -right-10 -top-10 h-48 w-48 rounded-full bg-[#ec7000]/35 blur-3xl" aria-hidden="true" />
-          <span className="absolute -bottom-16 left-10 h-48 w-48 rounded-full bg-[#6d55f0]/35 blur-3xl" aria-hidden="true" />
-          <h2 className="relative text-2xl font-bold text-white sm:text-3xl">{d.employerTitle}</h2>
-          <p className="relative mt-1 text-[#dcd8ea]">{d.employerSub}</p>
-          <form action="/discover" className="relative mt-5 flex flex-col gap-2 sm:flex-row">
-            <label htmlFor="dq" className="sr-only">{d.employerTitle}</label>
-            <input id="dq" name="q" placeholder={d.employerPh} className={`${input} bg-white text-[#2e2a40]`} />
-            <button className="inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-2.5 font-bold text-brand-fg transition hover:brightness-110">
-              <Search size={18} aria-hidden="true" /> {t.common.search}
-            </button>
-          </form>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatTile icon={ClipboardList} tone="flame" value={liveListings} label={t.jobs.dashListings} href="/listings" />
-          <StatTile icon={BriefcaseBusiness} tone="sun" value={newApplicants} label={t.jobs.dashApplicants} href="/listings" />
-          <StatTile icon={Users} tone="lagoon" value={candidates ?? 0} label={d.stat.candidates} href="/discover" />
-        </div>
-      </div>
-    );
+    const live = (mine ?? []).filter((l) => l.status === "open" && (!l.closes_at || (l.closes_at as string) >= today)).length;
+    company = { name: profile.company_name, live };
   }
 
   const [{ data: path }, { data: achievements }] = await Promise.all([
@@ -98,6 +73,22 @@ export default async function DashboardPage() {
       <Hello name={profile.full_name} title={d.hi(firstName)} subtitle={profile.headline || d.keepGoing} />
 
       {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
+
+      {company && (
+        <Link
+          href="/company"
+          className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-surface p-4 transition hover:border-brand hover:shadow-lift"
+        >
+          <IconTile icon={Building2} tone="flame" />
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <p className="font-bold text-heading">{company.name}</p>
+            <p className="text-sm text-muted">{t.jobs.dashListings}: {company.live}</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-brand">
+            {t.nav.company} <ArrowRight size={16} aria-hidden="true" />
+          </span>
+        </Link>
+      )}
 
       {!profile.is_discoverable && (
         <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">

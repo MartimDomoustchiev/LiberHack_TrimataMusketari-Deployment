@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canReport, canSend, dayLabel, inboxTime, initials, isPending, isUnread, latestByPartner, latestListingsByPartner, messageFields,
+  canCompose, canReport, canSend, dayLabel, hasCompany, inboxTime, initials, isPending, isUnread, latestByPartner, latestListingsByPartner, messageFields,
   partnerIdentity, pendingMessage, reportFields, sofiaDay, threadRows, unreadCount, withPending,
   type Message, type Partner,
 } from '../src/features/messages/model';
@@ -79,6 +79,14 @@ describe('partnerIdentity', () => {
     });
     const noCompany = partnerIdentity({ ...employer, company_name: null }, me, labels);
     expect(noCompany).toMatchObject({ company: null, title: 'Иван Иванов' });
+  });
+
+  it('shows a person with a company (any role) with the company, and never hides them', () => {
+    const owner: Partner = { id: firm, full_name: 'Иван Иванов', company_name: ' Pixel ', role: 'youth', is_anonymous: true };
+    expect(hasCompany(owner)).toBe(true);
+    expect(partnerIdentity(owner, me, labels)).toMatchObject({ name: 'Иван Иванов', company: 'Pixel', title: 'Иван Иванов · Pixel' });
+    expect(hasCompany({ company_name: '   ' })).toBe(false);
+    expect(hasCompany({ company_name: null })).toBe(false);
   });
 
   it('falls back to "Someone" without a profile', () => {
@@ -191,5 +199,23 @@ describe('reporting', () => {
     expect(canReport('spam', '')).toBe(true);
     expect(canReport('other', ' a ')).toBe(false);
     expect(canReport('other', 'abc')).toBe(true);
+  });
+});
+
+describe('canCompose', () => {
+  const listing = '44444444-4444-4444-4444-444444444444';
+
+  it('lets either side answer a conversation that already exists', () => {
+    expect(canCompose(me, firm, 2)).toBe(true);
+    expect(canCompose(me, ana, 1)).toBe(true);
+  });
+
+  it('lets a first message through only when it is about a listing', () => {
+    expect(canCompose(me, firm, 0, listing)).toBe(true);
+    expect(canCompose(me, firm, 0)).toBe(false);
+  });
+
+  it('never lets you write to yourself', () => {
+    expect(canCompose(me, me, 3, listing)).toBe(false);
   });
 });

@@ -836,6 +836,63 @@ if (!jobMessagesSchema.available) {
   r = await as(JX, details, [JL]);
   check(r.rows.length === 0, "job messages: an unrelated account cannot read the closed listing title");
 }
+// ---------------- company accounts without a role, messages only about live listings (migrations 72 and 73)
+const companyMigration = new URL("../supabase/migrations/20261129000073_company_accounts.sql", import.meta.url);
+if (existsSync(companyMigration)) {
+  const retire = new URL("../supabase/migrations/20261129000072_retire_messages.sql", import.meta.url);
+  if (existsSync(retire)) await db.exec(readFileSync(retire, "utf8"));
+  const sql = readFileSync(companyMigration, "utf8");
+  await db.exec(sql);
+  await db.exec(sql);
+  console.log("✓ migration 73 applied (twice)");
+
+  // sign-up: the role in the metadata is ignored
+  const CO = await user("employer", "Wants To Be Employer"), CX = await user("experienced", "Wants To Be Mentor");
+  const { rows: roles } = await db.query(`select role from public.profiles where id in ('${CO}', '${CX}')`);
+  check(roles.length === 2 && roles.every((x) => x.role === "youth"), "company: everybody who signs up is an ordinary person, whatever role the sign-up data asks for");
+  check(await fails(() => as(CO, `update public.profiles set role='employer' where id='${CO}'`)), "company: the role still cannot be changed through the API");
+
+  const CA = await user("youth", "Company Owner"), CB = await user("youth", "Seeker"), CC = await user("youth", "Bystander"), CN = await user("youth", "No Company");
+  await asService(`update public.profiles set onboarded = true where id in ('${CA}', '${CB}', '${CC}', '${CN}')`);
+  const newListing = (who, title) => as(who, `insert into public.listings (employer_id, title, category) values ('${who}', '${title}', 'design') returning id`);
+
+  check(await fails(() => newListing(CN, "No company")), "company: without a company name nobody can post a listing");
+  await as(CA, `update public.profiles set company_name = 'Acme Studio' where id = '${CA}'`);
+  const CL = (await newListing(CA, "Junior designer")).rows[0].id;
+  check(!!CL, "company: a person who added a company can post a listing, with no approval (is_verified stays false)");
+  r = await as(CB, `select id from public.listings where id = '${CL}'`);
+  check(r.rows.length === 1, "company: the listing is visible to everybody once the company exists");
+  r = await as(CA, `select company from public.listings where id = '${CL}'`);
+  check(r.rows[0]?.company === "Acme Studio", "company: the listing carries the company name from the profile");
+
+  // messages are about live listings only
+  const msg = (from, to, listing) =>
+    as(from, `insert into public.messages (sender_id, recipient_id, body${listing ? ", listing_id" : ""}) values ('${from}', '${to}', 'hello'${listing ? `, '${listing}'` : ""})`);
+  await msg(CB, CA, CL);
+  check(true, "company: anybody can write to the owner of a live listing, about that listing");
+  check(await fails(() => msg(CC, CA)), "company: a first message without a listing is refused");
+  check(await fails(() => msg(CC, CN, CL)), "company: a first message can only go to the owner of the listing it names");
+  check(await fails(() => msg(CC, CB)), "company: no messages between two people with no listing in between");
+  check(await fails(() => msg(CA, CA, CL)), "company: nobody writes to themselves");
+  await msg(CA, CB);
+  check(true, "company: the owner can answer the person who wrote");
+  await msg(CB, CA);
+  check(true, "company: the conversation goes on in both directions");
+  check(await fails(() => msg(CA, CC)), "company: the owner cannot cold-message someone who never wrote");
+  check(await fails(() => as(CB, `insert into public.applications (listing_id, applicant_id) values ('${CL}', '${CB}')`)), "company: applying is gone, nobody can insert an application");
+
+  // closing the listing or removing the company ends new conversations, not the existing one
+  await as(CA, `update public.listings set status = 'closed' where id = '${CL}'`);
+  check(await fails(() => msg(CC, CA, CL)), "company: nobody can start a conversation about a closed listing");
+  await msg(CB, CA);
+  check(true, "company: an existing conversation continues after the listing closes");
+  await as(CA, `update public.listings set status = 'open' where id = '${CL}'`);
+  await as(CA, `update public.profiles set company_name = '' where id = '${CA}'`);
+  r = await as(CB, `select id from public.listings where id = '${CL}'`);
+  check(r.rows.length === 0, "company: removing the company hides its listings from everybody else");
+  check(await fails(() => msg(CC, CA, CL)), "company: nobody can start a conversation about the listing of a removed company");
+  check(await fails(() => newListing(CA, "After removing")), "company: with the company removed, no new listing");
+}
 await db.exec("reset role");
 
 console.log("\nRLS checks finished.");

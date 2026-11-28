@@ -9,6 +9,7 @@ import { Notifications } from "@/components/notifications";
 import { MobileMenu, NavLinks, PublicLinks, type NavItem } from "@/components/nav-links";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
+import { hasCompany } from "@/lib/types";
 
 const menuLink = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-bold text-heading hover:bg-surface-2";
 const pillOutline =
@@ -29,11 +30,8 @@ function links(t: Dict): Record<"youth" | "experienced" | "employer", NavItem[]>
       { href: "/discover", label: t.nav.youth, icon: "youth" },
       { href: "/log", label: t.nav.log, icon: "log" },
     ],
-    employer: [
-      { href: "/dashboard", label: t.nav.home, icon: "home" },
-      { href: "/listings", label: t.jobs.nav.listings, icon: "listings" },
-      { href: "/discover", label: t.nav.findTalent, icon: "discover" },
-    ],
+    // no new employer accounts: a company is added in Settings and shows up as "My company" below
+    employer: [{ href: "/dashboard", label: t.nav.home, icon: "home" }],
   };
 }
 
@@ -58,6 +56,11 @@ function BellPlaceholder() {
 export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
   const [{ user, profile }, { t }] = await Promise.all([getOptionalUser(), getT()]);
   const items = profile?.onboarded ? [...links(t)[profile.role]] : [];
+  if (profile?.onboarded) {
+    // a person who added a company (Settings) gets "My company"; messages are about jobs, for everybody
+    if (hasCompany(profile)) items.push({ href: "/company", label: t.nav.company, icon: "company" });
+    items.push({ href: "/messages", label: t.nav.messages, icon: "messages" });
+  }
   const showV3 = v3Enabled && profile?.onboarded && profile.role === "youth";
   if (showV3) {
     // "Моят път" (/path, already in the youth menu) is the learning game, so there is no separate "Уроци" item.

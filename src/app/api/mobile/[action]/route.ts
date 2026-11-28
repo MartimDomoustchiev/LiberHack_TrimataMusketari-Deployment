@@ -10,7 +10,10 @@ import { addAchievement, deleteAchievement, updateAchievement } from "@/app/acti
 import {
   addSkillsToPath,
   applyToListing,
+  deleteListing,
   draftCoverLetterAction,
+  saveListing,
+  setListingStatus,
   toggleSaved,
   withdrawApplication,
 } from "@/app/actions/listings";
@@ -19,7 +22,7 @@ import { generateCvAction, guidedAnswersAction, saveCvAction } from "@/app/actio
 import { removeConnection, respondToRequest, sendConnectionRequest } from "@/app/actions/network";
 import { sendMessage } from "@/app/actions/social";
 import { submitReport } from "@/app/actions/reports";
-import { changeName, completeOnboarding, updateDiscoverable, updateSettings } from "@/app/actions/profile";
+import { changeCompany, changeName, completeOnboarding, updateDiscoverable, updateSettings } from "@/app/actions/profile";
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
 import { finishLesson, startLesson } from "@/app/actions/quiz";
 import { reviewAttempt } from "@/app/actions/coach";
@@ -35,8 +38,10 @@ import { answerReviewQuestion, startReviewTest } from "@/app/actions/review";
  * Bridge for the phone app: runs the website's own server actions (same validation, moderation, limits,
  * AI quota and emails) for the user of the Supabase access token in `Authorization: Bearer …`.
  * Only the actions listed here can be called. Anything that needs a browser session (sign-in, password,
- * email change, account deletion, billing) and anything for admins or employers is deliberately absent:
- * the app opens the website for those.
+ * email change, account deletion, billing) and anything for admins is deliberately absent: the app opens the
+ * website for those. A person who added a company (Settings) manages listings from the app too: changeCompany,
+ * saveListing, setListingStatus and deleteListing. The last two answer with a redirect to /company?notice=… or
+ * /company?error=…, which the app reads.
  */
 type Adapter = (form: FormData) => Promise<unknown>;
 
@@ -58,6 +63,11 @@ const ACTIONS: Record<string, Adapter> = {
   toggleSaved: (form) => toggleSaved(id(form, "listing_id"), str(form, "save", 1) === "1"),
   addSkillsToPath: (form) => addSkillsToPath(id(form, "listing_id"), undefined, form),
 
+  // "My company": listings of the person's own company
+  saveListing: (form) => saveListing(undefined, form),
+  setListingStatus: (form) => setListingStatus(id(form), str(form, "status", 6) === "open" ? "open" : "closed"),
+  deleteListing: (form) => deleteListing(id(form)),
+
   createLearningPath: (form) => createLearningPath(undefined, form),
   regeneratePath: (form) => regeneratePath(undefined, form),
   translatePath: (form) => translatePathAction(undefined, form),
@@ -78,6 +88,7 @@ const ACTIONS: Record<string, Adapter> = {
 
   completeOnboarding: (form) => completeOnboarding(undefined, form),
   changeName: (form) => changeName(undefined, form),
+  changeCompany: (form) => changeCompany(undefined, form),
   updateSettings: (form) => updateSettings(undefined, form),
   updateDiscoverable: (form) => updateDiscoverable(undefined, form),
   uploadAvatar: (form) => uploadAvatar(undefined, form),

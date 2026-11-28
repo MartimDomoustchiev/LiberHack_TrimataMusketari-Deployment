@@ -95,7 +95,7 @@ export async function loadThread(userId: string, id: string, signal: AbortSignal
   if (!partner && listingId && UUID.test(listingId)) {
     const { data: listing } = await supabase.from('listings').select(LISTING_FIELDS)
       .eq('id', listingId).eq('employer_id', id).abortSignal(signal).maybeSingle<Listing>();
-    if (listing) partner = { id, full_name: listing.company, company_name: null, role: 'employer', is_anonymous: false };
+    if (listing) partner = { id, full_name: listing.company, company_name: listing.company, role: 'youth', is_anonymous: false };
   }
   if (!partner) return null;
 

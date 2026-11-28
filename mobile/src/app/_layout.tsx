@@ -23,13 +23,10 @@ function Routes() {
     <Stack.Protected guard={!session}><Stack.Screen name="sign-in" /></Stack.Protected>
     {/* review-only art gallery: unreachable (and never a fallback route) unless EXPO_PUBLIC_GALLERY=1 */}
     <Stack.Protected guard={galleryEnabled}><Stack.Screen name="gallery" /></Stack.Protected>
-    <Stack.Protected guard={!!session && data?.profile.role === 'youth'}>
+    <Stack.Protected guard={!!session && !!data}>
       <Stack.Screen name="(tabs)" />
       {/* every screen under src/app/(more)/ (log, CV, messages, network, settings…) */}
       <Stack.Screen name="(more)" />
-    </Stack.Protected>
-    <Stack.Protected guard={!!session && !!data && data.profile.role !== 'youth'}>
-      <Stack.Screen name="employer" />
     </Stack.Protected>
   </Stack>;
 }

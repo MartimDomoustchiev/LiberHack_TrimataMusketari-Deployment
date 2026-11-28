@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, ClipboardList, MessageCircle, Search, ShieldCheck, TrendingUp } from "lucide-react";
+import { ArrowRight, BadgeCheck, ClipboardList, MessageCircle, ShieldCheck, TrendingUp } from "lucide-react";
 import { btnLg, type IconType } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
+import { hasCompany } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -14,7 +15,8 @@ const STEP_ICONS: IconType[] = [ShieldCheck, ClipboardList, TrendingUp, MessageC
 export default async function EmployersPage() {
   const [{ t }, { profile }] = await Promise.all([getT(), getOptionalUser()]);
   const E = t.jobs.emp;
-  const isEmployer = profile?.role === "employer";
+  // signed out -> sign up; signed in without a company -> add it in Settings; with a company -> My company
+  const cta = !profile ? { href: "/signup", label: E.cardCta } : hasCompany(profile) ? { href: "/company", label: E.cardCtaSignedIn } : { href: "/settings", label: E.cardCtaAddCompany };
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -25,8 +27,8 @@ export default async function EmployersPage() {
         <h2 className="text-2xl font-bold">{E.cardTitle}</h2>
         <p className="mt-2 text-foreground">{E.cardBody}</p>
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link href={isEmployer ? "/listings/new" : "/signup?role=employer"} className={btnLg}>
-            {isEmployer ? E.cardCtaSignedIn : E.cardCta} <ArrowRight size={18} aria-hidden="true" />
+          <Link href={cta.href} className={btnLg}>
+            {cta.label} <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </div>
       </section>
@@ -47,17 +49,6 @@ export default async function EmployersPage() {
             );
           })}
         </ol>
-      </section>
-
-      <section className="mt-12 flex flex-col gap-4 rounded-2xl bg-lavender p-6 sm:flex-row sm:items-center sm:p-8">
-        <Search size={32} className="shrink-0 text-lagoon-ink" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <h2 className="text-xl font-bold">{E.alsoTitle}</h2>
-          <p className="mt-1 text-foreground">{E.alsoBody}</p>
-        </div>
-        <Link href={isEmployer ? "/discover" : "/signup?role=employer"} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-lagoon px-5 font-bold text-lagoon-fg hover:brightness-110">
-          {E.alsoCta} <ArrowRight size={16} aria-hidden="true" />
-        </Link>
       </section>
 
       <p className="mt-8 flex items-start gap-2 text-sm text-muted">

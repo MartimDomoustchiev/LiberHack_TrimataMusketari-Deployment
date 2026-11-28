@@ -1,50 +1,21 @@
 import Link from "next/link";
-import { Briefcase, Building, GraduationCap } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
 import { signUp } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { PasswordInput } from "@/components/password-input";
-import { IconTile, input, label, hint, type IconType, type Tone } from "@/components/ui";
+import { input, label, hint } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
-
-const ROLES: [string, IconType, Tone][] = [
-  ["youth", GraduationCap, "flame"],
-  ["experienced", Briefcase, "lagoon"],
-  ["employer", Building, "sun"],
-];
 
 export async function generateMetadata() {
   const { t } = await getT();
   return { title: t.titles.signUp };
 }
 
-export default async function SignupPage({ searchParams }: PageProps<"/signup">) {
-  const [sp, { t }] = await Promise.all([searchParams, getT()]);
-  const preset = typeof sp.role === "string" ? sp.role : "youth";
+export default async function SignupPage() {
+  const { t } = await getT();
   return (
     <AuthShell title={t.auth.signupTitle} subtitle={t.auth.signupSub}>
       <ActionForm action={signUp} submitLabel={t.auth.create} pendingLabel={t.auth.creating}>
-        <fieldset>
-          <legend className={label}>{t.auth.iAm}</legend>
-          <div className="grid gap-2">
-            {ROLES.map(([value, icon, tone]) => {
-              const [title, desc] = t.auth.roleOptions[value];
-              return (
-                <label
-                  key={value}
-                  className="flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-border bg-surface-2 p-3 transition hover:border-accent-2 has-[:checked]:border-brand has-[:checked]:bg-brand-soft"
-                >
-                  <IconTile icon={icon} tone={tone} size="sm" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-heading">{title}</span>
-                    <span className="block text-xs text-muted">{desc}</span>
-                  </span>
-                  <input type="radio" name="role" value={value} defaultChecked={preset === value} required className="h-4 w-4" />
-                </label>
-              );
-            })}
-          </div>
-        </fieldset>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
             <label htmlFor="first_name" className={label}>{t.common.firstName}</label>

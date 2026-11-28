@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
+import { useUnreadCount } from '@/features/messages/unread';
 import { theme } from '@/theme';
 import { loadMe, type Me } from './data';
 import { BoardFilters } from './filters';
@@ -34,6 +35,7 @@ export default function Board() {
   const [me, setMe] = useState<Me>();
   const board = useBoard(filters);
   const userId = session?.user.id;
+  const unread = useUnreadCount();
 
   // skills for the match pills; refreshed on return (logging an achievement can add skills)
   useFocusEffect(useCallback(() => {
@@ -64,11 +66,26 @@ export default function Board() {
   const header = <View style={{ gap: 14, paddingBottom: 4 }}>
     <Text style={[ui.small, { color: theme.muted }]}>{s.boardEyebrow}</Text>
     <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
+      {/* messages are only about jobs: the conversations with the companies of listings and with the people who wrote to you */}
+      <Pressable accessibilityRole="button" accessibilityLabel={unread ? s.messagesUnread(unread) : s.messages}
+        onPress={() => router.push('/messages')} style={pill}>
+        <Glyph name="chat" size={18} color={theme.brand} />
+        <Text style={[ui.small, { color: theme.brand }]}>{s.messages}</Text>
+        {unread > 0 && <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6,
+          alignItems: 'center', justifyContent: 'center', backgroundColor: theme.brand }}>
+          <Text style={[ui.small, { color: '#fff', fontSize: 12, lineHeight: 15 }]}>{unread}</Text>
+        </View>}
+      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={s.myApplications}
         onPress={() => router.push('/internships/applications')} style={pill}>
         <Glyph name="clipboard" size={18} color={theme.brand} />
         <Text style={[ui.small, { color: theme.brand }]}>{s.myApplications}</Text>
       </Pressable>
+      {!!data?.profile.company_name?.trim() && <Pressable accessibilityRole="button" accessibilityLabel={s.myCompany}
+        onPress={() => router.push('/company')} style={pill}>
+        <Glyph name="briefcase" size={18} color={theme.brand} />
+        <Text style={[ui.small, { color: theme.brand }]}>{s.myCompany}</Text>
+      </Pressable>}
     </View>
     <View style={{ gap: 4, marginTop: -6 }}>
       <Text accessibilityRole="header" style={styles.heading}>{s.kinds[filters.kind]}</Text>

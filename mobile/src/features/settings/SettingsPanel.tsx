@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { theme } from '@/theme';
 import { Choice, Divider, Feedback, Heading, local as controls, ValueRow, WebsiteLink } from './controls';
 import { avatarUrl, discoverableFields, initials, type SettingsProfile } from './profile';
+import { CompanyEditor } from './CompanyEditor';
 import { ProfileEditor } from './ProfileEditor';
 import { strings } from './strings';
 import { useProfileAction } from './useProfileAction';
@@ -142,7 +143,7 @@ function Appearance({ profile, reload }: PanelProps) {
         ))}
       </View>
       {failed && <Feedback error message={s.saveError} />}
-      {profile.role !== 'employer' && <Discoverable profile={profile} reload={reload} />}
+      <Discoverable profile={profile} reload={reload} />
     </Card>
   );
 }
@@ -202,6 +203,10 @@ export function SettingsPanel({ profile, reload }: PanelProps) {
       <Card>
         <Heading sub={s.profileSub}>{s.profile}</Heading>
         <ProfileEditor section="profile" profile={profile} reload={reload} />
+      </Card>
+      <Card>
+        <Heading sub={s.companySub}>{s.company}</Heading>
+        <CompanyEditor profile={profile} reload={reload} />
       </Card>
       <Account profile={profile} reload={reload} />
       <Appearance profile={profile} reload={reload} />

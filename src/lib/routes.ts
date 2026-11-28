@@ -12,7 +12,8 @@ export const PROTECTED = [
   "/admin",
   "/profile",
   "/applications",
-  "/listings",
+  "/company",
+  "/messages",
   ...V3_ROUTES,
 ];
 

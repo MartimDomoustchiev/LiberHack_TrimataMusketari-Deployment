@@ -4,15 +4,15 @@ import Link from "next/link";
 import { useId, type ReactElement, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import {
-  Award, BookOpen, BriefcaseBusiness, ChevronDown, ClipboardList, Compass, FileText, House, Info, Menu,
-  Mic, Route, Search, ShieldCheck, Telescope, X,
+  Award, BookOpen, BriefcaseBusiness, Building2, ChevronDown, ClipboardList, Compass, FileText, House, Info, Menu,
+  MessageCircle, Mic, Route, Search, ShieldCheck, Telescope, X,
 } from "lucide-react";
 
 const ICONS = {
   home: House, path: Route, log: Award, cv: FileText, discover: Search,
   youth: Telescope, admin: ShieldCheck, internships: BriefcaseBusiness,
   listings: ClipboardList, info: Info, employers: BriefcaseBusiness,
-  learn: BookOpen, interview: Mic, career: Compass,
+  learn: BookOpen, interview: Mic, career: Compass, company: Building2, messages: MessageCircle,
 };
 export type NavIcon = keyof typeof ICONS;
 export type NavItem = { href: string; label: string; icon: NavIcon };

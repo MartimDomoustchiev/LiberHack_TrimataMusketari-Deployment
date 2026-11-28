@@ -68,18 +68,32 @@ export function unreadCount(latest: Map<string, Message>, userId: string) {
 
 /**
  * The website's identity rules (src/lib/anonymous.ts and the messages pages): an anonymous young person
- * or mentor shows as "Anonymous profile" without a photo; employers always show their name and company.
+ * or mentor shows as "Anonymous profile" without a photo; a person with a company (company_name, set in Settings) always
+ * shows their name and company.
  */
+/** A person who added a company: there are no separate employer accounts any more. */
+export function hasCompany(partner: Pick<Partner, 'company_name'>) {
+  return !!partner.company_name?.trim();
+}
+
+/**
+ * Whether the box to write shows. The database decides in the end: a first message must be about a live listing of
+ * the person it goes to, and a conversation that already exists can go on from both sides.
+ */
+export function canCompose(userId: string, partnerId: string, messageCount: number, listingId?: string) {
+  return userId !== partnerId && (messageCount > 0 || !!listingId);
+}
+
 export function partnerIdentity(
   partner: Partner | undefined,
   viewerId: string,
   labels: { anonymous: string; someone: string },
 ) {
   if (!partner) return { name: labels.someone, company: null, title: labels.someone, photo: null };
-  const employer = partner.role === 'employer';
+  const employer = partner.role === 'employer' || hasCompany(partner);
   const hidden = partner.is_anonymous && partner.id !== viewerId && !employer;
   if (hidden) return { name: labels.anonymous, company: null, title: labels.anonymous, photo: null };
-  const company = employer && partner.company_name ? partner.company_name : null;
+  const company = hasCompany(partner) ? partner.company_name!.trim() : null;
   return {
     name: partner.full_name,
     company,

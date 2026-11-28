@@ -2,7 +2,9 @@
 
 import { startTransition, useActionState, useState, useTransition, type FormEvent } from "react";
 import { Sparkles } from "lucide-react";
-import { applyToListing, draftCoverLetterAction } from "@/app/actions/listings";
+import { useRouter } from "next/navigation";
+import { draftCoverLetterAction } from "@/app/actions/listings";
+import { sendMessage } from "@/app/actions/social";
 import { FormMessage } from "@/components/action-form";
 import { btnLg, hint, input, label } from "@/components/ui";
 import type { ActionState } from "@/lib/form";
@@ -21,12 +23,20 @@ type Labels = {
   tooLong: string;
 };
 
-/** Cover letter + send. The AI draft only fills the box when it succeeds; otherwise the text stays. */
-export function ApplyForm({ listingId, labels, max }: { listingId: string; labels: Labels; max: number }) {
+/**
+ * The first message to the company of a listing (no applications any more). The AI can suggest a start; it only fills
+ * the box when it succeeds, otherwise the text stays. After sending, the conversation opens.
+ */
+export function ApplyForm({ listingId, recipientId, labels, max }: { listingId: string; recipientId: string; labels: Labels; max: number }) {
+  const router = useRouter();
   const [letter, setLetter] = useState("");
   const [aiNote, setAiNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [drafting, startDraft] = useTransition();
-  const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => applyToListing(prev, fd), undefined as ActionState);
+  const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
+    const res = await sendMessage(prev, fd);
+    if (res?.ok) router.push(`/messages/${recipientId}?listing=${listingId}`);
+    return res;
+  }, undefined as ActionState);
 
   const over = letter.length > max;
   const near = !over && letter.length >= max * 0.95;
@@ -53,6 +63,7 @@ export function ApplyForm({ listingId, labels, max }: { listingId: string; label
   return (
     <form onSubmit={onSubmit} method="post" className="space-y-4">
       <input type="hidden" name="listing_id" value={listingId} />
+      <input type="hidden" name="recipient_id" value={recipientId} />
       <div>
         <div className="mb-1.5 flex flex-wrap items-end justify-between gap-2">
           <label htmlFor="cover_letter" className={`${label} mb-0`}>{labels.coverLetter}</label>
@@ -69,8 +80,9 @@ export function ApplyForm({ listingId, labels, max }: { listingId: string; label
         </div>
         <textarea
           id="cover_letter"
-          name="cover_letter"
+          name="body"
           rows={10}
+          required
           value={letter}
           onChange={(e) => setLetter(e.target.value)}
           placeholder={labels.coverPh}
@@ -96,7 +108,7 @@ export function ApplyForm({ listingId, labels, max }: { listingId: string; label
         )}
       </div>
       <FormMessage state={state} />
-      <button type="submit" disabled={pending || drafting || over} aria-busy={pending} className={`${btnLg} w-full sm:w-auto`}>
+      <button type="submit" disabled={pending || drafting || over || !letter.trim()} aria-busy={pending} className={`${btnLg} w-full sm:w-auto`}>
         {pending ? labels.sending : labels.send}
       </button>
     </form>

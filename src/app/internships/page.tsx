@@ -217,7 +217,7 @@ function Fragmentish({ children, showPromo, t }: { children: ReactNode; showProm
             <p className="font-heading text-2xl font-bold text-heading sm:text-3xl">{t.jobs.promoTitle}</p>
             <p className="mt-1 text-foreground">{t.jobs.promoBody}</p>
           </div>
-          <Link href="/signup?role=youth" className={`${btnLg} shrink-0`}>
+          <Link href="/signup" className={`${btnLg} shrink-0`}>
             {t.jobs.promoCta} <ArrowRight size={18} aria-hidden="true" />
           </Link>
         </li>
