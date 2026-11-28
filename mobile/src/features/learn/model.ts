@@ -160,24 +160,29 @@ const sameId = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 const KINDS: readonly QuestionKind[] = ['choice', 'truefalse', 'fill'];
 
+/** A question with the id the server gave it: the AI tutor names the question it is asked about by this id. */
+export type LessonQuestion = QuizQuestion & { id: string };
+
 /**
  * The exercise exactly as the server stored it, or null if any question is unusable. All or nothing: the server scores
  * answers by position, so dropping one question would shift every later answer onto the wrong question.
  * Same rules as the website's lesson schema (src/lib/learn/content.ts).
  */
-export function readExercise(value: unknown): QuizQuestion[] | null {
+export function readExercise(value: unknown): LessonQuestion[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > 12) return null;
-  const questions: QuizQuestion[] = [];
+  const questions: LessonQuestion[] = [];
   for (const raw of value) {
     if (!record(raw)) return null;
-    const { kind, prompt, options, answer, explain } = raw;
+    const { id, kind, prompt, options, answer, explain } = raw;
+    // the server guarantees a unique id of 1 to 20 characters; without it the tutor cannot be told which question
+    if (typeof id !== 'string' || id.length === 0 || id.length > 20) return null;
     if (typeof kind !== 'string' || !KINDS.includes(kind as QuestionKind) || !text(prompt)) return null;
     if (!Array.isArray(options) || options.length < 2 || options.length > 4 || !options.every(option => !!text(option))) return null;
     if (typeof answer !== 'number' || !Number.isInteger(answer) || answer < 0 || answer >= options.length) return null;
     if (kind === 'truefalse' && options.length !== 2) return null;
     if (kind === 'fill' && !(prompt as string).includes('___')) return null;
     questions.push({
-      kind: kind as QuestionKind, prompt: prompt as string, options: options as string[], answer,
+      id, kind: kind as QuestionKind, prompt: prompt as string, options: options as string[], answer,
       explain: typeof explain === 'string' ? explain : '',
     });
   }
@@ -193,7 +198,7 @@ export type OpenedLesson = {
   chapterTitle: string | null;
   sections: LessonSection[];
   sources: LessonSource[];
-  questions: QuizQuestion[];
+  questions: LessonQuestion[];
   nextLessonId: string | null;
   completed: boolean;
 };

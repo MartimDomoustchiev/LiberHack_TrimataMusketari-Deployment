@@ -29,7 +29,7 @@ describe('readOpenedLesson (what openLesson answers)', () => {
       id: LESSON_ID, title: 'Flexbox', stepTitle: 'Layout', chapterTitle: 'CSS', nextLessonId: 'next-id', completed: true,
       sections: [{ id: 'sec1', heading: 'Intro', body: 'One.\n\nTwo.' }],
       sources: [{ title: 'A paper', year: 2020, url: 'https://example.org/paper' }],
-      questions: [{ kind: 'choice', prompt: 'Which one?', options: ['a', 'b', 'c'], answer: 1, explain: 'Because.' }],
+      questions: [{ id: 'q1', kind: 'choice', prompt: 'Which one?', options: ['a', 'b', 'c'], answer: 1, explain: 'Because.' }],
     });
   });
 
@@ -87,6 +87,21 @@ describe('readExercise (all or nothing, like the website\'s lesson schema)', () 
       expect(readExercise([good, bad]), JSON.stringify(bad)).toBeNull();
     }
     expect(readExercise([good, good])).toHaveLength(2);
+  });
+
+  it('keeps each question\'s server id, which the AI tutor needs to name the question', () => {
+    const exercise = readExercise([question({ id: 'q-a' }), question({ id: 'x'.repeat(20) })]);
+    expect(exercise?.map(({ id }) => id)).toEqual(['q-a', 'x'.repeat(20)]);
+    expect(readOpenedLesson(opened({}, { exercise: [question({ id: 'abc' })] }))?.questions[0].id).toBe('abc');
+  });
+
+  it('a question without a usable id makes the exercise unusable, like any other malformed question', () => {
+    const good = question();
+    const { id: _removed, ...withoutId } = good;
+    for (const bad of [withoutId, question({ id: '' }), question({ id: 7 }), question({ id: null }), question({ id: 'x'.repeat(21) })]) {
+      expect(readExercise([good, bad]), JSON.stringify(bad)).toBeNull();
+    }
+    expect(readOpenedLesson(opened({}, { exercise: [withoutId] }))).toBeNull();
   });
 
   it('refuses a missing, empty or oversized exercise', () => {

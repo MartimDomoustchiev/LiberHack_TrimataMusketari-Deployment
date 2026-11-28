@@ -6,6 +6,7 @@ import { getT, type Lang } from "@/lib/i18n/server";
 import { parseLessonContent } from "@/lib/learn/content";
 import { isNotReady } from "@/lib/learn/save";
 import { buildTutorPrompt, parseTutorRequest, TUTOR_HISTORY_LIMIT, type TutorHistoryMessage } from "@/lib/learn/tutor";
+import { runAsMobile } from "@/lib/mobile-context";
 import { moderationError } from "@/lib/moderation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -50,7 +51,7 @@ async function* replyChunks(prompt: { system: string; prompt: string }, signal: 
   throw new Error("No tutor model returned a reply");
 }
 
-export async function POST(request: Request) {
+async function handle(request: Request) {
   const { t } = await getT();
   const copy = t.learn.tutor;
   if (!isV3Enabled()) return errorResponse(404, copy.off);
@@ -160,4 +161,20 @@ export async function POST(request: Request) {
   } catch {
     return errorResponse(503, copy.unavailable);
   }
+}
+
+/**
+ * The website sends its cookie session. The phone app has no cookies and sends its Supabase access token instead
+ * (`Authorization: Bearer ...`), as it does for /api/mobile: then the whole handler (language, sign-in check,
+ * reads) runs as that token's user. A bad or expired token fails the handler's own sign-in check with its 401.
+ * No CORS headers: a native app does not need them.
+ */
+export function POST(request: Request) {
+  const token = /^Bearer\s+(\S+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!token) return handle(request);
+
+  const lang = request.headers.get("x-lang") === "en" ? "en" : "bg";
+  // The reply stream and its saves only use values captured inside handle() and the service-role client, so they do
+  // not need the mobile context after handle() has returned.
+  return runAsMobile({ token, lang }, () => handle(request));
 }

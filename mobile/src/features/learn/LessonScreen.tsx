@@ -18,6 +18,7 @@ import type { MentorNote } from './model';
 import { paragraphs } from './model';
 import { Notice, PreparingLine, QuitDialog } from './parts';
 import { strings, type LearnStrings } from './strings';
+import { TutorButton } from './tutor/TutorSheet';
 import { useLearnLesson, type Mentor } from './useLearnLesson';
 
 function leave() {
@@ -251,6 +252,8 @@ function Lesson({ lessonId }: { lessonId: string }) {
       {saving ? <View style={{ width: 44 }} /> : <CloseButton label={q.close} onPress={close} />}
       {showBar ? <ProgressTrack value={progress} label={q.question(Math.min(index + 1, Math.max(total, 1)),
         Math.max(total, 1))} /> : <View style={{ flex: 1 }} />}
+      {lesson && (phase.name === 'reading' || phase.name === 'exercise') && <TutorButton lessonId={lesson.id}
+        screen={phase.name === 'exercise' ? { phase: 'exercise', questionId: question?.id, checked } : { phase: 'reading' }} />}
     </View>
     {body}
     <QuitDialog visible={quitOpen} s={q} onKeep={keep} onQuit={quit} />
