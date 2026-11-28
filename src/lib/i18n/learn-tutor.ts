@@ -2,6 +2,52 @@
  * BG/EN strings for the v3 learning lane: tutor. Read as t.learn.tutor (getT) or DICTS[lang].learn.tutor.
  * Only the agent that owns this area edits this file. Bulgarian uses the informal "ти", gender-neutral wording, no emoji.
  */
-export const learnTutorEn = {};
+export const learnTutorEn = {
+  open: "Ask AI",
+  close: "Close tutor",
+  conversation: "Tutor conversation",
+  empty: "Ask about the lesson or get a hint for the exercise.",
+  hint: "I’ll help you work out the answer with a hint.",
+  learner: "You",
+  tutor: "AI tutor",
+  message: "Your question",
+  count: (used: number, max: number) => `${used} of ${max} characters`,
+  send: "Send",
+  stop: "Stop",
+  waiting: "Preparing a reply…",
+  stopped: "Reply stopped.",
+  invalidRequest: "Send a question between 1 and 500 characters.",
+  invalidContext: "That part of the lesson is unavailable. Open the lesson again and try once more.",
+  signIn: "Sign in to ask the AI tutor.",
+  forbidden: "The AI tutor is available to learners.",
+  off: "The AI tutor isn’t available yet.",
+  lessonNotFound: "This lesson is unavailable. Open it again from your learning path.",
+  notReady: "The AI tutor is still being set up. Try again later.",
+  unavailable: "The AI tutor is temporarily unavailable. Try again in a moment.",
+  interrupted: "The reply was interrupted. Try asking again.",
+};
 
-export const learnTutorBg: typeof learnTutorEn = {};
+export const learnTutorBg: typeof learnTutorEn = {
+  open: "Попитай AI",
+  close: "Затвори наставника",
+  conversation: "Разговор с наставника",
+  empty: "Задай въпрос за урока или поискай подсказка за упражнението.",
+  hint: "Ще ти дам подсказка, за да стигнеш до отговора.",
+  learner: "Ти",
+  tutor: "AI наставник",
+  message: "Твоят въпрос",
+  count: (used, max) => `${used} от ${max} знака`,
+  send: "Изпрати",
+  stop: "Спри",
+  waiting: "Подготвя се отговор…",
+  stopped: "Отговорът е спрян.",
+  invalidRequest: "Изпрати въпрос между 1 и 500 знака.",
+  invalidContext: "Тази част от урока е недостъпна. Отвори урока отново и опитай пак.",
+  signIn: "Влез в профила си, за да попиташ AI наставника.",
+  forbidden: "AI наставникът е достъпен за хората с учебен път.",
+  off: "AI наставникът още не е достъпен.",
+  lessonNotFound: "Урокът е недостъпен. Отвори го отново от учебния си път.",
+  notReady: "AI наставникът още се подготвя. Опитай пак по-късно.",
+  unavailable: "AI наставникът временно е недостъпен. Опитай пак след малко.",
+  interrupted: "Отговорът беше прекъснат. Задай въпроса си отново.",
+};
