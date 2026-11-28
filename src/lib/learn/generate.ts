@@ -14,8 +14,8 @@ import {
  * is unavailable) -> sanitized skeleton -> test-out marks. Never throws and never returns an empty path:
  * if every model fails, a simple non-AI path built from the job's requirements is returned.
  *
- * Saving the result waits for ALE-2b (FOLLOWUPS.md #6); skeletonToRows() below already maps it to the
- * columns of Martin's v3_core migration.
+ * skeletonToRows() maps the result to the columns of the v3_core migration (plus source_ids from
+ * 20261129000050_v3_path_save); save.ts writes them in one transaction.
  */
 
 export const MAX_TARGET_TITLE = 120;
@@ -115,9 +115,8 @@ export async function generatePathSkeleton(
 export type SkeletonRows = {
   chapters: { id: string; user_id: string; path_id: string; sort_order: number; job_level: JobLevel; title: string; goal: string; test_out: boolean }[];
   steps: { id: string; path_id: string; chapter_id: string; position: number; title: string; description: string; done: false }[];
-  lessons: { id: string; user_id: string; step_id: string; sort_order: number; title: string; concepts: Concept[]; lang: Lang; lesson_content: null }[];
-  /** Source ids per lesson id. path_lessons has no column for them yet. See FOLLOWUPS.md #5. */
-  lessonSourceIds: Record<string, string[]>;
+  /** `source_ids` is added by migration 20261129000050_v3_path_save. */
+  lessons: { id: string; user_id: string; step_id: string; sort_order: number; title: string; concepts: Concept[]; lang: Lang; source_ids: string[]; lesson_content: null }[];
 };
 
 /**
@@ -128,7 +127,7 @@ export type SkeletonRows = {
  */
 export function skeletonToRows(skeleton: PathSkeleton, opts: { pathId: string; userId: string; lang: Lang; newId?: () => string }): SkeletonRows {
   const newId = opts.newId ?? (() => crypto.randomUUID());
-  const rows: SkeletonRows = { chapters: [], steps: [], lessons: [], lessonSourceIds: {} };
+  const rows: SkeletonRows = { chapters: [], steps: [], lessons: [] };
   let stepPosition = 0;
   for (const [ci, c] of skeleton.chapters.entries()) {
     const chapterId = newId();
@@ -137,9 +136,7 @@ export function skeletonToRows(skeleton: PathSkeleton, opts: { pathId: string; u
       const stepId = newId();
       rows.steps.push({ id: stepId, path_id: opts.pathId, chapter_id: chapterId, position: ++stepPosition, title: s.title, description: s.description, done: false });
       for (const [li, l] of s.lessons.entries()) {
-        const lessonId = newId();
-        rows.lessons.push({ id: lessonId, user_id: opts.userId, step_id: stepId, sort_order: li + 1, title: l.title, concepts: l.concepts, lang: opts.lang, lesson_content: null });
-        if (l.sourceIds.length > 0) rows.lessonSourceIds[lessonId] = l.sourceIds;
+        rows.lessons.push({ id: newId(), user_id: opts.userId, step_id: stepId, sort_order: li + 1, title: l.title, concepts: l.concepts, lang: opts.lang, source_ids: l.sourceIds, lesson_content: null });
       }
     }
   }

@@ -5,9 +5,9 @@ types. MAR-0 (PR #6) was merged while ALE-2 was in progress, so the code now use
 records what was fixed, what is still open, and the live-run findings. Code that depends on an open item points
 here with `FOLLOWUPS.md #<n>`.
 
-Last updated 2026-11-28 (ALE-2 core, PR #8).
+Last updated 2026-11-28 (ALE-2b).
 
-## Fixed once the contracts landed
+## Done
 
 1. ~~**Stand-in types.**~~ **Done.** `src/lib/learn/types.ts` now imports `JobLevel`, `Requirement`, `JobProfile`, `Concept`
    and `SkillKey` from `@/lib/contracts`. `PathTarget` is `Pick<JobProfile, "title" | "level" | "requirements">`.
@@ -23,19 +23,19 @@ Last updated 2026-11-28 (ALE-2 core, PR #8).
    and a second env block; Martin dropped both and kept ALE-1's `@anthropic-ai/sdk` and env names. ALE-2 (PR #8)
    rebased onto main without conflicts.
 
+5. ~~**Where lesson source ids are stored.**~~ **Done (ALE-2b).** Migration `20261129000050_v3_path_save.sql`
+   (my range) adds `path_lessons.source_ids text[]`; `skeletonToRows()` writes it on each lesson row. A lesson's skills
+   live in its `concepts`, so no `skills` column is needed.
+6. ~~**Save the path and add the server action.**~~ **Done (ALE-2b)**, waiting for SQL. `save_v3_path()` (same migration)
+   replaces the user's path, chapters, steps and lessons in one transaction, skips rows that point outside the new path,
+   and can only be run by the service role. `createLearningPath` (`src/app/actions/learn.ts`) checks `isV3Enabled()`,
+   the account type, the job id or dream (with moderation), takes the `path_v3` AI quota, reads `skill_evidence`, and
+   keeps the current path when the AI is busy. Tested against every migration in PGlite (`tests/learn-save.test.ts`).
+   **Martin still has to run `20261129000050_v3_path_save.sql` on the hosted DB**; until then the action answers
+   "not ready yet". Optional: add the file to the list in `scripts/rls-test.mjs`.
+
 ## Still open
 
-5. **Where lesson source ids are stored.** `skeletonToRows()` now writes exactly the `v3_core` columns
-   (`path_chapters.sort_order/job_level/user_id`, `path_steps.chapter_id`, `path_lessons.sort_order/user_id/lesson_content`),
-   and a lesson's skills live in its `concepts`, so **no `skills` column is needed** (the request in the first version of
-   PR #8 is withdrawn). But `path_lessons` has **no column for the OpenAlex ids** the AI picked per lesson, so
-   `skeletonToRows()` returns them separately as `lessonSourceIds`. In ALE-2b, either add
-   `path_lessons.source_ids text[] not null default '{}'` in my migration range (`…000050`–`…000059`, Martin runs it),
-   or store the pack with the path and let lesson generation (ALE-3) pick sources again. Recommended: the column.
-6. **Save the path and add the server action (ALE-2b).** Insert `paths` (with `target_job_id`), then the row sets from
-   `skeletonToRows()` with the service role, in one transaction (a database function) so a half-saved path can't happen.
-   Handle `PGRST205` / `42P01` as "not ready yet" so the code can deploy before the SQL runs, check `isV3Enabled()`,
-   and use `takeAiQuota(…, "path_v3")`. `regeneratePath` and the v2 path keep working for old paths.
 7. **Real targets and levels (needs Denislav's DEN-3).** `generatePathSkeleton()` takes a `PathTarget` and a `SkillLevels`
    map. Today the only source is `targetFromDream()` (no requirements, so OpenAlex is searched by the job title only) and
    an empty map. Pass Denislav's `JobProfile` and `skillLevels()` of the user's `skill_evidence` instead.
@@ -54,3 +54,10 @@ Last updated 2026-11-28 (ALE-2 core, PR #8).
     structure was right, but it wrote 1–2 lessons per step instead of the 3–4 asked, cited a mobile-apps paper for a CSS
     lesson, and had one typo in Bulgarian. Compare with Claude (item 9); if Claude is much better, consider asking Gemini
     for fewer, better lessons, or top up thin steps from the fallback lessons.
+13. **Time limit for the page that runs `createLearningPath`.** A Claude path call can take up to about 150 s (the
+    budget in `src/lib/ai/claude.ts`). Server Actions use the time limit of the page that calls them, so the page that
+    shows the form (ALE-3, `src/app/path/`) needs `export const maxDuration = …` above that. Check the Vercel plan's
+    maximum first; if it is lower, lower the `path` budget in `claude.ts` to fit.
+14. **AI quota spent when only half the SQL is in.** The action checks that the v3 tables exist before generating, so
+    nothing is spent before `v3_core`. But if `v3_core` is applied and `20261129000050` is not, the path is generated
+    (and the quota taken) and then the save answers "not ready yet". Goes away once Martin runs migration 050.

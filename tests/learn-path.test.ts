@@ -257,7 +257,7 @@ describe("skeletonToRows", () => {
     expect(rows.lessons.filter((l) => l.step_id === rows.steps[0].id).map((l) => l.sort_order)).toEqual([1, 2]);
     expect(rows.lessons.every((l) => l.lang === "bg" && l.lesson_content === null && l.user_id === "user-1")).toBe(true);
     expect(rows.lessons[0].concepts[0]).toEqual({ tag: "css-basics", label: "Основи на CSS", skill: "css" });
-    expect(Object.keys(rows.lessonSourceIds)).toHaveLength(4); // the last lesson cites nothing
+    expect(rows.lessons.map((l) => l.source_ids)).toEqual([["W1"], ["W1"], ["W1"], ["W1"], []]); // the last lesson cites nothing
     expect(new Set([...rows.chapters, ...rows.steps, ...rows.lessons].map((r) => r.id)).size).toBe(rows.chapters.length + rows.steps.length + rows.lessons.length);
   });
 });

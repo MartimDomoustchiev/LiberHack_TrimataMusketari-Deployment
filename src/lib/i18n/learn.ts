@@ -6,6 +6,13 @@ const LEVEL_EN: Record<JobLevel, string> = { intern: "your first internship", ju
 const LEVEL_BG: Record<JobLevel, string> = { intern: "първия ти стаж", junior: "джуниър", mid: "мидъл", senior: "сениър" };
 
 export const learnEn = {
+  /** Messages of the createLearningPath action (src/app/actions/learn.ts). Path errors reuse t.path.err. */
+  create: {
+    off: "This isn't available yet.",
+    notReady: "New learning paths are still being set up. Try again later.",
+    employer: "Learning paths are for job seekers.",
+    jobNotFound: "We couldn't find that job. Pick it again.",
+  },
   /** The non-AI path used when every model fails (src/lib/learn/generate.ts). */
   fallback: {
     dreamJob: "your dream job",
@@ -22,6 +29,12 @@ export const learnEn = {
 };
 
 export const learnBg: typeof learnEn = {
+  create: {
+    off: "Това още не е достъпно.",
+    notReady: "Новите учебни пътища още се подготвят. Опитай пак по-късно.",
+    employer: "Учебните пътища са за търсещите работа.",
+    jobNotFound: "Не намерихме тази позиция. Избери я отново.",
+  },
   fallback: {
     dreamJob: "мечтаната работа",
     chapterTitle: (level, job) => (level === "intern" ? `До ${LEVEL_BG.intern}` : `До ${LEVEL_BG[level]} ${job}`),
