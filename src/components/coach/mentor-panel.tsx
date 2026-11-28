@@ -17,13 +17,14 @@ type MentorPanelProps = {
   loading?: boolean;
   concepts?: readonly Concept[];
   nextActionHref?: string;
+  prefetchNextAction?: boolean;
 };
 
 const actionRow = "flex min-h-11 items-center gap-3 rounded-xl bg-brand-soft px-4 py-3 text-flame-ink";
 const actionLink = `${actionRow} hover:brightness-95 focus-visible:outline-2 focus-visible:outline-brand`;
 
 /** Show feedback or loading state supplied by the v3 lesson or exercise player. */
-export function MentorPanel({ lang, result, loading, concepts, nextActionHref }: MentorPanelProps) {
+export function MentorPanel({ lang, result, loading, concepts, nextActionHref, prefetchNextAction }: MentorPanelProps) {
   const headingId = useId();
   if (!loading && !result) return null;
 
@@ -70,7 +71,7 @@ export function MentorPanel({ lang, result, loading, concepts, nextActionHref }:
               </div>
             )}
             {nextActionHref ? (
-              <Link href={nextActionHref} className={actionLink}>
+              <Link href={nextActionHref} prefetch={prefetchNextAction} className={actionLink}>
                 <NextStep label={copy.nextAction} action={success.review.nextAction} />
               </Link>
             ) : (

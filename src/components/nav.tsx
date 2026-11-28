@@ -60,8 +60,8 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
   const items = profile?.onboarded ? [...links(t)[profile.role]] : [];
   const showV3 = v3Enabled && profile?.onboarded && profile.role === "youth";
   if (showV3) {
+    // "Моят път" (/path, already in the youth menu) is the learning game, so there is no separate "Уроци" item.
     items.push(
-      { href: "/learn", label: t.nav.learn, icon: "learn" },
       { href: "/interview", label: t.nav.interview, icon: "interview" },
       { href: "/career", label: t.nav.career, icon: "career" },
       { href: "/jobs", label: t.nav.jobs, icon: "discover" },
@@ -70,7 +70,7 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
     // Experienced job seekers get the same v3 menu as young people (decided 2026-11-28): lessons, the chapter
     // interview, careers and jobs. The pages work for anyone who is not an employer.
     items.push(
-      { href: "/learn", label: t.nav.learn, icon: "learn" },
+      { href: "/path", label: t.nav.path, icon: "path" },
       { href: "/interview", label: t.nav.interview, icon: "interview" },
       { href: "/career", label: t.nav.career, icon: "career" },
       { href: "/jobs", label: t.nav.jobs, icon: "discover" },

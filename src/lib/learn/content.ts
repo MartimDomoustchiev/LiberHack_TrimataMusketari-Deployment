@@ -19,8 +19,10 @@ const Question = z
     options: z.array(z.string().min(1).max(200)).min(2).max(4),
     answer: z.number().int().min(0),
     explain: z.string().max(600),
+    why: z.array(z.string().min(1).max(300)).optional(),
   })
   .refine((q) => q.answer < q.options.length, "answer must point at an option")
+  .refine((q) => q.why === undefined || q.why.length === q.options.length, "one reason per option")
   .refine((q) => q.kind !== "truefalse" || q.options.length === 2, "true/false has two options")
   .refine((q) => q.kind !== "fill" || q.prompt.includes("___"), "a fill-in question has a blank");
 
@@ -29,6 +31,7 @@ export const LessonContentSchema = z.object({
   sources: z.array(Source).max(10),
   concepts: z.array(Concept).min(1).max(10),
   exercise: z.array(Question).min(1).max(12),
+  recap: z.array(z.string().min(1).max(200)).min(1).max(5).optional(),
 });
 
 /** Stored content as LessonContent, or null when missing or malformed. Question and section ids must be unique. */

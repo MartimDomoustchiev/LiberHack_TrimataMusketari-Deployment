@@ -7,7 +7,16 @@ import { FormMessage, SubmitButton } from "@/components/action-form";
 import { Card, input, label } from "@/components/ui";
 import type { learnPathEn } from "@/lib/i18n/learn-path";
 
-export function CreatePathForm({ copy, existingDream }: { copy: typeof learnPathEn.create; existingDream: string | null }) {
+/**
+ * Create the v3 learning path, or replace it (then folded under "change my dream job", with a warning).
+ * `bare`: only the form, for the empty "Моят път" screen, where it sits in the fox's card.
+ */
+export function CreatePathForm({ copy, existingDream, bare = false, submitLabel }: {
+  copy: typeof learnPathEn.create;
+  existingDream: string | null;
+  bare?: boolean;
+  submitLabel?: string;
+}) {
   const [state, formAction, pending] = useActionState(createLearningPath, undefined);
   const [dream, setDream] = useState(existingDream ?? "");
   const replacing = existingDream !== null;
@@ -22,12 +31,14 @@ export function CreatePathForm({ copy, existingDream }: { copy: typeof learnPath
       <FormMessage state={state} />
       <div>
         <SubmitButton pendingLabel={copy.pending} aria-describedby={replacing ? "replace-learning-path-warning" : undefined}>
-          {replacing ? copy.replace : copy.title}
+          {replacing ? copy.replace : submitLabel ?? copy.title}
         </SubmitButton>
         <p role="status" className="text-sm text-muted not-empty:mt-2">{pending ? copy.pendingNote : ""}</p>
       </div>
     </form>
   );
+
+  if (bare) return <div id="create-learning-path" className="w-full max-w-sm scroll-mt-24 text-left">{form}</div>;
 
   return (
     <section id="create-learning-path" aria-label={copy.title} className="scroll-mt-24">
@@ -35,7 +46,7 @@ export function CreatePathForm({ copy, existingDream }: { copy: typeof learnPath
         {replacing ? (
           <details className="group">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 font-bold text-heading [&::-webkit-details-marker]:hidden">
-              {copy.title}
+              {replacing ? copy.change : copy.title}
               <ChevronDown size={18} className="shrink-0 group-open:rotate-180" aria-hidden="true" />
             </summary>
             <p id="replace-learning-path-warning" className="my-3 rounded-xl bg-sun-soft px-3 py-2.5 text-sm text-sun-ink">{copy.warning}</p>

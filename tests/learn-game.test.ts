@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ExerciseQuestion, LessonSection } from "@/lib/contracts";
 import {
-  bestStars, buildLevelPlan, careerTheme, fillParts, playerStats, regionFor, sofiaDay, starsFor, teachingSection, trailX,
+  bestStars, buildLevelPlan, careerTheme, fillParts, playerStats, reasonFor, regionFor, reminderFor, sofiaDay, starsFor,
+  teachingSection, trailX,
 } from "@/lib/learn/game";
 
 const section = (id: string, heading: string, body: string): LessonSection => ({ id, heading, body, speakable: body });
@@ -130,5 +131,26 @@ describe("the world", () => {
       expect(trailX(i)).toBeLessThanOrEqual(0.82 + 1e-9);
     }
     expect(Math.abs(trailX(1) - trailX(0))).toBeGreaterThan(0.1);
+  });
+});
+
+describe("explaining a mistake", () => {
+  it("gives the reason written for the option the learner picked", () => {
+    const withWhy = { ...exercise[1], why: ["Too vague to say what the branch is for.", "It names the feature in two words.", "A single letter says nothing."] };
+    expect(reasonFor(withWhy, 0)).toBe("Too vague to say what the branch is for.");
+    expect(reasonFor(withWhy, 2)).toBe("A single letter says nothing.");
+    expect(reasonFor(exercise[1], 0)).toBeNull();
+    expect(reasonFor({ ...withWhy, why: ["only one"] }, 0)).toBeNull();
+  });
+
+  it("falls back to the sentence of the teaching card that matches the question", () => {
+    const long = [
+      section("s1", "Branches", "Git keeps history. A feature branch keeps unfinished work away from the main branch so teammates are not blocked. Branches are cheap."),
+      section("s2", "Review", "Open a pull request; reviewers comment, you push fixes, then the branch is merged."),
+    ];
+    expect(reminderFor(exercise[0], long)).toBe("A feature branch keeps unfinished work away from the main branch so teammates are not blocked.");
+    // a short best sentence brings the next one along
+    expect(reminderFor(exercise[2], long)).toBe("Open a pull request; reviewers comment, you push fixes, then the branch is merged.");
+    expect(reminderFor(exercise[3], long)).toBeNull();
   });
 });
