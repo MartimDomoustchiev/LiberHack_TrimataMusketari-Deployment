@@ -1,71 +1,57 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { BookOpen, ChevronRight, Route } from "lucide-react";
-import { ContinueLink, LessonProgress } from "@/components/learn/path/path-progress";
-import { Card, EmptyState, PageHeader, btnGhost } from "@/components/ui";
+import { EmptyWorld, World, type WorldChapter } from "@/components/learn/game/world";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { getT } from "@/lib/i18n/server";
+import { bestStars, careerTheme, playerStats } from "@/lib/learn/game";
 import { requireOnboarded } from "@/lib/session";
 import { loadPathView } from "../path/path-data";
 
-export default async function LearnPage() {
+/**
+ * "Уроци" is the learning game: the learner's v3 path drawn as a world of levels, one region per chapter, a boss (the
+ * chapter interview) at the end of each. Coming back from a finished level (?from=<lessonId>) plays the unlock.
+ */
+export default async function LearnPage({ searchParams }: PageProps<"/learn">) {
   if (!isV3Enabled()) notFound();
   const { supabase, user, profile } = await requireOnboarded();
   if (profile.role === "employer") redirect("/dashboard");
 
-  const { t } = await getT();
-  const copy = t.learn.path;
+  const { lang, t } = await getT();
   const { data: path } = await supabase.from("paths").select("id, dream").eq("user_id", user.id).maybeSingle();
+  const dream = typeof path?.dream === "string" ? path.dream : "";
+  const theme = careerTheme(dream);
   const view = path ? await loadPathView(supabase, user.id, path.id) : null;
-  const next = view?.nextLesson;
+  if (!view) return <EmptyWorld lang={lang} theme={theme} />;
 
+  const [{ data: attempts }, { data: passed }] = await Promise.all([
+    supabase.from("lesson_attempts").select("lesson_id, correct, total, xp, created_at").eq("user_id", user.id).limit(5000),
+    supabase.from("chapter_interviews").select("chapter_id").eq("user_id", user.id).eq("passed", true).limit(500),
+  ]);
+  const stars = bestStars(attempts ?? []);
+  const passedIds = new Set((passed ?? []).map((row) => row.chapter_id as string));
+
+  const chapters: WorldChapter[] = view.chapters.map((chapter) => {
+    const allDone = chapter.progress.total > 0 && chapter.progress.done >= chapter.progress.total;
+    return {
+      id: chapter.id,
+      title: chapter.title,
+      levelTag: t.learn.path.levels[chapter.level],
+      skipped: chapter.skipped,
+      progress: chapter.progress,
+      steps: chapter.steps.map((step) => ({
+        id: step.id,
+        title: step.title,
+        lessons: step.lessons.map((lesson) => ({ id: lesson.id, title: lesson.title, status: lesson.status, stars: stars.get(lesson.id) ?? 0 })),
+      })),
+      boss: passedIds.has(chapter.id) ? "done" : allDone || chapter.skipped ? "ready" : "locked",
+    };
+  });
+
+  const from = (await searchParams).from;
+  const fromId = typeof from === "string" && /^[0-9a-f-]{36}$/i.test(from) ? from : null;
   return (
-    <div className="space-y-6">
-      <PageHeader icon={BookOpen} title={copy.hub.title} subtitle={view ? path?.dream : undefined} />
-      {view ? (
-        <>
-          <section aria-labelledby="next-lesson-heading">
-            <Card className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0 space-y-2">
-                <h2 id="next-lesson-heading" className="text-lg font-bold">{copy.hub.nextLesson}</h2>
-                {next ? (
-                  <>
-                    <p className="text-xl font-bold wrap-break-word text-heading">{next.title}</p>
-                    <p className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
-                      <span className="min-w-0 wrap-break-word">{next.chapterTitle}</span>
-                      <ChevronRight size={14} className="shrink-0" aria-hidden="true" />
-                      <span className="min-w-0 wrap-break-word">{next.stepTitle}</span>
-                    </p>
-                  </>
-                ) : <p className="text-sm text-muted">{copy.hub.noNextLesson}</p>}
-              </div>
-              {next && <ContinueLink lessonId={next.id} label={copy.continue} />}
-            </Card>
-          </section>
-
-          <section aria-labelledby="chapter-progress-heading">
-            <Card className="space-y-4">
-              <h2 id="chapter-progress-heading" className="text-lg font-bold">{copy.hub.chapterProgress}</h2>
-              <ul role="list" className="divide-y divide-border">
-                {view.chapters.map(({ id, title, progress, skipped }) => (
-                  <li key={id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                    <h3 className="text-base font-bold wrap-break-word">{title}</h3>
-                    <LessonProgress {...progress} label={copy.lessonProgress(progress.done, progress.total)} />
-                    {skipped && <p className="text-sm text-muted">{copy.skipped}</p>}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          </section>
-
-          <Link href="/path" className={`${btnGhost} min-h-11`}>
-            <Route size={16} aria-hidden="true" /> {copy.hub.viewPath}
-          </Link>
-        </>
-      ) : (
-        <EmptyState icon={Route} title={copy.hub.emptyTitle} body={copy.hub.emptyBody}
-          href="/path#create-learning-path" cta={copy.create.title} />
-      )}
-    </div>
+    <World
+      lang={lang} chapters={chapters} stats={playerStats(attempts ?? [])} theme={theme} dream={dream}
+      currentId={view.nextLesson?.id ?? null} fromId={fromId}
+    />
   );
 }

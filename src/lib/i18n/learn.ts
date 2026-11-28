@@ -1,4 +1,5 @@
 import type { JobLevel } from "@/lib/contracts";
+import { learnGameBg, learnGameEn } from "./learn-game";
 import { learnLessonBg, learnLessonEn } from "./learn-lesson";
 import { learnPathBg, learnPathEn } from "./learn-path";
 import { learnPlayerBg, learnPlayerEn } from "./learn-player";
@@ -14,6 +15,7 @@ const LEVEL_EN: Record<JobLevel, string> = { intern: "your first internship", ju
 const LEVEL_BG: Record<JobLevel, string> = { intern: "първия ти стаж", junior: "джуниър", mid: "мидъл", senior: "сениър" };
 
 export const learnEn = {
+  game: learnGameEn,
   lesson: learnLessonEn,
   path: learnPathEn,
   player: learnPlayerEn,
@@ -42,6 +44,7 @@ export const learnEn = {
 };
 
 export const learnBg: typeof learnEn = {
+  game: learnGameBg,
   lesson: learnLessonBg,
   path: learnPathBg,
   player: learnPlayerBg,
