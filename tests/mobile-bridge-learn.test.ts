@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   createLearningPath: vi.fn(), openLesson: vi.fn(), finishExercise: vi.fn(), markLessonRead: vi.fn(), reviewAttempt: vi.fn(),
+  startReviewTest: vi.fn(), answerReviewQuestion: vi.fn(), startInterview: vi.fn(), answerInterview: vi.fn(), finishInterview: vi.fn(),
   getUser: vi.fn(),
 }));
 
@@ -13,6 +14,10 @@ vi.mock("@/app/actions/learn", () => ({ createLearningPath: m.createLearningPath
 vi.mock("@/app/actions/learn-lesson", () => ({ openLesson: m.openLesson }));
 vi.mock("@/app/actions/learn-exercise", () => ({ finishExercise: m.finishExercise, markLessonRead: m.markLessonRead }));
 vi.mock("@/app/actions/coach", () => ({ reviewAttempt: m.reviewAttempt }));
+vi.mock("@/app/actions/review", () => ({ startReviewTest: m.startReviewTest, answerReviewQuestion: m.answerReviewQuestion }));
+vi.mock("@/app/actions/interview", () => ({
+  startInterview: m.startInterview, answerInterview: m.answerInterview, finishInterview: m.finishInterview,
+}));
 // the actions the bridge already had: only their names matter for loading the route
 vi.mock("@/app/actions/achievements", () => ({ addAchievement: vi.fn(), deleteAchievement: vi.fn(), updateAchievement: vi.fn() }));
 vi.mock("@/app/actions/listings", () => ({
@@ -130,12 +135,50 @@ describe("the bridge's v3 learning actions", () => {
   });
 
   it("only listed actions can be called", async () => {
-    for (const action of ["educateMeForJob", "saveVoicePosition", "startReviewTest", "constructor", "__proto__"]) {
+    for (const action of ["educateMeForJob", "saveVoicePosition", "loadVoicePosition", "constructor", "__proto__"]) {
       expect((await call(action)).status, action).toBe(404);
     }
   });
 
   it("allows up to three minutes to create a learning path", () => {
     expect(route.maxDuration).toBe(180);
+  });
+
+  it("startReviewTest and answerReviewQuestion pass ids and the chosen option; a bad choice reaches the action as NaN", async () => {
+    m.startReviewTest.mockResolvedValue({ ok: true });
+    await call("startReviewTest", { attempt_id: "att-1" });
+    expect(m.startReviewTest).toHaveBeenCalledExactlyOnceWith("att-1");
+
+    m.answerReviewQuestion.mockResolvedValue({ ok: true });
+    await call("answerReviewQuestion", { review_test_id: "rev-1", question_id: "3-follow-up", chosen: "2" });
+    expect(m.answerReviewQuestion).toHaveBeenLastCalledWith("rev-1", "3-follow-up", 2);
+    await call("answerReviewQuestion", { review_test_id: "rev-1", question_id: "x".repeat(40), chosen: "abc" });
+    expect(m.answerReviewQuestion).toHaveBeenLastCalledWith("rev-1", "x".repeat(20), Number.NaN);
+  });
+
+  it("the interview actions take the chapter or session id; an answer is passed exactly as typed so the action can refuse a too long one", async () => {
+    m.startInterview.mockResolvedValue({ ok: true });
+    await call("startInterview", { chapter_id: "chap-1" });
+    expect(m.startInterview).toHaveBeenCalledExactlyOnceWith("chap-1");
+
+    m.answerInterview.mockResolvedValue({ ok: true });
+    const long = ` ${"а".repeat(1700)} `;
+    await call("answerInterview", { session_id: "ses-1", answer: long, question_number: "4" });
+    expect(m.answerInterview).toHaveBeenLastCalledWith("ses-1", long, 4);
+    await call("answerInterview", { session_id: "ses-1", question_number: "x" });
+    expect(m.answerInterview).toHaveBeenLastCalledWith("ses-1", "", Number.NaN);
+
+    m.finishInterview.mockResolvedValue({ ok: true });
+    await call("finishInterview", { session_id: "ses-1" });
+    expect(m.finishInterview).toHaveBeenCalledExactlyOnceWith("ses-1");
+  });
+
+  it("the review and interview actions need a token too", async () => {
+    for (const action of ["startReviewTest", "answerReviewQuestion", "startInterview", "answerInterview", "finishInterview"]) {
+      expect((await call(action, {}, {})).status, action).toBe(401);
+    }
+    for (const stub of [m.startReviewTest, m.answerReviewQuestion, m.startInterview, m.answerInterview, m.finishInterview]) {
+      expect(stub).not.toHaveBeenCalled();
+    }
   });
 });
