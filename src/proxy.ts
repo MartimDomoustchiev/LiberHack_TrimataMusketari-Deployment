@@ -41,13 +41,15 @@ export async function proxy(request: NextRequest) {
     return target;
   };
 
-  if (!isV3Enabled() && V3_ROUTES.some(matchesPath)) {
+  const isInterviewPreview = path === "/interview/interview-preview";
+  const hideInterviewPreview = isInterviewPreview && process.env.NODE_ENV === "production";
+  if (hideInterviewPreview || (!isV3Enabled() && V3_ROUTES.some(matchesPath))) {
     // Use the same localized 404 as an unmatched URL.
     return withSessionCookies(NextResponse.rewrite(new URL("/404", request.url), { request }));
   }
 
   const isProtected = PROTECTED.some(matchesPath) || PROTECTED_PATTERNS.some((re) => re.test(path));
-  if (!user && isProtected) {
+  if (!user && isProtected && !isInterviewPreview) {
     // come back to this page after signing in
     const url = request.nextUrl.clone();
     url.pathname = "/login";
