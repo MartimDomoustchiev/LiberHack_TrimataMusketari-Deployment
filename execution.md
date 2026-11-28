@@ -43,6 +43,7 @@ The Vercel project is on the **Hobby plan**. A production deploy whose head comm
 - **Secrets:** never print, log or commit secrets. `.env.local` stays local. Don't read env files beyond the variable you need. Stripe stays on **test** keys.
 - **Links in emails/pages:** never build absolute links from the request's origin or Host header. Use the configured production URL helper the code already uses.
 - **Server actions are the only write path** for anything that needs validation, the bad-word filter, limits or AI quota. The phone app calls the same actions through the bridge, so changing an action's form field names or return shape breaks the app. Keep them stable or tell Martin in the PR.
+- **No scraping of other job sites, and no copying of their ads.** LinkedIn forbids automated access, jobs.bg blocks bots behind a Cloudflare check, and zaplata.bg's terms (section "Авторско право") forbid reproducing or publishing its content without written consent. Never bypass bot protection. To bring other sites' jobs into the product, use outbound search links, a licensed API (e.g. Jooble or Careerjet, with a key and its terms), or written permission; check a site's `robots.txt` **and** its terms first.
 - **Text:** Bulgarian first, with an English equivalent for every string. Use informal "ти" and gender-neutral wording. **No emoji in UI text.** The look stays calm and professional, not childish.
 - **AI calls** use the existing helpers (`withModelFallback`, `takeAiQuota`, `generateText` + `Output.object(zod)`). There's no new AI provider and no new keys.
 - **Machine quirk (Martin's Mac only):** the folder is iCloud-synced; `node_modules` is a symlink to `node_modules.nosync`. If you see "… 2" duplicate files, they're iCloud conflict copies. Delete them; never commit them.
@@ -108,6 +109,12 @@ Saving the name "Елена Мария Димитрова" was refused by the ba
 - What to say at each step (the problem, the solution, why AI, the business model; see `docs/ECONOMICS.md`).
 - Fallbacks if the Wi-Fi or the AI is slow.
 - A list of anything in the demo data that looks stale or wrong. Don't fix the data yourself; tell Martin.
+
+### A5. "Also search other sites" links on the website's internships page
+The app's internships tab now has three buttons that open LinkedIn, jobs.bg and zaplata.bg with the user's search filled in (typed text, else their dream job, plus "internship"/"стажант" on the internships tab). Do the same on `src/app/internships/page.tsx`: a slim row under the search box, same Bulgarian/English wording.
+- Reuse the link logic from `mobile/src/features/internships/web-search.ts` (read it; copy the small pure functions into your own file, don't import from `mobile/`). Keep the tests: Cyrillic encoding, an empty query opens the site's home page, and every link stays on the site's own https host.
+- Links open in a new tab with `rel="noopener noreferrer"`. Nothing is fetched from those sites and nothing is copied from them.
+- The jobs.bg link format could not be tested from here (its pages sit behind a bot check). If you can, click it once in your browser: it should open jobs.bg with the search filled in. If not, tell Martin and he'll fix the one line.
 
 ## 7. Martin's side (so you know what's moving)
 - **Phone app, pitch polish:**
