@@ -21,7 +21,7 @@ export async function startLesson(
   stepId: string, lessonNo: number, language: Language, fallback: string,
 ): Promise<Outcome<StartedLesson>> {
   const response = await callAction('startLesson', { step_id: stepId, lesson_no: String(lessonNo) }, language);
-  return outcome(response, readStartedLesson, fallback);
+  return outcome(response, data => readStartedLesson(data, lessonNo), fallback);
 }
 
 /** Sends the chosen options (-1 for unanswered); the server scores them, takes hearts and awards XP. */
@@ -30,5 +30,17 @@ export async function finishLesson(
 ): Promise<Outcome<LessonResult>> {
   const answers = JSON.stringify(finalAnswers(chosen, total));
   const response = await callAction('finishLesson', { lesson_id: lessonId, answers }, language);
-  return outcome(response, readLessonResult, fallback);
+  return outcome(response, data => readLessonResult(data, total), fallback);
+}
+
+// Closing and reopening during generation should share the same request. Completed starts are never
+// memoized: only the server knows the current hearts, locks and cached questions.
+const opening = new Map<string, Promise<Outcome<StartedLesson>>>();
+export function openLesson(userId: string, stepId: string, lessonNo: number, language: Language, fallback: string) {
+  const key = JSON.stringify([userId, stepId, lessonNo, language]);
+  const pending = opening.get(key);
+  if (pending) return pending;
+  const request = startLesson(stepId, lessonNo, language, fallback).finally(() => opening.delete(key));
+  opening.set(key, request);
+  return request;
 }

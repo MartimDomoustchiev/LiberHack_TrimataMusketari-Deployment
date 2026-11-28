@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Easing, Platform, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { styles } from '@/components';
 import { Ionicons } from '@/components/icons';
 import { theme } from '@/theme';
@@ -113,7 +113,7 @@ export function Prompt({ question, chosen, verdict, s }: {
   if (verdict === 'right') colors = { ink: theme.success, background: theme.successBg };
   else if (verdict === 'wrong') colors = { ink: theme.danger, background: theme.dangerBg };
   else if (filled) colors = { ink: theme.brand, background: theme.softOrange };
-  const blank = filled ? ` ${filled} ` : ' '.repeat(14);
+  const blank = filled ?? ' '.repeat(9);
   return <Text accessibilityRole="header" accessibilityLabel={`${parts[0]} ${filled ?? s.blank} ${parts[1]}`}
     style={text}>
     {parts[0]}
@@ -134,8 +134,8 @@ const optionColors: Record<OptionLook, { border: string; background: string; ink
 };
 
 /** One answer. Pressing gives a light squeeze; after "Check" the right and wrong choices are marked. */
-export function OptionButton({ label, marker, look, disabled, compact = false, onPress }: {
-  label: string; marker?: string; look: OptionLook; disabled: boolean; compact?: boolean; onPress: () => void;
+export function OptionButton({ label, marker, look, selected, disabled, compact = false, onPress }: {
+  label: string; marker?: string; look: OptionLook; selected: boolean; disabled: boolean; compact?: boolean; onPress: () => void;
 }) {
   const scale = useRef(new Animated.Value(1)).current;
   const press = (toValue: number) => Animated.spring(scale, {
@@ -145,12 +145,12 @@ export function OptionButton({ label, marker, look, disabled, compact = false, o
   const icon = look === 'right' ? 'check' : look === 'wrong' ? 'close' : null;
   return <Animated.View style={{ flex: compact ? 1 : undefined, transform: [{ scale }] }}>
     <Pressable accessibilityRole="radio" accessibilityLabel={label}
-      accessibilityState={{ checked: look === 'selected' || look === 'wrong' || look === 'right', disabled }}
+      aria-checked={selected} aria-disabled={disabled}
       disabled={disabled} onPress={onPress} onPressIn={() => press(0.97)} onPressOut={() => press(1)}
       style={{
         minHeight: compact ? 64 : 58, flexDirection: 'row', alignItems: 'center', gap: 12,
         justifyContent: compact ? 'center' : 'flex-start', paddingHorizontal: 14, paddingVertical: 12,
-        borderRadius: 16, borderWidth: 2, borderBottomWidth: 4, borderColor: colors.border,
+        borderRadius: 14, borderWidth: 1.5, borderColor: colors.border,
         backgroundColor: colors.background,
       }}>
       {marker && <View style={{ width: 30, height: 30, borderRadius: 9, alignItems: 'center',
@@ -160,9 +160,9 @@ export function OptionButton({ label, marker, look, disabled, compact = false, o
           {marker}
         </Text>
       </View>}
-      <Text style={{ flex: compact ? undefined : 1, fontFamily: 'Onest_600SemiBold', fontSize: 16, lineHeight: 22,
+      <Text style={{ flexShrink: 1, flex: compact ? undefined : 1, fontFamily: 'Onest_600SemiBold', fontSize: 16, lineHeight: 22,
         color: colors.ink, textAlign: compact ? 'center' : 'left' }}>{label}</Text>
-      {icon && !compact && <QuizIcon name={icon} size={20} color={colors.ink} strokeWidth={2.4} />}
+      {icon && <QuizIcon name={icon} size={20} color={colors.ink} strokeWidth={2.4} />}
     </Pressable>
   </Animated.View>;
 }
@@ -183,22 +183,24 @@ export function FeedbackPanel({ right, answer, explain, bottomInset, s, onContin
     opacity: slide,
     transform: [{ translateY: slide.interpolate({ inputRange: [0, 1], outputRange: [160, 0] }) }],
     backgroundColor: right ? theme.successBg : theme.dangerBg, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    paddingHorizontal: 20, paddingTop: 20, paddingBottom: Math.max(bottomInset, 16) + 4, gap: 12,
+    maxHeight: '60%', paddingHorizontal: 20, paddingTop: 16, paddingBottom: Math.max(bottomInset, 16) + 4, gap: 12,
   }}>
-    <View style={{ ...styles.row, gap: 12 }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
-        backgroundColor: ink }}>
-        <QuizIcon name={right ? 'check' : 'close'} size={20} color="#fff" strokeWidth={2.6} />
+    <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
+      <View style={{ ...styles.row, gap: 12 }}>
+        <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
+          backgroundColor: ink }}>
+          <QuizIcon name={right ? 'check' : 'close'} size={20} color="#fff" strokeWidth={2.6} />
+        </View>
+        <Text accessibilityRole="header" style={{ fontFamily: 'Onest_700Bold', fontSize: 21, color: ink, flex: 1 }}>
+          {title}
+        </Text>
       </View>
-      <Text accessibilityRole="header" style={{ fontFamily: 'Onest_700Bold', fontSize: 21, color: ink, flex: 1 }}>
-        {title}
-      </Text>
-    </View>
-    {!right && <Text style={{ ...styles.text, color: theme.ink }}>
-      <Text style={{ fontFamily: 'Onest_600SemiBold' }}>{s.correctAnswer}: </Text>
-      <Text style={{ fontFamily: 'Onest_700Bold' }}>{answer}</Text>
-    </Text>}
-    {!!explain && <Text style={{ ...styles.text, color: theme.ink, lineHeight: 21 }}>{explain}</Text>}
+      {!right && <Text style={{ ...styles.text, color: theme.ink }}>
+        <Text style={{ fontFamily: 'Onest_600SemiBold' }}>{s.correctAnswer}: </Text>
+        <Text style={{ fontFamily: 'Onest_700Bold' }}>{answer}</Text>
+      </Text>}
+      {!!explain && <Text style={{ ...styles.text, color: theme.ink, lineHeight: 21 }}>{explain}</Text>}
+    </ScrollView>
     <BigButton label={s.continue} tone={right ? 'success' : 'danger'} onPress={onContinue} />
   </Animated.View>;
 }
@@ -222,7 +224,7 @@ export function useCountUp(target: number, duration = 1000) {
     const listener = progress.addListener(({ value: current }) => setValue(Math.round(current)));
     Animated.timing(progress, {
       toValue: target, duration, delay: 250, easing: Easing.out(Easing.cubic), useNativeDriver: false,
-    }).start(() => setValue(target));
+    }).start(({ finished }) => { if (finished) setValue(target); });
     return () => {
       progress.removeListener(listener);
       progress.stopAnimation();

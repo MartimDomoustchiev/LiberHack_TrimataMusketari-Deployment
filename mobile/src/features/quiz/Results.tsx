@@ -6,8 +6,7 @@ import type { Theme } from '@/lib/career';
 import { theme } from '@/theme';
 import { GOLD, GOLD_INK, GOLD_SOFT, QuizIcon } from './icons';
 import type { LessonResult } from './model';
-import { BigButton, IconBadge, NATIVE, Spinner, useCountUp } from './parts';
-import { HEART_REFILL_MS } from './rules';
+import { BigButton, IconBadge, NATIVE, useCountUp } from './parts';
 import type { QuizStrings } from './strings';
 
 function useEntrance() {
@@ -32,7 +31,7 @@ function Stat({ icon, value, label, accessibilityLabel }: {
   }}>
     {icon}
     <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 22, color: theme.ink }}>{value}</Text>
-    <Text style={{ ...styles.muted, fontSize: 12 }} numberOfLines={1}>{label}</Text>
+    <Text style={{ ...styles.muted, fontSize: 12, textAlign: 'center' }}>{label}</Text>
   </View>;
 }
 
@@ -69,9 +68,6 @@ export function Results({ result, career, replay, hasNext, subtitle, bottomInset
           label={s.heartsLabel} accessibilityLabel={s.hearts(result.hearts)} />
       </View>
       {replay && <Text style={{ ...styles.muted, textAlign: 'center' }}>{s.replayNote}</Text>}
-      {result.hearts === 0 && <Text style={{ ...styles.muted, textAlign: 'center' }}>
-        {s.outBody(Math.round(HEART_REFILL_MS / 60000))}
-      </Text>}
     </ScrollView>
     <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: Math.max(bottomInset, 16) + 4, gap: 8 }}>
       {next && <BigButton label={s.nextLesson} onPress={onNext} />}
@@ -81,9 +77,8 @@ export function Results({ result, career, replay, hasNext, subtitle, bottomInset
 }
 
 /** Hearts ran out mid-lesson: the lesson is saved with what was answered; a heart comes back in 30 min. */
-export function OutOfHearts({ result, saving, error, bottomInset, s, onRetry, onMap }: {
-  result: LessonResult | null; saving: boolean; error: string | null; bottomInset: number;
-  s: QuizStrings; onRetry: () => void; onMap: () => void;
+export function OutOfHearts({ result, minutes, bottomInset, s, onMap }: {
+  result: LessonResult; minutes: number; bottomInset: number; s: QuizStrings; onMap: () => void;
 }) {
   const entrance = useEntrance();
   return <View style={{ flex: 1 }}>
@@ -94,29 +89,20 @@ export function OutOfHearts({ result, saving, error, bottomInset, s, onRetry, on
         </IconBadge>
         <Text accessibilityRole="header" style={{ ...styles.heading, textAlign: 'center' }}>{s.outTitle}</Text>
         <Text style={{ ...styles.title, color: theme.text, textAlign: 'center' }}>
-          {s.outBody(Math.round(HEART_REFILL_MS / 60000))}
+          {minutes ? s.outBody(minutes) : s.heartReady}
         </Text>
         <Text style={{ ...styles.text, textAlign: 'center' }}>{s.outNote}</Text>
       </Animated.View>
-      {saving && <View style={{ alignItems: 'center', gap: 8 }}>
-        <Spinner />
-        <Text style={styles.muted}>{s.saving}</Text>
-      </View>}
-      {result && <View style={{ alignSelf: 'center', ...styles.row, gap: 8, paddingHorizontal: 14,
+      <View style={{ alignSelf: 'center', ...styles.row, gap: 8, paddingHorizontal: 14,
         paddingVertical: 8, borderRadius: 14, backgroundColor: theme.softOrange }}>
         <QuizIcon name="bolt" size={18} color={theme.orange} filled />
         <Text style={{ ...styles.bold, color: theme.brand }}>
           {s.xpEarnedLabel(result.xp)} · {s.score(result.correct, result.total)}
         </Text>
-      </View>}
-      {error && <Text accessibilityRole="alert"
-        style={{ ...styles.text, color: theme.danger, textAlign: 'center' }}>
-        {error}
-      </Text>}
+      </View>
     </ScrollView>
     <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: Math.max(bottomInset, 16) + 4, gap: 8 }}>
-      {error && <BigButton label={s.retry} onPress={onRetry} />}
-      <BigButton label={s.toMap} tone={error ? 'outline' : 'brand'} disabled={saving} onPress={onMap} />
+      <BigButton label={s.toMap} onPress={onMap} />
     </View>
   </View>;
 }

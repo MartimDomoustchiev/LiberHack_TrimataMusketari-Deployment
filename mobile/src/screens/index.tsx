@@ -3,12 +3,14 @@ import { Ionicons } from '@/components/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Action, Card, MapBackdrop, Mark, StatusPill, styles } from '@/components';
 import { InternshipsMapCard } from '@/features/internships/map-card';
 import { useApp } from '@/lib/app-context';
 import { careerTheme } from '@/lib/career';
 import { AppData, Step } from '@/lib/data';
 import { NotificationBell } from '@/features/hub/NotificationBell';
+import { CloseButton } from '@/features/quiz/parts';
 import { MapLessons, NodeLessonCount } from '@/features/quiz/MapLessons';
 import {
   currentPosition, finishedCount, lessonProgress, stepLessons, type LessonState,
@@ -90,7 +92,8 @@ function useStepLessons(steps: Step[] | undefined, quiz: AppData['quiz'] | undef
   }, [steps, quiz]);
 }
 export default function MapScreen() {
-  const { data, t, language, toggleStep } = useApp();
+  const { data, t, language, toggleStep, error: refreshFailed, refresh } = useApp();
+  const insets = useSafeAreaInsets();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mapWidth, setMapWidth] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -99,12 +102,13 @@ export default function MapScreen() {
   const current = data?.steps.findIndex(step => !step.done) ?? -1;
   const selected = data?.steps.find(step => step.id === selectedId);
   const lessons = useStepLessons(data?.steps, data?.quiz);
+  const stepCount = data?.steps.length ?? 0;
   useEffect(() => {
-    if (data?.steps.length) {
-      const index = current < 0 ? 0 : data.steps.length - 1 - current;
-      setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, index * 112 - 80), animated: false }), 100);
-    }
-  }, [data?.path?.id]);
+    if (!stepCount) return;
+    const index = current < 0 ? 0 : stepCount - 1 - current;
+    const timer = setTimeout(() => scroll.current?.scrollTo({ y: Math.max(0, index * 112 - 80), animated: false }), 100);
+    return () => clearTimeout(timer);
+  }, [current, stepCount, data?.path?.id]);
   if (!data) return null;
   const selectedTheme = careerTheme(data.path?.dream ?? '');
   const mapHeight = 98 + data.steps.length * 112;
@@ -118,6 +122,8 @@ export default function MapScreen() {
     <View style={{ flex: 1, backgroundColor: theme.background }}>
       <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16, gap: 16 }}>
       <StatusPill />
+      {refreshFailed && <Card><Text accessibilityRole="alert" style={styles.text}>{t('error')}</Text>
+        <Action secondary label={t('retry')} onPress={() => void refresh()} /></Card>}
       <View style={styles.row}><Mark /><View style={{ flex: 1 }}><Text style={styles.heading}>OneForAll</Text>
         {data.path && <Text style={styles.muted}>{data.path.dream}</Text>}</View><NotificationBell /></View>
       <InternshipsMapCard />
@@ -132,32 +138,38 @@ export default function MapScreen() {
             <Ionicons name="trophy" size={32} color={theme.brand} />
             <Text style={styles.title}>{language === 'bg' ? 'Мечтаната работа' : 'Dream job'}</Text>
           </View>
-          <MapRoute steps={data.steps} current={current} onSelect={step => setSelectedId(step.id)}
+          <MapRoute steps={data.steps} current={current} onSelect={step => { setError(false); setSelectedId(step.id); }}
             language={language} lessons={lessons} />
         </View>}
     </ScrollView>
     </View>
     <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelectedId(null)}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={language === 'bg' ? 'Затвори' : 'Close'}
-          onPress={() => setSelectedId(null)} style={{ flex: 1 }} />
-        <View style={{ backgroundColor: theme.card, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-          padding: 24, paddingBottom: 40, gap: 16 }}>
-          <Text style={styles.title}>{selected?.title}</Text><Text style={styles.text}>{selected?.description}</Text>
-          {selected && <MapLessons lessons={lessons?.get(selected.id) ?? null}
-            stepLocked={selected.position > currentPosition(data.steps)}
-            onOpen={lessonNo => {
-              setSelectedId(null);
-              router.push(`/lesson/${selected.id}/${lessonNo}`);
-            }} />}
-          {error && <Text accessibilityRole="alert" style={{ ...styles.text, color: theme.danger }}>{t('error')}</Text>}
-          <Action label={t(selected?.done ? 'undo' : 'markDone')} disabled={busy} onPress={() => void toggle()} />
-          <Action secondary label={language === 'bg' ? 'Запиши постижение' : 'Log an achievement'}
-            onPress={() => {
-              const stepId = selected?.id;
-              setSelectedId(null);
-              router.push(stepId ? `/log/new?step=${stepId}` : '/log/new');
-            }} />
+        <Pressable accessible={false} focusable={false} onPress={() => setSelectedId(null)}
+          style={{ flex: 1 }} />
+        <View style={{ maxHeight: '92%', backgroundColor: theme.card, borderTopLeftRadius: 24,
+          borderTopRightRadius: 24, overflow: 'hidden' }}>
+          <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: Math.max(24, insets.bottom), gap: 14 }}>
+            <View style={styles.row}>
+              <Text accessibilityRole="header" style={{ ...styles.title, flex: 1 }}>{selected?.title}</Text>
+              <CloseButton label={language === 'bg' ? 'Затвори' : 'Close'} onPress={() => setSelectedId(null)} />
+            </View>
+            <Text style={styles.text}>{selected?.description}</Text>
+            {selected && <MapLessons lessons={lessons?.get(selected.id) ?? null}
+              stepLocked={selected.position > currentPosition(data.steps)}
+              onOpen={lessonNo => {
+                setSelectedId(null);
+                router.push(`/lesson/${selected.id}/${lessonNo}`);
+              }} />}
+            {error && <Text accessibilityRole="alert" style={{ ...styles.text, color: theme.danger }}>{t('error')}</Text>}
+            <Action label={t(selected?.done ? 'undo' : 'markDone')} disabled={busy} onPress={() => void toggle()} />
+            <Action secondary label={language === 'bg' ? 'Запиши постижение' : 'Log an achievement'}
+              onPress={() => {
+                const stepId = selected?.id;
+                setSelectedId(null);
+                router.push(stepId ? `/log/new?step=${stepId}` : '/log/new');
+              }} />
+          </ScrollView>
         </View>
       </View>
     </Modal>

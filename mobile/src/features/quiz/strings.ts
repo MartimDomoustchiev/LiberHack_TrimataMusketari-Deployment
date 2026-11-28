@@ -12,7 +12,7 @@ export const strings = {
   bg: {
     // Map: step sheet and nodes
     lessons: 'Уроци',
-    lessonsHint: 'Кратки въпроси за тази стъпка. Всеки верен отговор носи XP.',
+    lessonsHint: 'Завърши урок, за да отключиш следващия.',
     lessonsLockedStep: 'Стигни до тази стъпка, за да отключиш уроците ѝ.',
     soon: 'Скоро',
     soonBody: 'Уроците за стъпките от пътя ти идват скоро.',
@@ -48,7 +48,10 @@ export const strings = {
     outNote: 'Верните ти отговори дотук се броят.',
     // finishing and results
     saving: 'Записваме резултата…',
-    saveError: 'Не успяхме да запишем резултата.',
+    saveError: 'Не успяхме да потвърдим резултата.',
+    checkMap: 'Провери на картата дали урокът е записан, преди да го изиграеш отново.',
+    noHearts: (n: number) => `Свършиха ти сърцата. Следващото се връща след ${n} мин.`,
+    heartReady: 'Вече имаш сърце за нов урок.',
     doneTitle: 'Урокът е завършен!',
     perfect: 'Перфектно!',
     xpEarned: 'XP',
@@ -62,7 +65,7 @@ export const strings = {
   },
   en: {
     lessons: 'Lessons',
-    lessonsHint: 'Short questions about this step. Every right answer earns XP.',
+    lessonsHint: 'Finish a lesson to unlock the next one.',
     lessonsLockedStep: 'Reach this step to unlock its lessons.',
     soon: 'Soon',
     soonBody: 'Lessons for the steps of your path are coming soon.',
@@ -95,7 +98,10 @@ export const strings = {
     outBody: (minutes: number) => `A new heart in ${minutes} min.`,
     outNote: 'Your right answers so far still count.',
     saving: 'Saving your result…',
-    saveError: "We couldn't save your result.",
+    saveError: "We couldn't confirm your result.",
+    checkMap: 'Check your lesson on the map before playing again.',
+    noHearts: (n: number) => `You're out of hearts. The next one comes back in ${n} min.`,
+    heartReady: 'A heart is ready for your next lesson.',
     doneTitle: 'Lesson complete!',
     perfect: 'Perfect!',
     xpEarned: 'XP',
