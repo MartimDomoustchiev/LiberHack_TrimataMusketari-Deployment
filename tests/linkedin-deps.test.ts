@@ -49,7 +49,8 @@ function client(tag = "user"): SupabaseClient {
       },
     };
   };
-  return { tag, from } as unknown as SupabaseClient;
+  const rpc = async () => ({ data: null, error: { code: "PGRST202" } });
+  return { tag, from, rpc } as unknown as SupabaseClient;
 }
 
 vi.mock("@/lib/supabase/admin", () => ({

@@ -19,8 +19,8 @@ import { parseLinkedInUrl } from "@/lib/linkedin/url";
  *   2. one import at a time per user (this process)
  *   3. read linkedin_imports: a missing table or an unreadable row refuses BEFORE Apify is called, so no money is spent
  *      on data that cannot be saved; a row younger than 24 h refuses too (one saved import per user per day)
- *   4. record the attempt (3 per user per 24 h, `takeScrapeAttempt`) BEFORE calling the actor, so a scrape that fails,
- *      finds nothing or cannot be saved still counts: otherwise a bad answer could be retried (and paid) without end
+ *   4. reserve the attempt under the personal and shared Apify limits before calling the actor, so an attempt that
+ *      fails, finds nothing or cannot be saved still counts
  *   5. call the actor; any failure -> friendly message (never the error text, which could echo the input)
  *   6. parse; no real content (private profile, a bare headline) -> refuse WITHOUT saving, so a stub never wipes good
  *      data and does not start the daily cooldown; far less than the last import -> refuse too (the PDF stays possible)
@@ -44,7 +44,7 @@ export type ImportRecord = { url: string; raw: unknown; facts: ProfileFacts; fet
 /** What reading a PDF gives: the facts, and the name it shows (compared with the account name, never stored). */
 export type PdfRead = { facts: ProfileFacts; name: string };
 /** Whether one more paid scrape may start. `limit` = the daily attempts are used up; the rest are "do not start it". */
-export type ScrapeAttempt = { ok: true } | { ok: false; reason: "limit" | "not-configured" | "not-ready" | "error" };
+export type ScrapeAttempt = { ok: true } | { ok: false; reason: "limit" | "busy" | "not-configured" | "not-ready" | "error" };
 
 export type ImportDeps = {
   now(): Date;
@@ -80,6 +80,7 @@ export type ImportFailure =
         | "check-failed"
         | "not-configured"
         | "attempts"
+        | "capped"
         | "fetch-failed"
         | "empty"
         | "thinner"
@@ -176,6 +177,7 @@ export async function runUrlImport(deps: ImportDeps, userId: string, rawUrl: unk
     const attempt = await deps.takeScrapeAttempt(userId);
     if (!attempt.ok) {
       if (attempt.reason === "limit") return fail("attempts");
+      if (attempt.reason === "busy") return fail("capped");
       if (attempt.reason === "not-ready") return fail("not-ready");
       return fail(attempt.reason === "not-configured" ? "not-configured" : "check-failed");
     }

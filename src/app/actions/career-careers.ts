@@ -23,10 +23,12 @@ import { findRoleProfile, loadJobProfile, saveJobProfile } from "@/lib/compat/jo
  * from this file; the logic lives in src/lib/career/**.
  */
 
+type ChooseCareerState = (ActionState & { confirmReplace?: true }) | undefined;
+
 /**
  * "Choose this career". Records the signed-in user's choice and opens their learning path on success.
  */
-export async function chooseCareer(_prev: ActionState, formData: FormData): Promise<ActionState> {
+export async function chooseCareer(_prev: ChooseCareerState, formData: FormData): Promise<ChooseCareerState> {
   const { c } = await getCareerT();
   if (v3Disabled()) return { error: c.common.notReady };
   const { profile } = await requireUser();
@@ -37,11 +39,12 @@ export async function chooseCareer(_prev: ActionState, formData: FormData): Prom
   const job = await loadJobProfile(id);
   if (!job || job.source !== "role") return { error: c.careers.errNotFound };
 
-  const result = await startPathForJob(job.id);
+  const replace = formData.get("replace") === "1";
+  const result = await startPathForJob(job.id, replace ? { replace: true } : undefined);
   if (!result.ok) {
-    if (result.reason === "not-ready") return { error: c.common.notReady };
+    if (result.reason === "confirm-replace") return { error: result.message, confirmReplace: true };
     if (result.reason === "not-found") return { error: c.careers.errNotFound };
-    return { error: c.common.errGeneric };
+    return { error: result.message ?? (result.reason === "not-ready" ? c.common.notReady : c.common.errGeneric) };
   }
   revalidatePath("/career");
   redirect("/path");

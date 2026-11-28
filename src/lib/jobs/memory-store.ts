@@ -157,9 +157,11 @@ export class MemoryJobsStore implements JobsStore {
     if (job) job.jobProfileId = profileId;
   }
 
-  async deleteJobsFetchedBefore(iso: string): Promise<void> {
+  async deleteJobsFetchedBefore(iso: string): Promise<number> {
     this.guard();
     this.deletedBefore.push(iso);
+    const before = this.jobs.length;
     this.jobs = this.jobs.filter((j) => j.fetchedAt >= iso);
+    return before - this.jobs.length;
   }
 }

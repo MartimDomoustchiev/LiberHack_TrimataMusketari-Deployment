@@ -1,7 +1,7 @@
-import { ActionForm } from "@/components/action-form";
-import { CompatBar } from "@/components/career/compat-bar";
-import { Card, Tag } from "@/components/ui";
 import { chooseCareer } from "@/app/actions/career-careers";
+import { CompatBar } from "@/components/career/compat-bar";
+import { ChooseCareerButton } from "@/components/career/job-educate-button";
+import { Card, Tag } from "@/components/ui";
 import type { CareerCardData } from "@/lib/career/careers-core";
 import type { CareerDict } from "@/lib/i18n/career";
 
@@ -31,9 +31,7 @@ export function CareerCard({ career, c, chosen = false, canChoose = true, headin
         ) : career.id && canChoose ? (
           // the group names the button after its career, so several "Choose this career" buttons are told apart
           <div role="group" aria-labelledby={headingId}>
-            <ActionForm action={chooseCareer} submitLabel={c.careers.choose} pendingLabel={c.careers.choosing} className="space-y-2">
-              <input type="hidden" name="job_profile_id" value={career.id} />
-            </ActionForm>
+            <ChooseCareerButton id={career.id} chooseAction={chooseCareer} submitLabel={c.careers.choose} pendingLabel={c.careers.choosing} copy={c.handoff} />
           </div>
         ) : null}
       </div>
