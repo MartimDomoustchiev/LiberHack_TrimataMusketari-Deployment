@@ -3,7 +3,7 @@
  * Pure functions only, so they are unit-tested in tests/quiz.test.ts.
  */
 
-export const LESSONS_PER_STEP = 3;
+export const LESSONS_PER_STEP = 6;
 export const QUESTIONS_PER_LESSON = 6;
 export const MAX_HEARTS = 5;
 /** One heart comes back every 30 minutes. */

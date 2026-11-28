@@ -17,9 +17,12 @@ export const QuizSchema = z.object({
 });
 
 const LEVELS = [
-  "Lesson 1 (basics): what this step means, the key words and tools, what people in this job actually do.",
-  "Lesson 2 (applying it): how to do this step well, common beginner mistakes, choosing the right approach.",
-  "Lesson 3 (real situations): short workplace or project scenarios where the learner picks the best action.",
+  "Lesson 1 of 6 (basics): what this step means, the key words, and what people in this job actually do here.",
+  "Lesson 2 of 6 (tools and terms): the specific tools, file types, techniques and professional vocabulary this step uses.",
+  "Lesson 3 of 6 (how to do it): the right order of work, choosing the right approach, what a good result looks like.",
+  "Lesson 4 of 6 (real situations): short workplace or project scenarios (a client, a teacher, a teammate, a deadline) where the learner picks the best action.",
+  "Lesson 5 of 6 (mistakes and quality): typical beginner mistakes, how professionals spot and fix them, what they check before showing the work.",
+  "Lesson 6 of 6 (step test): a harder mixed review of the whole step that proves the learner is ready to move on; no repeats of the easiest facts.",
 ];
 
 /**
