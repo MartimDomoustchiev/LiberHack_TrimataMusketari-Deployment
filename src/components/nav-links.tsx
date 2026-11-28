@@ -1,107 +1,84 @@
 "use client";
 
 import Link from "next/link";
-import { useId, type ReactElement, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import {
-  Award, BookOpen, BriefcaseBusiness, ChevronDown, ClipboardList, Compass, Crown, FileText, House, Info, Menu,
-  MessageCircle, Mic, Route, Search, ShieldCheck, Tag, Telescope, Users, X,
+  BookOpen, BriefcaseBusiness, CircleUserRound, ClipboardList, House, Info, Menu, MessageCircle, Search, Tag, Users, X,
 } from "lucide-react";
+import { hidesBottomTabs, sectionForPath, type Section } from "@/lib/sections";
+import type { Role } from "@/lib/types";
 
 const ICONS = {
-  home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search,
-  youth: Telescope, admin: ShieldCheck, premium: Crown, network: Users, internships: BriefcaseBusiness,
-  listings: ClipboardList, info: Info, pricing: Tag, employers: BriefcaseBusiness,
-  learn: BookOpen, interview: Mic, career: Compass,
+  home: House, messages: MessageCircle, discover: Search, people: Users, internships: BriefcaseBusiness,
+  listings: ClipboardList, info: Info, pricing: Tag, employers: BriefcaseBusiness, learn: BookOpen,
+  profile: CircleUserRound,
 };
-export type NavIcon = keyof typeof ICONS;
-export type NavItem = { href: string; label: string; icon: NavIcon };
+export type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
+export type SectionItem = NavItem & { section: Section };
+type SectionProps = { items: SectionItem[]; role: Role; userId: string };
 
 function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(href + "/");
 }
 
-/** Desktop: pill links in the header. */
-export function NavLinks({ items, moreLabel }: { items: NavItem[]; moreLabel: string }) {
-  const pathname = usePathname();
-  if (items.length === 0) return null;
-  const visibleCount = items.length <= 5 ? items.length : 3;
-  // Eight links plus More fit the 1280px header with the Bulgarian labels and fallback font.
-  const wideVisibleCount = 8;
-  const overflow = items.slice(visibleCount);
-  const wideOverflow = items.slice(wideVisibleCount);
-  const overflowActive = overflow.some(({ href }) => isActive(pathname, href));
-  const wideOverflowActive = wideOverflow.some(({ href }) => isActive(pathname, href));
-  const moreColor = wideOverflowActive
-    ? "bg-brand-soft text-flame-ink"
-    : overflowActive
-      ? "bg-brand-soft text-flame-ink xl:bg-transparent xl:text-heading xl:hover:bg-surface-2"
-      : "text-heading hover:bg-surface-2";
+const focus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
+export function NavLinks({ items, role, userId }: SectionProps) {
+  const current = sectionForPath(usePathname(), role, userId);
   return (
-    <div className="hidden flex-1 items-center gap-0.5 lg:flex">
-      {items.slice(0, wideVisibleCount).map(({ href, label, icon }, index) => {
+    <div className="hidden flex-1 items-center gap-1 lg:flex">
+      {items.map(({ section, href, label, icon }) => {
         const Icon = ICONS[icon];
-        const active = isActive(pathname, href);
+        const active = section === current;
         return (
           <Link
-            key={href}
+            key={section}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-sm font-semibold transition xl:px-2 ${
-              index < visibleCount ? "inline-flex" : "hidden xl:inline-flex"
-            } ${active ? "bg-brand-soft text-flame-ink" : "text-foreground hover:bg-surface-2 hover:text-heading"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition ${focus} ${active ? "bg-brand-soft text-flame-ink" : "text-foreground hover:bg-surface-2 hover:text-heading"}`}
           >
             <Icon size={16} strokeWidth={2.3} aria-hidden="true" />
             {label}
           </Link>
         );
       })}
-      {overflow.length > 0 && (
-        <div className={wideOverflow.length === 0 ? "xl:hidden" : undefined}>
-          <NavPopover
-            items={overflow}
-            hideAtXlCount={wideVisibleCount - visibleCount}
-            label={moreLabel}
-            trigger={<>{moreLabel} <ChevronDown size={16} aria-hidden="true" /></>}
-            buttonClass={`nav-more-trigger inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition ${moreColor}`}
-            panelClass="nav-more-panel max-lg:hidden"
-          />
-        </div>
-      )}
     </div>
   );
 }
 
-export function MobileMenu({ items, label, signedIn, children }: { items: NavItem[]; label: string; signedIn: boolean; children: ReactNode }) {
+export function BottomTabs({ items, role, userId, label }: SectionProps & { label: string }) {
+  const pathname = usePathname();
+  if (hidesBottomTabs(pathname)) return null;
+  const current = sectionForPath(pathname, role, userId);
+
   return (
-    <NavPopover
-      items={items}
-      label={label}
-      trigger={
-        <>
-          <Menu size={20} className="group-has-[:popover-open]:hidden" aria-hidden="true" />
-          <X size={20} className="hidden group-has-[:popover-open]:block" aria-hidden="true" />
-        </>
-      }
-      buttonClass="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-heading"
-      panelClass={signedIn ? "lg:hidden" : "md:hidden"}
-    >
-      {children}
-    </NavPopover>
+    <nav aria-label={label} className="bottom-tabs no-print fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div className="mx-auto grid h-16 max-w-2xl grid-cols-5">
+        {items.map(({ section, href, label, icon }) => {
+          const Icon = ICONS[icon];
+          const active = section === current;
+          return (
+            <Link
+              key={section}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-bold sm:text-sm ${focus} ${active ? "text-flame-ink" : "text-muted hover:text-heading"}`}
+            >
+              <span className={`flex h-7 w-11 items-center justify-center rounded-full ${active ? "bg-brand-soft" : ""}`}>
+                <Icon size={21} strokeWidth={active ? 2.6 : 2} aria-hidden="true" />
+              </span>
+              <span>{label}</span>
+            </Link>
+          );
+        })}
+      </div>
+    </nav>
   );
 }
 
-/** The native popover handles Escape, outside taps and keyboard focus. */
-function NavPopover({ items, label, trigger, buttonClass, panelClass = "", hideAtXlCount = 0, children }: {
-  items: NavItem[];
-  label: string;
-  trigger: ReactElement;
-  buttonClass: string;
-  panelClass?: string;
-  hideAtXlCount?: number;
-  children?: ReactNode;
-}) {
+/** The signed-out phone menu uses a native popover for Escape, outside taps and focus. */
+export function MobileMenu({ items, label, children }: { items: NavItem[]; label: string; children: ReactNode }) {
   const pathname = usePathname();
   const id = useId();
 
@@ -111,22 +88,22 @@ function NavPopover({ items, label, trigger, buttonClass, panelClass = "", hideA
         type="button"
         popoverTarget={id}
         aria-label={label}
-        className={buttonClass}
+        className="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-heading"
       >
-        {trigger}
+        <Menu size={20} className="group-has-[:popover-open]:hidden" aria-hidden="true" />
+        <X size={20} className="hidden group-has-[:popover-open]:block" aria-hidden="true" />
       </button>
       <div
         id={id}
         popover="auto"
         role="group"
         aria-label={label}
-        className={`menu-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:top-18 ${panelClass}`}
+        className="menu-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:hidden"
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.hidePopover();
         }}
-        onSubmit={(event) => event.currentTarget.hidePopover()}
       >
-        {items.map(({ href, label, icon }, index) => {
+        {items.map(({ href, label, icon }) => {
           const Icon = ICONS[icon];
           const active = isActive(pathname, href);
           return (
@@ -134,7 +111,7 @@ function NavPopover({ items, label, trigger, buttonClass, panelClass = "", hideA
               key={href}
               href={href}
               aria-current={active ? "page" : undefined}
-              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold ${index < hideAtXlCount ? "xl:hidden" : ""} ${active ? "bg-brand-soft text-flame-ink" : "hover:bg-surface-2"}`}
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold ${active ? "bg-brand-soft text-flame-ink" : "hover:bg-surface-2"}`}
             >
               <Icon size={18} className="shrink-0" aria-hidden="true" /> {label}
             </Link>

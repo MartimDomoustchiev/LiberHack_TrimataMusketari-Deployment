@@ -13,6 +13,7 @@ import {
   Telescope,
   Users,
 } from "lucide-react";
+import { SectionTabs } from "@/components/section-tabs";
 import { requireOnboarded } from "@/lib/session";
 import { shownAvatar, shownName } from "@/lib/anonymous";
 
@@ -197,6 +198,7 @@ export default async function DiscoverPage({
         title={isEmployer ? D.titleEmployer : D.titleExperienced}
         subtitle={isEmployer ? D.subEmployer : D.subExperienced}
       />
+      <SectionTabs page="/discover" profile={profile} t={t} />
 
       {isEmployer && needsVerification(profile) && (
         <p

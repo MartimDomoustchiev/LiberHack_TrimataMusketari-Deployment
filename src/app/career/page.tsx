@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { Compass } from "lucide-react";
+import { SectionTabs } from "@/components/section-tabs";
 import { PageHeader } from "@/components/ui";
 import { CareerCard } from "@/components/career/career-card";
 import { CareerChosen } from "@/components/career/career-chosen";
@@ -75,6 +76,7 @@ export default async function CareerPage() {
   return (
     <div className="space-y-8">
       <PageHeader icon={Compass} tone="lagoon" title={c.careers.title} subtitle={c.careers.sub} />
+      <SectionTabs page="/career" profile={profile} t={t} />
 
       {noData && <LinkedInImportCard compact />}
 

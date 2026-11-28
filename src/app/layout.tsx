@@ -42,7 +42,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           {t.nav.skip}
         </a>
         <Nav v3Enabled={isV3Enabled()} />
-        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 scroll-mt-20 px-4 pb-12 pt-8 outline-none sm:px-6 sm:pb-16">
+        <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 scroll-mt-20 px-4 pb-12 pt-8 outline-none sm:px-6 sm:pb-16 [--page-bottom-padding:3rem] sm:[--page-bottom-padding:4rem]">
           {children}
         </main>
       </body>
