@@ -39,6 +39,46 @@ export function msUntilNextHeart(stored: number, updatedAt: string | Date, now =
   return HEART_REFILL_MS - (since % HEART_REFILL_MS);
 }
 
+/**
+ * The hearts row to store after a lesson: one heart lost per mistake, without throwing away the time
+ * already earned toward the next heart (a lesson, even a perfect one, must not postpone the refill).
+ * When hearts were full before the lesson, the refill clock starts now, with the first lost heart.
+ */
+export function heartsRowAfter(
+  stored: number | null | undefined, updatedAt: string | Date | null | undefined, mistakes: number, now = new Date(),
+): { hearts: number; updated_at: string } {
+  const before = currentHearts(stored, updatedAt, now);
+  const hearts = heartsAfter(before, mistakes);
+  if (before >= MAX_HEARTS || !updatedAt) return { hearts, updated_at: now.toISOString() };
+  const since = Math.max(0, now.getTime() - new Date(updatedAt).getTime());
+  return { hearts, updated_at: new Date(now.getTime() - (since % HEART_REFILL_MS)).toISOString() };
+}
+
+/**
+ * The AI writes a few spare questions; keep `n` of them so every kind it wrote stays in the lesson
+ * (one fill-in, up to two true/false, then choice), in the AI's order (it goes from easier to harder).
+ */
+export function pickLessonQuestions(questions: QuizQuestion[], n = QUESTIONS_PER_LESSON): QuizQuestion[] {
+  if (questions.length <= n) return questions;
+  const picked = new Set<number>();
+  const take = (kind: QuestionKind, max: number) => {
+    let left = max;
+    for (const [i, q] of questions.entries()) {
+      if (picked.size >= n || left <= 0) return;
+      if (q.kind === kind && !picked.has(i)) {
+        picked.add(i);
+        left--;
+      }
+    }
+  };
+  take("fill", 1);
+  take("truefalse", 2);
+  take("choice", n);
+  take("fill", n);
+  take("truefalse", n);
+  return questions.filter((_, i) => picked.has(i));
+}
+
 /** How many answers are right; `answers` must have one option index per question. */
 export function scoreAnswers(questions: QuizQuestion[], answers: number[]): number {
   return questions.reduce((n, q, i) => n + (answers[i] === q.answer ? 1 : 0), 0);
