@@ -30,6 +30,9 @@ export type OpenAlexWork = {
   keywords: string[];
 };
 
+/** The fields needed to cite a work or topic and ground lesson generation. */
+export type OpenAlexSource = { id: string; title: string; year: number | null; url: string; abstract: string };
+
 const MAX_QUERY_LENGTH = 100;
 const TOPIC_ID = /^T\d{1,8}$/;
 
@@ -188,6 +191,21 @@ export function worksPath({ query, topicId, perPage = 5 }: WorkSearch): string |
     select: "id,title,display_name,publication_year,cited_by_count,doi,abstract_inverted_index,open_access,primary_location,keywords",
   });
   return `/works?${params.toString()}`;
+}
+
+/** A sorted, deduplicated batch of ids gives the same cache key regardless of their original order. */
+export function idsPath(entity: "topics" | "works", ids: readonly string[]): string | null {
+  const pattern = entity === "topics" ? /^T\d{1,8}$/ : /^W\d{1,12}$/;
+  const batch = [...new Set(ids.filter((id) => pattern.test(id)))].sort().slice(0, 100);
+  if (!batch.length) return null;
+  const params = new URLSearchParams({
+    filter: `ids.openalex:${batch.join("|")}`,
+    per_page: String(batch.length),
+    select: entity === "topics"
+      ? "id,display_name,description"
+      : "id,title,display_name,publication_year,abstract_inverted_index,open_access,doi,primary_location",
+  });
+  return `/${entity}?${params.toString()}`;
 }
 
 function clampPerPage(n: number): number {
