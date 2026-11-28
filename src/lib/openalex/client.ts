@@ -30,6 +30,14 @@ export type OpenAlexLookupClient = OpenAlexClient & {
  * A small OpenAlex client. It never throws: a failed or slow call returns an empty list, so the path
  * generator simply works with fewer sources. Responses are cached by their path, which never contains the key.
  */
+/** How long to wait before retrying a 429: the server's Retry-After in seconds, between 0.2 and 2 s; 1 s if absent. */
+export function retryDelayMs(retryAfter: string | null): number {
+  const seconds = retryAfter === null || retryAfter.trim() === "" ? Number.NaN : Number(retryAfter);
+  return Number.isFinite(seconds) && seconds >= 0 ? Math.min(2_000, Math.max(200, seconds * 1_000)) : 1_000;
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export function createOpenAlexClient({ apiKey, cache, fetch: fetchFn = fetch, timeoutMs = 8_000 }: OpenAlexClientOptions = {}): OpenAlexLookupClient {
   async function getJson(path: string): Promise<unknown | null> {
     if (cache) {
@@ -41,7 +49,7 @@ export function createOpenAlexClient({ apiKey, cache, fetch: fetchFn = fetch, ti
       }
     }
     try {
-      const res = await fetchFn(`${OPENALEX_BASE}${path}`, {
+      const request = () => fetchFn(`${OPENALEX_BASE}${path}`, {
         headers: {
           Accept: "application/json",
           "User-Agent": "OneForAll/1.0",
@@ -49,6 +57,12 @@ export function createOpenAlexClient({ apiKey, cache, fetch: fetchFn = fetch, ti
         },
         signal: AbortSignal.timeout(timeoutMs),
       });
+      let res = await request();
+      // Too many requests at once (common without an API key): wait as asked, at most 2 s, and try once more.
+      if (res.status === 429) {
+        await sleep(retryDelayMs(res.headers.get("retry-after")));
+        res = await request();
+      }
       if (!res.ok) {
         console.error(`[openalex] ${res.status} for ${path.split("?")[0]}`);
         return null;

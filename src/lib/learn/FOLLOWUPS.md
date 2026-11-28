@@ -58,23 +58,29 @@ Last updated 2026-11-28 (follow-ups pass after ALE-3 to ALE-6 were merged).
 18. ~~**SQL for Martin (050, 051).**~~ **Done:** both are on the hosted DB. New: item 21.
 19. ~~**Vercel time limits.**~~ **Fine:** the Hobby plan allows up to 300 s with Fluid compute (on by default), so
     180 s / 120 s / 60 s fit (Vercel docs, "Configuring maximum duration", checked 2026-11-28).
+9. ~~**Claude live.**~~ **Done (2026-11-28).** Haiku 5.5 at high effort wrote the three test paths in 24-33 s each
+   (frontend developer: 2 chapters, 9 steps, 34 lessons; graphic designer: 8 steps, 24 lessons; "Медицинска сестра":
+   6 steps, 18 lessons, with nursing topics thanks to item 11) for about $0.003-0.004 per path. Sonnet 5.5 at medium
+   effort wrote a lesson (4 sections, 6 mixed questions, good Bulgarian) in 18 s for about $0.02. Every answer ended
+   normally (`end_turn`), well inside the 16,000-token cap. The frontend path is saved as
+   `tests/fixtures/v3/path-skeleton.json` and tested. Rough cost per learner: one path plus 20 lessons ≈ $0.40.
+12. ~~**Gemini fallback quality.**~~ **Answered:** Claude writes 3-3.8 lessons per step against Gemini's 1-2, so Claude
+    stays the main writer and Gemini only steps in when Claude is unavailable. No change needed.
+22. ~~**The lesson cleaner deleted what HTML/CSS lessons teach.**~~ **Fixed.** The live lesson "Семантични HTML елементи"
+    came out as "Например е абзац, а е навигация" because every `<tag>` and all inline code were removed. Now tag pairs
+    around text are unwrapped ("<b>Grid</b>" -> "Grid"), but a tag named on its own ("<nav>") and inline code stay.
+    Regression test in `tests/learn-lesson-content.test.ts`.
+21. ~~**SQL for Martin (052).**~~ **Done:** `finish_v3_exercise()` exists on the hosted DB (checked 2026-11-28), so finishing
+    an exercise is atomic in production.
 
 ## Still open
 
 7. **Real targets and levels (needs Denislav's DEN-3).** `generatePathSkeleton()` takes a `PathTarget` and a `SkillLevels`
    map. Today the only source is `targetFromDream()` (no requirements, so OpenAlex is searched by the job title only) and
    an empty map. Pass Denislav's `JobProfile` and `skillLevels()` of the user's `skill_evidence` instead.
-9. **Claude live.** Models chosen by the team: Claude Haiku 5.5 at high effort for the path, Claude Sonnet 5.5 at medium effort for lessons. So far Claude has only been tested with a fake client (no key in `.env` yet).
-   Once the key is in `.env`: run frontend developer, graphic designer and nurse through `generatePathSkeleton()`, save one
-   result as `tests/fixtures/v3/path-skeleton.json`, and check quality, time and cost. Claude's thinking counts toward
-   `max_tokens` (16,000 now); if answers get cut off (`max_tokens` stop reason, logged as a fallback), raise it and switch
-   the path call to streaming.
-12. **Gemini fallback quality** (live run on 2026-11-28, `gemini-3.5-flash-lite`, "Frontend developer", 4.6 s): the
-    structure was right, but it wrote 1–2 lessons per step instead of the 3–4 asked, cited a mobile-apps paper for a CSS
-    lesson, and had one typo in Bulgarian. Compare with Claude (item 9); if Claude is much better, consider asking Gemini
-    for fewer, better lessons, or top up thin steps from the fallback lessons.
 20. **Not yet checked by hand:** signed-in browser QA at 390 px and 1280 px in BG and EN (path, player, tutor, voice in
     Chrome/Safari, no mic in Firefox), and a live run with Claude (item 9) against the hosted DB (its SQL is in).
-21. **SQL for Martin:** run `supabase/migrations/20261129000052_v3_finish_exercise.sql` (after 050 and 051) so finishing
-    an exercise is atomic (item 17). Safe to run again; the app works before and after.
+23. **Get a free OpenAlex key.** In the live run OpenAlex answered 429 (too many requests) to four paper searches: without
+    a key the limit is low. The client now waits and retries once (`retryDelayMs`), but a free key from openalex.org
+    (register with a team address) raises the limits a lot. Put it in `.env` and on Vercel as `OPENALEX_API_KEY`.
 
