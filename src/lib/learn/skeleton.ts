@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { normalizeSkill } from "@/lib/contracts";
 import type { Lang } from "@/lib/i18n/dictionaries";
 import { packIds } from "./sources";
 import {
   JOB_LEVELS, LEVEL_BAR,
   type Concept, type JobLevel, type PathSkeleton, type PathTarget, type SkeletonChapter, type SkeletonLesson,
-  type SkeletonStep, type SkillLevels, type SourcePack,
+  type SkeletonStep, type SkillKey, type SkillLevels, type SourcePack,
 } from "./types";
 
 /**
@@ -24,7 +25,7 @@ export const SkeletonSchema = z.object({
       description: z.string(),
       lessons: z.array(z.object({
         title: z.string(),
-        concepts: z.array(z.object({ tag: z.string(), label: z.string() })),
+        concepts: z.array(z.object({ tag: z.string(), label: z.string(), skill: z.string() })),
         skills: z.array(z.string()),
         sourceIds: z.array(z.string()),
       })),
@@ -90,7 +91,7 @@ export function buildSkeletonPrompt(input: { target: PathTarget; levels: SkillLe
     `- 2 to 4 chapters, ordered by level, ending at the target level (${target.level}). Each chapter: title, a one-sentence goal, and level (one of ${JOB_LEVELS.join(", ")}).`,
     "- Skip basics the person clearly already knows, but keep a chapter for every level up to the target.",
     "- 3 to 5 steps per chapter, each with a short title and a 1-2 sentence description of what to do.",
-    "- 3 or 4 lessons per step. Each lesson: title, 1 to 3 concepts (tag + label), 1 to 3 skills it builds (use the requirement names where they fit), and 0 to 2 sourceIds from the sources above.",
+    "- 3 or 4 lessons per step. Each lesson: title, 1 to 3 skills it builds (use the requirement skill names where they fit), 1 to 3 concepts (tag, label, and which of the lesson's skills the concept belongs to), and 0 to 2 sourceIds from the sources above.",
   ].join("\n");
 
   return { system, prompt };
@@ -126,6 +127,21 @@ function cleanLesson(raw: RawSkeleton["chapters"][number]["steps"][number]["less
   const title = clean(raw.title, LIMITS.title);
   if (title.length < MIN_TITLE) return null;
 
+  // The skills the lesson says it builds, as canonical keys ("ReactJS" -> "react").
+  const declared: SkillKey[] = [];
+  for (const s of raw.skills) {
+    const key = normalizeSkill(clean(s, LIMITS.label));
+    if (key && !declared.includes(key)) declared.push(key);
+    if (declared.length === LIMITS.skillsPerLesson) break;
+  }
+
+  // Every concept names one skill: its own if the lesson declares it, else the lesson's first skill,
+  // else a key made from the concept itself (so evidence can always be recorded per concept).
+  const conceptSkill = (rawSkill: string, tag: string): SkillKey => {
+    const key = normalizeSkill(rawSkill);
+    return declared.includes(key) ? key : declared[0] ?? normalizeSkill(tag);
+  };
+
   const concepts: Concept[] = [];
   const tags = new Set<string>();
   for (const c of raw.concepts) {
@@ -133,24 +149,17 @@ function cleanLesson(raw: RawSkeleton["chapters"][number]["steps"][number]["less
     const tag = slugify(c.tag) || slugify(c.label);
     if (!tag || !label || tags.has(tag)) continue;
     tags.add(tag);
-    concepts.push({ tag, label });
+    concepts.push({ tag, label, skill: conceptSkill(c.skill, tag) });
     if (concepts.length === LIMITS.conceptsPerLesson) break;
   }
   // The mentor and review test work per concept, so every lesson needs at least one.
-  if (concepts.length === 0) concepts.push({ tag: slugify(title) || fallbackTag, label: title.slice(0, LIMITS.label) });
-
-  // TODO(contracts): run each skill through normalizeSkill() once it exists. See FOLLOWUPS.md #2.
-  const skills: string[] = [];
-  const seenSkills = new Set<string>();
-  for (const s of raw.skills) {
-    const skill = clean(s, LIMITS.label);
-    const key = skill.toLowerCase();
-    if (!skill || seenSkills.has(key)) continue;
-    seenSkills.add(key);
-    skills.push(skill);
-    if (skills.length === LIMITS.skillsPerLesson) break;
+  if (concepts.length === 0) {
+    const tag = slugify(title) || fallbackTag;
+    concepts.push({ tag, label: title.slice(0, LIMITS.label), skill: conceptSkill("", tag) });
   }
 
+  // One source of truth for the lesson's skills: the concepts (path_lessons stores only concepts).
+  const skills = [...new Set(concepts.map((c) => c.skill))];
   const sourceIds = [...new Set(raw.sourceIds.map((id) => id.trim()))].filter((id) => allowedIds.has(id)).slice(0, LIMITS.sourcesPerLesson);
   return { title, concepts, skills, sourceIds };
 }
@@ -201,22 +210,21 @@ export function isUsableSkeleton(s: PathSkeleton): boolean {
   return s.chapters.length >= 1 && s.chapters.reduce((n, c) => n + c.steps.length, 0) >= 3;
 }
 
-/** The skills a chapter builds, lowercased (all its lessons' skills). */
-export function chapterSkills(chapter: SkeletonChapter): Set<string> {
-  return new Set(chapter.steps.flatMap((s) => s.lessons.flatMap((l) => l.skills.map((k) => k.toLowerCase()))));
+/** The skills a chapter builds (all its lessons' skills). */
+export function chapterSkills(chapter: SkeletonChapter): Set<SkillKey> {
+  return new Set(chapter.steps.flatMap((s) => s.lessons.flatMap((l) => l.skills)));
 }
 
 /**
  * A chapter is test-out (skip it by passing its interview) when the person already has every one of its
  * skills at the chapter's level bar. A chapter with no skills is never test-out.
- * TODO(contracts): match skills through normalizeSkill() instead of lowercase labels. See FOLLOWUPS.md #2.
+ * `levels` comes from skillLevels() in the contracts, keyed by canonical skill keys like the lessons.
  */
 export function markTestOut(skeleton: PathSkeleton, levels: SkillLevels): PathSkeleton {
-  const lower = new Map([...levels.entries()].map(([k, v]) => [k.toLowerCase(), v]));
   return {
     chapters: skeleton.chapters.map((c) => {
       const skills = chapterSkills(c);
-      const testOut = skills.size > 0 && [...skills].every((s) => (lower.get(s) ?? 0) >= LEVEL_BAR[c.level]);
+      const testOut = skills.size > 0 && [...skills].every((s) => (levels.get(s) ?? 0) >= LEVEL_BAR[c.level]);
       return { ...c, testOut };
     }),
   };
