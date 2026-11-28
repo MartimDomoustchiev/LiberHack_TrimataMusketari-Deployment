@@ -25,6 +25,9 @@ export async function generateMentorReview(
     correct: input.results.filter(({ correct }) => correct).length,
     total: input.results.length,
   };
+  const results = input.results?.map(({ chosen, response, ...result }) => response === undefined
+    ? { ...result, chosen }
+    : { ...result, response });
   try {
     const { output } = await withModelFallback(async (model, abortSignal) => {
       const result = await generateText({
@@ -45,7 +48,7 @@ export async function generateMentorReview(
           `Keep the summary under ${summary} characters and each strength under ${strength} characters.`,
           `Keep the next action under ${nextAction} characters.`,
         ].join(" "),
-        prompt: JSON.stringify(score ? { ...input, score } : input),
+        prompt: JSON.stringify(score ? { ...input, results, score } : input),
       });
       const { summary: text, strengths, nextAction: next } = result.output;
       // A reply in the wrong language goes to the next model, then to the caller's fallback.

@@ -3,6 +3,8 @@
  * (src/app/path/page.tsx). No React, no database, so everything here is unit-tested (tests/learn-game.test.ts).
  */
 import type { ExerciseQuestion, LessonSection } from "@/lib/contracts";
+import type { LevelQuestion } from "./answer-state";
+import { isClosedQuestion } from "./questions";
 
 // ------------------------------------------------------------------ the level: teach, then play what was taught
 
@@ -93,6 +95,24 @@ export function buildLevelPlan(sections: readonly LessonSection[], exercise: rea
   });
   for (const q of last) plan.push({ kind: "question", question: q });
   return plan;
+}
+
+export function interactiveLevelPlan(sections: readonly LessonSection[], exercise: readonly LevelQuestion[]): LevelStep[] {
+  return buildLevelPlan(sections, exercise.map((question) => {
+    if (isClosedQuestion(question)) return question;
+    // Feed the existing matcher only the words the learner sees before checking.
+    let items: readonly string[] = [];
+    switch (question.kind) {
+      case "multi": items = question.options; break;
+      case "order": items = question.items; break;
+      case "match": items = [...question.left, ...question.right]; break;
+      case "task": items = question.rubric; break;
+    }
+    return {
+      id: question.id, concept: question.concept, kind: "choice",
+      prompt: [question.prompt, ...items].join(" "), options: [], answer: -1, explain: "",
+    };
+  }));
 }
 
 /** A fill-in question is shown as a sentence with a gap only when its prompt has exactly one gap. */

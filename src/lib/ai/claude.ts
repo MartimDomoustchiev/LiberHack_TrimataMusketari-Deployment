@@ -15,7 +15,7 @@ import { cooldownMs, withModelFallback } from "./model";
  * If Claude is not configured, refuses, or fails, the same request goes to the existing Gemini chain.
  */
 
-export type ClaudeTask = "path" | "lesson" | "moderation";
+export type ClaudeTask = "path" | "lesson" | "moderation" | "grade";
 export type Effort = "low" | "medium" | "high";
 
 export const CLAUDE_DEFAULT_MODEL: Record<ClaudeTask, string> = {
@@ -23,12 +23,14 @@ export const CLAUDE_DEFAULT_MODEL: Record<ClaudeTask, string> = {
   lesson: "claude-sonnet-5-5",
   // The second opinion when Gemini is unavailable: one tiny yes/no classification on every save, so the fastest model.
   moderation: "claude-haiku-5-5",
+  grade: "claude-haiku-5-5",
 };
 
 const MODEL_ENV: Record<ClaudeTask, string> = {
   path: "CLAUDE_PATH_MODEL",
   lesson: "CLAUDE_LESSON_MODEL",
   moderation: "CLAUDE_MODERATION_MODEL",
+  grade: "CLAUDE_GRADE_MODEL",
 };
 
 /**
@@ -39,14 +41,15 @@ export function hasServerFallback(model: string): boolean {
   return !model.startsWith("claude-haiku");
 }
 
-const DEFAULT_EFFORT: Record<ClaudeTask, Effort> = { path: "high", lesson: "medium", moderation: "low" };
+const DEFAULT_EFFORT: Record<ClaudeTask, Effort> = { path: "high", lesson: "medium", moderation: "low", grade: "low" };
 /** Moderation runs while a person waits to save a text: no retry, and thinking has to fit in a small token budget. */
-const DEFAULT_RETRIES: Record<ClaudeTask, number> = { path: 1, lesson: 1, moderation: 0 };
-const DEFAULT_MAX_TOKENS: Record<ClaudeTask, number> = { path: 16_000, lesson: 16_000, moderation: 2_000 };
+const DEFAULT_RETRIES: Record<ClaudeTask, number> = { path: 1, lesson: 1, moderation: 0, grade: 1 };
+const DEFAULT_MAX_TOKENS: Record<ClaudeTask, number> = { path: 16_000, lesson: 16_000, moderation: 2_000, grade: 2_000 };
 const DEFAULT_BUDGET_MS: Record<ClaudeTask, { claudeMs: number; totalMs: number }> = {
   path: { claudeMs: 120_000, totalMs: 150_000 },
   lesson: { claudeMs: 45_000, totalMs: 70_000 },
   moderation: { claudeMs: 6_000, totalMs: 8_000 },
+  grade: { claudeMs: 15_000, totalMs: 25_000 },
 };
 
 type Env = Record<string, string | undefined>;
@@ -122,7 +125,12 @@ async function viaClaude<S extends z.ZodType>(
       // A safety decline is re-run server-side on the model Anthropic recommends for that category (not on Haiku).
       ...(hasServerFallback(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     },
-    { timeout: timeoutMs, maxRetries: DEFAULT_RETRIES[req.task] },
+    {
+      timeout: timeoutMs,
+      maxRetries: DEFAULT_RETRIES[req.task],
+      // One deadline covers both Anthropic attempts so Gemini still has time to run.
+      ...(req.task === "grade" ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+    },
   );
   if (response.stop_reason === "refusal") throw new ClaudeRefused(response.stop_details?.category ?? null);
   if (response.stop_reason === "max_tokens") throw new ClaudeUnusable("ran out of output tokens");
@@ -176,7 +184,7 @@ export async function generateStructured<S extends z.ZodType>(
     }
   }
 
-  const remaining = Math.max(10_000, totalMs - (Date.now() - started));
+  const remaining = Math.max(req.task === "grade" ? 0 : 10_000, totalMs - (Date.now() - started));
   return (opts.fallback ?? viaGemini)(req, remaining);
 }
 

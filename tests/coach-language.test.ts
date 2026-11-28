@@ -99,6 +99,24 @@ describe("mentor score", () => {
     expect(generateText.mock.calls[0][0].system).toContain("copy score.correct and score.total exactly");
   });
 
+  it("sends written responses as text and closed answers as indexes", async () => {
+    generateText.mockResolvedValue({ output: mentorAiReviewFixture.en });
+    const concept = mentorInput.concepts[0].tag;
+    await generateMentorReview({
+      ...mentorInput,
+      results: [
+        { questionId: "closed", concept, chosen: 0, correct: true },
+        { questionId: "typed", concept, chosen: -1, response: "git status", correct: true },
+        { questionId: "task", concept, chosen: -1, response: "SELECT employee_id;", score: 0.5, correct: false },
+      ],
+    }, "en");
+    expect(JSON.parse(generateText.mock.calls[0][0].prompt).results).toEqual([
+      { questionId: "closed", concept, chosen: 0, correct: true },
+      { questionId: "typed", concept, response: "git status", correct: true },
+      { questionId: "task", concept, response: "SELECT employee_id;", score: 0.5, correct: false },
+    ]);
+  });
+
   it("sends no score when there was no exercise", async () => {
     generateText.mockResolvedValue({ output: mentorAiReviewFixture.en });
     await generateMentorReview(buildMentorInput(mentorLessonFixture("en")), "en");

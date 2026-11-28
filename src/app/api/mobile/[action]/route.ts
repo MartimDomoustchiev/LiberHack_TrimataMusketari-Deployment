@@ -3,7 +3,8 @@ import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { getURLFromRedirectError } from "next/dist/client/components/redirect";
 import { isHTTPAccessFallbackError } from "next/dist/client/components/http-access-fallback/http-access-fallback";
 import { createClient as createTokenClient } from "@supabase/supabase-js";
-import { runAsMobile } from "@/lib/mobile-context";
+import { questionKindsFromHeaders, runAsMobile } from "@/lib/mobile-context";
+import { MAX_ANSWERS_JSON } from "@/lib/learn/questions";
 import { str } from "@/lib/form";
 import { addAchievement, deleteAchievement, updateAchievement } from "@/app/actions/achievements";
 import {
@@ -25,6 +26,7 @@ import { reviewAttempt } from "@/app/actions/coach";
 import { answerInterview, finishInterview, startInterview } from "@/app/actions/interview";
 import { createLearningPath } from "@/app/actions/learn";
 import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
+import { gradeTask } from "@/app/actions/learn-task";
 import { openLesson } from "@/app/actions/learn-lesson";
 import { loadVoicePosition, saveVoicePosition } from "@/app/actions/learn-progress";
 import { answerReviewQuestion, startReviewTest } from "@/app/actions/review";
@@ -86,10 +88,14 @@ const ACTIONS: Record<string, Adapter> = {
   finishLesson: (form) => finishLesson(id(form, "lesson_id"), str(form, "answers", 200)),
 
   // v3 learning loop: chapters, lessons, exercises and the mentor. The server writes the lesson (AI) the first time it is
-  // opened, scores the exercise and reviews it; the app only sends ids, choices and reading time.
+  // opened, scores the exercise and reviews it.
   openLesson: (form) => openLesson(id(form, "lesson_id")),
-  // up to 1024 characters, the same limit finishExercise itself enforces (a longer string would be cut into broken JSON)
-  finishExercise: (form) => finishExercise(id(form, "lesson_id"), str(form, "answers", MAX_EXERCISE_ANSWERS)),
+  finishExercise: (form) => {
+    const answers = raw(form, "answers");
+    const seals = raw(form, "seals") || undefined;
+    return finishExercise(id(form, "lesson_id"), answers.length <= MAX_EXERCISE_ANSWERS ? answers : "", seals);
+  },
+  gradeTask: (form) => gradeTask(id(form, "lesson_id"), raw(form, "question_id"), raw(form, "answer")),
   markLessonRead: (form) => markLessonRead(id(form, "lesson_id"), Number(str(form, "time_spent_s", 8)), Number(str(form, "replays", 5))),
   reviewAttempt: (form) => reviewAttempt(id(form, "attempt_id")),
   saveVoicePosition: (form) => {
@@ -113,8 +119,7 @@ const ACTIONS: Record<string, Adapter> = {
   finishInterview: (form) => finishInterview(id(form, "session_id")),
 };
 
-/** Same as MAX_ANSWERS_JSON in src/lib/learn/exercise.ts. */
-const MAX_EXERCISE_ANSWERS = 1024;
+const MAX_EXERCISE_ANSWERS = MAX_ANSWERS_JSON;
 
 /**
  * Opening a v3 lesson for the first time needs up to 120 seconds. Creating a learning path needs up to 180 seconds.
@@ -128,7 +133,7 @@ const MAX_BODY = 4_000_000;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "authorization, content-type, x-lang",
+  "Access-Control-Allow-Headers": "authorization, content-type, x-lang, x-question-kinds",
   "Access-Control-Max-Age": "86400",
 };
 
@@ -165,7 +170,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/mobile/
   const lang = request.headers.get("x-lang") === "en" ? "en" : "bg";
 
   try {
-    const result = await runAsMobile({ token, lang }, () => run(form));
+    const result = await runAsMobile({ token, lang, kinds: questionKindsFromHeaders(request.headers) }, () => run(form));
     return json({ ok: true, result: result ?? null });
   } catch (err) {
     // actions finish with redirect() on the website (e.g. to /path after creating one): hand the target to the app

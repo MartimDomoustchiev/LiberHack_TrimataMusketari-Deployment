@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { AttemptResult } from "@/lib/contracts";
 import { normalizeSkill as k } from "@/lib/contracts";
 import { fallbackSkeleton, skeletonToRows } from "@/lib/learn/generate";
 import type { PathTarget } from "@/lib/learn/types";
@@ -103,4 +104,17 @@ describe("finish_v3_exercise() in Postgres", () => {
     await expect(finish(userA, lesson, { role: "authenticated" })).rejects.toThrow(/permission denied/);
     expect((await one<{ c: number }>("select count(*)::int as c from public.lesson_attempts", [])).c).toBe(before);
   });
+
+  it("stores written responses, index arrays and partial scores unchanged in JSONB", async () => {
+    const results: AttemptResult[] = [
+      { questionId: "match", concept: "css", chosen: -1, response: [1, 0, 2], correct: false, score: 1 / 3 },
+      { questionId: "task", concept: "css", chosen: -1, response: "  .cards { display: grid; }\n", correct: true, score: 0.75 },
+    ];
+    const reply = await asRole<{ attempt_id: string }>("service_role",
+      "select * from public.finish_v3_exercise($1, $2, $3::jsonb, $4, $5, $6, $7, $8, $9::jsonb)",
+      [userA, rows.lessons.at(-1)!.id, JSON.stringify(results), 1, 2, 5, 2, 300, "[]"]);
+    expect(await one<{ results: AttemptResult[] }>("select results from public.lesson_attempts where id = $1",
+      [reply.rows[0].attempt_id])).toEqual({ results });
+  });
+
 });

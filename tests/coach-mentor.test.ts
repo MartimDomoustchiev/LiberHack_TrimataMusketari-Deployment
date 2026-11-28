@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { runAsMobile } from "@/lib/mobile-context";
+import { task, typed } from "./fixtures/v3/exercise-kinds";
 import { reviewAttempt, reviewLesson } from "@/app/actions/coach";
 import { generateMentorReview } from "@/lib/ai/mentor";
 import { takeAiQuota } from "@/lib/ai/usage";
@@ -16,6 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { mentorAiReviewFixture, mentorAttemptFixture, mentorAttemptId } from "./fixtures/v3/mentor-attempt";
 import { mentorLessonFixture, mentorLessonId } from "./fixtures/v3/mentor-lesson";
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/ai/mentor", () => ({ generateMentorReview: vi.fn() }));
 vi.mock("@/lib/ai/usage", () => ({ takeAiQuota: vi.fn() }));
 vi.mock("@/lib/contracts/flags", () => ({ isV3Enabled: vi.fn() }));
@@ -192,6 +195,26 @@ describe("mentor actions against fixtures", () => {
     expect(await reviewAttempt(mentorAttemptId)).toEqual(result);
     expect(takeAiQuota).toHaveBeenCalledExactlyOnceWith(expect.anything(), ownerId, "mentor", en);
     expect(generateMentorReview).not.toHaveBeenCalled();
+  });
+
+  it("preserves written answers for the full mentor view and uses closed results for the old phone", async () => {
+    const concept = activity.lesson.concepts[0].tag;
+    const written = [
+      { questionId: typed.id, concept, chosen: -1, response: "git status", correct: true },
+      { questionId: task.id, concept, chosen: -1, response: "SELECT name;", correct: false, score: 0.5 },
+    ];
+    read.lesson_attempts.data = { lesson_id: mentorLessonId, results: [...mentorAttemptFixture.results, ...written] };
+    read.path_lessons.data = {
+      concepts: activity.lesson.concepts,
+      lesson_content: { ...activity.lesson, exercise: [typed, task] },
+    };
+    await reviewAttempt(mentorAttemptId);
+    expect(vi.mocked(generateMentorReview).mock.calls[0][0].results?.slice(-2)).toEqual(written);
+
+    const olderPhone = await runAsMobile({ token: "fake", lang: "en", kinds: "closed" }, () => reviewAttempt(mentorAttemptId));
+    expect(olderPhone).toEqual({ ok: true, source: "fallback", review: fallbackMentorReview(exercise, "en") });
+    expect(generateMentorReview).toHaveBeenCalledTimes(1);
+    expect(insert).toHaveBeenCalledTimes(1);
   });
 
   it("shares in-flight work for the same attempt", async () => {

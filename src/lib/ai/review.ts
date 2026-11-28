@@ -5,6 +5,7 @@ import { isInLanguage, replyLanguageRules, WrongLanguageError } from "@/lib/coac
 import { mentorPersona } from "@/lib/coach/persona";
 import { reviewDraftPair, sanitizeReviewDraft, type ReviewTarget } from "@/lib/coach/review";
 import type { AttemptResult } from "@/lib/contracts";
+import { isClosedQuestion } from "@/lib/learn/questions";
 import type { Lang } from "@/lib/i18n/dictionaries";
 import { withModelFallback } from "./model";
 
@@ -23,13 +24,20 @@ export async function generateReviewTest(
     lesson: lessons.indexOf(lessonText.slice(0, 4_000)),
     exercise: exercise.filter((question) => question.concept === concept.tag).slice(0, 3).map((question) => {
       const result = results.find(({ questionId }) => questionId === question.id);
-      return {
+      const context = {
         prompt: question.prompt.slice(0, 240),
-        options: question.options.slice(0, 4).map((option) => option.slice(0, 120)),
-        answer: question.answer,
         explanation: question.explain.slice(0, 420),
-        learnerChoice: result?.concept === concept.tag ? result.chosen : undefined,
       };
+      const answer = result?.concept === concept.tag ? result : undefined;
+      if (isClosedQuestion(question)) {
+        return {
+          ...context,
+          options: question.options.slice(0, 4).map((option) => option.slice(0, 120)),
+          answer: question.answer,
+          learnerChoice: answer?.chosen,
+        };
+      }
+      return { ...context, kind: question.kind, learnerCorrect: answer?.correct };
     }),
   }));
   try {
