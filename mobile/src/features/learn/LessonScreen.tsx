@@ -31,7 +31,7 @@ import { VoiceBar } from './voice/VoiceBar';
 
 function leave() {
   if (router.canGoBack()) router.back();
-  else router.replace('/map');
+  else router.replace('/');
 }
 
 function optionLook(index: number, selected: number | null, answer: number, checked: boolean): OptionLook {

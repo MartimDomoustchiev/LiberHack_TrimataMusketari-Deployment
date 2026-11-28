@@ -1,4 +1,4 @@
-import { router, type Href } from 'expo-router';
+import { router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, Text, View } from 'react-native';
 import { Card, Screen, styles } from '@/components';
@@ -22,11 +22,12 @@ type Tab = 'connections' | 'incoming' | 'sent' | 'discover';
 const TABS: Tab[] = ['connections', 'incoming', 'sent', 'discover'];
 const isTab = (value: unknown): value is Tab => typeof value === 'string' && (TABS as string[]).includes(value);
 
-export default function NetworkScreen({ initialTab }: { initialTab?: string }) {
+export default function NetworkScreen() {
   const labels = useFeatureStrings(strings);
   const { session } = useApp();
   const viewer = session?.user.id ?? '';
-  const [chosen, setChosen] = useState<Tab | null>(isTab(initialTab) ? initialTab : null);
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [chosen, setChosen] = useState<Tab | null>(isTab(params.tab) ? params.tab : null);
   const [query, setQuery] = useState('');
   const [role, setRole] = useState<RoleFilter>('');
 
@@ -35,11 +36,12 @@ export default function NetworkScreen({ initialTab }: { initialTab?: string }) {
   const actions = useConnectionActions(resource.reload);
   const data = resource.value;
 
+  const title = <Stack.Screen options={{ title: labels.networkTitle }} />;
   if (!data) {
-    if (resource.loading) return <CenteredState loading text={labels.loading} />;
+    if (resource.loading) return <>{title}<CenteredState loading text={labels.loading} /></>;
     const text = resource.error instanceof NetworkUnavailable ? labels.notReady : labels.loadError;
     const retry = () => void resource.reload();
-    return <CenteredState text={text} actionLabel={labels.retry} onAction={retry} />;
+    return <>{title}<CenteredState text={text} actionLabel={labels.retry} onAction={retry} /></>;
   }
 
   const groups = groupConnections(viewer, data.rows);
@@ -73,6 +75,7 @@ export default function NetworkScreen({ initialTab }: { initialTab?: string }) {
 
   return <Screen refreshControl={<RefreshControl refreshing={resource.refreshing}
     onRefresh={() => void resource.refresh()} tintColor={theme.brand} />}>
+    {title}
     <View style={{ gap: 6 }}>
       <Text accessibilityRole="header" style={styles.heading}>{labels.heading}</Text>
       <Text style={styles.text}>{labels.sub}</Text>

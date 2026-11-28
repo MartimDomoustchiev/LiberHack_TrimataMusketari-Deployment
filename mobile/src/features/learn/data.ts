@@ -24,8 +24,9 @@ function notReady(error: { code: string } | null | undefined): boolean {
 }
 
 /**
- * The signed-in user's v3 path (chapters, steps, lessons and what they did), or null when they have none
- * or the v3 tables are missing. Any other error is thrown, like every other read of the app.
+ * The signed-in user's v3 path (chapters, steps, lessons and what they did), or null when they have none: a v2 path
+ * keeps the quiz map, and so does a database that does not have the v3 tables yet. Any other error is thrown, like
+ * every other read of the app.
  */
 export async function loadLearn(userId: string, path: { id: string; dream: string } | null): Promise<LearnData | null> {
   if (!path) return null;

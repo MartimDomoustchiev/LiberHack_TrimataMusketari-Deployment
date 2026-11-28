@@ -2,7 +2,6 @@ import Svg, { Circle, Path } from 'react-native-svg';
 const paths: Record<string, string> = {
   clock: 'M12 2 A10 10 0 1 0 12 22 A10 10 0 1 0 12 2 M12 6 V12 L16 14',
   flame: 'M12 2 C13 7 19 8 19 15 A7 7 0 0 1 5 15 C5 11 8 8 10 6 C10 9 12 10 13 10 C14 7 12 5 12 2 Z',
-  home: 'M3 11 L12 3 L21 11 M5 9 V21 H19 V9 M10 21 V15 H14 V21',
   map: 'M3 5 L9 3 L15 5 L21 3 V19 L15 21 L9 19 L3 21 Z M9 3 V19 M15 5 V21',
   clipboard: 'M8 4 H5 V21 H19 V4 H16 M9 3 H15 V7 H9 Z M8 11 H16 M8 15 H16',
   trophy: 'M7 4 H17 V9 C17 14 15 16 12 16 C9 16 7 14 7 9 Z M7 6 H3 C3 11 5 13 8 13 M17 6 H21 C21 11 19 13 16 13 M12 16 V20 M8 21 H16',

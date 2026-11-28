@@ -1,17 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, BriefcaseBusiness, ClipboardList, Clock, Flame, MessageCircle, Route, Search, Users, Zap } from "lucide-react";
+import { ArrowRight, Award, BriefcaseBusiness, ClipboardList, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, UserPlus, Users } from "lucide-react";
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, skillMatch, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
 import { requireOnboarded } from "@/lib/session";
-import { Avatar, Card, IconTile, StatTile, btn, btnLg, input, textLink } from "@/components/ui";
-import { DailyQuests, GameMetric } from "@/components/learn/game-progress";
-import { ContinueLink } from "@/components/learn/path/path-progress";
-import { isV3Enabled } from "@/lib/contracts/flags";
-import { loadGamePath, loadGameProgress } from "@/lib/learn/game-data";
-import { DAILY_XP_GOAL } from "@/lib/learn/game-progress";
-import { needsVerification, type Profile } from "@/lib/types";
-import { loadPathGameView } from "../path/path-data";
+import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input, textLink, type Tone } from "@/components/ui";
+import { needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
 
@@ -62,81 +56,188 @@ export default async function DashboardPage() {
     );
   }
 
-  const v3Enabled = isV3Enabled();
-  const path = loadGamePath(supabase, user.id);
-  const pathGame = path.then((row) => v3Enabled && row ? loadPathGameView(supabase, user.id, row.id) : null);
-  const [progress, game, careerPath, { data: openRoles }, { data: appliedRows }] = await Promise.all([
-    path.then((row) => loadGameProgress(supabase, user.id, row?.id,
-      v3Enabled ? pathGame.then((result) => result?.attempts ?? []) : undefined)),
-    pathGame,
-    path,
-    supabase.from("listings").select(LISTING_CARD_COLUMNS).eq("status", "open")
-      .or(`closes_at.is.null,closes_at.gte.${todayInSofia()}`)
-      .order("created_at", { ascending: false }).limit(40).returns<ListingCard[]>(),
-    supabase.from("applications").select("listing_id").eq("applicant_id", user.id),
+  const [{ data: path }, { data: achievements }, { count: received }] = await Promise.all([
+    supabase.from("paths").select("id, dream").eq("user_id", user.id).maybeSingle(),
+    supabase.from("achievements").select("*").eq("user_id", user.id).order("achieved_on", { ascending: false }).returns<Achievement[]>(),
+    supabase.from("messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id),
   ]);
+  const { data: steps } = path
+    ? await supabase.from("path_steps").select("*").eq("path_id", path.id).order("position").returns<PathStep[]>()
+    : { data: null };
+  const ids = (achievements ?? []).map((a) => a.id);
+  const { count: endorsements } = ids.length
+    ? await supabase.from("endorsements").select("id", { count: "exact", head: true }).in("achievement_id", ids)
+    : { count: 0 };
+
+  const [{ count: requests }, { data: openRoles }, { data: appliedRows, count: myApplications }] = await Promise.all([
+    supabase.from("connections").select("id", { count: "exact", head: true }).eq("addressee_id", user.id).eq("status", "pending"),
+    profile.role === "youth"
+      ? supabase
+          .from("listings")
+          .select(LISTING_CARD_COLUMNS)
+          .eq("status", "open")
+          .or(`closes_at.is.null,closes_at.gte.${todayInSofia()}`)
+          .order("created_at", { ascending: false })
+          .limit(40)
+          .returns<ListingCard[]>()
+      : Promise.resolve({ data: [] as ListingCard[] }),
+    supabase.from("applications").select("listing_id", { count: "exact" }).eq("applicant_id", user.id),
+  ]);
+  // best matches first, then the newest; roles already applied to are in the tracker instead
   const appliedTo = new Set((appliedRows ?? []).map((a) => a.listing_id as string));
   const forYou = (openRoles ?? [])
     .filter((l) => !appliedTo.has(l.id))
     .map((l) => ({ l, pct: l.skills.length ? skillMatch(l.skills, profile.skills).pct : 0 }))
     .sort((a, b) => b.pct - a.pct)
     .slice(0, 3);
-  const next = game?.view.nextLesson;
-  const copy = t.learnGame;
-  const pathCopy = t.learn.path;
+
+  const done = steps?.filter((s) => s.done).length ?? 0;
+  const total = steps?.length ?? 0;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  const next = steps?.find((s) => !s.done);
+  const recent = (achievements ?? []).slice(0, 3);
 
   return (
     <div className="space-y-6">
-      <Card className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-2xl font-bold wrap-anywhere text-heading sm:text-3xl">
-              {next?.title ?? (v3Enabled && !game ? pathCopy.hub.emptyTitle : t.nav.learnTab)}
-            </h1>
-            {next && <p className="mt-1 text-sm wrap-anywhere text-muted">{next.chapterTitle}</p>}
-            {game && !next && <p className="mt-1 text-sm text-muted">{pathCopy.hub.noNextLesson}</p>}
-            {v3Enabled && !game && <p className="mt-1 text-sm text-muted">{pathCopy.hub.emptyBody}</p>}
-            {!v3Enabled && profile.role === "youth" && !careerPath && <p className="mt-1 text-sm text-muted">{d.createPathHint}</p>}
+      <Hello name={profile.full_name} title={d.hi(firstName)} subtitle={profile.headline || d.keepGoing} />
+
+      {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
+
+      {(requests ?? 0) > 0 && (
+        <Link
+          href="/network"
+          className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-lagoon/40 bg-lagoon-soft p-4 transition hover:shadow-lift"
+        >
+          <IconTile icon={UserPlus} tone="lagoon" />
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <p className="font-bold text-heading">{t.network.dashTitle(requests ?? 0)}</p>
+            <p className="text-sm text-muted">{t.network.dashBody}</p>
           </div>
-          {next ? (
-            <ContinueLink lessonId={next.id} label={pathCopy.continue} />
-          ) : v3Enabled ? (
-            <Link href={game ? "/learn" : "/path#create-learning-path"} className={btnLg}>
-              <BookOpen size={18} aria-hidden="true" /> {game ? t.nav.learnTab : pathCopy.create.title}
-            </Link>
-          ) : profile.role === "youth" && (
-            <Link href="/path" className={btn}>
-              <Route size={17} aria-hidden="true" /> {t.nav.path}
-            </Link>
-          )}
+          <ArrowRight size={18} className="text-lagoon-ink" aria-hidden="true" />
+        </Link>
+      )}
+
+      {!profile.is_discoverable && (
+        <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">
+          <IconTile icon={EyeOff} tone="peach" />
+          <div className="min-w-0 flex-[1_1_14rem]">
+            <p className="font-bold text-heading">{d.hiddenTitle}</p>
+            <p className="text-sm text-muted">{d.hiddenBody}</p>
+          </div>
+          <Link href="/settings" className={btn}>
+            <Eye size={16} aria-hidden="true" /> {d.makeVisible}
+          </Link>
         </div>
-        <dl className="grid grid-cols-2 gap-4 rounded-xl bg-brand-soft p-3 sm:p-4">
-          <GameMetric icon={Zap} label={copy.dailyGoal} value={copy.dailyXp(Math.min(progress.dailyXp, DAILY_XP_GOAL), DAILY_XP_GOAL)} color="text-sun-ink" />
-          <GameMetric icon={Flame} label={copy.streak} value={copy.days(progress.streak)} color="text-flame-ink" />
-        </dl>
-        <DailyQuests quests={progress.quests} copy={copy} />
-      </Card>
+      )}
+
+      {profile.role === "youth" && (
+        <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <div className="relative overflow-hidden rounded-2xl bg-ink-band p-6 text-white shadow-lift">
+            <span className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#ec7000]/35 blur-3xl" aria-hidden="true" />
+            <span className="absolute -bottom-14 right-24 h-40 w-40 rounded-full bg-[#6d55f0]/30 blur-3xl" aria-hidden="true" />
+            <div className="relative flex items-center gap-4">
+              <ProgressRing pct={pct} size={76} label={t.progress.ring(pct)} />
+              <div className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#ffb36b]">{d.yourDream}</p>
+                <p className="font-heading text-2xl font-bold text-white sm:text-3xl">{path?.dream ?? d.notSet}</p>
+                <p className="text-sm text-[#dcd8ea]">{d.stepsDone(done, total)}</p>
+              </div>
+            </div>
+            {next ? (
+              <div className="relative mt-6 rounded-2xl bg-white/10 p-4 backdrop-blur">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#ffb36b]">{d.nextStep}</p>
+                <p className="mt-1 font-heading text-xl font-bold text-white">{next.title}</p>
+                {next.description && <p className="mt-1 text-sm text-[#dcd8ea]">{next.description}</p>}
+                <Link
+                  href={`/log?step=${next.id}`}
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#ec7000] px-5 py-2.5 text-sm font-bold text-[#1a1206] transition hover:brightness-105"
+                >
+                  <Plus size={16} aria-hidden="true" /> {d.logForStep}
+                </Link>
+              </div>
+            ) : (
+              <p className="relative mt-6 rounded-2xl bg-white/10 p-4 text-sm">{total ? d.allDone : d.createPathHint}</p>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <StatTile icon={Award} tone="lagoon" value={achievements?.length ?? 0} label={d.stat.achievements} href="/log" />
+            <StatTile icon={Star} tone="sun" value={endorsements ?? 0} label={d.stat.endorsements} href={`/profile/${user.id}`} />
+            <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.messages} href="/messages" />
+            <StatTile icon={Route} tone="flame" value={`${done}/${total}`} label={d.stat.pathSteps} href="/path" />
+          </div>
+        </div>
+      )}
+
+      {profile.role === "experienced" && (
+        <div className="grid gap-4 sm:grid-cols-3">
+          <StatTile icon={Award} tone="lagoon" value={achievements?.length ?? 0} label={d.stat.achievements} href="/log" />
+          <StatTile icon={Star} tone="sun" value={endorsements ?? 0} label={d.stat.endorsementsReceived} href={`/profile/${user.id}`} />
+          <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.messages} href="/messages" />
+        </div>
+      )}
+
+      {profile.role === "youth" && (
+        <Card>
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold sm:text-xl">{t.jobs.dashTitle}</h2>
+              <p className="text-sm text-muted">{t.jobs.dashSub}</p>
+            </div>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
+              <Link href="/applications" className={`${textLink} text-heading hover:text-brand`}>{t.jobs.dashApplications} ({myApplications ?? 0})</Link>
+              <Link href="/internships" className={`${textLink} gap-1 text-brand hover:underline`}>
+                {t.common.seeAll} <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+          {forYou.length > 0 ? (
+            <ul className="space-y-3">
+              {forYou.map(({ l, pct }) => <ListingRow key={l.id} l={l} t={t} match={l.skills.length ? pct : null} />)}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">{t.jobs.dashEmpty}</p>
+          )}
+        </Card>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <QuickAction href="/log" icon={Plus} tone="flame" text={d.quick.log} />
+        <QuickAction href="/cv" icon={FileText} tone="lagoon" text={d.quick.cv} />
+        {profile.role === "experienced" ? (
+          <QuickAction href="/discover" icon={Telescope} tone="sun" text={d.quick.youth} />
+        ) : (
+          <QuickAction href="/path" icon={Target} tone="sun" text={d.quick.path} />
+        )}
+        <QuickAction href={`/profile/${user.id}`} icon={User} tone="peach" text={d.quick.profile} />
+      </div>
 
       <Card>
-        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold sm:text-xl">{t.jobs.dashTitle}</h2>
-            <p className="text-sm text-muted">{t.jobs.dashSub}</p>
-          </div>
-          <Link href="/internships" className={`${textLink} gap-1 text-sm font-bold text-brand hover:underline`}>
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-lg font-bold sm:text-xl">{d.recent}</h2>
+          <Link href="/log" className={`${textLink} shrink-0 gap-1 whitespace-nowrap text-sm font-bold text-brand hover:underline`}>
             {t.common.seeAll} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>
-        {forYou.length > 0 ? (
+        {recent.length > 0 ? (
           <ul className="space-y-3">
-            {forYou.map(({ l, pct }) => <ListingRow key={l.id} l={l} t={t} match={l.skills.length ? pct : null} />)}
+            {recent.map((a, i) => (
+              <li key={a.id} className="flex items-start gap-3 rounded-xl bg-surface-2 p-3">
+                <IconTile icon={Award} tone={(["lagoon", "flame", "sun"] as Tone[])[i % 3]} size="sm" />
+                <div className="min-w-0">
+                  <p className="font-bold text-heading">{a.title}</p>
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {a.skills.slice(0, 4).map((s) => (
+                      <Tag key={s}>{s}</Tag>
+                    ))}
+                  </div>
+                </div>
+              </li>
+            ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted">{t.jobs.dashEmpty}</p>
+          <p className="text-sm text-muted">{d.nothing}</p>
         )}
       </Card>
-
-      {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
     </div>
   );
 }
@@ -169,5 +270,18 @@ function Hello({ name, title, subtitle }: { name: string; title: string; subtitl
         {subtitle && <p className="text-muted">{subtitle}</p>}
       </div>
     </div>
+  );
+}
+
+function QuickAction({ href, icon, tone, text }: { href: string; icon: typeof Plus; tone: Tone; text: [string, string] }) {
+  return (
+    <Link href={href} className="group flex items-center gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card transition hover:border-heading/30 hover:shadow-lift">
+      <IconTile icon={icon} tone={tone} />
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-heading">{text[0]}</p>
+        <p className="text-xs text-muted">{text[1]}</p>
+      </div>
+      <ArrowRight size={18} className="text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" aria-hidden="true" />
+    </Link>
   );
 }

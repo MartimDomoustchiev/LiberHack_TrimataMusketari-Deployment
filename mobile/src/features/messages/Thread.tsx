@@ -150,7 +150,7 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
     return <View style={local.missing}>
       <Stack.Screen options={{ title: s.conversation }} />
       <Text style={[styles.title, { textAlign: 'center' }]}>{s.missing}</Text>
-      <Action label={s.back} secondary onPress={() => router.dismissTo({ pathname: '/people', params: { section: 'messages' } })} />
+      <Action label={s.back} secondary onPress={() => router.replace('/messages')} />
     </View>;
   }
 

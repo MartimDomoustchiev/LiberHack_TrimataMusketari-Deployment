@@ -76,7 +76,7 @@ function lessonActivity(attempts: readonly AttemptRow[], progress: readonly Prog
   return activity;
 }
 
-/** The chapter view. A path without chapters has no v3 view. */
+/** The chapter view. A path without chapters is a v2 path: the quiz map stays. */
 export function buildLearnView(data: Omit<LearnData, 'path' | 'attempts'> & { attempts: AttemptRow[] }): LearnView | null {
   const { chapters, steps, lessons, attempts, progress } = data;
   if (chapters.length === 0) return null;

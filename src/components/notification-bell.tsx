@@ -49,7 +49,7 @@ export function NotificationBell({ items, unread, labels }: { items: Notificatio
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.hidePopover();
         }}
-        className="menu-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem-var(--bottom-tab-space,0px))] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:top-18"
+        className="menu-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:top-18"
       >
         <p className="px-3 pb-1 pt-2 font-heading text-sm font-bold">{labels.title}</p>
         {items.length === 0 ? (

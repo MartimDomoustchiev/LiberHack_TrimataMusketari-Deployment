@@ -219,7 +219,7 @@ export default function ListingDetail() {
             <Text style={styles.muted}>{s.matchNoPath}</Text>
             <TextLink label={s.createPath} onPress={() => void openWeb('/path')} />
           </View> : skillsNote ? <Notice message={skillsNote}>
-            <TextLink label={s.matchSeePath} onPress={() => router.navigate('/map')} />
+            <TextLink label={s.matchSeePath} onPress={() => router.navigate('/')} />
           </Notice> : <>
             {skillsResult && 'error' in skillsResult && <Notice error message={skillsResult.error} />}
             <Action label={adding ? s.matchAdding : s.matchAddToPath} disabled={action.busy}

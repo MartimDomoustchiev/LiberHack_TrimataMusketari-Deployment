@@ -3,7 +3,6 @@
 import { jobsBg, jobsEn } from "./jobs";
 import { quizBg, quizEn } from "./quiz";
 import { learnBg, learnEn } from "./learn";
-import { learnGameBg, learnGameEn } from "./learn-game";
 import { coachBg, coachEn } from "./coach";
 import { careerBg, careerEn } from "./career";
 
@@ -12,8 +11,6 @@ export const en = {
   jobs: jobsEn,
   quiz: quizEn,
   learn: learnEn,
-  learnGame: learnGameEn,
-  me: { publicProfile: "Public profile", listingsPremium: "Listings / Premium", admin: "Admin" },
   coach: coachEn,
   career: careerEn,
   common: {
@@ -81,13 +78,6 @@ export const en = {
     home: "Home",
     path: "My path",
     learn: "Learn",
-    learnTab: "Learn",
-    work: "Work",
-    people: "People",
-    profile: "Profile",
-    talent: "Talent",
-    listingsTab: "Listings",
-    careersTab: "Careers",
     interview: "Interview",
     career: "Career",
     jobs: "Jobs",
@@ -101,6 +91,7 @@ export const en = {
     main: "Main",
     top: "Top",
     menu: "Menu",
+    more: "More",
     language: "Language",
     pricing: "Pricing",
   },
@@ -763,8 +754,6 @@ export const bg: Dict = {
   jobs: jobsBg,
   quiz: quizBg,
   learn: learnBg,
-  learnGame: learnGameBg,
-  me: { publicProfile: "Публичен профил", listingsPremium: "Обяви / Премиум", admin: "Админ" },
   coach: coachBg,
   career: careerBg,
   common: {
@@ -832,13 +821,6 @@ export const bg: Dict = {
     home: "Начало",
     path: "Моят път",
     learn: "Уроци",
-    learnTab: "Учи",
-    work: "Работа",
-    people: "Хора",
-    profile: "Профил",
-    talent: "Таланти",
-    listingsTab: "Обяви",
-    careersTab: "Кариери",
     interview: "Интервю",
     career: "Кариера",
     jobs: "Позиции",
@@ -852,6 +834,7 @@ export const bg: Dict = {
     main: "Основна навигация",
     top: "Горно меню",
     menu: "Меню",
+    more: "Още",
     language: "Език",
     pricing: "Цени",
   },
