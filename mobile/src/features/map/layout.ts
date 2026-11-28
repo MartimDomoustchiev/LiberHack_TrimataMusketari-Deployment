@@ -26,18 +26,19 @@ export function stopLayout(width: number, x: number, row: number, milestone: boo
 }
 
 /** Leave enough scenery beyond the destination for even the last current stop to land at 40%. */
-export function endSpace(index: number, row: number, viewport: number) {
+export function endSpace(index: number, row: number, viewport: number, count = LESSONS_PER_STEP) {
   if (index < 0) return 0;
-  const remaining = (LESSONS_PER_STEP + 1 - index) * row - stopCenter(row) + 16;
+  const remaining = (count + 1 - index) * row - stopCenter(row) + 16;
   return Math.max(0, viewport * 0.6 - remaining);
 }
 
-export function layoutTrail(width: number, worldIndex: number, row: number, expandedAfter = -1, gap = 0) {
+export function layoutTrail(width: number, worldIndex: number, row: number, expandedAfter = -1, gap = 0,
+  count = LESSONS_PER_STEP) {
   const center = width / 2;
   const amplitude = Math.max(0, Math.min(center - 64, width * 0.24, 112));
   const direction = worldIndex % 2 === 0 ? 1 : -1;
   const turn = Math.PI / 2;
-  const points = Array.from({ length: LESSONS_PER_STEP + 1 }, (_, i): Knot => {
+  const points = Array.from({ length: count + 1 }, (_, i): Knot => {
     const phase = i * turn - Math.PI / 6;
     return {
       x: center + direction * amplitude * Math.sin(phase),

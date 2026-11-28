@@ -5,7 +5,6 @@
 export const strings = {
   bg: {
     // home
-    tab: 'Уроци',
     title: 'Учебен път',
     nextLesson: 'Следващ урок',
     continue: 'Продължи',
@@ -30,7 +29,7 @@ export const strings = {
       pendingNote: 'AI създава учебния ти път. Това може да отнеме минута или повече.',
       progress: ['Четем целта ти…', 'Търсим източници…', 'Планираме главите…', 'Пишем стъпките…', 'Почти готово…'],
       bridgeUnreachable: 'Не успяхме да се свържем с OneForAll. Опитай отново.',
-      unconfirmed: 'Не успяхме да потвърдим създаването на учебния път. Ако е създаден, ще се появи в раздел „Уроци“.',
+      unconfirmed: 'Не успяхме да потвърдим създаването на учебния път. Ако е създаден, ще се появи в раздел „Карта“.',
     },
     // lesson
     lessonTitle: 'Урок',
@@ -64,7 +63,6 @@ export const strings = {
     mentorNext: 'Следваща стъпка',
   },
   en: {
-    tab: 'Learn',
     title: 'Learning path',
     nextLesson: 'Next lesson',
     continue: 'Continue',
@@ -89,7 +87,7 @@ export const strings = {
       pendingNote: 'AI is writing your learning path. This can take a minute or longer.',
       progress: ['Reading your goal…', 'Finding sources…', 'Planning chapters…', 'Writing steps…', 'Almost ready…'],
       bridgeUnreachable: "Couldn't reach OneForAll. Please try again.",
-      unconfirmed: 'We couldn’t confirm that your learning path was created. If it was, it will appear in the Learn tab.',
+      unconfirmed: 'We couldn’t confirm that your learning path was created. If it was, it will appear in the Map tab.',
     },
     lessonTitle: 'Lesson',
     preparing: 'Getting your lesson ready…',

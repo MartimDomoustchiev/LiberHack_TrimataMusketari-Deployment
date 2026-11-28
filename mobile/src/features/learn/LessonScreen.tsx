@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot, styles } from '@/components';
@@ -8,15 +8,21 @@ import { useApp } from '@/lib/app-context';
 import { careerTheme } from '@/lib/career';
 import { useFeatureStrings } from '@/lib/feature-strings';
 import { theme } from '@/theme';
+import { learnMapStrings } from '../map/learn-strings';
+import { scoreStars } from '../map/model';
+import { strings as mapStrings } from '../map/strings';
+import { useMapMotion } from '../map/useMapMotion';
 import { GOLD, GOLD_INK, GOLD_SOFT, QuizIcon } from '../quiz/icons';
 import {
   BigButton, CloseButton, FeedbackPanel, IconBadge, KindLabel, OptionButton, ProgressTrack, Prompt, Spinner, useCountUp,
   type OptionLook, type Verdict,
 } from '../quiz/parts';
 import { strings as quizStrings } from '../quiz/strings';
+import { completionAfterAttempt } from './lesson-completion';
 import type { MentorNote } from './model';
 import { paragraphs } from './model';
 import { Notice, PreparingLine, QuitDialog } from './parts';
+import { ResultStars } from './ResultStars';
 import { ReviewTestButton } from './review/ReviewScreen';
 import { strings, type LearnStrings } from './strings';
 import { TutorButton } from './tutor/TutorSheet';
@@ -89,7 +95,7 @@ function MentorCard({ mentor, s }: { mentor: Mentor; s: LearnStrings }) {
 }
 
 function Lesson({ lessonId }: { lessonId: string }) {
-  const { data } = useApp();
+  const { data, language } = useApp();
   const s = useFeatureStrings(strings);
   const q = useFeatureStrings(quizStrings);
   const insets = useSafeAreaInsets();
@@ -98,7 +104,13 @@ function Lesson({ lessonId }: { lessonId: string }) {
   const [quitOpen, setQuitOpen] = useState(false);
   const [quitting, setQuitting] = useState(false);
   const pending = useRef<(() => void) | null>(null);
-  const xp = useCountUp(phase.name === 'done' ? phase.result.xp : 0);
+  const motion = useMapMotion();
+  const xp = useCountUp(motion === true && phase.name === 'done' ? phase.result.xp : 0);
+  const [learnBeforeResult, setLearnBeforeResult] = useState(data?.learn);
+  // Keep the pre-result snapshot even after the lesson refresh adds this attempt.
+  if (phase.name !== 'done' && learnBeforeResult !== data?.learn) setLearnBeforeResult(data?.learn);
+  const completion = useMemo(() => phase.name === 'done' && !phase.replay
+    ? completionAfterAttempt(learnBeforeResult, lessonId) : null, [phase, learnBeforeResult, lessonId]);
 
   const saving = phase.name === 'saving';
   const guarded = phase.name === 'exercise' && !quitting;
@@ -163,6 +175,9 @@ function Lesson({ lessonId }: { lessonId: string }) {
     </Notice>;
   } else if (phase.name === 'done' && lesson) {
     const { result, replay } = phase;
+    const reward = learnMapStrings[language];
+    const stars = scoreStars(result);
+    const interviewChapterId = completion?.interviewChapterId;
     body = <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: 24, gap: 20 }}>
         <View style={{ alignItems: 'center', gap: 12 }}>
@@ -170,6 +185,7 @@ function Lesson({ lessonId }: { lessonId: string }) {
             backgroundColor: theme.lavender }}>
             <Mascot theme={career} size={116} />
           </View>
+          <ResultStars key={result.attemptId} count={stars} label={mapStrings[language].starsLabel(stars)} motion={motion} />
           {result.perfect && <View style={{ ...styles.row, gap: 6, paddingHorizontal: 12, paddingVertical: 6,
             borderRadius: 14, backgroundColor: GOLD_SOFT, borderWidth: 1, borderColor: GOLD }}>
             <QuizIcon name="star" size={16} color={GOLD} filled />
@@ -179,12 +195,22 @@ function Lesson({ lessonId }: { lessonId: string }) {
           <Text style={{ ...styles.text, textAlign: 'center' }}>{lesson.title}</Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Stat icon={<QuizIcon name="bolt" size={22} color={theme.orange} filled />} value={`+${xp}`}
+          <Stat icon={<QuizIcon name="bolt" size={22} color={theme.orange} filled />}
+            value={`+${motion === false ? result.xp : xp}`}
             label={q.xpEarned} accessibilityLabel={q.xpEarnedLabel(result.xp)} />
           <Stat icon={<QuizIcon name="target" size={22} color={theme.success} />}
             value={`${result.correct}/${result.total}`} label={q.correctLabel}
             accessibilityLabel={q.score(result.correct, result.total)} />
         </View>
+        {completion?.stepComplete && <View style={{ gap: 6, borderRadius: 16, padding: 12, backgroundColor: GOLD_SOFT }}>
+          <Text accessibilityLiveRegion="polite" style={{ ...styles.bold, color: GOLD_INK, textAlign: 'center' }}>
+            {reward.stepComplete}
+          </Text>
+          {!!interviewChapterId && <>
+            <Text style={{ ...styles.text, textAlign: 'center' }}>{reward.chapterComplete}</Text>
+            <BigButton label={reward.takeInterview} onPress={() => router.push(`/learn/interview/${interviewChapterId}`)} />
+          </>}
+        </View>}
         {replay && <Text style={{ ...styles.muted, textAlign: 'center' }}>{s.replayNote}</Text>}
         <MentorCard mentor={mentor} s={s} />
       </ScrollView>

@@ -4,17 +4,26 @@ import Svg, { Path } from 'react-native-svg';
 import { styles } from '@/components';
 import { Ionicons } from '@/components/icons';
 import { theme } from '@/theme';
+import type { LearnWorld } from './learn-map';
+import type { LearnMapStrings } from './learn-strings';
 import type { World } from './model';
 import type { MapStrings } from './strings';
 
-export const WorldBanner = memo(function WorldBanner({ world, active, s }: {
-  world: World; active: boolean; s: MapStrings;
+export const WorldBanner = memo(function WorldBanner({ world, active, s, learnS }: {
+  world: World | LearnWorld; active: boolean; s: MapStrings; learnS: LearnMapStrings;
 }) {
   const { step, completed, lessons } = world;
   const text = active ? theme.card : theme.ink;
   const detail = active ? theme.onDark : theme.muted;
-  const soon = lessons[0].state === 'soon';
+  const soon = lessons[0]?.state === 'soon';
+  const learn = 'chapter' in world;
+  const chapter = learn && world.chapter.first ? world.chapter : null;
+  const flag = learn && step.done ? active ? theme.gold : theme.goldInk : detail;
   return <View style={banner.wrap}>
+    {chapter && <View style={banner.chapter}>
+      <Text style={banner.level}>{learnS.levels[chapter.level]}</Text>
+      <Text accessibilityRole="header" style={styles.title}>{chapter.title}</Text>
+    </View>}
     <View style={[banner.card, { backgroundColor: active ? theme.ink : theme.card }]}>
       <Svg width={112} height="100%" viewBox="0 0 112 100" preserveAspectRatio="none"
         style={banner.engraving} accessible={false}>
@@ -23,14 +32,14 @@ export const WorldBanner = memo(function WorldBanner({ world, active, s }: {
           fill="none" stroke={text} strokeWidth="1" opacity={active ? 0.09 : 0.06} />)}
       </Svg>
       <View style={banner.meta}>
-        <View style={banner.stage}><Ionicons name={step.done ? 'checkmark-circle' : 'flag'} size={15} color={detail} />
+        <View style={banner.stage}><Ionicons name={step.done ? 'checkmark-circle' : 'flag'} size={15} color={flag} />
           <Text style={[banner.kicker, { color: detail }]}>{s.stage(step.position).toLocaleUpperCase()}</Text>
         </View>
         <Text style={[banner.count, { color: detail }]}>{soon ? s.state.soon : s.progress(completed, lessons.length)}</Text>
       </View>
       <Text accessibilityRole="header" style={[styles.title, { color: text }]}>{step.title}</Text>
       <View style={[banner.track, { backgroundColor: active ? theme.muted : theme.border }]}>
-        <View style={[banner.fill, { width: `${100 * completed / lessons.length}%` }]} />
+        <View style={[banner.fill, { width: `${lessons.length ? 100 * completed / lessons.length : 0}%` }]} />
       </View>
     </View>
   </View>;
@@ -38,6 +47,9 @@ export const WorldBanner = memo(function WorldBanner({ world, active, s }: {
 
 const banner = StyleSheet.create({
   wrap: { backgroundColor: theme.background, paddingHorizontal: 20, paddingVertical: 8 },
+  chapter: { paddingVertical: 10, paddingHorizontal: 16, gap: 3, marginBottom: 6,
+    backgroundColor: theme.lavender, borderRadius: 18 },
+  level: { fontFamily: 'Onest_700Bold', fontSize: 12, color: theme.violet },
   card: { borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16, gap: 7, overflow: 'hidden',
     borderWidth: 1, borderColor: theme.border },
   engraving: { position: 'absolute', right: 0, top: 0 },
