@@ -13,18 +13,18 @@ import {
 } from '../../quiz/parts';
 import { strings as quizStrings } from '../../quiz/strings';
 import { Notice, PreparingLine } from '../parts';
-import { reviewProgress, reviewScore, type QuestionState, type ReviewFeedback, type ReviewSummary } from './model';
+import { reviewProgress, reviewScore, type ReviewFeedback, type ReviewSummary } from './model';
 import { strings, type ReviewStrings } from './strings';
 import { useReviewTest, type Failure } from './useReviewTest';
 
 function leave() {
   if (router.canGoBack()) router.back();
-  else router.replace('/');
+  else router.replace('/map');
 }
 
 /** From the summary the learner is done with the exercise: back to the path, not to the exercise result below. */
 function toPath() {
-  router.dismissTo('/');
+  router.dismissTo('/map');
 }
 
 /** The button on the exercise result (LessonScreen) that opens this test. The server decides whether there is anything to review. */

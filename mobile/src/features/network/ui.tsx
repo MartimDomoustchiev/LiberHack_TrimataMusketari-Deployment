@@ -125,13 +125,13 @@ export function Segments<T extends string>({ value, options, onChange }: {
         accessibilityLabel={option.badge ? `${option.label}, ${option.badge}` : option.label}
         onPress={() => onChange(option.value)}
         style={{ flex: 1, minHeight: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center',
-          flexDirection: 'row', gap: 5, paddingHorizontal: 2,
+          flexDirection: 'row', flexWrap: 'wrap', gap: 5, paddingHorizontal: 2, paddingVertical: 4,
           backgroundColor: active ? theme.card : 'transparent',
           shadowColor: theme.ink, shadowOpacity: active ? 0.06 : 0, shadowRadius: 4,
           shadowOffset: { width: 0, height: 1 }, elevation: active ? 1 : 0 }}>
-        <Text numberOfLines={1} style={{ fontFamily: active ? 'Onest_700Bold' : 'Onest_600SemiBold', fontSize: 13,
+        <Text style={{ flexShrink: 1, textAlign: 'center', fontFamily: active ? 'Onest_700Bold' : 'Onest_600SemiBold', fontSize: 13,
           color: active ? theme.ink : theme.muted }}>{option.label}</Text>
-        {!!option.badge && <View style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5,
+        {!!option.badge && <View style={{ minWidth: 18, minHeight: 18, borderRadius: 9, paddingHorizontal: 5,
           backgroundColor: theme.brand, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 11, color: '#fff' }}>{option.badge}</Text>
         </View>}

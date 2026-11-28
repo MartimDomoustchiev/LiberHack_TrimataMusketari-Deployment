@@ -5,7 +5,7 @@ import { useApp } from '@/lib/app-context';
 
 export default function LearnListScreen() {
   const { data, language } = useApp();
-  if (!data?.learn) return <Redirect href="/" />;
+  if (!data?.learn) return <Redirect href="/map" />;
   return <>
     <Stack.Screen options={{ title: learnMapStrings[language].listTitle }} />
     <LearnHome tab={false} />

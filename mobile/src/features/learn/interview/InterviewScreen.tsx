@@ -23,7 +23,7 @@ import { useInterview, type Busy } from './useInterview';
 
 function leave() {
   if (router.canGoBack()) router.back();
-  else router.replace('/');
+  else router.replace('/map');
 }
 
 function positionLabel(s: InterviewStrings, session: InterviewSession) {

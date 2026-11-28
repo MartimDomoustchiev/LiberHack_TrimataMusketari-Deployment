@@ -1,15 +1,15 @@
 import { HubMenu } from '@/features/hub/HubMenu';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { LearnStatusPill } from '@/features/map/LearnStatusPill';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { HeroPanel } from '@/components/HeroPanel';
 import { Ionicons } from '@/components/icons';
 import { Medallion } from '@/components/Medallion';
-import { Action, Card, IconName, Mascot, Screen, StatusPill, styles } from '@/components';
+import { Action, Card, IconName, Mascot, Screen, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { careerTheme, careerThemes } from '@/lib/career';
 import { TranslationKey } from '@/lib/i18n';
 import { calculateProgress } from '@/lib/progress';
 import { supabase } from '@/lib/supabase';
-import { openWeb } from '@/lib/ui';
 import { theme } from '@/theme';
 
 function BadgeMedallion({ title, unlocked, progress, icon, columns, state }: {
@@ -26,7 +26,7 @@ function BadgeMedallion({ title, unlocked, progress, icon, columns, state }: {
   </View>;
 }
 export default function Profile() {
-  const { data, t, language, setLanguage } = useApp();
+  const { data, t, language } = useApp();
   const { width, fontScale } = useWindowDimensions();
   if (!data) return null;
   const selectedTheme = careerTheme(data.path?.dream ?? '');
@@ -37,7 +37,7 @@ export default function Profile() {
   const bg = language === 'bg';
   const columns = Math.max(1, Math.min(4, Math.floor((width - 40) / (96 * fontScale))));
   const done = data.steps.filter(step => step.done).length;
-  return <Screen tab><StatusPill /><Text accessibilityRole="header" style={styles.heading}>
+  return <Screen tab><LearnStatusPill /><Text accessibilityRole="header" style={styles.heading}>
     {bg ? 'Награди и профил' : 'Rewards & profile'}</Text>
     <HeroPanel tone="violet" art={<Mascot theme={selectedTheme} standing size={86} />}>
       <Text style={styles.muted}>{t('mascot')}</Text>
@@ -55,19 +55,7 @@ export default function Profile() {
         columns={columns} state={badge.unlocked ? t('done') : bg ? 'Заключено' : 'Locked'} icon={icons[index]} />)}
     </Card>
     <HubMenu />
-    <Card><Text style={styles.title}>{language === 'bg' ? 'Език и изход' : 'Language & sign out'}</Text>
-      <Text style={styles.muted}>{t('language')}</Text>
-      <View style={{ ...styles.row, backgroundColor: theme.background, borderRadius: 14, padding: 4 }}>
-        {(['bg', 'en'] as const).map(value => <Pressable key={value} accessibilityRole="button"
-          accessibilityLabel={value === 'bg' ? 'Български' : 'English'}
-          accessibilityState={{ selected: language === value }} onPress={() => void setLanguage(value)}
-          style={{ flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 10,
-            backgroundColor: language === value ? theme.card : 'transparent' }}>
-          <Text style={styles.bold}>{value === 'bg' ? 'БГ' : 'EN'}</Text></Pressable>)}
-      </View>
-      <Action secondary label={t('website')} onPress={() => void openWeb('')} />
-      <Action secondary label={t('signOut')} onPress={() => void supabase.auth.signOut()} />
-    </Card>
+    <Action secondary label={t('signOut')} onPress={() => void supabase.auth.signOut()} />
   </Screen>;
 }
 
