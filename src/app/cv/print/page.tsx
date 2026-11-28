@@ -5,15 +5,24 @@ import { PrintButton } from "@/components/print-button";
 import { EmptyState, btnGhost } from "@/components/ui";
 import type { Cv } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
+import { isV3Enabled } from "@/lib/contracts/flags";
+import { loadCvDocument } from "@/lib/cv-export/load";
+import { EuropassPrint } from "./europass";
 
+/** Localize the print page title. */
 export async function generateMetadata() {
   const { t } = await getT();
   return { title: t.titles.myCv };
 }
 
-export default async function CvPrintPage() {
+/** Show the saved CV using the requested print layout when available. */
+export default async function CvPrintPage({ searchParams }: PageProps<"/cv/print">) {
   const { supabase, user, profile } = await requireOnboarded();
-  const { t } = await getT();
+  const { t, lang } = await getT();
+  if (isV3Enabled() && (await searchParams).layout === "europass") {
+    const document = await loadCvDocument({ supabase, user, profile, lang });
+    return <EuropassPrint cv={document} missingMessage={t.coach.cvExport.errors.missing} />;
+  }
   const { data: cv } = await supabase.from("cvs").select("*").eq("user_id", user.id).maybeSingle<Cv>();
   // shown on the page itself (a redirect here would be streamed under the loading screen and look like a blank page)
   if (!cv || (!cv.summary && cv.bullets.length === 0 && cv.skills.length === 0)) {
