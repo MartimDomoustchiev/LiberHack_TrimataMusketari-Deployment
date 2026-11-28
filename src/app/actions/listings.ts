@@ -11,6 +11,7 @@ import { takeAiQuota } from "@/lib/ai/usage";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
 import { draftCoverLetter, MAX_LETTER } from "@/lib/ai/cover";
 import { moderationError } from "@/lib/moderation";
+import { stepCoversSkill } from "@/lib/paths";
 import {
   CATEGORIES,
   EMPLOYER_STATUSES,
@@ -250,12 +251,13 @@ export async function addSkillsToPath(listingId: string, _prev: AddSkillsState, 
 
   const missing = skillMatch((listing.skills as string[]) ?? [], profile.skills).missing.slice(0, 5);
   const { data: steps } = await supabase.from("path_steps").select("title, position").eq("path_id", path.id).order("position", { ascending: false });
-  const existing = new Set((steps ?? []).map((s) => String(s.title).toLowerCase()));
+  const existing = (steps ?? []).map((s) => String(s.title).toLowerCase());
   let position = (steps?.[0]?.position as number | undefined) ?? 0;
   const rows = missing
-    .map((skill) => t.jobs.learnStep(skill).slice(0, 80))
-    .filter((title) => !existing.has(title.toLowerCase()))
-    .map((title) => ({ path_id: path.id, position: ++position, title, description: t.jobs.learnStepBody(String(listing.title)).slice(0, 400) }));
+    .map((skill) => ({ skill, title: t.jobs.learnStep(skill).slice(0, 80) }))
+    // Exact matches still catch titles cut short by the length limit.
+    .filter(({ skill, title }) => !existing.some((step) => step === title.toLowerCase() || stepCoversSkill(step, skill)))
+    .map(({ title }) => ({ path_id: path.id, position: ++position, title, description: t.jobs.learnStepBody(String(listing.title)).slice(0, 400) }));
   if (rows.length) {
     const { error } = await supabase.from("path_steps").insert(rows);
     if (error) {
