@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, FileText, House, Route, UserRound } from "lucide-react";
+import { BriefcaseBusiness, FileText, House, Route } from "lucide-react";
 import { activePage, activeSection, hidesTabs, type NavSection, type SectionId } from "@/lib/sections";
 
 const ICONS: Record<SectionId, typeof House> = {
-  home: House, path: Route, work: BriefcaseBusiness, cv: FileText, profile: UserRound,
+  home: House, path: Route, work: BriefcaseBusiness, cv: FileText,
 };
 
-/** Desktop (lg+): the five sections in the header. */
+/** Desktop (lg+): the sections in the header. */
 export function HeaderSections({ sections }: { sections: NavSection[] }) {
   const pathname = usePathname();
   const current = activeSection(pathname, sections);
@@ -57,7 +57,7 @@ export function SectionTabs({ sections, label }: { sections: NavSection[]; label
   );
 }
 
-/** Phones and tablets (below lg): the five sections as a bottom tab bar. */
+/** Phones and tablets (below lg): the sections as a bottom tab bar. */
 export function BottomTabs({ sections, label }: { sections: NavSection[]; label: string }) {
   const pathname = usePathname();
   if (hidesTabs(pathname)) return null;

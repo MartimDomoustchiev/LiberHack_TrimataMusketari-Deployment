@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogOut, Pencil, Settings } from "lucide-react";
 import { SubmitButton } from "@/components/action-form";
-import { changeCompany, changeName, updateDiscoverable, updateSettings } from "@/app/actions/profile";
+import { changeName, updateDiscoverable, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount } from "@/app/actions/account";
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
@@ -243,30 +243,11 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </section>
       </Card>
 
-      <Section id="company-title" title={S.company} sub={S.companySub}>
-        {/* a company is just a name here: with it, "My company" appears in the menu and listings can be posted */}
-        <InlineEditor
-          className={bubble}
-          summaryClassName={bubbleSummary}
-          summary={<BubbleRow label={S.companyLabel} value={profile.company_name || S.notSet} change={S.change} />}
-          action={changeCompany}
-          submitLabel={S.companySave}
-          pendingLabel={t.common.saving}
-          cancelLabel={t.common.cancel}
-          formClassName={bubbleForm}
-          showSavedMessage
-        >
-          <div>
-            <label htmlFor="company-name" className={label}>{S.companyLabel}</label>
-            <input id="company-name" name="company_name" defaultValue={profile.company_name} maxLength={100} autoComplete="organization" className={input} />
-            <p className={hint}>{S.companyHint}</p>
-          </div>
-        </InlineEditor>
-        {hasCompany(profile) && (
-          <Link href="/company" className={textLink}>
-            {S.companyGo} →
-          </Link>
-        )}
+      <Section id="company-title" title={S.company} sub={S.companyLinkSub}>
+        {/* the company is changed in "My company -> Company settings", not here; this only leads there */}
+        <Link href="/company/settings" className={btnGhost}>
+          {hasCompany(profile) ? `${S.companyLinkManage}: ${profile.company_name}` : S.addCompany}
+        </Link>
       </Section>
 
       <Section id="account-title" title={S.account} sub={S.accountSub}>

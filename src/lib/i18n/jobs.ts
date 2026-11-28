@@ -227,6 +227,8 @@ export const jobsEn = {
   listingsEmptyBody: "Post your first internship. It takes about 3 minutes.",
   companySub: "Your listings. Candidates write to you from the listing, and you answer in Messages.",
   companyEdit: "Company settings",
+  aboutCompany: "About the company",
+  companySite: "Website",
   companyConversations: (n: number) => `${n} ${plural(n, "conversation", "conversations")}`,
   viewOnBoard: "View on board",
 
@@ -504,6 +506,8 @@ export const jobsBg: JobsDict = {
   listingsEmptyBody: "Публикувай първия си стаж. Отнема около 3 минути.",
   companySub: "Твоите обяви. Кандидатите ти пишат от обявата, а ти отговаряш в Съобщения.",
   companyEdit: "Настройки на компанията",
+  aboutCompany: "За компанията",
+  companySite: "Уебсайт",
   companyConversations: (n) => `${n} ${n === 1 ? "разговор" : "разговора"}`,
   viewOnBoard: "Виж в стажовете",
 

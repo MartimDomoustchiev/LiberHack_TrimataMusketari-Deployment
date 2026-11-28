@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   applyBoardFilters, APPLICATION_STATUSES, canWithdraw, clearedFilters, companyInitials, daysAgo, dreamCategory,
   formatPay, hasFilters, initialFilters, isFresh, isLive, isSentRedirect, isUuid, letterLength, logoTone,
-  mapMatchCount, matchTone, mergePage, searchWords, skillMatch, skillsAlreadyOnPath,
+  mapMatchCount, matchTone, mergePage, searchWords, skillMatch, skillsAlreadyOnPath, websiteHost,
   type Filters, type ListingCard,
 } from '../src/features/internships/listings';
 
@@ -141,3 +141,12 @@ describe('presentation and tracker', () => {
     expect(isUuid('../etc')).toBe(false);
   });
 });
+
+describe('websiteHost', () => {
+  it('shows the host of a company website without www', () => {
+    expect(websiteHost('https://www.acme.example/team')).toBe('acme.example');
+    expect(websiteHost('http://acme.example')).toBe('acme.example');
+    expect(websiteHost('not a link')).toBe('not a link');
+  });
+});
+

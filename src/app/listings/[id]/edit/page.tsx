@@ -17,7 +17,7 @@ export async function generateMetadata() {
 
 export default async function EditListingPage({ params }: PageProps<"/listings/[id]/edit">) {
   const [{ id }, { t }, { supabase, user, profile }] = await Promise.all([params, getT(), requireOnboarded()]);
-  if (!hasCompany(profile)) redirect("/settings");
+  if (!hasCompany(profile)) redirect("/company/settings");
   if (!UUID.test(id)) notFound();
   const { data: l } = await supabase.from("listings").select(LISTING_COLUMNS).eq("id", id).eq("employer_id", user.id).maybeSingle<Listing>();
   if (!l) notFound();

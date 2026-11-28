@@ -73,7 +73,7 @@ export default function CompanyScreen() {
       <Text accessibilityRole="header" style={styles.title}>{company || s.title}</Text>
       <Text style={styles.muted}>{s.sub}</Text>
       <Action label={s.postListing} onPress={() => router.push('/company/new')} />
-      <Action secondary label={s.companySettings} onPress={() => router.push('/settings')} />
+      <Action secondary label={s.companySettings} onPress={() => router.push('/company/settings')} />
     </Card>
     {shown && <Notice text={shown.text} tone={shown.error ? 'error' : 'success'} />}
     {read.error && !data && <LoadFailure retry={() => void read.reload()} />}

@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { callAction, type BridgeResponse } from '@/lib/bridge';
@@ -11,7 +11,7 @@ import { loadDetail, loadMe, type Detail as DetailData, type Me } from './data';
 import { placeLabel } from './format';
 import { useActionLock, useFocusedRead } from './hooks';
 import { Glyph, type GlyphName } from './icons';
-import { daysAgo, formatPay, isLive, skillMatch, skillsAlreadyOnPath } from './listings';
+import { daysAgo, formatPay, isLive, skillMatch, skillsAlreadyOnPath, websiteHost } from './listings';
 import { formatDay, postedLabel, strings } from './strings';
 import { Logo, MatchPill, Notice, Pill, ReadState, StatusBadge, TextLink, tones, ui } from './ui';
 
@@ -238,11 +238,15 @@ export default function ListingDetail() {
       <Card style={{ gap: 6 }}>
         <Text style={ui.label}>{s.companyProfile}</Text>
         <Text style={styles.title}>{l.company}</Text>
-        <View style={[styles.row, { gap: 5 }]}>
-          <Glyph name="verified" size={16} color={tones.lagoon.fg} />
-          <Text style={[ui.small, { color: tones.lagoon.fg }]}>{s.verifiedEmployer}</Text>
-        </View>
         <Text style={styles.bold}>{s.openRoles(detail.openRoles)}</Text>
+        {!!detail.about && <View style={{ gap: 2, marginTop: 6 }}>
+          <Text style={ui.label}>{s.aboutCompany}</Text>
+          <Text style={[styles.text, { lineHeight: 21 }]}>{detail.about}</Text>
+        </View>}
+        {/^https?:\/\//i.test(detail.website) && <Pressable accessibilityRole="link" accessibilityLabel={detail.website}
+          onPress={() => void Linking.openURL(detail.website)} style={{ minHeight: 44, justifyContent: 'center' }}>
+          <Text style={[styles.bold, { color: theme.brand }]}>{websiteHost(detail.website)}</Text>
+        </Pressable>}
       </Card>
     </ScrollView>
     <View style={{ backgroundColor: theme.card, borderTopWidth: 1, borderColor: theme.border,
