@@ -5,9 +5,9 @@ import type { z } from "zod";
 import { cooldownMs, withModelFallback } from "./model";
 
 /**
- * Claude for the learning path (ALE-1). Two jobs, two models:
- * - "path": the whole path skeleton, once per path, where quality matters -> Claude Opus 5.5
- * - "lesson": lesson text and exercises, once per lesson and language, where speed matters -> Claude Sonnet 5.5
+ * Claude for the learning path (ALE-1). Two jobs, two models (the team's choice; override with env vars):
+ * - "path": the whole path skeleton, once per path -> Claude Haiku 5.5 at high effort
+ * - "lesson": lesson text and exercises, once per lesson and language -> Claude Sonnet 5.5 at medium effort
  *
  * Calls go through the official Anthropic SDK with native structured output (`output_config.format`).
  * These models reject forced tool calls and sampling parameters (temperature etc.), so neither is sent,
@@ -19,9 +19,17 @@ export type ClaudeTask = "path" | "lesson";
 export type Effort = "low" | "medium" | "high";
 
 export const CLAUDE_DEFAULT_MODEL: Record<ClaudeTask, string> = {
-  path: "claude-opus-5-5",
+  path: "claude-haiku-5-5",
   lesson: "claude-sonnet-5-5",
 };
+
+/**
+ * Whether the model has Anthropic's server-side refusal fallback. Haiku has none: with `fallbacks: "default"` a decline
+ * just stays declined and an explicit list is rejected, so it isn't sent. Our own Gemini fallback covers declines either way.
+ */
+export function hasServerFallback(model: string): boolean {
+  return !model.startsWith("claude-haiku");
+}
 
 const DEFAULT_EFFORT: Record<ClaudeTask, Effort> = { path: "high", lesson: "medium" };
 const DEFAULT_BUDGET_MS: Record<ClaudeTask, { claudeMs: number; totalMs: number }> = {
@@ -87,9 +95,8 @@ async function viaClaude<S extends z.ZodType>(
       system: req.system,
       messages: [{ role: "user", content: req.prompt }],
       output_config: { effort: req.effort ?? DEFAULT_EFFORT[req.task], format: betaZodOutputFormat(req.schema) },
-      // A safety decline is re-run server-side on the model Anthropic recommends for that category.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      // A safety decline is re-run server-side on the model Anthropic recommends for that category (not on Haiku).
+      ...(hasServerFallback(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     },
     { timeout: timeoutMs, maxRetries: 1 },
   );

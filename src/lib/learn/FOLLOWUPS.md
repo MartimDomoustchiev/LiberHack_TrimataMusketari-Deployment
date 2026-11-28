@@ -64,9 +64,9 @@ Last updated 2026-11-28 (follow-ups pass after ALE-3 to ALE-6 were merged).
 7. **Real targets and levels (needs Denislav's DEN-3).** `generatePathSkeleton()` takes a `PathTarget` and a `SkillLevels`
    map. Today the only source is `targetFromDream()` (no requirements, so OpenAlex is searched by the job title only) and
    an empty map. Pass Denislav's `JobProfile` and `skillLevels()` of the user's `skill_evidence` instead.
-9. **Claude live.** No `ANTHROPIC_API_KEY` on Aleksandar's laptop yet, so Claude has only been tested with a fake client.
+9. **Claude live.** Models chosen by the team: Claude Haiku 5.5 at high effort for the path, Claude Sonnet 5.5 at medium effort for lessons. So far Claude has only been tested with a fake client (no key in `.env` yet).
    Once the key is in `.env`: run frontend developer, graphic designer and nurse through `generatePathSkeleton()`, save one
-   result as `tests/fixtures/v3/path-skeleton.json`, and check quality, time and cost. Opus 5.5's thinking counts toward
+   result as `tests/fixtures/v3/path-skeleton.json`, and check quality, time and cost. Claude's thinking counts toward
    `max_tokens` (16,000 now); if answers get cut off (`max_tokens` stop reason, logged as a fallback), raise it and switch
    the path call to streaming.
 12. **Gemini fallback quality** (live run on 2026-11-28, `gemini-3.5-flash-lite`, "Frontend developer", 4.6 s): the

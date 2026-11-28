@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { claudeModelFor, generateStructured, resetClaudeCooldowns, type ClaudeClient, type StructuredOptions } from "@/lib/ai/claude";
+import { claudeModelFor, generateStructured, hasServerFallback, resetClaudeCooldowns, type ClaudeClient, type StructuredOptions } from "@/lib/ai/claude";
 
 const Schema = z.object({ steps: z.array(z.object({ title: z.string() })) });
 const req = { task: "path" as const, system: "You plan careers.", prompt: "Dream: nurse", schema: Schema };
@@ -21,10 +21,16 @@ afterEach(() => {
 });
 
 describe("claudeModelFor", () => {
-  it("uses Opus 5.5 for the path and Sonnet 5.5 for lessons, with overrides", () => {
-    expect(claudeModelFor("path", env)).toBe("claude-opus-5-5");
+  it("uses Haiku 5.5 for the path and Sonnet 5.5 for lessons, with overrides", () => {
+    expect(claudeModelFor("path", env)).toBe("claude-haiku-5-5");
     expect(claudeModelFor("lesson", env)).toBe("claude-sonnet-5-5");
     expect(claudeModelFor("lesson", { ...env, CLAUDE_LESSON_MODEL: " claude-opus-5-5 " })).toBe("claude-opus-5-5");
+  });
+
+  it("sends Anthropic's server-side fallback to every model except Haiku", () => {
+    expect(hasServerFallback("claude-haiku-5-5")).toBe(false);
+    expect(hasServerFallback("claude-sonnet-5-5")).toBe(true);
+    expect(hasServerFallback("claude-opus-5-5")).toBe(true);
   });
 
   it("returns null without an Anthropic key", () => {
@@ -37,16 +43,26 @@ describe("generateStructured", () => {
   it("returns Claude's parsed output and sends no sampling, thinking or forced-tool parameters", async () => {
     const { client, parse } = fakeClient({ stop_reason: "end_turn", parsed_output: { steps: [{ title: "Learn anatomy" }] } });
     const result = await generateStructured(req, { client, env, fallback });
-    expect(result).toEqual({ output: { steps: [{ title: "Learn anatomy" }] }, via: "claude", model: "claude-opus-5-5" });
+    expect(result).toEqual({ output: { steps: [{ title: "Learn anatomy" }] }, via: "claude", model: "claude-haiku-5-5" });
     expect(geminiFallback).not.toHaveBeenCalled();
 
     const [params, options] = parse.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
-    expect(params.model).toBe("claude-opus-5-5");
+    expect(params.model).toBe("claude-haiku-5-5");
+    expect((params.output_config as { effort: string }).effort).toBe("high");
+    // Haiku has no server-side fallback, so neither the beta nor the parameter is sent
+    for (const banned of ["temperature", "top_p", "top_k", "thinking", "tool_choice", "tools", "fallbacks", "betas"]) expect(params).not.toHaveProperty(banned);
+    expect(options).toMatchObject({ maxRetries: 1 });
+  });
+
+  it("writes lessons with Sonnet 5.5 at medium effort, with the server-side fallback", async () => {
+    const { client, parse } = fakeClient({ stop_reason: "end_turn", parsed_output: { steps: [] } });
+    const result = await generateStructured({ ...req, task: "lesson" }, { client, env, fallback });
+    expect(result.model).toBe("claude-sonnet-5-5");
+    const [params] = parse.mock.calls[0] as unknown as [Record<string, unknown>];
+    expect(params.model).toBe("claude-sonnet-5-5");
+    expect((params.output_config as { effort: string }).effort).toBe("medium");
     expect(params.fallbacks).toBe("default");
     expect(params.betas).toEqual(["server-side-fallback-2026-07-01"]);
-    expect((params.output_config as { effort: string }).effort).toBe("high");
-    for (const banned of ["temperature", "top_p", "top_k", "thinking", "tool_choice", "tools"]) expect(params).not.toHaveProperty(banned);
-    expect(options).toMatchObject({ maxRetries: 1 });
   });
 
   it("falls back to Gemini when Claude refuses, runs out of tokens or returns nothing parsable", async () => {
