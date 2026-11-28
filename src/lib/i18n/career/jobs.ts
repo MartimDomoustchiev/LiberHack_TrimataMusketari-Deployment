@@ -1,0 +1,151 @@
+/**
+ * Texts for the jobs part (Denislav): job search, link import and the job pages.
+ * Add keys to BOTH objects: the Bulgarian one is typed from the English one.
+ * Informal "ти", gender-neutral, no emoji. Everything here is a plain string (placeholders like {site} are filled by
+ * `fill()` from `@/lib/jobs/format`), so the whole object can be passed to client components as a prop.
+ */
+export const jobsEn = {
+  pageTitle: "Find a job",
+  pageSubtitle: "Search several job sites at once, or paste a link to one post. You see how well you fit and what to learn next.",
+  ownSite: "OneForAll",
+
+  searchTitle: "Search jobs",
+  searchLabel: "What work are you looking for?",
+  searchPlaceholder: "e.g. junior developer",
+  searchButton: "Search",
+  searchBusy: "Searching…",
+  searchHint: "Results appear as each site answers. Every post links to the original.",
+
+  linkTitle: "Paste a job link",
+  linkLabel: "Link to a job post",
+  linkPlaceholder: "https://…",
+  linkButton: "Read the post",
+  linkBusy: "Reading the job post…",
+  linkHint: "If a site can't be read automatically, you can paste the job text instead.",
+  pasteInstead: "We can't open this link. Paste the job text instead.",
+  linkFailed: "We couldn't read that post. Paste the job text instead.",
+
+  pasteTitle: "Paste the job text",
+  pasteLabel: "Job text (the first line is the title)",
+  pastePlaceholder: "Junior developer\nWe are looking for someone who…",
+  pasteButton: "Show my match",
+  pasteBusy: "Reading the text…",
+  pasteHint: "Nothing is fetched from any site. The text is only used to read the requirements.",
+  errPasteShort: "Paste a bit more text: a title and the description.",
+  errLinkEmpty: "Paste a link to a job post.",
+
+  errNotConfigured: "Job search isn't available yet.",
+  errLimit: "You've used today's searches. Try again tomorrow.",
+  errBusy: "Search is very busy right now. Try again a bit later.",
+  errInvalidKeyword: "Type at least two characters, including a letter or a digit.",
+  errNotReady: "This isn't available yet. Please try again later.",
+  errGeneric: "Something went wrong. Please try again.",
+
+  resultsTitle: "Results",
+  resultsNone: "No posts found for that word yet. Try another.",
+  resultsAllFailed: "None of the sites answered. Try again in a moment.",
+  summary: "Posts found: {n}. {done} of {total} sites answered.",
+  statusTitle: "Sites",
+  statusSearching: "{site}: searching…",
+  statusDone: "{site}: {n} found",
+  statusNone: "{site}: no results",
+  statusFailed: "{site} didn't answer",
+
+  cardMatch: "{n}% match",
+  cardMatchAria: "Match {n} percent",
+  cardOriginal: "Original post",
+  cardOriginalAria: "Open the original post on {site} in a new tab",
+  cardAlsoOn: "Also on: {sites}",
+  cardPosted: "Posted {date}",
+
+  detailBack: "Back to job search",
+  detailFoundOn: "Found on {site}",
+  detailOriginal: "Open the original post",
+  detailDescription: "Description from the post",
+  detailDescriptionNote: "Only you can see this.",
+  detailNoBar: "We couldn't tell the requirements from this post, so there's no match bar yet.",
+  detailPasted: "From text you pasted",
+  srNewTab: "(opens in a new tab)",
+
+  educateButton: "Educate me for this job",
+  educatePending: "Preparing…",
+  educateHint: "Adds what you're still missing for this job to your learning path.",
+  educateNotReady: "This isn't available yet. Soon you'll be able to add this job to your path.",
+  educateNoProfile: "We can't prepare a plan for this post yet.",
+  educateOk: "Steps added to your path: {n}.",
+  educateOpenPath: "Open my path",
+};
+
+export const jobsBg: typeof jobsEn = {
+  pageTitle: "Намери работа",
+  pageSubtitle: "Търси в няколко сайта за работа едновременно или постави линк към една обява. Виждаш доколко пасваш и какво още да научиш.",
+  ownSite: "OneForAll",
+
+  searchTitle: "Търси обяви",
+  searchLabel: "Каква работа търсиш?",
+  searchPlaceholder: "напр. junior разработчик",
+  searchButton: "Търси",
+  searchBusy: "Търся…",
+  searchHint: "Резултатите се появяват, щом всеки сайт отговори. Всяка обява води към оригинала.",
+
+  linkTitle: "Постави линк към обява",
+  linkLabel: "Линк към обява",
+  linkPlaceholder: "https://…",
+  linkButton: "Прочети обявата",
+  linkBusy: "Чета обявата…",
+  linkHint: "Ако даден сайт не може да се чете автоматично, можеш да поставиш текста на обявата.",
+  pasteInstead: "Не можем да отворим този линк. Постави текста на обявата.",
+  linkFailed: "Не успяхме да прочетем обявата. Постави текста на обявата.",
+
+  pasteTitle: "Постави текста на обявата",
+  pasteLabel: "Текст на обявата (първият ред е заглавието)",
+  pastePlaceholder: "Junior разработчик\nТърсим човек, който…",
+  pasteButton: "Покажи съвпадението",
+  pasteBusy: "Чета текста…",
+  pasteHint: "Нищо не се тегли от сайт. Текстът се ползва само за да се изчетат изискванията.",
+  errPasteShort: "Постави малко повече текст: заглавие и описание.",
+  errLinkEmpty: "Постави линк към обява.",
+
+  errNotConfigured: "Търсенето на работа още не е достъпно.",
+  errLimit: "Търсенията ти за днес свършиха. Опитай отново утре.",
+  errBusy: "Търсенето е много натоварено. Опитай малко по-късно.",
+  errInvalidKeyword: "Напиши поне два знака, сред които буква или цифра.",
+  errNotReady: "Това още не е достъпно. Опитай отново по-късно.",
+  errGeneric: "Нещо се обърка. Опитай отново.",
+
+  resultsTitle: "Резултати",
+  resultsNone: "Още няма обяви за тази дума. Опитай с друга.",
+  resultsAllFailed: "Нито един сайт не отговори. Опитай отново след малко.",
+  summary: "Намерени обяви: {n}. Отговориха {done} от {total} сайта.",
+  statusTitle: "Сайтове",
+  statusSearching: "{site}: търся…",
+  statusDone: "{site}: намерени {n}",
+  statusNone: "{site}: няма резултати",
+  statusFailed: "{site} не отговори",
+
+  cardMatch: "{n}% съвпадение",
+  cardMatchAria: "Съвпадение {n} процента",
+  cardOriginal: "Оригинална обява",
+  cardOriginalAria: "Отвори оригиналната обява в {site} в нов таб",
+  cardAlsoOn: "Също в: {sites}",
+  cardPosted: "Публикувана {date}",
+
+  detailBack: "Към търсенето",
+  detailFoundOn: "Намерена в {site}",
+  detailOriginal: "Отвори оригиналната обява",
+  detailDescription: "Описание от обявата",
+  detailDescriptionNote: "Виждаш го само ти.",
+  detailNoBar: "Не успяхме да разберем изискванията от тази обява, затова още няма лента със съвпадение.",
+  detailPasted: "От текст, който постави",
+  srNewTab: "(отваря се в нов таб)",
+
+  educateButton: "Подготви ме за тази работа",
+  educatePending: "Подготвям…",
+  educateHint: "Добавя към пътя ти това, което още ти липсва за тази работа.",
+  educateNotReady: "Това още не е достъпно. Скоро ще можеш да добавиш тази работа към пътя си.",
+  educateNoProfile: "Още не можем да подготвим план за тази обява.",
+  educateOk: "Добавени стъпки към пътя ти: {n}.",
+  educateOpenPath: "Към пътя ми",
+};
+
+export type JobsLabels = typeof jobsEn;

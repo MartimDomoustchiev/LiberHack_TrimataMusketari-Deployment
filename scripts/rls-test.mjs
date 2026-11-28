@@ -416,6 +416,10 @@ for (const f of [
   "20261129000017_quiz_six_lessons",
   v3Migration,
   "20261129000019_interview_sessions",
+  "20261129000020_v3_jobs",
+  "20261129000050_v3_path_save",
+  "20261129000051_v3_path_append",
+  "20261129000052_v3_finish_exercise",
 ]) {
   await db.exec(readFileSync(fileURLToPath(new URL(`../supabase/migrations/${f}.sql`, import.meta.url)), "utf8"));
 }
@@ -512,6 +516,12 @@ const v3Fixture = await db.query(`
     insert into public.job_interests (user_id, job_profile_id, liked_at) select $1, id, now() from job
   ), cache as (
     insert into public.openalex_cache (cache_key, payload) values ('design', '{}')
+  ), ad as (
+    insert into public.external_jobs (source, url, title) values ('dev.bg', 'https://dev.bg/company/jobads/x/', 'Designer')
+    returning id
+  ), run as (
+    insert into public.job_search_runs (user_id, source, keyword, status, result_ids)
+    select $1, 'dev.bg', 'designer', 'done', array[id] from ad
   )
   select job.id as job_id, chapter.id as chapter_id, step.id as step_id
   from job cross join chapter cross join step
@@ -522,11 +532,13 @@ const { job_id: v3Job, chapter_id: v3Chapter, step_id: v3Step } = v3Fixture.rows
 const v3Sql = readFileSync(new URL(`../supabase/migrations/${v3Migration}.sql`, import.meta.url), "utf8");
 await db.exec(v3Sql);
 check(true, "v3: migration reapplies with existing rows");
+await db.exec(readFileSync(new URL("../supabase/migrations/20261129000020_v3_jobs.sql", import.meta.url), "utf8"));
+check(true, "jobs: migration reapplies with existing rows");
 
 const v3PrivateTables = [
   "linkedin_imports", "skill_evidence", "path_chapters", "path_lessons", "lesson_progress",
   "lesson_attempts", "tutor_messages", "mentor_reviews", "review_tests", "chapter_interviews",
-  "compat_snapshots", "job_interests", "interview_sessions",
+  "compat_snapshots", "job_interests", "interview_sessions", "job_search_runs",
 ];
 for (const table of v3PrivateTables) {
   const rows = `select user_id from public.${table}`;
@@ -535,7 +547,7 @@ for (const table of v3PrivateTables) {
   r = await as(v3Other, rows);
   check(r.rows.length === 0, `v3: ${table} is private from other users`);
 }
-for (const table of [...v3PrivateTables, "job_profiles", "openalex_cache"]) {
+for (const table of [...v3PrivateTables, "job_profiles", "openalex_cache", "external_jobs"]) {
   check(await fails(() => asAnon(`select * from public.${table}`)), `v3: anon cannot read ${table}`);
   const insert = `insert into public.${table} select * from public.${table} where false`;
   check(await fails(() => as(v3Owner, insert)), `v3: authenticated cannot insert into ${table}`);
@@ -551,6 +563,34 @@ for (const table of [...v3PrivateTables, "job_profiles", "openalex_cache"]) {
 r = await as(v3Other, `select id from public.job_profiles`);
 check(r.rows.length === 1 && r.rows[0].id === v3Job, "v3: job profiles are shared with signed-in users");
 check(await fails(() => as(v3Owner, "select * from public.openalex_cache")), "v3: OpenAlex cache is server-only");
+check(await fails(() => as(v3Owner, "select * from public.external_jobs")), "jobs: scraped ads are server-only");
+check(await fails(() => asService(`insert into public.job_search_runs (user_id, source, keyword, url)
+  values ('${v3Owner}', 'dev.bg', 'designer', 'https://dev.bg/x')`)), "jobs: a run has a keyword or a link, not both");
+check(await fails(() => asService(`insert into public.job_search_runs (user_id, source)
+  values ('${v3Owner}', 'dev.bg')`)), "jobs: a run needs a keyword or a link");
+check(await fails(() => asService(`insert into public.job_search_runs (user_id, source, keyword, status)
+  values ('${v3Owner}', 'dev.bg', 'designer', 'stolen')`)), "jobs: run status is running, done or failed");
+await db.exec("begin");
+r = await asService(`insert into public.job_search_runs (user_id, source, keyword)
+  values ('${v3Owner}', 'linkedin.com', 'designer') returning id`);
+check(r.rows.length === 1, "jobs: a site id is its host name (linkedin.com)");
+await db.exec("rollback");
+for (const bad of ["Dev.bg", "dev_bg", "dev..bg", "-dev.bg", "dev.bg/x"]) {
+  check(await fails(() => asService(`insert into public.external_jobs (source, url, title)
+    values ('${bad}', 'https://example.com/${encodeURIComponent(bad)}', 'x')`)), `jobs: rejects the site id "${bad}"`);
+}
+// Aleksandar's write functions trust p_user, so only the server (service role) may call them.
+for (const fn of [
+  "public.save_v3_path(uuid, uuid, text, uuid, jsonb, jsonb, jsonb)",
+  "public.append_v3_chapter(uuid, uuid, jsonb, jsonb, jsonb)",
+  "public.finish_v3_exercise(uuid, uuid, jsonb, int, int, int, int, int, jsonb)",
+]) {
+  r = await db.query(`select has_function_privilege('authenticated', $1, 'EXECUTE') as auth,
+    has_function_privilege('anon', $1, 'EXECUTE') as anon,
+    has_function_privilege('service_role', $1, 'EXECUTE') as service`, [fn]);
+  const p = r.rows[0];
+  check(!p.auth && !p.anon && p.service, `v3: only the server can call ${fn.split("(")[0]}`);
+}
 
 r = await as(LC, `select p.target_job_id, s.chapter_id from public.paths p join public.path_steps s
   on s.path_id = p.id where s.id = '${qStep}'`);

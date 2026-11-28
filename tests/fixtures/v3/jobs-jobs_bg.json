@@ -1,0 +1,49 @@
+{
+  "_comment": "SYNTHETIC fixture: invented companies (Example Ltd, Sample Soft Ltd, Пример ЕООД) and made-up ad ids, no real ad and no real run. Its shape is written from the public page of the actor studio-amba/jobs-bg-scraper and is NOT verified against a real actor run (Day 0 spike). Items 1-3 are good ads; the last two are deliberately bad (a link on another host, and no title).",
+  "actor": "studio-amba/jobs-bg-scraper",
+  "items": [
+    {
+      "jobTitle": "Junior Software Developer",
+      "company": "Example Ltd",
+      "companyUrl": "https://www.jobs.bg/company/9000001",
+      "location": "София",
+      "salary": "3000 - 4000 BGN",
+      "jobType": "Пълно работно време",
+      "category": "IT",
+      "postedDate": "2026-11-05",
+      "jobDescription": "Търсим млад разработчик.\r\nРаботиш с екип от пет души.",
+      "requirements": "Познания по JavaScript и SQL.",
+      "url": "https://www.jobs.bg/job/9000001",
+      "sourceId": "9000001",
+      "scrapedAt": "2026-11-06"
+    },
+    {
+      "jobTitle": "Системен администратор",
+      "company": "Пример ЕООД",
+      "location": "Варна",
+      "salary": null,
+      "postedDate": "05.11.2026",
+      "jobDescription": "<p>Поддръжка на сървъри.</p>",
+      "requirements": ["Linux", "Мрежи", "Linux"],
+      "url": "https://www.jobs.bg/job/9000002?utm_source=feed",
+      "sourceId": 9000002
+    },
+    {
+      "jobTitle": "Sample Soft Ltd: Data Analyst",
+      "url": "https://www.jobs.bg/job/9000003"
+    },
+    {
+      "_comment": "BAD: the link is on another host that only looks like jobs.bg",
+      "jobTitle": "Data Analyst",
+      "company": "Example Ltd",
+      "url": "https://www.jobs.bg.evil.example/job/9000004",
+      "sourceId": "9000004"
+    },
+    {
+      "_comment": "BAD: no title",
+      "company": "Example Ltd",
+      "url": "https://www.jobs.bg/job/9000005",
+      "sourceId": "9000005"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, Check, ChevronRight, Search, X } from "lucide-react";
 import { ClearNotice } from "@/components/clear-notice";
 import { ListingRow } from "@/components/listing-ui";
+import { PositionsSection } from "@/components/career/positions-section";
 import { btnLg, chip } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
@@ -196,6 +197,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
           </nav>
         )}
       </section>
+      {profile && <PositionsSection userId={profile.id} variant="internships" />}
     </div>
   );
 }

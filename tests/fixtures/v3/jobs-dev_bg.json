@@ -1,0 +1,52 @@
+{
+  "_comment": "SYNTHETIC fixture: invented companies (Example Ltd, Test Studio Ltd, Sample Soft Ltd) and made-up ad ids, no real ad and no real run. Its shape is written from the public page of the actor unfenced-group/devbg-scraper and is NOT verified against a real actor run (Day 0 spike). Items 1-3 are good ads; the last two are deliberately bad (a link on another host, and no title).",
+  "actor": "unfenced-group/devbg-scraper",
+  "items": [
+    {
+      "jobId": 9000001,
+      "title": "Junior React Developer",
+      "url": "https://dev.bg/company/jobads/example-ltd-junior-react-developer/",
+      "companyName": "Example Ltd",
+      "companyUrl": "https://dev.bg/company/example-ltd/",
+      "datePosted": "2026-11-02",
+      "dateModified": "2026-11-03",
+      "description": "<p>HTML version, not used when the markdown is present.</p>",
+      "descriptionMarkdown": "We build web apps with React.\n\nYou will work with:\n- React\n- TypeScript",
+      "excerpt": "Short excerpt",
+      "categories": ["Frontend Development"],
+      "seniority": "0-2 години опит",
+      "locations": ["София"],
+      "workMode": "hybrid",
+      "techStack": ["React", "TypeScript", "react", "Git", "  ", 42],
+      "changeStatus": "NEW",
+      "contentHash": "0000000000000001"
+    },
+    {
+      "title": "QA Engineer &amp; Tester",
+      "url": "https://www.dev.bg/company/jobads/test-studio-ltd-qa-engineer/?utm_source=newsletter&utm_medium=email#apply",
+      "companyName": null,
+      "datePosted": "2026-11-04T09:30:00+02:00",
+      "description": "<p>Test web apps.</p><ul><li>Selenium</li><li>Cypress</li></ul><script>alert(1)</script>",
+      "locations": ["Пловдив", "София"],
+      "techStack": "Selenium, Cypress; Jira | Selenium",
+      "changeStatus": "NEW"
+    },
+    {
+      "title": "Sample Soft Ltd is hiring: Backend Developer",
+      "url": "https://dev.bg/company/jobads/sample-soft-ltd-backend-developer/"
+    },
+    {
+      "_comment": "BAD: the link is on another host that only looks like dev.bg",
+      "jobId": 9000004,
+      "title": "Backend Developer",
+      "url": "https://dev.bg.evil.example/company/jobads/example-ltd-backend-developer/",
+      "companyName": "Example Ltd"
+    },
+    {
+      "_comment": "BAD: no title",
+      "jobId": 9000005,
+      "url": "https://dev.bg/company/jobads/example-ltd-untitled/",
+      "companyName": "Example Ltd"
+    }
+  ]
+}
