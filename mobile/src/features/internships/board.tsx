@@ -12,6 +12,8 @@ import { useBoard } from './hooks';
 import { Glyph } from './icons';
 import { clearedFilters, hasFilters, initialFilters, KINDS, skillMatch, type Filters, type Kind } from './listings';
 import { strings } from './strings';
+import { searchQuery } from './web-search';
+import { WebSearchRow } from './web-search-row';
 import { Empty, ListingRow, ListingSkeleton, Notice, Segmented, ui } from './ui';
 
 // the field's border shows focus instead of the browser's inner outline
@@ -19,7 +21,7 @@ const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object
 
 /** The internship board (website: src/app/internships/page.tsx). */
 export default function Board() {
-  const { session, t } = useApp();
+  const { session, t, data, language } = useApp();
   const s = useFeatureStrings(strings);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [search, setSearch] = useState('');
@@ -50,6 +52,8 @@ export default function Board() {
     setFilters(previous => clearedFilters(previous));
   }
   const filtered = hasFilters(filters) || search.trim() !== '';
+  // links to other job sites: what is typed, else the user's dream job
+  const webQuery = searchQuery(search, data?.path?.dream, filters.kind, language);
   const loading = board.phase === 'loading';
 
   const header = <View style={{ gap: 14, paddingBottom: 4 }}>
@@ -93,6 +97,7 @@ export default function Board() {
       <Glyph name="close" size={15} color={theme.muted} />
       <Text style={[ui.small, { color: theme.muted }]}>{s.clear}</Text>
     </Pressable>}
+    <WebSearchRow query={webQuery} />
   </View>;
 
   let footer: React.ReactElement | undefined;
