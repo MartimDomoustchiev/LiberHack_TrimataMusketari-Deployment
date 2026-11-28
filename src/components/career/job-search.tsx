@@ -1,0 +1,179 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { Search } from "lucide-react";
+import { JobCard } from "@/components/career/job-card";
+import { Card, btn, input, label as labelClass } from "@/components/ui";
+import type { JobsLabels } from "@/lib/i18n/career/jobs";
+import type { JobCardData } from "@/lib/jobs/cards";
+import { fill } from "@/lib/jobs/format";
+import { mergeAndRank } from "@/lib/jobs/merge";
+import { pollRun, type RunResponse } from "@/lib/jobs/poll";
+import type { RunStatus } from "@/lib/jobs/types";
+
+type Site = { id: string; source: string; name: string; status: RunStatus; count: number };
+type StartResponse = { runs?: { id: string; source: string; name: string }[]; own?: JobCardData[]; error?: string };
+
+/** What went wrong with the start request, as a sentence from the strings. */
+function startError(status: number, code: string | undefined, labels: JobsLabels): string {
+  if (status === 400) return labels.errInvalidKeyword;
+  if (status === 429) return labels.errLimit;
+  if (code === "not-configured") return labels.errNotConfigured;
+  if (code === "busy") return labels.errBusy;
+  if (code === "not-ready") return labels.errNotReady;
+  return labels.errGeneric;
+}
+
+/**
+ * The search box and the live results. One POST starts the runs; then every run is polled on its own (see `pollRun`),
+ * and a site's ads appear the moment that site answers. All ads are merged, de-duplicated and ranked by compatibility
+ * in the browser (`mergeAndRank`). A site that fails or is too slow shows "didn't answer" and hides nothing else.
+ * Client component because of the polling; it gets plain-string labels as a prop (no functions cross the boundary).
+ */
+export function JobSearch({ labels, locale }: { labels: JobsLabels; locale: string }) {
+  const [keyword, setKeyword] = useState("");
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sites, setSites] = useState<Site[]>([]);
+  const [own, setOwn] = useState<JobCardData[]>([]);
+  const [byRun, setByRun] = useState<Record<string, JobCardData[]>>({});
+  /** The run ids of the current search (a new array for every search): the effect below polls them. */
+  const [runIds, setRunIds] = useState<string[]>([]);
+
+  // Polling: one loop per run, started when a search starts and stopped when the next one starts or the page closes.
+  useEffect(() => {
+    if (runIds.length === 0) return;
+    const controller = new AbortController();
+    for (const runId of runIds) {
+      void pollRun(
+        runId,
+        controller.signal,
+        (data: RunResponse) => {
+          setSites((prev) => prev.map((s) => (s.id === data.run.id ? { ...s, status: data.run.status, count: data.jobs.length } : s)));
+          if (data.run.status === "done") setByRun((prev) => ({ ...prev, [data.run.id]: data.jobs }));
+        },
+        () => setSites((prev) => prev.map((s) => (s.id === runId && s.status === "running" ? { ...s, status: "failed" } : s))),
+      );
+    }
+    return () => controller.abort();
+  }, [runIds]);
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (starting || sites.some((s) => s.status === "running")) return;
+    setStarting(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/jobs/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keyword }),
+        cache: "no-store",
+      });
+      const data = (await res.json().catch(() => null)) as StartResponse | null;
+      if (!res.ok || !data || !Array.isArray(data.runs)) {
+        // the other sites could not be searched, but our own listings still come back with the error
+        setError(startError(res.status, data?.error, labels));
+        setSites([]);
+        setRunIds([]);
+        setByRun({});
+        setOwn(Array.isArray(data?.own) ? data.own : []);
+        return;
+      }
+      setByRun({});
+      setOwn(Array.isArray(data.own) ? data.own : []);
+      setSites(data.runs.map((r) => ({ ...r, status: "running" as const, count: 0 })));
+      setRunIds(data.runs.map((r) => r.id));
+    } catch {
+      setError(labels.errGeneric);
+    } finally {
+      setStarting(false);
+    }
+  }
+
+  const running = sites.some((s) => s.status === "running");
+  const answered = sites.filter((s) => s.status !== "running").length;
+  const cards = useMemo(() => mergeAndRank([...own, ...Object.values(byRun).flat()], ["listing", ...sites.map((s) => s.source)]), [own, byRun, sites]);
+  const searched = sites.length > 0 || own.length > 0;
+  const allFailed = sites.length > 0 && !running && sites.every((s) => s.status === "failed");
+
+  function siteLine(site: Site): string {
+    if (site.status === "running") return fill(labels.statusSearching, { site: site.name });
+    if (site.status === "failed") return fill(labels.statusFailed, { site: site.name });
+    return site.count > 0 ? fill(labels.statusDone, { site: site.name, n: site.count }) : fill(labels.statusNone, { site: site.name });
+  }
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <h2 className="font-heading text-lg font-bold text-heading">{labels.searchTitle}</h2>
+        <form onSubmit={onSubmit} className="mt-3 space-y-3">
+          <div>
+            <label htmlFor="job-keyword" className={labelClass}>
+              {labels.searchLabel}
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="job-keyword"
+                name="keyword"
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                maxLength={80}
+                required
+                autoComplete="off"
+                placeholder={labels.searchPlaceholder}
+                className={input}
+              />
+              <button type="submit" disabled={starting || running} aria-busy={starting || running} className={`${btn} shrink-0 aria-busy:cursor-wait`}>
+                <Search size={16} aria-hidden="true" />
+                {starting || running ? labels.searchBusy : labels.searchButton}
+              </button>
+            </div>
+            <p className="mt-1.5 text-xs text-muted">{labels.searchHint}</p>
+          </div>
+          {error && (
+            <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+              {error}
+            </p>
+          )}
+        </form>
+      </Card>
+
+      {searched && (
+        <section aria-labelledby="job-results-title" className="space-y-3">
+          <h2 id="job-results-title" className="font-heading text-lg font-bold text-heading">
+            {labels.resultsTitle}
+          </h2>
+          {sites.length > 0 && (
+          <ul aria-label={labels.statusTitle} className="flex flex-wrap gap-2">
+            {sites.map((site) => (
+              <li
+                key={site.id}
+                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                  site.status === "failed" ? "border-danger/40 bg-danger-soft text-danger" : "border-border bg-surface-2 text-heading"
+                }`}
+              >
+                {siteLine(site)}
+              </li>
+            ))}
+          </ul>
+          )}
+          {sites.length > 0 && (
+            <p role="status" className="text-sm text-muted">
+              {fill(labels.summary, { n: cards.length, done: answered, total: sites.length })}
+            </p>
+          )}
+          {cards.length > 0 ? (
+            <ul className="space-y-3">
+              {cards.map((card) => (
+                <JobCard key={card.key} card={card} labels={labels} locale={locale} />
+              ))}
+            </ul>
+          ) : (
+            !running && <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-heading">{allFailed ? labels.resultsAllFailed : labels.resultsNone}</p>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

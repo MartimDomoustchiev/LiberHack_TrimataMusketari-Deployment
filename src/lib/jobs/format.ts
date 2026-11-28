@@ -1,0 +1,13 @@
+/**
+ * Fills `{name}` placeholders in a string from the strings files ("{site} didn't answer"). A placeholder without
+ * a value is left as it is. Pure, so client components can use it.
+ */
+export function fill(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, key: string) => (key in vars ? String(vars[key]) : whole));
+}
+
+/** "Posted 25 Nov 2026": only when the value is a real date (actors sometimes give "2 days ago", which is not shown). */
+export function validDate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  return Number.isFinite(Date.parse(value)) ? value : null;
+}

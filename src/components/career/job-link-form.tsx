@@ -1,0 +1,156 @@
+"use client";
+
+import { startTransition, useActionState, useEffect, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { ClipboardPaste, Link2 } from "lucide-react";
+import { importJobLink, importJobText } from "@/app/actions/career-jobs";
+import { Card, btn, btnGhost, hint, input, label as labelClass } from "@/components/ui";
+import type { JobsLabels } from "@/lib/i18n/career/jobs";
+import { pollRun } from "@/lib/jobs/poll";
+
+/**
+ * "Paste a job link" and its fallback "Paste the job text instead". A link that is already known opens its job page
+ * at once (the server action redirects). Otherwise the action starts ONE actor run, and this component polls it
+ * ("Reading the job post…") and opens the job page when the run is done. If the link can't be read, the paste-the-text
+ * form opens. Nothing starts by itself: `initialLink` and `initialText` (from the phone's share sheet) only fill the boxes.
+ *
+ * The forms send through onSubmit + startTransition, not the `action` prop, so React does not clear what the person
+ * typed when the server answers with an error (same as ActionForm).
+ */
+export function JobLinkForm({ labels, initialLink, initialText }: { labels: JobsLabels; initialLink: string | null; initialText: string | null }) {
+  const router = useRouter();
+  const [linkState, linkAction, linkPending] = useActionState(importJobLink, undefined);
+  const [textState, textAction, textPending] = useActionState(importJobText, undefined);
+  const [pasteOpen, setPasteOpen] = useState(Boolean(initialText));
+  /** The run that failed or gave up: tied to its id, so the next link starts clean. */
+  const [failedRun, setFailedRun] = useState<string | null>(null);
+
+  const runId = linkState?.status === "polling" ? linkState.runId : null;
+  const failed = runId !== null && failedRun === runId;
+  const reading = linkPending || (runId !== null && !failed);
+
+  useEffect(() => {
+    if (!runId) return;
+    const controller = new AbortController();
+    void pollRun(
+      runId,
+      controller.signal,
+      (data) => {
+        if (data.run.status === "done") {
+          const jobId = data.jobs[0]?.id;
+          if (jobId) router.push(`/jobs/${jobId}`);
+          else setFailedRun(runId);
+        } else if (data.run.status === "failed") setFailedRun(runId);
+      },
+      () => setFailedRun(runId),
+    );
+    return () => controller.abort();
+  }, [runId, router]);
+
+  function sendLink(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (reading) return;
+    const data = new FormData(event.currentTarget);
+    startTransition(() => linkAction(data));
+  }
+
+  function sendText(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (textPending) return;
+    const data = new FormData(event.currentTarget);
+    startTransition(() => textAction(data));
+  }
+
+  const linkMessage = failed ? labels.linkFailed : linkState && linkState.status !== "polling" ? linkState.message : null;
+  const showPaste = pasteOpen || failed || linkState?.status === "paste";
+
+  return (
+    <div className="space-y-5">
+      <Card>
+        <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-heading">
+          <Link2 size={18} aria-hidden="true" />
+          {labels.linkTitle}
+        </h2>
+        <form onSubmit={sendLink} className="mt-3 space-y-3">
+          <div>
+            <label htmlFor="job-link" className={labelClass}>
+              {labels.linkLabel}
+            </label>
+            <input
+              id="job-link"
+              name="link"
+              type="text"
+              inputMode="url"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={2000}
+              required
+              defaultValue={initialLink ?? ""}
+              placeholder={labels.linkPlaceholder}
+              className={input}
+            />
+            <p className={hint}>{labels.linkHint}</p>
+          </div>
+          {linkMessage && (
+            <p role="alert" className="rounded-lg bg-surface-2 px-3 py-2 text-sm text-heading">
+              {linkMessage}
+            </p>
+          )}
+          {reading && (
+            <p role="status" className="text-sm text-muted">
+              {labels.linkBusy}
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="submit" disabled={reading} aria-busy={reading} className={`${btn} aria-busy:cursor-wait aria-busy:opacity-60`}>
+              {reading ? labels.linkBusy : labels.linkButton}
+            </button>
+            {!showPaste && (
+              <button type="button" onClick={() => setPasteOpen(true)} aria-expanded={false} className={btnGhost}>
+                <ClipboardPaste size={16} aria-hidden="true" />
+                {labels.pasteTitle}
+              </button>
+            )}
+          </div>
+        </form>
+      </Card>
+
+      {showPaste && (
+        <Card>
+          <section id="job-paste" aria-labelledby="job-paste-title">
+            <h2 id="job-paste-title" className="flex items-center gap-2 font-heading text-lg font-bold text-heading">
+              <ClipboardPaste size={18} aria-hidden="true" />
+              {labels.pasteTitle}
+            </h2>
+            <form onSubmit={sendText} className="mt-3 space-y-3">
+              <div>
+                <label htmlFor="job-text" className={labelClass}>
+                  {labels.pasteLabel}
+                </label>
+                <textarea
+                  id="job-text"
+                  name="text"
+                  rows={8}
+                  maxLength={8000}
+                  required
+                  defaultValue={initialText ?? ""}
+                  placeholder={labels.pastePlaceholder}
+                  className={`${input} resize-y`}
+                />
+                <p className={hint}>{labels.pasteHint}</p>
+              </div>
+              {textState && (
+                <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+                  {textState.message}
+                </p>
+              )}
+              <button type="submit" disabled={textPending} aria-busy={textPending} className={`${btn} aria-busy:cursor-wait aria-busy:opacity-60`}>
+                {textPending ? labels.pasteBusy : labels.pasteButton}
+              </button>
+            </form>
+          </section>
+        </Card>
+      )}
+    </div>
+  );
+}

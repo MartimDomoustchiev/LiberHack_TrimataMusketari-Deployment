@@ -1,0 +1,59 @@
+{
+  "_comment": "SYNTHETIC fixture: invented companies (Example Ltd, Test Studio Ltd) and made-up ad ids, no real ad and no real run. Its shape is written from the public page of the actor unfenced-group/jobtiger-bg-scraper and is NOT verified against a real actor run (Day 0 spike). Items 1-3 are good ads; the last two are deliberately bad (a plain http link on the right host, and a link on another host).",
+  "actor": "unfenced-group/jobtiger-bg-scraper",
+  "items": [
+    {
+      "jobId": "9000011",
+      "url": "https://www.jobtiger.bg/obiavi-za-rabota/junior-ofis-asistent-9000011-1",
+      "title": "Junior офис асистент (м/ж)",
+      "company": "Example Ltd",
+      "companyUrl": "https://www.jobtiger.bg/FeaturedEmpl.php?infid=1",
+      "location": "Other Bulgarian",
+      "city": "София",
+      "region": "Other Bulgarian",
+      "country": "Bulgaria",
+      "employmentType": "full-time",
+      "datePosted": "2026-11-04",
+      "validThrough": "2026-12-04",
+      "postedAt": "04.11.2026",
+      "salaryMin": 1000,
+      "salaryMax": 1500,
+      "salaryCurrency": "BGN",
+      "salaryPeriod": "monthly",
+      "descriptionMarkdown": "Подпомагаш екипа с документи.\n\nИзисквания: Word, Excel.",
+      "source": "jobtiger.bg",
+      "changeStatus": "NEW",
+      "contentHash": "0000000000000011"
+    },
+    {
+      "jobId": 9000012,
+      "url": "https://www.jobtiger.bg/obiavi-za-rabota/stajant-marketing-9000012-1",
+      "title": "Стажант маркетинг",
+      "company": "Test Studio Ltd",
+      "city": "Пловдив",
+      "postedAt": "05.11.2026",
+      "salaryMin": "1 200",
+      "salaryCurrency": "bgn",
+      "salaryPeriod": "MONTH",
+      "description": "<p>Социални мрежи и съдържание.</p>"
+    },
+    {
+      "url": "https://www.jobtiger.bg/obiavi-za-rabota/prodavach-konsultant-9000013-1",
+      "title": "Продавач-консултант"
+    },
+    {
+      "_comment": "BAD: plain http, not https",
+      "jobId": "9000014",
+      "url": "http://www.jobtiger.bg/obiavi-za-rabota/kasier-9000014-1",
+      "title": "Касиер",
+      "company": "Example Ltd"
+    },
+    {
+      "_comment": "BAD: the link is on another host",
+      "jobId": "9000015",
+      "url": "https://example.com/obiavi-za-rabota/kasier-9000015-1",
+      "title": "Касиер",
+      "company": "Example Ltd"
+    }
+  ]
+}

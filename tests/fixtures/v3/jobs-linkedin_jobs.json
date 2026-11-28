@@ -1,0 +1,70 @@
+{
+  "_comment": "SYNTHETIC fixture: invented companies (Example Ltd, Sample Soft Ltd), made-up job ids and a made-up recruiter (Ivan Test); no real ad, no real person and no real run. Its shape is written from the public page of the actor bebity/linkedin-jobs-scraper and is NOT verified against a real actor run (Day 0 spike). The poster* fields are here on purpose: the mapper must drop them and never copy them. Items 1-3 are good ads; the last three are deliberately bad (a look-alike host, an ad with only an applyUrl, and no title).",
+  "actor": "bebity/linkedin-jobs-scraper",
+  "items": [
+    {
+      "id": "4000000001",
+      "title": "Junior Developer",
+      "companyName": "Example Ltd",
+      "companyUrl": "https://www.linkedin.com/company/example-ltd",
+      "companyWebsite": "https://example.com",
+      "location": "Sofia, Sofia City, Bulgaria",
+      "description": "We build software.\n\nYou need JavaScript and Git.",
+      "descriptionHtml": "<p>HTML version, not used when the text is present.</p>",
+      "salary": null,
+      "salaryMin": 2000,
+      "salaryMax": 3000,
+      "salaryCurrency": "EUR",
+      "salaryPeriod": "MONTH",
+      "contractType": "Full-time",
+      "experienceLevel": "Entry level",
+      "workType": "Hybrid",
+      "postedTime": "2 days ago",
+      "publishedAt": "2026-11-03",
+      "applyType": "EXTERNAL",
+      "applyUrl": "https://careers.example.com/apply/junior-developer",
+      "jobUrl": "https://www.linkedin.com/jobs/view/junior-developer-at-example-ltd-4000000001/?trackingId=abc%3D%3D&refId=def&trk=public_jobs_jserp",
+      "posterFullName": "Ivan Test",
+      "posterProfileUrl": "https://www.linkedin.com/in/ivan-test-0000",
+      "posterHeadline": "Talent Acquisition at Example Ltd",
+      "posterPhoto": "https://media.example.com/ivan-test.jpg"
+    },
+    {
+      "title": "Data Analyst Intern",
+      "companyName": "Sample Soft Ltd",
+      "location": "Bulgaria",
+      "descriptionHtml": "<p>Analyse data with SQL.</p><ul><li>SQL</li><li>Excel</li></ul>",
+      "salary": "1500 - 2000 EUR per month",
+      "publishedAt": "2026-11-05T08:00:00Z",
+      "jobUrl": "https://bg.linkedin.com/jobs/view/4000000002",
+      "posterFullName": "Maria Test",
+      "posterProfileUrl": "https://www.linkedin.com/in/maria-test-0000"
+    },
+    {
+      "title": "Support Specialist",
+      "jobUrl": "https://www.linkedin.com/jobs/view/4000000003/"
+    },
+    {
+      "_comment": "BAD: the link is on a host that only looks like linkedin.com",
+      "id": "4000000004",
+      "title": "Junior Developer",
+      "companyName": "Example Ltd",
+      "jobUrl": "https://www.linkedin.com.evil.example/jobs/view/4000000004",
+      "posterFullName": "Ivan Test"
+    },
+    {
+      "_comment": "BAD: no jobUrl; the applyUrl (an employer site) must never be used as the link",
+      "id": "4000000005",
+      "title": "Junior Developer",
+      "companyName": "Example Ltd",
+      "applyUrl": "https://careers.example.com/apply/junior-developer",
+      "posterFullName": "Ivan Test"
+    },
+    {
+      "_comment": "BAD: no title (only poster data)",
+      "jobUrl": "https://www.linkedin.com/jobs/view/4000000006/",
+      "posterFullName": "Ivan Test",
+      "posterProfileUrl": "https://www.linkedin.com/in/ivan-test-0000"
+    }
+  ]
+}

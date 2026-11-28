@@ -1,0 +1,45 @@
+import type { Metadata } from "next";
+import { BriefcaseBusiness } from "lucide-react";
+import { JobLinkForm } from "@/components/career/job-link-form";
+import { JobSearch } from "@/components/career/job-search";
+import { PageHeader } from "@/components/ui";
+import { requireV3Page } from "@/lib/career/guard";
+import { getCareerT } from "@/lib/career/t";
+import { readSharedParams } from "@/lib/jobs/share";
+
+/** Also the time limit of the server actions used on this page (reading a link, reading pasted text: a model call can take up to 20 s). */
+export const maxDuration = 30;
+
+/** Job ads are shown only to the signed-in user who asked for them: the page is never indexed. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { c } = await getCareerT();
+  return { title: c.jobs.pageTitle, robots: { index: false, follow: false } };
+}
+
+/**
+ * /jobs: search several job sites at once, or paste a link to one post (PARALLEL_PLAN.md DEN-6 and DEN-7).
+ * `/jobs` is not in PROTECTED yet, so this page checks the flag and the sign-in itself (`requireV3Page`).
+ * The phone's share sheet opens it as GET /jobs?link=…&text=…&title=… (the manifest's share_target); that only fills the
+ * boxes, it never starts anything. `searchParams` is a promise in this version of Next.js.
+ */
+export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await requireV3Page();
+  const [{ lang, c }, sp] = await Promise.all([getCareerT(), searchParams]);
+  const shared = readSharedParams(sp);
+  const locale = lang === "bg" ? "bg-BG" : "en-GB";
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <PageHeader title={c.jobs.pageTitle} subtitle={c.jobs.pageSubtitle} icon={BriefcaseBusiness} tone="lagoon" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
+        {/* a link that was just shared comes first on a phone */}
+        <div className={`min-w-0 lg:order-2 ${shared.link || shared.text ? "order-first" : ""}`}>
+          <JobLinkForm labels={c.jobs} initialLink={shared.link} initialText={shared.text} />
+        </div>
+        <div className="min-w-0 lg:order-1">
+          <JobSearch labels={c.jobs} locale={locale} />
+        </div>
+      </div>
+    </div>
+  );
+}

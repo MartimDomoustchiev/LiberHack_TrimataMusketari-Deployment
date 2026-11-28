@@ -1,0 +1,45 @@
+{
+  "_comment": "SYNTHETIC fixture: invented companies (Example Ltd, Пример ЕООД) and made-up ad ids, no real ad and no real run. Its shape is written from the public page of the actor unfenced-group/zaplata-bg-scraper (which documents no id and no description) and is NOT verified against a real actor run (Day 0 spike); the description in item 2 is a guess at what fetchDetails adds. Items 1-3 are good ads; the last two are deliberately bad (a link on another host, and no title).",
+  "actor": "unfenced-group/zaplata-bg-scraper",
+  "items": [
+    {
+      "keyword": null,
+      "category": null,
+      "seniority": null,
+      "location": "София",
+      "workMode": null,
+      "postedAfter": null,
+      "maxItems": null,
+      "skipDuplicates": false,
+      "title": "Оператор склад",
+      "company": "Example Ltd",
+      "publishDate": "2026-11-01",
+      "url": "https://www.zaplata.bg/job/9000021",
+      "scrapedAt": "2026-11-27"
+    },
+    {
+      "title": "Junior счетоводител",
+      "company": "Пример ЕООД",
+      "location": "Бургас",
+      "publishDate": "01.11.2026",
+      "url": "https://www.zaplata.bg/job/9000022/?utm_campaign=x#top",
+      "description": "Водене на първични документи.\nРабота с Excel.",
+      "scrapedAt": "2026-11-27"
+    },
+    {
+      "title": "Шофьор",
+      "url": "https://zaplata.bg/job/9000023"
+    },
+    {
+      "_comment": "BAD: the link is on another site",
+      "title": "Шофьор",
+      "company": "Example Ltd",
+      "url": "https://example.com/job/9000024"
+    },
+    {
+      "_comment": "BAD: no title",
+      "company": "Example Ltd",
+      "url": "https://www.zaplata.bg/job/9000025"
+    }
+  ]
+}

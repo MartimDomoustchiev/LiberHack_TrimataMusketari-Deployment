@@ -5,8 +5,14 @@ import { completeOnboarding } from "@/app/actions/profile";
 import { ProfileFields } from "@/components/profile-fields";
 import { Card, PageHeader } from "@/components/ui";
 import { DreamPicker } from "@/components/dream-picker";
+import { LinkedInImportCard } from "@/components/career/linkedin-import-card";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
+
+// The LinkedIn card on this page runs a server action that waits for Apify for up to two minutes (120 s run + 10 s
+// request margin + saving). A server action is limited by the maxDuration of the PAGE that uses it (see
+// node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/02-route-segment-config/maxDuration.md).
+export const maxDuration = 150;
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -28,6 +34,7 @@ export default async function OnboardingPage() {
         icon={isYouth ? Sparkles : profile.role === "experienced" ? Briefcase : Building}
         tone={isYouth ? "flame" : profile.role === "experienced" ? "lagoon" : "sun"}
       />
+      <LinkedInImportCard />
       <Card>
         <ActionForm action={completeOnboarding} submitLabel={isYouth ? o.createPath : o.finish} pendingLabel={isYouth ? o.building : t.common.saving}>
           {isYouth && (

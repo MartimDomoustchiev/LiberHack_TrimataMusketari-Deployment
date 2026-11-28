@@ -1,0 +1,119 @@
+import { Check } from "lucide-react";
+import type { Compat } from "@/lib/compat/contracts-shim";
+
+/** All text comes in as props, from `c.compat.bar` in the strings file. */
+export type CompatBarLabels = {
+  title: string;
+  strengths: string;
+  gaps: string;
+  /** "+12% since you started" */
+  sinceStart: (percent: number) => string;
+  noStrengths: string;
+  /** shown instead of the gap list when nothing is missing; omitted when not given */
+  noGaps?: string;
+};
+
+const clampPercent = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0);
+
+/**
+ * The compatibility with a job: the big %, "+N% since you started", the strengths (top 3) and the top gaps
+ * (3 by default). Shown for each recommended career, on `/path` (the target job) and on every job card and job page.
+ *
+ * A server-safe component without hooks. It renders NOTHING when `compat` is null, and also when the compat has
+ * neither strengths nor gaps (that is what a job without requirements looks like), so a caller that forgets the
+ * null check still never shows a meaningless 0%.
+ *
+ * Optional props: `maxStrengths` (default 3), `strengthNotes` (skill key -> a short evidence note such as
+ * "from LinkedIn", shown under the strength) and `className`.
+ */
+export function CompatBar({
+  compat,
+  labels,
+  sinceStart = null,
+  maxGaps = 3,
+  maxStrengths = 3,
+  strengthNotes,
+  className = "",
+}: {
+  compat: Compat | null;
+  labels: CompatBarLabels;
+  sinceStart?: number | null;
+  maxGaps?: number;
+  maxStrengths?: number;
+  strengthNotes?: Record<string, string>;
+  className?: string;
+}) {
+  if (!compat || compat.strengths.length + compat.gaps.length === 0) return null;
+
+  const percent = clampPercent(compat.percent);
+  const strengths = compat.strengths.slice(0, Math.max(0, maxStrengths));
+  const gaps = compat.gaps.slice(0, Math.max(0, maxGaps));
+  const rise = typeof sinceStart === "number" && Number.isFinite(sinceStart) && sinceStart > 0 ? Math.round(sinceStart) : null;
+
+  return (
+    <div role="group" aria-label={labels.title} className={`space-y-4 ${className}`}>
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold text-muted">{labels.title}</p>
+          <p aria-hidden="true" className="mt-1 font-heading text-4xl leading-none font-bold text-heading">
+            {percent}
+            <span className="text-xl">%</span>
+          </p>
+        </div>
+        {rise !== null && <p className="rounded-full bg-success-soft px-3 py-1 text-xs font-bold text-success">{labels.sinceStart(rise)}</p>}
+      </div>
+
+      <div
+        role="meter"
+        aria-label={labels.title}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-valuetext={`${percent}%`}
+        className="h-2.5 overflow-hidden rounded-full bg-sand-soft"
+      >
+        <div className="h-full rounded-full bg-linear-to-r from-accent via-accent-2 to-sand" style={{ width: `${percent}%` }} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <p className="text-xs font-bold text-muted">{labels.strengths}</p>
+          {strengths.length === 0 ? (
+            <p className="mt-1.5 text-sm text-muted">{labels.noStrengths}</p>
+          ) : (
+            <ul className="mt-1.5 space-y-1.5">
+              {strengths.map((s) => {
+                // an own property only: a skill called "constructor" must not pick up Object's function as its note
+                const note = strengthNotes && Object.hasOwn(strengthNotes, s.skill) ? strengthNotes[s.skill] : null;
+                return (
+                  <li key={s.skill} className="flex items-start gap-2 text-sm">
+                    <Check size={16} strokeWidth={2.4} aria-hidden="true" className="mt-0.5 shrink-0 text-success" />
+                    <span className="min-w-0">
+                      <span className="font-semibold break-words text-heading">{s.label}</span>
+                      {typeof note === "string" && note !== "" && <span className="block text-xs text-muted">{note}</span>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+
+        <div>
+          <p className="text-xs font-bold text-muted">{labels.gaps}</p>
+          {gaps.length === 0 ? (
+            labels.noGaps && <p className="mt-1.5 text-sm text-muted">{labels.noGaps}</p>
+          ) : (
+            <ul className="mt-1.5 flex flex-wrap gap-1.5">
+              {gaps.map((g) => (
+                <li key={g.skill} className="rounded-full bg-sun-soft px-2.5 py-0.5 text-xs font-bold text-sun-ink">
+                  {g.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
