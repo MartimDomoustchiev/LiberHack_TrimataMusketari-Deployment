@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import { JobCard } from "@/components/career/job-card";
 import { Card, btn, input, label as labelClass } from "@/components/ui";
@@ -30,8 +30,15 @@ function startError(status: number, code: string | undefined, labels: JobsLabels
  * in the browser (`mergeAndRank`). A site that fails or is too slow shows "didn't answer" and hides nothing else.
  * Client component because of the polling; it gets plain-string labels as a prop (no functions cross the boundary).
  */
-export function JobSearch({ labels, locale }: { labels: JobsLabels; locale: string }) {
-  const [keyword, setKeyword] = useState("");
+export function JobSearch({ labels, locale, dream = null, stored = [] }: {
+  labels: JobsLabels;
+  locale: string;
+  /** The learner's dream job: fills the box, and is searched automatically once a day when nothing is stored for it. */
+  dream?: string | null;
+  /** Ads already stored for the dream job (src/lib/jobs/dream.ts), shown until the learner searches. */
+  stored?: JobCardData[];
+}) {
+  const [keyword, setKeyword] = useState(dream ?? "");
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sites, setSites] = useState<Site[]>([]);
@@ -65,6 +72,10 @@ export function JobSearch({ labels, locale }: { labels: JobsLabels; locale: stri
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    await startSearch(keyword);
+  }
+
+  async function startSearch(word: string) {
     if (starting || sites.some((s) => s.status === "running")) return;
     setStarting(true);
     setError(null);
@@ -72,7 +83,7 @@ export function JobSearch({ labels, locale }: { labels: JobsLabels; locale: stri
       const res = await fetch("/api/jobs/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ keyword }),
+        body: JSON.stringify({ keyword: word }),
         cache: "no-store",
       });
       const data = (await res.json().catch(() => null)) as StartResponse | null;
@@ -95,6 +106,25 @@ export function JobSearch({ labels, locale }: { labels: JobsLabels; locale: stri
       setStarting(false);
     }
   }
+
+  // Nothing stored for the dream job yet: search for it once a day on this device (the free Apify plan allows only a
+  // few searches a day for everyone, and a search from the shared 6-hour cache costs nothing).
+  const autoSearch = useRef(startSearch);
+  useEffect(() => {
+    autoSearch.current = startSearch;
+  });
+  useEffect(() => {
+    if (!dream || stored.length > 0) return;
+    const key = `jobs-auto:${dream.toLowerCase()}:${new Date().toISOString().slice(0, 10)}`;
+    try {
+      if (localStorage.getItem(key)) return;
+      localStorage.setItem(key, "1");
+    } catch {
+      return; // no storage (private mode): don't search on every visit
+    }
+    const t = window.setTimeout(() => void autoSearch.current(dream), 0);
+    return () => window.clearTimeout(t);
+  }, [dream, stored.length]);
 
   const running = sites.some((s) => s.status === "running");
   const answered = sites.filter((s) => s.status !== "running").length;
@@ -143,6 +173,16 @@ export function JobSearch({ labels, locale }: { labels: JobsLabels; locale: stri
           )}
         </form>
       </Card>
+
+      {!searched && stored.length > 0 && dream && (
+        <section aria-labelledby="job-stored-title" className="space-y-3">
+          <h2 id="job-stored-title" className="font-heading text-lg font-bold text-heading">{labels.storedTitle}</h2>
+          <p className="text-sm text-muted">{fill(labels.storedNote, { dream })}</p>
+          <ul className="space-y-3">
+            {stored.map((card) => <JobCard key={card.key} card={card} labels={labels} locale={locale} />)}
+          </ul>
+        </section>
+      )}
 
       {searched && (
         <section aria-labelledby="job-results-title" className="space-y-3">
