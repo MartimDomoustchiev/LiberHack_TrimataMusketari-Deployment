@@ -5,7 +5,11 @@ export type Concept = { tag: string; label: string; skill: SkillKey };
 export type LessonSection = { id: string; heading: string; body: string; speakable: string };
 export type LessonSource = { openalexId: string; title: string; year: number | null; url: string };
 /** The three closed kinds (choice, truefalse, fill): pick one option. The shape the quiz game shares. */
-export type ExerciseQuestion = QuizQuestion & { id: string; concept: string };
+/**
+ * `why` (lessons generated from 2026-11-28 on): one short sentence per option, in the same order as `options`, saying
+ * why that option is right or wrong. Shown after a wrong answer. Older lessons don't have it.
+ */
+export type ExerciseQuestion = QuizQuestion & { id: string; concept: string; why?: string[] };
 
 // ---------------------------------------------------------------------------------------------------------------------
 // More kinds for v3 lessons, so an exercise is not only "pick A, B, C or D". The first four are graded by the server
@@ -32,6 +36,8 @@ export type LessonContent = {
   sources: LessonSource[];
   concepts: Concept[];
   exercise: ExerciseQuestion[];
+  /** The few things to remember, shown when the level ends. Lessons generated before 2026-11-28 don't have it. */
+  recap?: string[];
 };
 /**
  * One scored answer. \`chosen\` is the option index of the closed kinds and -1 for every other kind, whose answer is in

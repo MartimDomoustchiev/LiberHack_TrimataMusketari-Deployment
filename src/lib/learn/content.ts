@@ -23,8 +23,11 @@ const Closed = Base.extend({
   kind: z.enum(["choice", "truefalse", "fill"]),
   options: z.array(z.string().min(1).max(200)).min(2).max(4),
   answer: z.number().int().min(0),
+  // one short reason per option (lessons generated from 2026-11-28 on)
+  why: z.array(z.string().min(1).max(300)).optional(),
 })
   .refine((q) => q.answer < q.options.length, "answer must point at an option")
+  .refine((q) => q.why === undefined || q.why.length === q.options.length, "one reason per option")
   .refine((q) => q.kind !== "truefalse" || q.options.length === 2, "true/false has two options")
   .refine((q) => q.kind !== "fill" || q.prompt.includes("___"), "a fill-in question has a blank");
 
@@ -83,6 +86,7 @@ export const LessonContentSchema = z.object({
   concepts: z.array(Concept).min(1).max(10),
   exercise: z.array(ExerciseQuestionSchema).min(1).max(12)
     .refine((questions) => questions.filter(({ kind }) => kind === "task").length <= limits.tasksPerLesson),
+  recap: z.array(z.string().min(1).max(200)).min(1).max(5).optional(),
 });
 
 export type StoredLessonContent = z.infer<typeof LessonContentSchema>;

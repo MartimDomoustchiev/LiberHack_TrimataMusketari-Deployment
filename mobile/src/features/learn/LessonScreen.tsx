@@ -18,8 +18,9 @@ import {
   type OptionLook, type Verdict,
 } from '../quiz/parts';
 import { strings as quizStrings } from '../quiz/strings';
+import { wrongAnswerFeedback } from './feedback';
 import { completionAfterAttempt } from './lesson-completion';
-import type { MentorNote } from './model';
+import type { LessonQuestion, LessonSection, MentorNote } from './model';
 import { paragraphs } from './model';
 import { Notice, PreparingLine, QuitDialog } from './parts';
 import { ResultStars } from './ResultStars';
@@ -57,8 +58,35 @@ function Stat({ icon, value, label, accessibilityLabel }: {
 function Bullets({ title, items, color }: { title: string; items: string[]; color: string }) {
   if (items.length === 0) return null;
   return <View style={{ gap: 4 }}>
-    <Text style={{ ...styles.bold, color }}>{title}</Text>
+    <Text accessibilityRole="header" style={{ ...styles.bold, color }}>{title}</Text>
     {items.map((item, index) => <Text key={index} style={{ ...styles.text, lineHeight: 21 }}>• {item}</Text>)}
+  </View>;
+}
+
+function WrongAnswerDetails({ question, selected, sections, s }: {
+  question: LessonQuestion; selected: number; sections: readonly LessonSection[]; s: LearnStrings;
+}) {
+  const { wrongReason, rightReason, reminder } = wrongAnswerFeedback(question, selected, sections);
+  if (!wrongReason && !rightReason && !reminder) return null;
+
+  return <View style={{ gap: 10, padding: 12, borderRadius: 14, borderWidth: 1,
+    borderColor: theme.border, backgroundColor: theme.card }}>
+    {!!wrongReason && <View style={{ gap: 4 }}>
+      <Text accessibilityRole="header" style={{ ...styles.bold, color: theme.danger }}>
+        {s.whyNot(question.options[selected])}
+      </Text>
+      <Text style={{ ...styles.text, lineHeight: 21 }}>{wrongReason}</Text>
+    </View>}
+    {!!rightReason && <View style={{ gap: 4 }}>
+      <Text accessibilityRole="header" style={{ ...styles.bold, color: theme.success }}>
+        {s.whyRight(question.options[question.answer])}
+      </Text>
+      <Text style={{ ...styles.text, lineHeight: 21 }}>{rightReason}</Text>
+    </View>}
+    {!!reminder && <View style={{ gap: 4 }}>
+      <Text accessibilityRole="header" style={styles.bold}>{s.cardReminder}</Text>
+      <Text style={{ ...styles.text, lineHeight: 21 }}>{reminder}</Text>
+    </View>}
   </View>;
 }
 
@@ -202,6 +230,10 @@ function Lesson({ lessonId }: { lessonId: string }) {
             value={`${result.correct}/${result.total}`} label={q.correctLabel}
             accessibilityLabel={q.score(result.correct, result.total)} />
         </View>
+        {lesson.recap && <View style={{ padding: 16, borderRadius: 18, borderWidth: 1,
+          borderColor: theme.border, backgroundColor: theme.card }}>
+          <Bullets title={s.recap} items={lesson.recap} color={theme.ink} />
+        </View>}
         {completion?.stepComplete && <View style={{ gap: 6, borderRadius: 16, padding: 12, backgroundColor: GOLD_SOFT }}>
           <Text accessibilityLiveRegion="polite" style={{ ...styles.bold, color: GOLD_INK, textAlign: 'center' }}>
             {reward.stepComplete}
@@ -267,7 +299,10 @@ function Lesson({ lessonId }: { lessonId: string }) {
         </View>
       </ScrollView>
       {checked ? <FeedbackPanel right={correct} answer={question.options[question.answer]}
-        explain={question.explain} bottomInset={insets.bottom} s={q} onContinue={() => void player.proceed()} /> :
+        explain={correct ? question.explain : ''} bottomInset={insets.bottom} s={q} onContinue={() => void player.proceed()}>
+        {!correct && selected !== null &&
+          <WrongAnswerDetails question={question} selected={selected} sections={lesson.sections} s={s} />}
+      </FeedbackPanel> :
         <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16) + 4,
           borderTopWidth: 1, borderColor: theme.border, backgroundColor: theme.background }}>
           <BigButton label={q.check} disabled={selected === null} onPress={player.check} />

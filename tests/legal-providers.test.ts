@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { LEGAL } from "@/lib/i18n/legal";
 
-const providers = ["Supabase", "Vercel", "Google Gemini", "Anthropic", "Apify", "Resend", "Stripe"];
+// Stripe is gone: everything is free (migration 71), so no payments are processed.
+const providers = ["Supabase", "Vercel", "Google Gemini", "Anthropic", "Apify", "Resend"];
 
 describe.each([
   {

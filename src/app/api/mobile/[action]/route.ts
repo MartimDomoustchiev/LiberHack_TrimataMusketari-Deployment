@@ -70,9 +70,9 @@ const ACTIONS: Record<string, Adapter> = {
   saveCv: (form) => saveCvAction(undefined, form),
   guidedAnswers: (form) => guidedAnswersAction(undefined, form),
 
-  sendConnectionRequest: (form) => sendConnectionRequest(undefined, form),
-  respondToRequest: (form) => respondToRequest(id(form), str(form, "accept", 1) === "1"),
-  removeConnection: (form) => removeConnection(id(form)),
+  sendConnectionRequest: () => sendConnectionRequest(),
+  respondToRequest: () => respondToRequest(),
+  removeConnection: () => removeConnection(),
   sendMessage: (form) => sendMessage(undefined, form),
   submitReport: (form) => submitReport(undefined, form),
 

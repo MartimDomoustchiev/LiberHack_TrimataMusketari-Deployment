@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wrongAnswerFeedback } from '../src/features/learn/feedback';
 import {
   buildLearnView, exerciseAnswers, paragraphs, readExercise, readFinishedExercise, readMentorNote, readOpenedLesson,
 } from '../src/features/learn/model';
@@ -41,6 +42,23 @@ describe('readOpenedLesson (what openLesson answers)', () => {
     expect(readOpenedLesson(opened({}, { sections }))?.sections).toEqual([
       { ...sections[0], speakable: '' }, sections[1],
     ]);
+  });
+
+  it('keeps optional feedback and a recap in their original order', () => {
+    const why = ['Not the requested value.', 'The requested value.', 'Too large.'];
+    const recap = ['Check the units.', 'Compare the values.'];
+    const lesson = readOpenedLesson(opened({}, { exercise: [question({ why })], recap }));
+    expect(lesson?.questions[0].why).toEqual(why);
+    expect(lesson?.recap).toEqual(recap);
+    expect(readOpenedLesson(opened())?.recap).toBeUndefined();
+  });
+
+  it('ignores malformed recaps while keeping the lesson usable', () => {
+    for (const recap of [null, 'Takeaway', [], ['One', ' '], ['One', 2], Array(6).fill('One'), ['x'.repeat(201)]]) {
+      const lesson = readOpenedLesson(opened({}, { recap }));
+      expect(lesson).not.toBeNull();
+      expect(lesson?.recap).toBeUndefined();
+    }
   });
 
   it('only accepts the lesson that was asked for (ignoring letter case), so a stale answer is never shown', () => {
@@ -105,6 +123,14 @@ describe('readExercise (all or nothing, like the website\'s lesson schema)', () 
     expect(readOpenedLesson(opened({}, { exercise: [question({ id: 'abc' })] }))?.questions[0].id).toBe('abc');
   });
 
+  it('ignores reasons unless there is one usable string for each option', () => {
+    const oldQuestion = readExercise([question()]);
+    expect(oldQuestion?.[0].why).toBeUndefined();
+    for (const why of [['too short'], ['One', ' ', 'Three'], ['One', 2, 'Three'], ['One', 'Two', 'x'.repeat(301)]]) {
+      expect(readExercise([question({ why }), question()])).toEqual([oldQuestion?.[0], oldQuestion?.[0]]);
+    }
+  });
+
   it('a question without a usable id makes the exercise unusable, like any other malformed question', () => {
     const good = question();
     const { id: _removed, ...withoutId } = good;
@@ -119,6 +145,37 @@ describe('readExercise (all or nothing, like the website\'s lesson schema)', () 
     expect(readExercise([])).toBeNull();
     expect(readExercise(Array.from({ length: 13 }, () => question()))).toBeNull();
     expect(readExercise(Array.from({ length: 12 }, () => question()))).toHaveLength(12);
+  });
+});
+
+describe('wrong-answer feedback', () => {
+  const card = { id: 'sec1', heading: 'Въведение', body: '', speakable: '' };
+
+  it('matches option reasons by index and uses the correct option reason only as a fallback', () => {
+    const why = ['Not the requested value.', 'The requested value.', 'Too large.'];
+    const [explained, fallback] = readExercise([question({ why }), question({ why, explain: ' ' })])!;
+    expect(wrongAnswerFeedback(explained, 2, [])).toEqual({
+      wrongReason: 'Too large.', rightReason: 'Because.', reminder: null,
+    });
+    expect(wrongAnswerFeedback(fallback, 0, [])).toEqual({
+      wrongReason: 'Not the requested value.', rightReason: 'The requested value.', reminder: null,
+    });
+  });
+
+  it('finds the relevant sentence on the teaching card in a lesson without option reasons', () => {
+    const [withoutReasons] = readExercise([question({
+      prompt: 'Кога контейнерът използва гъвкаво подреждане?',
+      options: ['В таблица', 'При flexbox', 'В заглавие'],
+      explain: 'Flexbox предлага гъвкаво подреждане.',
+    })])!;
+    const matchingSentence = 'При flexbox контейнерите използват гъвкаво подреждане на елементите по една ос.';
+    const unrelated = { ...card, body: 'Приготви продуктите. Почисти дъската за рязане.' };
+    const teaching = { ...card, id: 'sec2', body: `Темата е част от CSS. ${matchingSentence} Следва пример.` };
+    const sections = [unrelated, teaching];
+    expect(wrongAnswerFeedback(withoutReasons, 0, sections)).toEqual({
+      wrongReason: undefined, rightReason: 'Flexbox предлага гъвкаво подреждане.', reminder: matchingSentence,
+    });
+    expect(wrongAnswerFeedback(withoutReasons, 0, [unrelated]).reminder).toBeNull();
   });
 });
 

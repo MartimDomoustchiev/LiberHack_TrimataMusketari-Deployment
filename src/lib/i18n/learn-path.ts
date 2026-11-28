@@ -28,6 +28,7 @@ export const learnPathEn = {
   create: {
     title: "Create my learning path",
     replace: "Replace my learning path",
+    change: "Change my dream job",
     warning: "Creating a new learning path replaces your current path and deletes its progress.",
     dream: "Dream career",
     pending: "Creating your path…",
@@ -61,6 +62,7 @@ export const learnPathBg: typeof learnPathEn = {
   create: {
     title: "Създай учебния ми път",
     replace: "Замени учебния ми път",
+    change: "Смени мечтаната работа",
     warning: "Новият учебен път ще замени сегашния и ще изтрие напредъка ти по него.",
     dream: "Мечтана професия",
     pending: "Създаваме учебния ти път…",

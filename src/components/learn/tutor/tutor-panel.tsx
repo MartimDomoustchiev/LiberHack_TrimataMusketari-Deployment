@@ -1,13 +1,14 @@
 "use client";
 
 import { Lightbulb, MessageCircle, Send, Square, X } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { btn, btnGhost, btnSoft, input, label, roundIcon } from "@/components/ui";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import type { TutorContext, TutorRequest } from "@/lib/learn/api";
 import { MAX_TUTOR_MESSAGE_LENGTH } from "@/lib/learn/tutor";
 
-export type TutorPanelProps = TutorContext & { lang: Lang };
+export type TutorPanelHandle = { open: (opener: HTMLButtonElement) => void };
+export type TutorPanelProps = TutorContext & { lang: Lang; panelRef?: Ref<TutorPanelHandle> };
 
 type Turn = { message: string; reply: string };
 
@@ -16,10 +17,10 @@ export function TutorPanel(props: TutorPanelProps) {
   return <LessonTutorPanel key={props.lessonId} {...props} />;
 }
 
-function LessonTutorPanel({ lang, ...context }: TutorPanelProps) {
+function LessonTutorPanel({ lang, panelRef, ...context }: TutorPanelProps) {
   const copy = DICTS[lang].learn.tutor;
   const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const sendButton = useRef<HTMLButtonElement>(null);
@@ -31,6 +32,16 @@ function LessonTutorPanel({ lang, ...context }: TutorPanelProps) {
   const [streaming, setStreaming] = useState(false);
   const [stopped, setStopped] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function openTutor(button: HTMLButtonElement) {
+    if (!dialog.current || dialog.current.open) return;
+    opener.current = button;
+    dialog.current.showModal();
+    followReply.current = true;
+    setOpen(true);
+  }
+
+  useImperativeHandle(panelRef, () => ({ open: openTutor }));
 
   useEffect(() => () => activeRequest.current?.abort(), []);
 
@@ -68,6 +79,7 @@ function LessonTutorPanel({ lang, ...context }: TutorPanelProps) {
         body: JSON.stringify(body),
         signal: controller.signal,
       });
+      if (controller.signal.aborted) return;
       if (!response.ok) {
         const payload = await response.json().catch(() => null);
         if (!controller.signal.aborted) {
@@ -88,6 +100,7 @@ function LessonTutorPanel({ lang, ...context }: TutorPanelProps) {
       try {
         while (true) {
           const chunk = await reader.read();
+          if (controller.signal.aborted) return;
           if (chunk.done) break;
           appendReply(decoder.decode(chunk.value, { stream: true }));
         }
@@ -116,17 +129,12 @@ function LessonTutorPanel({ lang, ...context }: TutorPanelProps) {
   return (
     <>
       <button
-        ref={trigger}
         type="button"
         className={`${btnSoft} min-h-11 motion-reduce:transition-none`}
         aria-haspopup="dialog"
         aria-controls={id}
         aria-expanded={open}
-        onClick={() => {
-          dialog.current?.showModal();
-          followReply.current = true;
-          setOpen(true);
-        }}
+        onClick={(event) => openTutor(event.currentTarget)}
       >
         <MessageCircle size={16} aria-hidden="true" /> {copy.open}
       </button>
@@ -137,7 +145,7 @@ function LessonTutorPanel({ lang, ...context }: TutorPanelProps) {
         aria-labelledby={`${id}-title`}
         onClose={() => {
           setOpen(false);
-          trigger.current?.focus();
+          opener.current?.focus();
         }}
         className="fixed inset-auto inset-x-0 bottom-0 m-0 h-[min(42rem,85dvh)] max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border-t border-border bg-surface p-0 text-foreground shadow-lift backdrop:bg-black/50 sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:h-dvh sm:w-[28rem] sm:rounded-none sm:border-l sm:border-t-0"
       >

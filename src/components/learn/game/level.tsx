@@ -1,20 +1,20 @@
 "use client";
 
-import { Check, CircleHelp, Flame, Map as MapIcon, Star, Volume2, VolumeX, X } from "lucide-react";
+import { BookOpen, Check, CircleHelp, Flame, Lightbulb, Map as MapIcon, Star, Volume2, VolumeX, X } from "lucide-react";
 import Link from "next/link";
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEventHandler, type Ref } from "react";
 import { reviewAttempt } from "@/app/actions/coach";
 import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
 import { MentorPanel } from "@/components/coach/mentor-panel";
 import { ReviewTest } from "@/components/coach/review-test";
-import { TutorPanel } from "@/components/learn/tutor/tutor-panel";
+import { TutorPanel, type TutorPanelHandle } from "@/components/learn/tutor/tutor-panel";
 import { VoiceControls } from "@/components/learn/voice/voice-controls";
 import type { ExerciseQuestion } from "@/lib/contracts";
 import type { MentorReviewResult } from "@/lib/coach/mentor";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import type { FinishExerciseResult, LessonView, VoiceCommand, VoiceItem, VoicePosition } from "@/lib/learn/api";
 import { UNANSWERED } from "@/lib/learn/exercise";
-import { buildLevelPlan, careerTheme, fillParts, starsFor, type LevelStep } from "@/lib/learn/game";
+import { buildLevelPlan, careerTheme, fillParts, reasonFor, reminderFor, starsFor, type LevelStep } from "@/lib/learn/game";
 import { Confetti } from "./confetti";
 import { Fox } from "./fox";
 import { buzz, play, setSoundEnabled, soundEnabled, subscribeSound } from "./sound";
@@ -75,8 +75,14 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const startedAt = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const action = useRef<HTMLButtonElement>(null);
+  const tutor = useRef<TutorPanelHandle>(null);
+  const mounted = useRef(false);
   const reading = useRef({ since: null as number | null, ms: 0, replays: 0, sent: false });
 
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   // The current thing on screen: a card, a question of the main round, or a question of the mistakes round.
   const step: LevelStep | undefined = phase === "play" ? steps[cursor] : phase === "mistakes" && mistakes.length ? { kind: "question", question: mistakes[0] } : undefined;
@@ -84,6 +90,8 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const qIndex = step?.kind === "question" ? step.question : -1;
   const question: ExerciseQuestion | undefined = qIndex >= 0 ? exercise[qIndex] : undefined;
   const isRight = checked && question !== undefined && chosen === question.answer;
+  // a lesson without per-option reasons explains a mistake with the sentence of the card that teaches the question
+  const reminder = useMemo(() => (question && !question.why ? reminderFor(question, sections) : null), [question, sections]);
   const total = steps.length;
   const done = phase === "end" ? total : phase === "mistakes" ? total : cursor;
   const screenKey = phase === "play" ? `p${cursor}` : phase === "mistakes" ? `m${mistakes.length}-${mistakes[0]}-${checked}` : phase;
@@ -122,9 +130,9 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     startTransition(async () => {
       try {
         const marked = await markLessonRead(lesson.id, seconds, r.replays);
-        setReadingError(marked.ok ? undefined : marked.error);
+        if (mounted.current) setReadingError(marked.ok ? undefined : marked.error);
       } catch {
-        setReadingError(player.readFailed);
+        if (mounted.current) setReadingError(player.readFailed);
       }
     });
   }, [lesson.id, player.readFailed]);
@@ -144,15 +152,17 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
       } catch {
         result = { ok: false, error: player.saveFailed };
       }
+      if (!mounted.current) return;
       if (!result.ok) {
         setSaved({ state: "error", error: result.error });
         return;
       }
       setSaved({ state: "done", result });
       try {
-        setReview(await reviewAttempt(result.attemptId));
+        const review = await reviewAttempt(result.attemptId);
+        if (mounted.current) setReview(review);
       } catch {
-        setReview({ ok: false, error: player.mentorFailed });
+        if (mounted.current) setReview({ ok: false, error: player.mentorFailed });
       }
     });
   }, [exercise, lesson.id, player.mentorFailed, player.saveFailed, practiceOnly]);
@@ -343,14 +353,21 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
 
   const score = saved?.state === "done" ? { correct: saved.result.correct, total: saved.result.total } : saved?.state === "practice" ? saved : null;
   const stars = score ? starsFor(score.correct, score.total) : 0;
-  const mapHref = `/learn?from=${lesson.id}`;
+  const mapHref = `/path?from=${lesson.id}`;
+
+  const askMore: MouseEventHandler<HTMLButtonElement> = (event) => {
+    const opener = event.currentTarget;
+    // The help panel must be visible before its dialog can enter the top layer.
+    setHelp(true);
+    requestAnimationFrame(() => tutor.current?.open(opener));
+  };
 
   return (
     <div data-game-level className="fixed inset-0 z-40 flex flex-col bg-background">
       {/* top bar */}
       <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 pb-2 pt-[max(env(safe-area-inset-top),0.75rem)]">
         {phase === "end" ? (
-          <Link href={mapHref} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading" aria-label={copy.toMap}>
+          <Link href={mapHref} prefetch={false} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading" aria-label={copy.toMap}>
             <X size={24} aria-hidden="true" />
           </Link>
         ) : (
@@ -383,7 +400,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
 
       {/* the stage */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pb-44 pt-4">
+        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pt-4 pb-6">
           {readingError && <p role="status" className="mb-3 rounded-xl bg-sun-soft px-4 py-2 text-sm text-sun-ink">{readingError}</p>}
 
           {phase === "intro" && (
@@ -452,6 +469,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
               lang={lang} lessonId={lesson.id} theme={theme} saved={saved} stars={stars} xpShown={xpShown}
               elapsed={elapsed} bestCombo={bestCombo} nextHref={lesson.nextLessonId ? `/learn/${lesson.nextLessonId}` : null}
               mapHref={mapHref} headingRef={heading} review={review} concepts={lesson.concepts}
+              recap={lesson.content.recap ?? []} contentLang={lesson.lang}
             />
           )}
 
@@ -460,7 +478,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
             <div id="game-help" data-game-help hidden={!help} className="mt-6 space-y-4 rounded-2xl border border-border bg-surface p-4">
               <VoiceControls lessonId={lesson.id} lang={lesson.lang} onCommand={onCommand} onResume={resume} item={voiceItem} />
               {question
-                ? <TutorPanel lessonId={lesson.id} lang={lang} mode="exercise" questionId={question.id} checked={checked} />
+                ? <TutorPanel lessonId={lesson.id} lang={lang} mode="exercise" questionId={question.id} checked={checked} panelRef={tutor} />
                 : <TutorPanel lessonId={lesson.id} lang={lang} mode="lesson" sectionId={(section ?? sections[0]).id} />}
             </div>
           )}
@@ -469,7 +487,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
 
       {/* bottom: the one big action, or the answer sheet */}
       {phase !== "end" && (
-        <div className={`fixed inset-x-0 bottom-0 z-10 border-t-2 pb-[max(env(safe-area-inset-bottom),1rem)] pt-4 ${
+        <div className={`relative z-10 shrink-0 border-t-2 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)] ${
           checked ? (isRight ? "g-anim-sheet border-success bg-success-soft" : "g-anim-sheet border-danger bg-danger-soft") : "border-border bg-surface"
         }`}>
           <div className="mx-auto w-full max-w-2xl px-4">
@@ -483,10 +501,14 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
                     <p className={`text-xl font-extrabold ${isRight ? "text-success" : "text-danger"}`}>
                       {isRight ? pick(copy.right, question.id + combo) : pick(copy.wrong, question.id)}
                     </p>
-                    {!isRight && <p className="mt-0.5 font-bold text-heading">{copy.rightAnswer} <span lang={lesson.lang}>{question.options[question.answer]}</span></p>}
-                    {question.explain && <p className="mt-1 text-sm text-foreground" lang={lesson.lang}>{question.explain}</p>}
+                    {isRight
+                      ? question.explain && <p className="mt-1 text-sm text-foreground" lang={lesson.lang}>{question.explain}</p>
+                      : <p className="mt-0.5 font-bold text-heading">{copy.rightAnswer} <span lang={lesson.lang}>{question.options[question.answer]}</span></p>}
                   </div>
                 </div>
+              )}
+              {checked && question && !isRight && (
+                <WhyWrong question={question} chosen={chosen} reminder={reminder} lang={lang} contentLang={lesson.lang} onAsk={askMore} />
               )}
             </div>
             {phase === "intro" && <button ref={action} type="button" className="g-btn w-full" onClick={start}>{copy.start}</button>}
@@ -513,11 +535,53 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
             <p className="mt-1 text-muted">{copy.leaveBody}</p>
             <div className="mt-5 grid gap-3">
               <button type="button" autoFocus className="g-btn w-full" onClick={() => setLeaving(false)}>{copy.stay}</button>
-              <Link href="/learn" className="g-btn g-btn-ghost w-full">{copy.leaveConfirm}</Link>
+              <Link href="/path" prefetch={false} className="g-btn g-btn-ghost w-full">{copy.leaveConfirm}</Link>
             </div>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ after a wrong answer: a tiny lesson on the mistake
+
+function WhyWrong({ question, chosen, reminder, lang, contentLang, onAsk }: {
+  question: ExerciseQuestion;
+  chosen: number;
+  reminder: string | null;
+  lang: Lang;
+  contentLang: Lang;
+  onAsk: MouseEventHandler<HTMLButtonElement>;
+}) {
+  const copy = DICTS[lang].learn.game;
+  const reason = reasonFor(question, chosen);
+  const right = question.options[question.answer];
+  const rightWhy = question.explain || reasonFor(question, question.answer);
+  const label = "flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide";
+  return (
+    <div className="mb-3 max-h-[36dvh] space-y-3 overflow-y-auto overscroll-contain rounded-2xl bg-surface px-4 py-3 shadow-[inset_0_0_0_2px_var(--border)]">
+      {reason && (
+        <div>
+          <p className={`${label} text-danger`}><X size={14} strokeWidth={3} aria-hidden="true" /> <span className="wrap-anywhere">{copy.whyNot(question.options[chosen] ?? "")}</span></p>
+          <p className="mt-1 text-[0.95rem] leading-snug text-foreground" lang={contentLang}>{reason}</p>
+        </div>
+      )}
+      {rightWhy && (
+        <div>
+          <p className={`${label} text-success`}><Check size={14} strokeWidth={3} aria-hidden="true" /> <span className="wrap-anywhere">{copy.whyRight(right)}</span></p>
+          <p className="mt-1 text-[0.95rem] leading-snug text-foreground" lang={contentLang}>{rightWhy}</p>
+        </div>
+      )}
+      {!reason && reminder && (
+        <div>
+          <p className={`${label} text-lagoon-ink`}><BookOpen size={14} aria-hidden="true" /> {copy.remember}</p>
+          <p className="mt-1 text-[0.95rem] leading-snug text-foreground" lang={contentLang}>{reminder}</p>
+        </div>
+      )}
+      <button type="button" onClick={onAsk} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-accent-text underline underline-offset-4">
+        <CircleHelp size={16} aria-hidden="true" /> {copy.askMore}
+      </button>
     </div>
   );
 }
@@ -604,7 +668,7 @@ function QuestionView({ question, contentLang, chosen, checked, headingRef, lett
 
 // ------------------------------------------------------------------ the end of the level
 
-function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, bestCombo, nextHref, mapHref, headingRef, review, concepts }: {
+function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, bestCombo, nextHref, mapHref, headingRef, review, concepts, recap, contentLang }: {
   lang: Lang;
   lessonId: string;
   theme: ReturnType<typeof careerTheme>;
@@ -618,6 +682,8 @@ function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, best
   headingRef: Ref<HTMLHeadingElement>;
   review: MentorReviewResult | undefined;
   concepts: LessonView["concepts"];
+  recap: readonly string[];
+  contentLang: Lang;
 }) {
   const copy = DICTS[lang].learn.game;
   const player = DICTS[lang].learn.player;
@@ -635,7 +701,7 @@ function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, best
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
         <Fox theme={theme} size={110} />
         <h1 ref={headingRef} tabIndex={-1} role="alert" className="max-w-md text-xl font-extrabold text-heading outline-none">{saved.error}</h1>
-        <Link href={mapHref} className="g-btn">{copy.toMap}</Link>
+        <Link href={mapHref} prefetch={false} className="g-btn">{copy.toMap}</Link>
       </div>
     );
   }
@@ -671,16 +737,29 @@ function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, best
       {result && result.xp === 0 && <p className="max-w-md rounded-xl bg-surface-2 px-4 py-2 text-sm text-muted">{copy.xpNone}</p>}
       {saved.state === "practice" && <p className="max-w-md rounded-xl bg-sun-soft px-4 py-2 text-sm text-sun-ink">{player.practiceNote}</p>}
 
+      {recap.length > 0 && (
+        <div className="g-anim-up w-full max-w-md rounded-2xl border-2 border-border bg-surface p-4 text-left shadow-[0_4px_0_0_var(--border)]">
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-heading"><Lightbulb size={18} className="text-sun-ink" aria-hidden="true" /> {copy.recapTitle}</h2>
+          <ul className="mt-2 space-y-2" lang={contentLang}>
+            {recap.map((point, i) => (
+              <li key={i} className="flex gap-2 text-[0.95rem] leading-snug text-foreground">
+                <Check size={16} strokeWidth={3} className="mt-0.5 shrink-0 text-success" aria-hidden="true" /> <span className="min-w-0 wrap-anywhere">{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="grid w-full max-w-md gap-3">
         {nextHref && <Link href={nextHref} prefetch={false} className="g-btn w-full">{copy.nextLevel}</Link>}
-        <Link href={mapHref} className={`g-btn w-full ${nextHref ? "g-btn-ghost" : ""}`}><MapIcon size={18} aria-hidden="true" /> {copy.toMap}</Link>
+        <Link href={mapHref} prefetch={false} className={`g-btn w-full ${nextHref ? "g-btn-ghost" : ""}`}><MapIcon size={18} aria-hidden="true" /> {copy.toMap}</Link>
       </div>
 
       {result && (
         <div className="w-full space-y-4 pt-4 text-left">
           <h2 className="text-center text-lg font-extrabold text-heading">{copy.bonusTitle}</h2>
           <MentorPanel lessonId={lessonId} attemptId={result.attemptId} lang={lang} loading={review === undefined}
-            result={review} concepts={concepts} nextActionHref={nextHref ?? mapHref} />
+            result={review} concepts={concepts} nextActionHref={nextHref ?? mapHref} prefetchNextAction={false} />
           <ReviewTest attemptId={result.attemptId} lang={lang} />
         </div>
       )}

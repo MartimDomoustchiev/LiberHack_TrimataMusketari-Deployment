@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 // RLS regression test: runs the migration in in-memory Postgres (PGlite). No Docker, no cloud.
@@ -739,6 +739,103 @@ const evidenceRef = `chapter-interview:${retryInterview}`;
 await db.query(awardEvidence, [LC, evidenceRef]);
 check(await fails(() => db.query(awardEvidence, [LC, evidenceRef])),
   "interview: retrying a passing result cannot award the same skill twice");
+await db.exec("reset role");
+
+// ---------------- messages only about jobs, everything free, no network (migration 71)
+const jobMessagesMigration = new URL("../supabase/migrations/20261129000071_job_messages.sql", import.meta.url);
+if (existsSync(jobMessagesMigration)) {
+  const sql = readFileSync(jobMessagesMigration, "utf8");
+  await db.exec(sql);
+  await db.exec(sql);
+  console.log("✓ migration 71 applied (twice)");
+}
+const { rows: [jobMessagesSchema] } = await db.query(`
+  select exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'messages' and column_name = 'listing_id'
+  ) as available
+`);
+if (!jobMessagesSchema.available) {
+  console.log("– job message checks skipped (migration 71 is not applied)");
+} else {
+  const JE = await user("employer", "Job Owner"), JE2 = await user("employer", "Other Owner"), JE3 = await user("employer", "No Listing Co");
+  const JS = await user("youth", "Seeker"), JA = await user("youth", "Applicant"), JW = await user("youth", "Withdrawn"), JX = await user("youth", "Bystander");
+  const JM = await user("experienced", "Career Changer");
+  await asService(`update public.profiles set onboarded = true, is_verified = true where id in ('${JE}', '${JE2}', '${JE3}', '${JM}')`);
+  await asService(`update public.profiles set onboarded = true where id in ('${JS}', '${JA}', '${JW}', '${JX}')`);
+  await asService(`update public.profiles set is_discoverable = true where id in ('${JS}', '${JX}')`);
+  const listing = async (who, title) =>
+    (await as(who, `insert into public.listings (employer_id, title, category) values ('${who}', '${title}', 'design') returning id`)).rows[0].id;
+  const JL = await listing(JE, "Junior designer");
+  const JL2 = await listing(JE2, "Junior analyst");
+  const send = (from, to, extra = "") =>
+    as(from, `insert into public.messages (sender_id, recipient_id, body${extra ? ", listing_id" : ""}) values ('${from}', '${to}', 'hello'${extra ? `, '${extra}'` : ""})`);
+
+  // free for everyone: more than 2 open listings, more than 3 talent searches a day
+  await listing(JE, "Second role");
+  await listing(JE, "Third role");
+  check(true, "job messages: a free employer can keep more than 2 open listings");
+  let searches = 0;
+  for (let i = 0; i < 5; i++) { const q = await as(JE3, `select public.take_ai_quota('match') as ok`); if (q.rows[0].ok) searches++; }
+  check(searches === 5, `job messages: employer AI searches aren't capped at 3 a day (got ${searches})`);
+
+  // a job seeker contacts the person who posted a job
+  await send(JS, JE);
+  check(true, "job messages: a youth can write to the employer of a live listing without applying");
+  await send(JM, JE, JL);
+  check(true, "job messages: an experienced job seeker can write about a listing (with its id)");
+  check(await fails(() => send(JS, JE3)), "job messages: no writing to an employer without a live listing");
+  check(await fails(() => send(JS, JE, JL2)), "job messages: a message can't name another employer's listing");
+  check(await fails(() => send(JS, JX)), "job messages: youth can't write to another youth");
+
+  // the employer answers, and writes to applicants
+  await send(JE, JS);
+  check(true, "job messages: the employer can answer someone who wrote about a job");
+  check(await fails(() => send(JE, JX)), "job messages: an employer can't cold-message a discoverable candidate");
+  await as(JA, `insert into public.applications (listing_id, applicant_id) values ('${JL}', '${JA}')`);
+  await send(JE, JA, JL);
+  check(true, "job messages: the employer can write to an applicant");
+  for (const name of ["Second Applicant", "Third Applicant", "Fourth Applicant"]) {
+    const applicant = await user("youth", name);
+    await asService(`update public.profiles set onboarded = true where id = '${applicant}'`);
+    await as(applicant, `insert into public.applications (listing_id, applicant_id) values ('${JL}', '${applicant}')`);
+    await send(JE, applicant, JL);
+  }
+  const started = await as(JE, `select count(distinct recipient_id)::int as n from public.messages
+    where sender_id = '${JE}' and recipient_id <> '${JS}' and created_at >= date_trunc('month', now())`);
+  check(started.rows[0].n === 4, "job messages: a free employer can open four new applicant conversations in a month");
+  await send(JA, JE);
+  check(true, "job messages: the applicant can write back");
+  const wid = (await as(JW, `insert into public.applications (listing_id, applicant_id) values ('${JL2}', '${JW}') returning id`)).rows[0].id;
+  await as(JW, `update public.applications set status = 'withdrawn' where id = '${wid}'`);
+  check(await fails(() => send(JE2, JW)), "job messages: no writing to someone who withdrew their application");
+  check(await fails(() => send(JE2, JS)), "job messages: no writing to someone who never applied");
+
+  await as(JE2, `update public.listings set status = 'closed' where id = '${JL2}'`);
+  await send(JW, JE2, JL2);
+  check(true, "job messages: a seeker can contact the owner of a listing they applied to after it closes");
+  check(await fails(() => send(JE, JE2)), "job messages: employers cannot start conversations with each other");
+
+  // the network is gone
+  await asService(`insert into public.connections (requester_id, addressee_id, status) values ('${JX}', '${JW}', 'accepted')`);
+  check(await fails(() => send(JX, JW)), "job messages: an old connection no longer lets two people message");
+  r = await as(JX, `select id from public.profiles where id = '${JW}'`);
+  check(r.rows.length === 0, "job messages: an old connection no longer opens a hidden profile");
+  check(await fails(() => as(JS, `insert into public.connections (requester_id, addressee_id) values ('${JS}', '${JX}')`)),
+    "job messages: nobody can send a new connection request");
+  r = await as(JE, `select id from public.profiles where id = '${JS}'`);
+  check(r.rows.length === 1, "job messages: the employer sees the profile of someone who wrote to them");
+  r = await as(JE, `select listing_id from public.messages where sender_id = '${JM}'`);
+  check(r.rows[0]?.listing_id === JL, "job messages: the conversation keeps the listing it is about");
+  await as(JE, `update public.listings set status = 'closed' where id = '${JL}'`);
+  r = await as(JM, `select id from public.listings where id = '${JL}'`);
+  check(r.rows.length === 0, "job messages: a seeker without an application still cannot open the closed listing");
+  const details = "select title from public.conversation_listing_details(array[$1]::uuid[])";
+  r = await as(JM, details, [JL]);
+  check(r.rows[0]?.title === "Junior designer", "job messages: a participant can see the title after the listing closes");
+  r = await as(JX, details, [JL]);
+  check(r.rows.length === 0, "job messages: an unrelated account cannot read the closed listing title");
+}
 await db.exec("reset role");
 
 console.log("\nRLS checks finished.");

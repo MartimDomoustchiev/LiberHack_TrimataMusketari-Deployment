@@ -5,7 +5,8 @@ import { BadgeCheck, Banknote, Bookmark, BriefcaseBusiness, Check, ChevronRight,
 import { CompanyLogo, StatusBadge, postedLabel } from "@/components/listing-ui";
 import { AddSkillsButton, BarLink, CopyLinkButton, SaveToggle, StickyApplyBar } from "@/components/listing-client";
 import { ClearNotice } from "@/components/clear-notice";
-import { btnLg, roundIcon, textLink } from "@/components/ui";
+import { JobMessageLink } from "@/components/job-message-link";
+import { btnGhost, btnLg, roundIcon, textLink } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
@@ -60,6 +61,9 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   const stepTitles = new Set(((stepsRes.data ?? []) as { title: string }[]).map((s) => s.title.toLowerCase()));
   const alreadyOnPath = Boolean(match) && match!.missing.length > 0 && match!.missing.slice(0, 5).every((s) => stepTitles.has(J.learnStep(s).slice(0, 80).toLowerCase()));
   const applyHref = `/internships/${l.id}/apply`;
+  // messages are only about jobs: a job seeker can write to whoever posted this one (live, or one they applied to)
+  const canWrite = candidate && Boolean(user) && !isOwner && (live || Boolean(application));
+  const writeHref = `/messages/${l.employer_id}?listing=${l.id}`;
 
   const place = l.workplace === "remote" ? J.workplace.remote : [J.workplace[l.workplace], l.city].filter(Boolean).join(" · ");
   const pay = formatPay(l, t, J.paid);
@@ -114,6 +118,10 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
             </ul>
             <div id="apply-anchor" className="mt-6 flex flex-wrap items-center gap-3">
               {applyArea}
+              {canWrite && user && (
+                <JobMessageLink supabase={supabase} userId={user.id} senderId={l.employer_id} href={writeHref}
+                  className={btnGhost} label={t.messages.writeEmployer} unreadLabel={t.notifications.messages} />
+              )}
               {candidate ? (
                 <SaveToggle listingId={l.id} saved={saved} label={J.save} />
               ) : !user ? (
@@ -191,6 +199,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
                   {J.seeCompany}
                 </Link>
               )}
+
             </div>
           </section>
 

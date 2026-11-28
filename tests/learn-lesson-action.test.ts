@@ -147,7 +147,8 @@ describe("openLesson", () => {
   it("uses a guarded service-role write and reads the winner with the user's client", async () => {
     const { fetch, writes } = fakeDatabase({ passed: true, content: null, concurrent: true });
     vi.mocked(generateStructured).mockImplementation(async ({ schema }) => ({
-      output: schema.parse(stored), via: "claude", model: "fake",
+      // the provider schema also asks for a reason per option and a recap
+      output: schema.parse({ ...stored, recap: [], exercise: stored.exercise.map((q) => ({ ...q, why: [] })) }), via: "claude", model: "fake",
     }));
     expect(await openLesson(lessonId)).toMatchObject({ ok: true, lesson: { content: stored } });
     expect(writes).toHaveBeenCalledOnce();
@@ -160,7 +161,8 @@ describe("openLesson", () => {
   it("writes only an encrypted model answer and removes both representations from the response", async () => {
     const { writes } = fakeDatabase({ passed: true, content: null });
     vi.mocked(generateStructured).mockImplementation(async ({ schema }) => ({
-      output: schema.parse({ ...stored, exercise: [...stored.exercise.slice(0, 3), multi, match, task] }),
+      // the provider schema also asks for a reason per option (empty for the new kinds) and a recap
+      output: schema.parse({ ...stored, recap: [], exercise: [...stored.exercise.slice(0, 3), multi, match, task].map((q) => ({ ...q, why: [] })) }),
       via: "claude", model: "fake",
     }));
     const opened = await openLesson(lessonId);

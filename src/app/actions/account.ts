@@ -100,7 +100,7 @@ export async function changePassword(_prev: ActionState, formData: FormData): Pr
 
 /**
  * Deletes the account and everything in it (profile, path, achievements, messages, applications,
- * photos). A paid Premium subscription is cancelled first, so no one keeps being charged.
+ * photos). A Premium subscription left from before everything became free is cancelled first.
  */
 export async function deleteAccount() {
   const { supabase, user, profile } = await requireUser();
@@ -113,7 +113,7 @@ export async function deleteAccount() {
       // already cancelled: nothing left to stop
       if ((err as { code?: string }).code !== "resource_missing") {
         console.error("cancel subscription before account delete failed", err);
-        redirect("/billing?error=1");
+        redirect("/settings?deleteFailed=1");
       }
     }
   }

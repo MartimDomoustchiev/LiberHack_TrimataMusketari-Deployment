@@ -41,7 +41,10 @@ function context(): AudioContext | null {
   if (typeof window === "undefined") return null;
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === "suspended") void ctx.resume();
+    if (ctx.state === "suspended") {
+      // Sound can be interrupted when WebKit leaves a level.
+      void ctx.resume().catch(() => undefined);
+    }
     return ctx;
   } catch {
     return null;

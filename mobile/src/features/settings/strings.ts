@@ -50,10 +50,7 @@ export const strings = {
     discover: 'Направи ме видим за работодатели',
     discoverBody: 'Изключено по подразбиране. Когато е включено, проверени работодатели виждат профила, ' +
       'напредъка и постиженията ти и могат да ти пишат. CV-то ти остава лично.',
-    // billing, session, danger
-    billing: 'Премиум',
-    billingBody: 'Премиум е за работодатели. За младите всичко е безплатно.',
-    openBilling: 'Виж плановете в сайта',
+    // session, danger
     session: 'Сесия',
     sessionBody: 'Излез от акаунта на това устройство.',
     signOut: 'Изход',
@@ -141,10 +138,7 @@ export const strings = {
     discover: 'Make me discoverable to employers',
     discoverBody: 'Off by default. When on, verified employers can find your profile, path progress and ' +
       'achievements, and message you. Your CV stays private.',
-    // billing, session, danger
-    billing: 'Premium',
-    billingBody: 'Premium is for employers. For young people everything is free.',
-    openBilling: 'See plans on the website',
+    // session, danger
     session: 'Session',
     sessionBody: 'Sign out on this device.',
     signOut: 'Sign out',
