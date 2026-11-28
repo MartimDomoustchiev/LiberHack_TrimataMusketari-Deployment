@@ -1,0 +1,588 @@
+{
+ "chapters": [
+  {
+   "title": "Основи на уеб интерфейсите",
+   "goal": "Изгради уверена основа в HTML, CSS, JavaScript и Git, за да можеш да създаваш и публикуваш прости уеб страници.",
+   "level": "intern",
+   "testOut": false,
+   "steps": [
+    {
+     "title": "Структура на уеб страницата",
+     "description": "Научи как се строи семантичен HTML и как браузърът превръща документа в DOM дърво. Направи първата си страница с формуляр и списък.",
+     "lessons": [
+      {
+       "title": "Семантични HTML елементи",
+       "concepts": [
+        {
+         "tag": "html-semantic-elements",
+         "label": "Семантични HTML елементи",
+         "skill": "html"
+        }
+       ],
+       "skills": [
+        "html"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "HTML формуляри",
+       "concepts": [
+        {
+         "tag": "html-forms",
+         "label": "HTML формуляри и вградена валидация",
+         "skill": "html"
+        }
+       ],
+       "skills": [
+        "html"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "DOM дървото",
+       "concepts": [
+        {
+         "tag": "dom-tree",
+         "label": "DOM дърво",
+         "skill": "html"
+        },
+        {
+         "tag": "dom-tree-traversal",
+         "label": "Обхождане на DOM елементи",
+         "skill": "javascript"
+        }
+       ],
+       "skills": [
+        "html",
+        "javascript"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Достъпност от първия ден",
+       "concepts": [
+        {
+         "tag": "accessibility-aria",
+         "label": "Достъпност и ARIA атрибути",
+         "skill": "html"
+        }
+       ],
+       "skills": [
+        "html"
+       ],
+       "sourceIds": [
+        "W2037272049"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Стилизиране с CSS",
+     "description": "Научи как да оформяш страниците с CSS, включително Flexbox и Grid, и как да направиш сайта отзивчив за различни екрани.",
+     "lessons": [
+      {
+       "title": "Селектори и каскада",
+       "concepts": [
+        {
+         "tag": "css-selectors",
+         "label": "CSS селектори",
+         "skill": "css"
+        },
+        {
+         "tag": "css-cascade",
+         "label": "Каскада и специфичност",
+         "skill": "css"
+        }
+       ],
+       "skills": [
+        "css"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Подредба с Flexbox",
+       "concepts": [
+        {
+         "tag": "css-flexbox",
+         "label": "CSS Flexbox",
+         "skill": "css"
+        }
+       ],
+       "skills": [
+        "css"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Структура с CSS Grid",
+       "concepts": [
+        {
+         "tag": "css-grid",
+         "label": "CSS Grid",
+         "skill": "css"
+        }
+       ],
+       "skills": [
+        "css"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Отзивчив дизайн",
+       "concepts": [
+        {
+         "tag": "responsive-design",
+         "label": "Отзивчив (responsive) дизайн",
+         "skill": "css"
+        },
+        {
+         "tag": "media-queries",
+         "label": "Медийни заявки",
+         "skill": "css"
+        }
+       ],
+       "skills": [
+        "css"
+       ],
+       "sourceIds": [
+        "W2037272049"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "JavaScript за интерфейси",
+     "description": "Научи основите на JavaScript и как да променяш съдържанието на страницата при действие на потребителя.",
+     "lessons": [
+      {
+       "title": "Променливи и функции",
+       "concepts": [
+        {
+         "tag": "js-variables-scope",
+         "label": "Променливи и обхват",
+         "skill": "javascript"
+        }
+       ],
+       "skills": [
+        "javascript"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Масиви и обекти",
+       "concepts": [
+        {
+         "tag": "js-array-methods",
+         "label": "Методи map, filter и reduce",
+         "skill": "javascript"
+        }
+       ],
+       "skills": [
+        "javascript"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Събития в браузъра",
+       "concepts": [
+        {
+         "tag": "dom-events",
+         "label": "DOM събития и слушатели",
+         "skill": "javascript"
+        }
+       ],
+       "skills": [
+        "javascript"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Заявки към сървър с fetch",
+       "concepts": [
+        {
+         "tag": "promises-async-await",
+         "label": "Promise и async/await",
+         "skill": "javascript"
+        }
+       ],
+       "skills": [
+        "javascript"
+       ],
+       "sourceIds": []
+      }
+     ]
+    },
+    {
+     "title": "Git работен процес",
+     "description": "Научи да следиш промените в кода, да работиш с клонове и да качваш проекта в GitHub.",
+     "lessons": [
+      {
+       "title": "Основни Git команди",
+       "concepts": [
+        {
+         "tag": "git-commit-flow",
+         "label": "Цикъл add, commit, push",
+         "skill": "git"
+        }
+       ],
+       "skills": [
+        "git"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Клонове и сливане",
+       "concepts": [
+        {
+         "tag": "git-branches",
+         "label": "Клонове (branches)",
+         "skill": "git"
+        },
+        {
+         "tag": "git-merge-conflicts",
+         "label": "Разрешаване на конфликти",
+         "skill": "git"
+        }
+       ],
+       "skills": [
+        "git"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Pull request",
+       "concepts": [
+        {
+         "tag": "pull-request",
+         "label": "Pull request",
+         "skill": "git"
+        }
+       ],
+       "skills": [
+        "git"
+       ],
+       "sourceIds": []
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Уеб приложения с React",
+   "goal": "Създай и поддържай React приложение със състояние, маршрутизация и данни от API, което можеш да покажеш на интервю за junior позиция.",
+   "level": "junior",
+   "testOut": false,
+   "steps": [
+    {
+     "title": "Компоненти и JSX",
+     "description": "Научи как React разбива интерфейса на компоненти и как ги подреждаш с props и JSX.",
+     "lessons": [
+      {
+       "title": "Компоненти и props",
+       "concepts": [
+        {
+         "tag": "react-components",
+         "label": "Функционални компоненти",
+         "skill": "react"
+        },
+        {
+         "tag": "react-props",
+         "label": "Props и композиция",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "JSX и условно рендиране",
+       "concepts": [
+        {
+         "tag": "jsx-syntax",
+         "label": "JSX синтаксис",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Списъци и ключове",
+       "concepts": [
+        {
+         "tag": "react-keys",
+         "label": "Ключове при списъци",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Преизползваеми компоненти",
+       "concepts": [
+        {
+         "tag": "component-design",
+         "label": "Дизайн на компоненти",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": [
+        "W1985206804"
+       ]
+      }
+     ]
+    },
+    {
+     "title": "Състояние и ефекти",
+     "description": "Научи как React управлява състоянието с useState и useEffect и кога да преместиш състоянието нагоре в дървото.",
+     "lessons": [
+      {
+       "title": "useState и повторно рендиране",
+       "concepts": [
+        {
+         "tag": "react-usestate",
+         "label": "useState хук",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "useEffect и зависимости",
+       "concepts": [
+        {
+         "tag": "react-useeffect",
+         "label": "useEffect и масив със зависимости",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Вдигане на състоянието",
+       "concepts": [
+        {
+         "tag": "lifting-state",
+         "label": "Вдигане на състоянието нагоре",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      }
+     ]
+    },
+    {
+     "title": "Данни, маршрути и формуляри",
+     "description": "Научи как да зареждаш данни от API, да навигираш между страници и да обработваш формуляри и грешки.",
+     "lessons": [
+      {
+       "title": "Зареждане на данни от API",
+       "concepts": [
+        {
+         "tag": "react-data-fetching",
+         "label": "Зареждане на данни в React",
+         "skill": "react"
+        },
+        {
+         "tag": "promises-async-await",
+         "label": "Promise и async/await",
+         "skill": "javascript"
+        }
+       ],
+       "skills": [
+        "react",
+        "javascript"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Маршрутизация",
+       "concepts": [
+        {
+         "tag": "client-routing",
+         "label": "Клиентска маршрутизация",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Управлявани формуляри",
+       "concepts": [
+        {
+         "tag": "controlled-inputs",
+         "label": "Управлявани полета във формуляри",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Състояния на зареждане и грешка",
+       "concepts": [
+        {
+         "tag": "loading-error-states",
+         "label": "Състояния на зареждане и грешка",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      }
+     ]
+    },
+    {
+     "title": "Стилове, тестове и качество",
+     "description": "Научи как да стилизираш компонентите с CSS, да ги тестваш и да поддържаш чист код с инструменти за проверка.",
+     "lessons": [
+      {
+       "title": "CSS модули за компоненти",
+       "concepts": [
+        {
+         "tag": "css-modules",
+         "label": "CSS модули",
+         "skill": "css"
+        }
+       ],
+       "skills": [
+        "css"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Оформление с Flexbox и Grid",
+       "concepts": [
+        {
+         "tag": "css-layout-components",
+         "label": "Оформление на компоненти с Flexbox и Grid",
+         "skill": "css"
+        }
+       ],
+       "skills": [
+        "css"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Тестване с React Testing Library",
+       "concepts": [
+        {
+         "tag": "react-testing-library",
+         "label": "React Testing Library",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Линтване и форматиране",
+       "concepts": [
+        {
+         "tag": "eslint-prettier",
+         "label": "ESLint и Prettier",
+         "skill": "javascript"
+        }
+       ],
+       "skills": [
+        "javascript"
+       ],
+       "sourceIds": []
+      }
+     ]
+    },
+    {
+     "title": "Git в екип и интервю",
+     "description": "Научи как да работиш в екип с Git, да преглеждаш чужд код, да публикуваш приложението и да подготвиш портфолиото си за интервю.",
+     "lessons": [
+      {
+       "title": "Git rebase и чиста история",
+       "concepts": [
+        {
+         "tag": "git-rebase",
+         "label": "Git rebase",
+         "skill": "git"
+        }
+       ],
+       "skills": [
+        "git"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Преглед на код и pull request",
+       "concepts": [
+        {
+         "tag": "code-review",
+         "label": "Преглед на код",
+         "skill": "git"
+        }
+       ],
+       "skills": [
+        "git"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Публикуване на сайт",
+       "concepts": [
+        {
+         "tag": "deployment-static",
+         "label": "Публикуване на статичен сайт",
+         "skill": "git"
+        }
+       ],
+       "skills": [
+        "git"
+       ],
+       "sourceIds": []
+      },
+      {
+       "title": "Подготовка за интервю с портфолио",
+       "concepts": [
+        {
+         "tag": "portfolio-project",
+         "label": "Портфолио проект",
+         "skill": "react"
+        }
+       ],
+       "skills": [
+        "react"
+       ],
+       "sourceIds": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

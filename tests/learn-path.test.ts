@@ -261,3 +261,17 @@ describe("skeletonToRows", () => {
     expect(new Set([...rows.chapters, ...rows.steps, ...rows.lessons].map((r) => r.id)).size).toBe(rows.chapters.length + rows.steps.length + rows.lessons.length);
   });
 });
+
+describe("a real Claude path (fixture from the live run on 2026-11-28, Haiku 5.5, 'Frontend developer')", () => {
+  it("survives the sanitizer unchanged and maps to linked rows", async () => {
+    const { readFileSync } = await import("node:fs");
+    const real = JSON.parse(readFileSync(new URL("./fixtures/v3/path-skeleton.json", import.meta.url), "utf8")) as RawSkeleton & { chapters: { testOut: boolean }[] };
+    expect(isUsableSkeleton(real as never)).toBe(true);
+    const again = sanitizeSkeleton(real, { topics: [], works: [] }, target);
+    expect(again.chapters.map((c) => c.steps.length)).toEqual(real.chapters.map((c) => c.steps.length));
+    const rows = skeletonToRows(again, { pathId: "p", userId: "u", lang: "bg" });
+    expect(rows.steps.map((s) => s.position)).toEqual(rows.steps.map((_, i) => i + 1));
+    expect(rows.lessons.length).toBe(34);
+    expect(rows.lessons.every((l) => l.concepts.length > 0 && l.concepts.every((c) => c.skill))).toBe(true);
+  });
+});

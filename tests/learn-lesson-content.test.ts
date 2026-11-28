@@ -105,6 +105,17 @@ describe("lesson draft sanitizing", () => {
     expect(question?.explain).toHaveLength(240);
   });
 
+  it("keeps tags named in a sentence and inline code, which are what an HTML/CSS lesson teaches", () => {
+    // A live Claude lesson on 2026-11-28 lost these: "Например е абзац, а е навигация."
+    const result = sanitizeLessonContent({
+      ...draft,
+      sections: [{ heading: "Семантичен HTML", body: "Например <p> е абзац, а <nav> е навигация. Използвай `display: flex` за ред." }, ...draft.sections],
+    }, input, [], () => 0);
+    const section = result?.sections[0];
+    expect(section?.body).toBe("Например <p> е абзац, а <nav> е навигация. Използвай display: flex за ред.");
+    expect(section?.speakable).toContain("Например p е абзац, а nav е навигация.");
+  });
+
   it("rejects drafts without enough sections or without the requested mix", () => {
     expect(sanitizeLessonContent({ ...draft, sections: draft.sections.slice(0, 2) }, input, [])).toBeNull();
     expect(sanitizeLessonContent({ ...draft, exercise: draft.exercise.slice(0, 6) }, input, [])).toBeNull();

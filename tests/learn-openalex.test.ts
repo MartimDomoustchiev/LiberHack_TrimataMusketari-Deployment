@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { createOpenAlexClient, type OpenAlexCache } from "@/lib/openalex/client";
+import { createOpenAlexClient, retryDelayMs, type OpenAlexCache } from "@/lib/openalex/client";
 import { cleanQuery, parseTopics, parseWorks, rebuildAbstract, shortId, topicsPath, worksPath } from "@/lib/openalex/parse";
 
 const fixture = (name: string): unknown => JSON.parse(readFileSync(new URL(`./fixtures/v3/${name}`, import.meta.url), "utf8"));
@@ -86,10 +86,19 @@ describe("OpenAlex client", () => {
     expect(fetchFn).not.toHaveBeenCalled();
   });
 
+  it("retries once after a 429, waiting as the server asks (0.2-2 s)", async () => {
+    const replies = [new Response("busy", { status: 429, headers: { "retry-after": "0" } }), ok(fixture("openalex-topics.json"))];
+    const fetchFn = vi.fn(async () => replies.shift()!);
+    const client = createOpenAlexClient({ fetch: fetchFn as unknown as typeof fetch });
+    expect((await client.searchTopics({ query: "web development" })).length).toBe(3);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect([retryDelayMs("0"), retryDelayMs("1"), retryDelayMs("30"), retryDelayMs(null), retryDelayMs("soon")]).toEqual([200, 1000, 2000, 1000, 1000]);
+  });
+
   it("returns an empty list when OpenAlex fails or the cache breaks", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const broken: OpenAlexCache = { get: async () => { throw new Error("db down"); }, set: async () => { throw new Error("db down"); } };
-    const down = createOpenAlexClient({ cache: broken, fetch: (async () => new Response("busy", { status: 429 })) as unknown as typeof fetch });
+    const down = createOpenAlexClient({ cache: broken, fetch: (async () => new Response("busy", { status: 429, headers: { "retry-after": "0" } })) as unknown as typeof fetch });
     expect(await down.searchTopics({ query: "nursing" })).toEqual([]);
     const offline = createOpenAlexClient({ fetch: (async () => { throw new Error("offline"); }) as unknown as typeof fetch });
     expect(await offline.searchWorks({ query: "nursing" })).toEqual([]);

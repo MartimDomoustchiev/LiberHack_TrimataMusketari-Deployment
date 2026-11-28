@@ -69,6 +69,12 @@ export function buildLessonPrompt(input: LessonInput, sources: readonly Resolved
   return { system, prompt };
 }
 
+/**
+ * Lesson text is prose, shown as plain text (React escapes it) and read aloud. Formatting is removed: comments, script
+ * and style blocks, code blocks, link syntax, emphasis, and tag pairs around text ("<b>Grid</b>" -> "Grid"). What a
+ * lesson teaches is kept: a tag named on its own ("<nav> е навигация") and the text of inline code. A live run on
+ * 2026-11-28 had turned "Например <p> е абзац, а <nav> е навигация" into "Например е абзац, а е навигация".
+ */
 function plainText(value: string, limit: number, paragraphs = false): string {
   const unformatted = value
     .replace(/\r\n?/g, "\n")
@@ -77,9 +83,11 @@ function plainText(value: string, limit: number, paragraphs = false): string {
     .replace(/^[\t ]*\[[^\]\n]+\]:[^\n]*$/gm, "")
     .replace(/!?\[([^\]\n]*)\]\((?:[^()\n]|\([^()\n]*\))*\)|!?\[([^\]\n]+)\]\[[^\]\n]*\]/g, "$1$2")
     .replace(/<https?:\/\/[^>\s]+>|https?:\/\/[^\s<>]+/gi, " ")
-    .replace(/<\/?[a-z][\w:-]*(?:\s+[^<>]*?)?\s*\/?>|<![^>]*>/gi, "")
+    // A tag pair around text is formatting ("<b>Grid</b>" -> "Grid"); twice for one level of nesting.
+    .replace(/<([a-z][\w-]*)\b[^<>]*>([\s\S]*?)<\/\1\s*>/gi, "$2")
+    .replace(/<([a-z][\w-]*)\b[^<>]*>([\s\S]*?)<\/\1\s*>/gi, "$2")
     .replace(/^[\t ]*(?:#{1,6}|[-*+•]|\d+[.)]|>+)[\t ]+/gm, "")
-    .replace(/`[^`\n]+`/g, " ")
+    .replace(/`([^`\n]+)`/g, "$1")
     .replace(/\*\*|(?<!_)__(?!_)|~~|[\p{Extended_Pictographic}\p{Regional_Indicator}\uFE0F\u20E3]/gu, "");
   const parts = paragraphs ? unformatted.split(/\n(?:[^\S\n]*\n)+/) : [unformatted];
   return parts
