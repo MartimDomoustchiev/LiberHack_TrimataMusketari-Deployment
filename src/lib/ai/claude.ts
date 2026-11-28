@@ -15,12 +15,20 @@ import { cooldownMs, withModelFallback } from "./model";
  * If Claude is not configured, refuses, or fails, the same request goes to the existing Gemini chain.
  */
 
-export type ClaudeTask = "path" | "lesson";
+export type ClaudeTask = "path" | "lesson" | "moderation";
 export type Effort = "low" | "medium" | "high";
 
 export const CLAUDE_DEFAULT_MODEL: Record<ClaudeTask, string> = {
   path: "claude-haiku-5-5",
   lesson: "claude-sonnet-5-5",
+  // The second opinion when Gemini is unavailable: one tiny yes/no classification on every save, so the fastest model.
+  moderation: "claude-haiku-5-5",
+};
+
+const MODEL_ENV: Record<ClaudeTask, string> = {
+  path: "CLAUDE_PATH_MODEL",
+  lesson: "CLAUDE_LESSON_MODEL",
+  moderation: "CLAUDE_MODERATION_MODEL",
 };
 
 /**
@@ -31,10 +39,14 @@ export function hasServerFallback(model: string): boolean {
   return !model.startsWith("claude-haiku");
 }
 
-const DEFAULT_EFFORT: Record<ClaudeTask, Effort> = { path: "high", lesson: "medium" };
+const DEFAULT_EFFORT: Record<ClaudeTask, Effort> = { path: "high", lesson: "medium", moderation: "low" };
+/** Moderation runs while a person waits to save a text: no retry, and thinking has to fit in a small token budget. */
+const DEFAULT_RETRIES: Record<ClaudeTask, number> = { path: 1, lesson: 1, moderation: 0 };
+const DEFAULT_MAX_TOKENS: Record<ClaudeTask, number> = { path: 16_000, lesson: 16_000, moderation: 2_000 };
 const DEFAULT_BUDGET_MS: Record<ClaudeTask, { claudeMs: number; totalMs: number }> = {
   path: { claudeMs: 120_000, totalMs: 150_000 },
   lesson: { claudeMs: 45_000, totalMs: 70_000 },
+  moderation: { claudeMs: 6_000, totalMs: 8_000 },
 };
 
 type Env = Record<string, string | undefined>;
@@ -42,8 +54,7 @@ type Env = Record<string, string | undefined>;
 /** The Claude model for a task, or null when no Anthropic key is set (then only Gemini is used). */
 export function claudeModelFor(task: ClaudeTask, env: Env = process.env): string | null {
   if (!env.ANTHROPIC_API_KEY?.trim()) return null;
-  const override = task === "path" ? env.CLAUDE_PATH_MODEL : env.CLAUDE_LESSON_MODEL;
-  return override?.trim() || CLAUDE_DEFAULT_MODEL[task];
+  return env[MODEL_ENV[task]]?.trim() || CLAUDE_DEFAULT_MODEL[task];
 }
 
 export type StructuredRequest<S extends z.ZodType> = {
@@ -53,6 +64,12 @@ export type StructuredRequest<S extends z.ZodType> = {
   schema: S;
   effort?: Effort;
   maxTokens?: number;
+  /**
+   * What a Claude refusal means. Default "fallback": try Gemini (a refusal on a lesson is just a failed attempt).
+   * "throw": raise ClaudeRefused at once, for callers where a refusal is an answer (moderation: text Claude won't touch
+   * must not slip through as "unavailable").
+   */
+  onRefusal?: "fallback" | "throw";
 };
 
 export type StructuredResult<T> = { output: T; via: "claude" | "gemini"; model: string };
@@ -70,6 +87,13 @@ export type StructuredOptions = {
 };
 
 class ClaudeUnusable extends Error {}
+
+/** Claude declined the request for safety reasons. `category` is Anthropic's, when it gave one. */
+export class ClaudeRefused extends Error {
+  constructor(readonly category: string | null) {
+    super(`refused (${category ?? "no category"})`);
+  }
+}
 
 const cooldownUntil = new Map<string, number>();
 
@@ -91,16 +115,16 @@ async function viaClaude<S extends z.ZodType>(
   const response = await client.beta.messages.parse(
     {
       model,
-      max_tokens: req.maxTokens ?? 16_000,
+      max_tokens: req.maxTokens ?? DEFAULT_MAX_TOKENS[req.task],
       system: req.system,
       messages: [{ role: "user", content: req.prompt }],
       output_config: { effort: req.effort ?? DEFAULT_EFFORT[req.task], format: betaZodOutputFormat(req.schema) },
       // A safety decline is re-run server-side on the model Anthropic recommends for that category (not on Haiku).
       ...(hasServerFallback(model) ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const } : {}),
     },
-    { timeout: timeoutMs, maxRetries: 1 },
+    { timeout: timeoutMs, maxRetries: DEFAULT_RETRIES[req.task] },
   );
-  if (response.stop_reason === "refusal") throw new ClaudeUnusable(`refused (${response.stop_details?.category ?? "no category"})`);
+  if (response.stop_reason === "refusal") throw new ClaudeRefused(response.stop_details?.category ?? null);
   if (response.stop_reason === "max_tokens") throw new ClaudeUnusable("ran out of output tokens");
   if (response.parsed_output === null || response.parsed_output === undefined) throw new ClaudeUnusable("no parsable output");
   return response.parsed_output as z.infer<S>;
@@ -145,6 +169,7 @@ export async function generateStructured<S extends z.ZodType>(
       const output = await viaClaude(opts.client ?? defaultClient(env), model, req, Math.min(opts.claudeMs ?? budget.claudeMs, totalMs));
       return { output, via: "claude", model };
     } catch (err) {
+      if (err instanceof ClaudeRefused && req.onRefusal === "throw") throw err;
       const wait = claudeCooldownMs(err);
       if (wait) cooldownUntil.set(model, Date.now() + wait);
       console.error(`[claude] ${model} failed for ${req.task}, falling back to Gemini:`, err instanceof Error ? err.message.slice(0, 160) : err);

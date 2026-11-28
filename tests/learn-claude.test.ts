@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { claudeModelFor, generateStructured, hasServerFallback, resetClaudeCooldowns, type ClaudeClient, type StructuredOptions } from "@/lib/ai/claude";
+import { ClaudeRefused, claudeModelFor, generateStructured, hasServerFallback, resetClaudeCooldowns, type ClaudeClient, type StructuredOptions } from "@/lib/ai/claude";
 
 const Schema = z.object({ steps: z.array(z.object({ title: z.string() })) });
 const req = { task: "path" as const, system: "You plan careers.", prompt: "Dream: nurse", schema: Schema };
@@ -103,3 +103,52 @@ describe("generateStructured", () => {
     await expect(generateStructured(req, { client, env, fallback: failing })).rejects.toThrow("all models down");
   });
 });
+
+describe("the moderation job (Haiku as the second opinion)", () => {
+  const moderation = { ...req, task: "moderation" as const };
+  const throwingFallback = (async () => { throw new Error("no fallback"); }) as unknown as NonNullable<StructuredOptions["fallback"]>;
+
+  it("uses Haiku, with an env override", () => {
+    expect(claudeModelFor("moderation", env)).toBe("claude-haiku-5-5");
+    expect(claudeModelFor("moderation", { ...env, CLAUDE_MODERATION_MODEL: " claude-sonnet-5-5 " })).toBe("claude-sonnet-5-5");
+    expect(claudeModelFor("moderation", {})).toBeNull();
+  });
+
+  it("asks fast and small: low effort, no retry, a small token budget, no fallback parameters", async () => {
+    const { client, parse } = fakeClient({ stop_reason: "end_turn", parsed_output: { steps: [] } });
+    await generateStructured(moderation, { client, env, fallback });
+    const [params, options] = parse.mock.calls[0] as unknown as [Record<string, unknown>, Record<string, unknown>];
+    expect(params.model).toBe("claude-haiku-5-5");
+    expect(params.max_tokens).toBe(2000);
+    expect((params.output_config as { effort: string }).effort).toBe("low");
+    for (const banned of ["fallbacks", "betas", "temperature", "thinking", "tool_choice"]) expect(params).not.toHaveProperty(banned);
+    expect(options).toMatchObject({ maxRetries: 0 });
+  });
+
+  it("with onRefusal 'throw' a refusal is raised at once: no Gemini, and no cooldown that would hide Claude afterwards", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { client, parse } = fakeClient({ stop_reason: "refusal", stop_details: { category: "general_harms" }, parsed_output: null });
+    const asked = generateStructured({ ...moderation, onRefusal: "throw" }, { client, env, fallback });
+    await expect(asked).rejects.toBeInstanceOf(ClaudeRefused);
+    await expect(asked).rejects.toMatchObject({ category: "general_harms" });
+    expect(geminiFallback).not.toHaveBeenCalled();
+    // a refusal is not an outage: the next request still reaches Claude
+    await expect(generateStructured({ ...moderation, onRefusal: "throw" }, { client, env, fallback })).rejects.toBeInstanceOf(ClaudeRefused);
+    expect(parse).toHaveBeenCalledTimes(2); // both requests reached Claude: the first refusal set no cooldown
+  });
+
+  it("without onRefusal a refusal still goes to the fallback, as for paths and lessons", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { client } = fakeClient({ stop_reason: "refusal", stop_details: { category: "bio" }, parsed_output: null });
+    expect((await generateStructured(moderation, { client, env, fallback })).via).toBe("gemini");
+    expect(geminiFallback).toHaveBeenCalledOnce();
+  });
+
+  it("with no key, or any other failure, the caller's own fallback decides (here: it throws, so moderation reports 'unavailable')", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const { client } = fakeClient({ stop_reason: "end_turn", parsed_output: null });
+    await expect(generateStructured(moderation, { client, env: {}, fallback: throwingFallback })).rejects.toThrow("no fallback");
+    await expect(generateStructured(moderation, { client, env, fallback: throwingFallback })).rejects.toThrow("no fallback");
+  });
+});
+

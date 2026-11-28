@@ -13,6 +13,7 @@ import { loadReviewTargets, reviewAttemptResults, type ReviewAttemptRow } from "
 import { openReviewPlan, sealReviewPlan } from "@/lib/coach/review-storage";
 import type { AttemptResult } from "@/lib/contracts";
 import { recordSkillEvidence } from "@/lib/contracts/evidence";
+import { isLearnerRole } from "@/lib/coach/roles";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import type { Dict, Lang } from "@/lib/i18n/dictionaries";
 import { getT } from "@/lib/i18n/server";
@@ -55,7 +56,7 @@ async function reviewContext(id: string) {
   const { t } = await getT();
   if (!isV3Enabled()) return failure(t, "unavailable");
   const { supabase, user, profile } = await requireUser();
-  if (profile.role !== "youth") return failure(t, "unavailable");
+  if (!isLearnerRole(profile.role)) return failure(t, "unavailable");
   if (typeof id !== "string" || !uuid.test(id)) return failure(t, "notFound");
   return { supabase, userId: user.id, t };
 }

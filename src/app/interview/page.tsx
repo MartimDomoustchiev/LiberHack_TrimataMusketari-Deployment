@@ -10,12 +10,13 @@ import type { InterviewGateState } from "@/lib/coach/interview";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { getT } from "@/lib/i18n/server";
 import { requireOnboarded } from "@/lib/session";
+import { isLearnerRole } from "@/lib/coach/roles";
 
 /** List the current learner's chapters with their interview status. */
 export default async function InterviewPage() {
   if (!isV3Enabled()) notFound();
   const { supabase, user, profile } = await requireOnboarded();
-  if (profile.role !== "youth") notFound();
+  if (!isLearnerRole(profile.role)) notFound();
 
   const { lang, t } = await getT();
   const copy = t.coach.interview;

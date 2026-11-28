@@ -8,6 +8,7 @@ import {
   readInterviewState,
   readOwnedChapters,
 } from "@/lib/coach/interview-server";
+import { isLearnerRole } from "@/lib/coach/roles";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { coachCopy } from "@/lib/i18n/coach";
 import { getLang, type Lang } from "@/lib/i18n/server";
@@ -37,7 +38,7 @@ export function InterviewGateStatus({ chapterId, lang, state }: {
 export async function InterviewGate({ chapterId, lang }: { chapterId: string; lang?: Lang }) {
   if (!isV3Enabled()) return null;
   const { supabase, user, profile } = await getOptionalUser();
-  if (!user || profile?.role !== "youth") return null;
+  if (!user || !isLearnerRole(profile?.role)) return null;
 
   const reader = { supabase, userId: user.id };
   const language = lang ?? await getLang();

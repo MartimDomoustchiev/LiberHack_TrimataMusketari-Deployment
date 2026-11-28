@@ -11,6 +11,7 @@ import {
   type MentorReviewResult,
 } from "@/lib/coach/mentor";
 import { normalizeSkill } from "@/lib/contracts";
+import { isLearnerRole } from "@/lib/coach/roles";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import type { Dict, Lang } from "@/lib/i18n/dictionaries";
 import { getT } from "@/lib/i18n/server";
@@ -171,7 +172,7 @@ async function reviewTarget(target: Target): Promise<MentorReviewResult> {
   if (!isV3Enabled()) return { ok: false, error: t.coach.notAvailable };
 
   const { supabase, user, profile } = await requireUser();
-  if (profile.role !== "youth") return { ok: false, error: t.coach.notAvailable };
+  if (!isLearnerRole(profile.role)) return { ok: false, error: t.coach.notAvailable };
   if (typeof target.id !== "string" || !uuid.test(target.id)) return { ok: false, error: t.coach.notYours };
   const context = { supabase, userId: user.id, lang, t };
   if (target.kind === "lesson") return reviewActivity(context, target);
