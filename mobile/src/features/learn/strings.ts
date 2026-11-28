@@ -5,6 +5,7 @@
 export const strings = {
   bg: {
     // home
+    tab: 'Уроци',
     title: 'Учебен път',
     nextLesson: 'Следващ урок',
     continue: 'Продължи',
@@ -48,6 +49,7 @@ export const strings = {
     mentorNext: 'Следваща стъпка',
   },
   en: {
+    tab: 'Learn',
     title: 'Learning path',
     nextLesson: 'Next lesson',
     continue: 'Continue',
