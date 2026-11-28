@@ -24,6 +24,7 @@ import {
   syncInterviewEvidence,
   type InterviewReader,
 } from "@/lib/coach/interview-server";
+import { isLearnerRole } from "@/lib/coach/roles";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import type { InterviewTurn } from "@/lib/contracts/interview";
 import { getT, type Dict, type Lang } from "@/lib/i18n/server";
@@ -42,7 +43,7 @@ async function withInterviewAction(
   const copy = t.coach.interview;
   if (!isV3Enabled()) return { ok: false, error: copy.unavailable };
   const { supabase, user, profile } = await requireOnboarded();
-  if (profile.role !== "youth") return { ok: false, error: copy.unavailable };
+  if (!isLearnerRole(profile.role)) return { ok: false, error: copy.unavailable };
 
   try {
     return await run({ supabase, userId: user.id, lang, t, copy });

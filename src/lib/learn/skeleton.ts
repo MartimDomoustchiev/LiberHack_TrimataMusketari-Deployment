@@ -70,7 +70,7 @@ export function buildSkeletonPrompt(input: { target: PathTarget; levels: SkillLe
   };
 
   const system = [
-    "You are a career coach and curriculum designer for young people in Bulgaria and Europe.",
+    "You are a career coach and curriculum designer for learners in Bulgaria and Europe, from school-leavers to experienced people changing careers.",
     "You design a learning path from where a person is now to a target job, split into chapters by job level",
     "(intern, junior, mid, senior). Each chapter ends with a job interview, so it must cover what that level is really asked.",
     "Every step is a concrete thing the person learns or does; every lesson is one focused topic of about 10 minutes.",

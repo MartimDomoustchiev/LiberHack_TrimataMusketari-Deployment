@@ -451,7 +451,14 @@ Martin adds the keys to Vercel; each person keeps their own `.env.local`. Never 
 - **Q3:** Europass, as an editable DOCX and a printable page (as built in MAR-4).
 - **Q4:** the interviewer stays on Gemini.
 - **Q6:** Claude runs on the team's own API key (path: Haiku 5.5, lessons: Sonnet 5.5; measured about $0.004 per path and $0.02 per lesson). Apify is capped by the free plan.
-- Still open: Q2 (chapter levels: today the model picks the chapters and tags each with the nearest `JobLevel`) and Q5 (phone app).
+
+**Decided later on 2026-11-28** (Aleksandar, answering the questions that were still open):
+- **Q2:** unchanged. The model picks the chapters and tags each with the nearest `JobLevel`.
+- **Q5:** v3 goes into the phone app too, not only the website. The first version covers chapters, lessons, exercises and the mentor; the tutor and voice come later. It is built as its own PR.
+- **Interviews** (and the mentor and the review test, which belong to the same loop) are open to experienced job seekers, not only young people. Employers stay excluded. Experienced users get Learn and Interview in their menu.
+- **Apify cap:** left as it is (8 runs a day).
+- **Moderation:** when Gemini gives no answer, the text is checked by Claude Haiku 5.5 (`CLAUDE_MODERATION_MODEL` changes the model). A Haiku refusal counts as blocked. Only when Haiku is unavailable too does the text go through, because the blocklist already ran.
+- Still open: what to do with the leftover anonymous-mode code (see `problems.md`).
 
 **Q0 (decide first): scraping and the rule in `execution.md` §4.** This plan uses six Apify actors (one for LinkedIn profiles, five for job sites), but `execution.md` says no scraping of other job sites. Martin's side wrote that rule, so all three agree on this first, and then Martin updates `execution.md`.
 

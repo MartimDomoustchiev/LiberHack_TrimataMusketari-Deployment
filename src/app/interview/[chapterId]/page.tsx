@@ -15,6 +15,7 @@ import {
   syncInterviewEvidence,
   type InterviewReader,
 } from "@/lib/coach/interview-server";
+import { isLearnerRole } from "@/lib/coach/roles";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { getT, type Lang } from "@/lib/i18n/server";
 import { requireOnboarded } from "@/lib/session";
@@ -61,7 +62,7 @@ export default async function ChapterInterviewPage({ params }: PageProps<"/inter
   const { chapterId } = await params;
   if (!isInterviewId(chapterId)) notFound();
   const { supabase, user, profile } = await requireOnboarded();
-  if (profile.role !== "youth") notFound();
+  if (!isLearnerRole(profile.role)) notFound();
 
   const { lang, t } = await getT();
   const back = <Link href="/interview" className={btnGhost}>{t.coach.interview.back}</Link>;
