@@ -517,11 +517,11 @@ const v3Fixture = await db.query(`
   ), cache as (
     insert into public.openalex_cache (cache_key, payload) values ('design', '{}')
   ), ad as (
-    insert into public.external_jobs (source, url, title) values ('dev_bg', 'https://dev.bg/company/jobads/x/', 'Designer')
+    insert into public.external_jobs (source, url, title) values ('dev.bg', 'https://dev.bg/company/jobads/x/', 'Designer')
     returning id
   ), run as (
     insert into public.job_search_runs (user_id, source, keyword, status, result_ids)
-    select $1, 'dev_bg', 'designer', 'done', array[id] from ad
+    select $1, 'dev.bg', 'designer', 'done', array[id] from ad
   )
   select job.id as job_id, chapter.id as chapter_id, step.id as step_id
   from job cross join chapter cross join step
@@ -565,11 +565,20 @@ check(r.rows.length === 1 && r.rows[0].id === v3Job, "v3: job profiles are share
 check(await fails(() => as(v3Owner, "select * from public.openalex_cache")), "v3: OpenAlex cache is server-only");
 check(await fails(() => as(v3Owner, "select * from public.external_jobs")), "jobs: scraped ads are server-only");
 check(await fails(() => asService(`insert into public.job_search_runs (user_id, source, keyword, url)
-  values ('${v3Owner}', 'dev_bg', 'designer', 'https://dev.bg/x')`)), "jobs: a run has a keyword or a link, not both");
+  values ('${v3Owner}', 'dev.bg', 'designer', 'https://dev.bg/x')`)), "jobs: a run has a keyword or a link, not both");
 check(await fails(() => asService(`insert into public.job_search_runs (user_id, source)
-  values ('${v3Owner}', 'dev_bg')`)), "jobs: a run needs a keyword or a link");
+  values ('${v3Owner}', 'dev.bg')`)), "jobs: a run needs a keyword or a link");
 check(await fails(() => asService(`insert into public.job_search_runs (user_id, source, keyword, status)
-  values ('${v3Owner}', 'dev_bg', 'designer', 'stolen')`)), "jobs: run status is running, done or failed");
+  values ('${v3Owner}', 'dev.bg', 'designer', 'stolen')`)), "jobs: run status is running, done or failed");
+await db.exec("begin");
+r = await asService(`insert into public.job_search_runs (user_id, source, keyword)
+  values ('${v3Owner}', 'linkedin.com', 'designer') returning id`);
+check(r.rows.length === 1, "jobs: a site id is its host name (linkedin.com)");
+await db.exec("rollback");
+for (const bad of ["Dev.bg", "dev_bg", "dev..bg", "-dev.bg", "dev.bg/x"]) {
+  check(await fails(() => asService(`insert into public.external_jobs (source, url, title)
+    values ('${bad}', 'https://example.com/${encodeURIComponent(bad)}', 'x')`)), `jobs: rejects the site id "${bad}"`);
+}
 // Aleksandar's write functions trust p_user, so only the server (service role) may call them.
 for (const fn of [
   "public.save_v3_path(uuid, uuid, text, uuid, jsonb, jsonb, jsonb)",
