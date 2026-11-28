@@ -1,12 +1,11 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { normalizeSkill as k } from "@/lib/contracts";
 import { fallbackSkeleton, skeletonToRows } from "@/lib/learn/generate";
 import type { PathTarget } from "@/lib/learn/types";
 
-// weekly_league() (migration 20261129000053) in in-memory Postgres, with every migration applied in order: v3 exercise XP
-// (lesson_attempts.xp) counts for the week like quiz XP does. Same stubs as tests/learn-finish.test.ts.
+// Test weekly_league() in in-memory Postgres with every migration applied in order.
 
 const target: PathTarget = {
   title: "Frontend developer",
@@ -14,13 +13,15 @@ const target: PathTarget = {
   requirements: [{ skill: k("CSS"), label: "CSS", weight: 2, minLevel: 30 }],
 };
 
-describe("weekly_league() counts v3 exercise XP", () => {
+describe("weekly_league()", () => {
   const db = new PGlite();
   let me = "";
   let other = "";
   let lesson = "";
   let step = "";
 
+  const user = async (name: string, role: "youth" | "experienced" | "employer" = "youth") =>
+    (await db.query<{ id: string }>(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
   const league = async (userId: string) => {
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [userId]);
     await db.exec("set role authenticated");
@@ -53,8 +54,6 @@ describe("weekly_league() counts v3 exercise XP", () => {
     for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
       await db.exec(readFileSync(new URL(file, dir), "utf8"));
     }
-    const user = async (name: string) =>
-      (await db.query<{ id: string }>(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role: "youth", full_name: name })])).rows[0].id;
     me = await user("Anna Petrova");
     other = await user("Boris Ivanov");
     const pathId = crypto.randomUUID();
@@ -104,9 +103,66 @@ describe("weekly_league() counts v3 exercise XP", () => {
   it("stays callable by signed-in users only", async () => {
     await db.exec("set role anon");
     try {
-      await expect(db.query("select * from public.weekly_league()")).rejects.toThrow();
+      await expect(db.query("select * from public.weekly_league()")).rejects.toMatchObject({ code: "42501" });
     } finally {
       await db.exec("reset role");
     }
+  });
+
+  describe("learner eligibility and visibility", () => {
+    beforeEach(async () => { await db.exec("begin"); });
+    afterEach(async () => { await db.exec("rollback"); });
+
+    it("ranks discoverable youth and experienced learners together with their own XP", async () => {
+      const youth = await user("Dora Ivanova");
+      const experienced = await user("Stefan Dimitrov", "experienced");
+      await db.query("update public.profiles set is_discoverable = true where id in ($1, $2)", [youth, experienced]);
+      await db.query(`insert into public.achievements (user_id, title, achieved_on)
+        values ($1, 'League test', (now() at time zone 'Europe/Sofia')::date)`, [experienced]);
+
+      const first = { place: 1, first_name: "Stefan", initials: "D", xp: 40 };
+      const second = { place: 2, first_name: "Dora", initials: "I", xp: 0 };
+      expect(await league(youth)).toEqual([{ ...first, is_me: false }, { ...second, is_me: true }]);
+      expect(await league(experienced)).toEqual([{ ...first, is_me: true }, { ...second, is_me: false }]);
+    });
+
+    it("keeps an unconnected, private experienced learner visible to themself even outside the top 30", async () => {
+      const hidden = await user("Stefan Dimitrov", "experienced");
+      const self = { first_name: "Stefan", initials: "D", xp: 0, is_me: true };
+      expect((await league(me)).map((row) => row.first_name)).toEqual(["Anna"]);
+      expect(await league(hidden)).toEqual([{ place: 1, ...self }]);
+
+      await db.exec(`
+        insert into auth.users (raw_user_meta_data)
+          select jsonb_build_object('role', 'youth', 'full_name', 'LeagueLearner' || n) from generate_series(1, 30) as n;
+        update public.profiles set is_discoverable = true where first_name like 'LeagueLearner%';
+        insert into public.achievements (user_id, title, achieved_on)
+          select id, 'League test', (now() at time zone 'Europe/Sofia')::date
+          from public.profiles where first_name like 'LeagueLearner%';
+      `);
+      const rows = await league(hidden);
+      expect(rows).toHaveLength(31);
+      expect(rows[30]).toEqual({ place: 31, ...self });
+    });
+
+    it("excludes employers from the standings even when discoverable or connected", async () => {
+      const employer = await user("Emma Brown", "employer");
+      expect(await league(employer)).toEqual([]);
+
+      await db.query("update public.profiles set is_discoverable = true where id = $1", [employer]);
+      expect((await league(me)).map((row) => row.first_name)).toEqual(["Anna"]);
+
+      await db.query("update public.profiles set is_discoverable = false where id = $1", [employer]);
+      // The API excludes employers from connections, so seed an accepted connection directly.
+      const connection = (await db.query<{ id: string }>(
+        "insert into public.connections (requester_id, addressee_id) values ($1, $2) returning id", [me, employer])).rows[0].id;
+      await db.query("update public.connections set status = 'accepted' where id = $1", [connection]);
+      expect((await league(me)).map((row) => row.first_name)).toEqual(["Anna"]);
+
+      // Employers calling the RPC still see eligible learners they already have permission to see.
+      expect(await league(employer)).toEqual([expect.objectContaining({ first_name: "Anna", is_me: false })]);
+      await db.query("update public.profiles set is_discoverable = true where id = $1", [other]);
+      expect((await league(employer)).map((row) => row.first_name).sort()).toEqual(["Anna", "Boris"]);
+    });
   });
 });
