@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft, ExternalLink } from "lucide-react";
+import { educateForJob } from "@/app/actions/career-jobs";
 import { CompatBar } from "@/components/career/compat-bar";
 import { EducateButton } from "@/components/career/job-educate-button";
 import { Card, Tag } from "@/components/ui";
@@ -71,7 +72,7 @@ export function ExternalJobDetail({ job, compat, profileId, c, locale }: { job: 
       <CompatSection compat={compat} c={c} />
 
       <Card>
-        <EducateButton kind="external" id={job.id} labels={c.jobs} disabled={!profileId} />
+        <EducateButton kind="external" id={job.id} educateAction={educateForJob} labels={c.jobs} copy={c.handoff} disabled={!profileId} />
       </Card>
 
       {job.description && (
@@ -123,7 +124,7 @@ export function PastedJobDetail({
       <CompatSection compat={compat} c={c} />
 
       <Card>
-        <EducateButton kind="profile" id={profile.id} labels={c.jobs} />
+        <EducateButton kind="profile" id={profile.id} educateAction={educateForJob} labels={c.jobs} copy={c.handoff} />
       </Card>
     </Shell>
   );

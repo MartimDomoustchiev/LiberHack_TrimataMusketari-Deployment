@@ -79,8 +79,8 @@ export async function educateForJob(_prev: EducateState, formData: FormData): Pr
   if (v3Disabled()) return { status: "error", message: c.common.notReady };
   const { supabase, user } = await requireOnboarded();
 
-  const kind = str(formData, "kind", 12);
-  const id = str(formData, "id", 64);
+  const kind = formData.get("kind");
+  const id = formData.get("id");
   if (!isUuid(id) || (kind !== "external" && kind !== "profile")) return { status: "error", message: c.common.errGeneric };
 
   const deps = pageDeps(supabase, user.id, t, lang);
@@ -90,12 +90,16 @@ export async function educateForJob(_prev: EducateState, formData: FormData): Pr
     if (!ensured.ok) return { status: "error", message: ensured.reason === "not-ready" ? c.common.notReady : c.common.errGeneric };
     profileId = ensured.profileId;
   } else {
-    profileId = (await deps.loadJobProfile(id).catch(() => null))?.id ?? null;
+    const profile = await deps.loadJobProfile(id).catch(() => null);
+    // Only pasted jobs can use a profile id directly. External ads require the run ownership check above.
+    profileId = profile?.source === "role" && profile.url?.startsWith("/pasted-job/") ? profile.id : null;
   }
   if (!profileId) return { status: "error", message: c.jobs.educateNoProfile };
 
-  await recordEducateInterest(user.id, profileId);
-  const result = await educateMeForJob(profileId);
+  const replace = formData.get("replace") === "1";
+  // The initial click records interest. Confirming the same request would refresh its timestamp.
+  if (!replace) await recordEducateInterest(user.id, profileId);
+  const result = await educateMeForJob(profileId, replace ? { replace: true } : undefined);
   if (result.ok) return { status: "ok", added: result.addedSteps };
-  return { status: "not-ready", message: c.jobs.educateNotReady };
+  return { status: result.confirmReplace ? "confirm-replace" : "error", message: result.error };
 }

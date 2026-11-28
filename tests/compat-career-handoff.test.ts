@@ -44,8 +44,8 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
-describe("startPathForJob (the one handoff to ALE-2)", () => {
-  it("takes only the job profile id: a second argument (a user id) is ignored, the user comes from the session", async () => {
+describe("startPathForJob", () => {
+  it("uses the session user even if a caller supplies another user id", async () => {
     const log = useInterests({ data: [] });
     const withExtra = startPathForJob as unknown as (id: string, userId?: string) => ReturnType<typeof startPathForJob>;
     expect(await withExtra(JOB, OTHER)).toEqual({ ok: true, started: true });
@@ -57,7 +57,7 @@ describe("startPathForJob (the one handoff to ALE-2)", () => {
   it("records the choice and forwards the saved role id to ALE-6", async () => {
     const log = useInterests((q) => (q.op === "select" ? { data: [] } : { data: null }));
     expect(await startPathForJob(JOB)).toEqual({ ok: true, started: true });
-    expect(m.educate).toHaveBeenCalledExactlyOnceWith(JOB);
+    expect(m.educate).toHaveBeenCalledExactlyOnceWith(JOB, undefined);
     const insert = log.find((q) => q.op === "insert");
     const row = insert?.payload as Record<string, unknown>;
     expect(row.user_id).toBe(USER);
@@ -66,22 +66,43 @@ describe("startPathForJob (the one handoff to ALE-2)", () => {
     expect(typeof row.liked_at).toBe("string"); // a chosen career is also a goal, so it shows up in loadOwnRoles
   });
 
-  it("preserves the learning action's confirmation guard for legacy paths", async () => {
-    m.educate.mockResolvedValue({ ok: false, error: "Confirm replacement", confirmReplace: true });
-    expect(await startPathForJob(JOB)).toEqual({ ok: false, reason: "not-ready" });
-    expect(m.educate).toHaveBeenCalledExactlyOnceWith(JOB);
+  it("asks about replacement and records the choice only after the confirmed path is saved", async () => {
+    const log = useInterests({ data: [] });
+    m.educate.mockResolvedValueOnce({ ok: false, error: "Confirm replacement", confirmReplace: true });
+    expect(await startPathForJob(JOB)).toEqual({ ok: false, reason: "confirm-replace", message: "Confirm replacement" });
+    expect(m.educate).toHaveBeenCalledExactlyOnceWith(JOB, undefined);
+    expect(log).toEqual([]);
+
+    m.educate.mockImplementationOnce(async () => {
+      expect(log).toEqual([]);
+      return { ok: true, addedSteps: 3 };
+    });
+    expect(await startPathForJob(JOB, { replace: true })).toEqual({ ok: true, started: true });
+    expect(m.educate).toHaveBeenNthCalledWith(2, JOB, { replace: true });
+    const writes = log.filter((q) => q.op === "insert" || q.op === "update");
+    expect(writes).toHaveLength(1);
+    expect(writes[0].payload).toMatchObject({ user_id: USER, job_profile_id: JOB, educate_requested_at: expect.any(String) });
+  });
+
+  it.each(["The AI is busy", "AI quota used up"])("keeps the learning error %s and leaves the existing choice alone", async (error) => {
+    const log = useInterests({ data: [{ liked_at: "2026-11-28T12:00:00.000Z" }] });
+    m.educate.mockResolvedValue({ ok: false, error });
+    expect(await startPathForJob(JOB)).toEqual({ ok: false, reason: "not-ready", message: error });
+    expect(log).toEqual([]);
   });
 
   it("refuses a malformed id before any call", async () => {
     expect(await startPathForJob("nope")).toEqual({ ok: false, reason: "invalid" });
     expect(m.createClient).not.toHaveBeenCalled();
     expect(m.loadJobProfile).not.toHaveBeenCalled();
+    expect(m.educate).not.toHaveBeenCalled();
   });
 
   it("refuses a signed-out visitor", async () => {
     m.getUser.mockResolvedValue({ data: { user: null } });
     expect(await startPathForJob(JOB)).toEqual({ ok: false, reason: "signed-out" });
     expect(m.loadJobProfile).not.toHaveBeenCalled();
+    expect(m.educate).not.toHaveBeenCalled();
   });
 
   it("refuses a job profile that does not exist", async () => {
@@ -89,9 +110,14 @@ describe("startPathForJob (the one handoff to ALE-2)", () => {
     expect(await startPathForJob(JOB)).toEqual({ ok: false, reason: "not-found" });
   });
 
-  it("says 'not ready' when job_interests does not exist yet", async () => {
-    useInterests({ error: { code: "PGRST205" } });
-    expect(await startPathForJob(JOB)).toEqual({ ok: false, reason: "not-ready" });
+  it.each([{ code: "PGRST205" }, { code: "23505" }])("still succeeds when the path was created but the choice could not be saved (%j)", async (error) => {
+    // A failed marker write must not become an error: the user would press the button again and get a second gap chapter.
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    useInterests({ error });
+    expect(await startPathForJob(JOB)).toEqual({ ok: true, started: true });
+    expect(m.educate).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("the path was created but the chosen career could not be saved"));
+    log.mockRestore();
   });
 });
 
