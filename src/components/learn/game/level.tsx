@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, CircleHelp, Flame, Map as MapIcon, Star, Volume2, VolumeX, X } from "lucide-react";
+import { BookOpen, Check, CircleHelp, Flame, Lightbulb, Map as MapIcon, Star, Volume2, VolumeX, X } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type Ref } from "react";
 import { reviewAttempt } from "@/app/actions/coach";
@@ -14,7 +14,7 @@ import type { MentorReviewResult } from "@/lib/coach/mentor";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import type { FinishExerciseResult, LessonView, VoiceCommand, VoiceItem, VoicePosition } from "@/lib/learn/api";
 import { UNANSWERED } from "@/lib/learn/exercise";
-import { buildLevelPlan, careerTheme, fillParts, starsFor, type LevelStep } from "@/lib/learn/game";
+import { buildLevelPlan, careerTheme, fillParts, reasonFor, reminderFor, starsFor, type LevelStep } from "@/lib/learn/game";
 import { Confetti } from "./confetti";
 import { Fox } from "./fox";
 import { buzz, play, setSoundEnabled, soundEnabled, subscribeSound } from "./sound";
@@ -84,6 +84,8 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const qIndex = step?.kind === "question" ? step.question : -1;
   const question: ExerciseQuestion | undefined = qIndex >= 0 ? exercise[qIndex] : undefined;
   const isRight = checked && question !== undefined && chosen === question.answer;
+  // a lesson without per-option reasons explains a mistake with the sentence of the card that teaches the question
+  const reminder = useMemo(() => (question && !question.why ? reminderFor(question, sections) : null), [question, sections]);
   const total = steps.length;
   const done = phase === "end" ? total : phase === "mistakes" ? total : cursor;
   const screenKey = phase === "play" ? `p${cursor}` : phase === "mistakes" ? `m${mistakes.length}-${mistakes[0]}-${checked}` : phase;
@@ -343,7 +345,12 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
 
   const score = saved?.state === "done" ? { correct: saved.result.correct, total: saved.result.total } : saved?.state === "practice" ? saved : null;
   const stars = score ? starsFor(score.correct, score.total) : 0;
-  const mapHref = `/learn?from=${lesson.id}`;
+  const mapHref = `/path?from=${lesson.id}`;
+
+  function askMore() {
+    setHelp(true);
+    requestAnimationFrame(() => document.getElementById("game-help")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
 
   return (
     <div data-game-level className="fixed inset-0 z-40 flex flex-col bg-background">
@@ -452,6 +459,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
               lang={lang} lessonId={lesson.id} theme={theme} saved={saved} stars={stars} xpShown={xpShown}
               elapsed={elapsed} bestCombo={bestCombo} nextHref={lesson.nextLessonId ? `/learn/${lesson.nextLessonId}` : null}
               mapHref={mapHref} headingRef={heading} review={review} concepts={lesson.concepts}
+              recap={lesson.content.recap ?? []} contentLang={lesson.lang}
             />
           )}
 
@@ -483,10 +491,14 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
                     <p className={`text-xl font-extrabold ${isRight ? "text-success" : "text-danger"}`}>
                       {isRight ? pick(copy.right, question.id + combo) : pick(copy.wrong, question.id)}
                     </p>
-                    {!isRight && <p className="mt-0.5 font-bold text-heading">{copy.rightAnswer} <span lang={lesson.lang}>{question.options[question.answer]}</span></p>}
-                    {question.explain && <p className="mt-1 text-sm text-foreground" lang={lesson.lang}>{question.explain}</p>}
+                    {isRight
+                      ? question.explain && <p className="mt-1 text-sm text-foreground" lang={lesson.lang}>{question.explain}</p>
+                      : <p className="mt-0.5 font-bold text-heading">{copy.rightAnswer} <span lang={lesson.lang}>{question.options[question.answer]}</span></p>}
                   </div>
                 </div>
+              )}
+              {checked && question && !isRight && (
+                <WhyWrong question={question} chosen={chosen} reminder={reminder} lang={lang} contentLang={lesson.lang} onAsk={askMore} />
               )}
             </div>
             {phase === "intro" && <button ref={action} type="button" className="g-btn w-full" onClick={start}>{copy.start}</button>}
@@ -513,11 +525,53 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
             <p className="mt-1 text-muted">{copy.leaveBody}</p>
             <div className="mt-5 grid gap-3">
               <button type="button" autoFocus className="g-btn w-full" onClick={() => setLeaving(false)}>{copy.stay}</button>
-              <Link href="/learn" className="g-btn g-btn-ghost w-full">{copy.leaveConfirm}</Link>
+              <Link href="/path" className="g-btn g-btn-ghost w-full">{copy.leaveConfirm}</Link>
             </div>
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ after a wrong answer: a tiny lesson on the mistake
+
+function WhyWrong({ question, chosen, reminder, lang, contentLang, onAsk }: {
+  question: ExerciseQuestion;
+  chosen: number;
+  reminder: string | null;
+  lang: Lang;
+  contentLang: Lang;
+  onAsk: () => void;
+}) {
+  const copy = DICTS[lang].learn.game;
+  const reason = reasonFor(question, chosen);
+  const right = question.options[question.answer];
+  const rightWhy = question.explain || reasonFor(question, question.answer);
+  const label = "flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide";
+  return (
+    <div className="mb-3 max-h-[36dvh] space-y-3 overflow-y-auto overscroll-contain rounded-2xl bg-surface px-4 py-3 shadow-[inset_0_0_0_2px_var(--border)]">
+      {reason && (
+        <div>
+          <p className={`${label} text-danger`}><X size={14} strokeWidth={3} aria-hidden="true" /> <span className="wrap-anywhere">{copy.whyNot(question.options[chosen] ?? "")}</span></p>
+          <p className="mt-1 text-[0.95rem] leading-snug text-foreground" lang={contentLang}>{reason}</p>
+        </div>
+      )}
+      {rightWhy && (
+        <div>
+          <p className={`${label} text-success`}><Check size={14} strokeWidth={3} aria-hidden="true" /> <span className="wrap-anywhere">{copy.whyRight(right)}</span></p>
+          <p className="mt-1 text-[0.95rem] leading-snug text-foreground" lang={contentLang}>{rightWhy}</p>
+        </div>
+      )}
+      {!reason && reminder && (
+        <div>
+          <p className={`${label} text-lagoon-ink`}><BookOpen size={14} aria-hidden="true" /> {copy.remember}</p>
+          <p className="mt-1 text-[0.95rem] leading-snug text-foreground" lang={contentLang}>{reminder}</p>
+        </div>
+      )}
+      <button type="button" onClick={onAsk} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-accent-text underline underline-offset-4">
+        <CircleHelp size={16} aria-hidden="true" /> {copy.askMore}
+      </button>
     </div>
   );
 }
@@ -604,7 +658,7 @@ function QuestionView({ question, contentLang, chosen, checked, headingRef, lett
 
 // ------------------------------------------------------------------ the end of the level
 
-function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, bestCombo, nextHref, mapHref, headingRef, review, concepts }: {
+function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, bestCombo, nextHref, mapHref, headingRef, review, concepts, recap, contentLang }: {
   lang: Lang;
   lessonId: string;
   theme: ReturnType<typeof careerTheme>;
@@ -618,6 +672,8 @@ function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, best
   headingRef: Ref<HTMLHeadingElement>;
   review: MentorReviewResult | undefined;
   concepts: LessonView["concepts"];
+  recap: readonly string[];
+  contentLang: Lang;
 }) {
   const copy = DICTS[lang].learn.game;
   const player = DICTS[lang].learn.player;
@@ -670,6 +726,19 @@ function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, best
       {bestCombo >= 3 && <p className="flex items-center gap-1.5 font-bold text-flame-ink"><Flame size={18} aria-hidden="true" /> {copy.bestCombo}: {bestCombo}</p>}
       {result && result.xp === 0 && <p className="max-w-md rounded-xl bg-surface-2 px-4 py-2 text-sm text-muted">{copy.xpNone}</p>}
       {saved.state === "practice" && <p className="max-w-md rounded-xl bg-sun-soft px-4 py-2 text-sm text-sun-ink">{player.practiceNote}</p>}
+
+      {recap.length > 0 && (
+        <div className="g-anim-up w-full max-w-md rounded-2xl border-2 border-border bg-surface p-4 text-left shadow-[0_4px_0_0_var(--border)]">
+          <h2 className="flex items-center gap-2 text-base font-extrabold text-heading"><Lightbulb size={18} className="text-sun-ink" aria-hidden="true" /> {copy.recapTitle}</h2>
+          <ul className="mt-2 space-y-2" lang={contentLang}>
+            {recap.map((point, i) => (
+              <li key={i} className="flex gap-2 text-[0.95rem] leading-snug text-foreground">
+                <Check size={16} strokeWidth={3} className="mt-0.5 shrink-0 text-success" aria-hidden="true" /> <span className="min-w-0 wrap-anywhere">{point}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <div className="grid w-full max-w-md gap-3">
         {nextHref && <Link href={nextHref} prefetch={false} className="g-btn w-full">{copy.nextLevel}</Link>}

@@ -1,6 +1,6 @@
 /**
  * The learning game: pure rules shared by the level (src/components/learn/game/level.tsx) and the world map
- * (src/app/learn/page.tsx). No React, no database, so everything here is unit-tested (tests/learn-game.test.ts).
+ * (src/app/path/page.tsx). No React, no database, so everything here is unit-tested (tests/learn-game.test.ts).
  */
 import type { ExerciseQuestion, LessonSection } from "@/lib/contracts";
 
@@ -43,6 +43,36 @@ export function teachingSection(question: ExerciseQuestion, sections: readonly L
     }
   });
   return best;
+}
+
+/**
+ * A short reminder for a missed question in a lesson without per-option reasons: the sentence of the teaching section
+ * that shares the most word stems with the question (plus the next sentence when it is very short). Null when no
+ * sentence matches.
+ */
+export function reminderFor(question: ExerciseQuestion, sections: readonly LessonSection[]): string | null {
+  const s = teachingSection(question, sections);
+  if (s < 0) return null;
+  const words = stems(`${question.prompt} ${question.options[question.answer] ?? ""} ${question.explain}`);
+  const sentences = sections[s].body.split(/(?<=[.!?…])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+  let best = -1;
+  let bestScore = 0;
+  sentences.forEach((sentence, i) => {
+    let score = 0;
+    for (const w of stems(sentence)) if (words.has(w)) score++;
+    if (score > bestScore) {
+      best = i;
+      bestScore = score;
+    }
+  });
+  if (best < 0) return null;
+  const text = sentences[best].length < 70 && sentences[best + 1] ? `${sentences[best]} ${sentences[best + 1]}` : sentences[best];
+  return text.length > 280 ? `${text.slice(0, 279).trimEnd()}…` : text;
+}
+
+/** Why the picked option is wrong (lessons generated with per-option reasons), or null. */
+export function reasonFor(question: ExerciseQuestion, chosen: number): string | null {
+  return question.why?.length === question.options.length ? question.why[chosen] ?? null : null;
 }
 
 /**

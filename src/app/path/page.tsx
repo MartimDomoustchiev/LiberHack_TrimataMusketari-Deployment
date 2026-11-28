@@ -9,7 +9,9 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
 import { CertificatesSection } from "@/components/career/certificates-section";
 import { CreatePathForm } from "@/components/learn/path/create-path-form";
-import { PathChapters } from "@/components/learn/path/path-chapters";
+import { CompatBar } from "@/components/career/compat-bar";
+import { EmptyWorld, World } from "@/components/learn/game/world";
+import { careerTheme } from "@/lib/learn/game";
 import { addStep, deleteStep, dismissPathTranslation, moveStep, regeneratePath, translatePathAction, updateStep } from "@/app/actions/path";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { stepsToTranslate } from "@/lib/paths";
@@ -18,6 +20,7 @@ import { Card, IconTile, PageHeader, ProgressBar, btnGhost, btnSoft, iconBtn, in
 import type { Achievement, PathStep } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import { loadPathCompatibility, loadPathView } from "./path-data";
+import { fromLesson, loadWorld } from "./world-data";
 
 export const maxDuration = 180;
 
@@ -40,19 +43,40 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
   const createForm = v3Enabled && !pathError
     ? <CreatePathForm copy={t.learn.path.create} existingDream={path?.dream ?? null} />
     : null;
+  // "Моят път" is the learning game: the v3 path drawn as a world of levels (the map used to live on /learn).
   if (v3Enabled && path) {
     const view = await loadPathView(supabase, user.id, path.id);
     if (view) {
-      const compat = await loadPathCompatibility(supabase, user.id, path.id);
+      const [world, compat] = await Promise.all([
+        loadWorld(supabase, user.id, view, t),
+        loadPathCompatibility(supabase, user.id, path.id),
+      ]);
+      const G = t.learn.game;
       return (
-        <div className="space-y-6">
-          <PathChapters dream={path.dream} view={view} compat={compat} lang={lang} copy={t.learn.path} />
-          {/* Ranked for the whole path (DEN-5), so it is shown once instead of under every chapter. */}
-          <CertificatesSection userId={user.id} />
-          {createForm}
+        <div className="space-y-10">
+          <World
+            lang={lang} chapters={world.chapters} stats={world.stats} theme={careerTheme(path.dream)} dream={path.dream}
+            currentId={world.currentId} fromId={fromLesson(sp.from)}
+          />
+          <section id="path-more" aria-labelledby="path-more-title" className="mx-auto max-w-2xl scroll-mt-28 space-y-4">
+            <h2 id="path-more-title" className="text-2xl font-extrabold text-heading">{G.dreamTitle}: <span className="text-accent-text">{path.dream}</span></h2>
+            {compat && <CompatBar compat={compat} lang={lang} />}
+            {/* Ranked for the whole path (DEN-5), so it is shown once instead of under every chapter. */}
+            <CertificatesSection userId={user.id} />
+            {createForm}
+          </section>
         </div>
       );
     }
+  }
+
+  // No v3 path yet: the fox invites the learner, with the form to build the world in its card.
+  if (v3Enabled && !path && !pathError) {
+    return (
+      <EmptyWorld lang={lang} theme={careerTheme("")}>
+        <CreatePathForm copy={t.learn.path.create} existingDream={null} bare submitLabel={t.learn.game.emptyCta} />
+      </EmptyWorld>
+    );
   }
 
   // Experienced job seekers can create a v3 path via the hub. The legacy editor is youth-only.
