@@ -23,6 +23,7 @@ export const strings = {
     // lesson player
     preparing: 'Подготвяме урока…',
     preparingBody: 'Първия път AI го пише специално за теб. Това отнема няколко секунди.',
+    preparingSteps: ['Чета стъпката от пътя ти…', 'Подбирам въпроси от реалната работа…', 'Пиша обясненията…', 'Почти готово…'],
     unavailable: 'Урокът не е достъпен',
     unreadable: 'Не успяхме да отворим урока. Опитай отново.',
     retry: 'Опитай отново',
@@ -75,6 +76,7 @@ export const strings = {
     nodeProgress: (done: number, total: number) => `Lessons: ${done} of ${total}`,
     preparing: 'Getting your lesson ready…',
     preparingBody: 'The first time, the AI writes it just for you. This takes a few seconds.',
+    preparingSteps: ['Reading your path step…', 'Picking questions from the real job…', 'Writing the explanations…', 'Almost ready…'],
     unavailable: "This lesson isn't available",
     unreadable: "We couldn't open the lesson. Please try again.",
     retry: 'Try again',
