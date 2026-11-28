@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { openLesson } from "@/app/actions/learn-lesson";
-import { LessonPlayer } from "@/components/learn/player/lesson-player";
+import { Level } from "@/components/learn/game/level";
 import { btnGhost, Card, PageHeader } from "@/components/ui";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { getT } from "@/lib/i18n/server";
@@ -18,7 +18,7 @@ export default async function LessonPage({ params }: { params: Promise<{ lessonI
   const { lessonId } = await params;
   const { lang, t } = await getT();
   const result = await openLesson(lessonId);
-  if (result.ok) return <LessonPlayer key={result.lesson.id} lesson={result.lesson} lang={lang} />;
+  if (result.ok) return <Level key={result.lesson.id} lesson={result.lesson} lang={lang} />;
 
   const copy = t.learn.player;
   return (
