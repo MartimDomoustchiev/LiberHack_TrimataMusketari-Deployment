@@ -19,7 +19,7 @@ const CONTACT = "[имейл за контакт]";
 const bgPrivacy: LegalDoc = {
   title: "Политика за поверителност",
   updatedLabel: "Последна актуализация",
-  updated: "27 ноември 2026 г.",
+  updated: "28 ноември 2026 г.",
   intro:
     "OneForAll помага на млади хора да намерят първия си стаж и работа. Тук обясняваме простичко какви данни пазим, защо, кой ги вижда и какви са правата ти.",
   sections: [
@@ -62,14 +62,14 @@ const bgPrivacy: LegalDoc = {
     {
       heading: "Доставчици, които ни помагат",
       body: [
-        "Supabase (база данни, вход, снимки; сървър в Ирландия, ЕС), Vercel (хостинг), Google Gemini (изкуствен интелект), Resend (имейли) и Stripe (плащания на работодатели).",
+        "Supabase (база данни, вход, снимки; сървър в Ирландия, ЕС), Vercel (хостинг), Google Gemini (изкуствен интелект, включително като резервен вариант за кариерния път и уроците), Anthropic (Claude за кариерния път и уроците, както и за проверка на текст, когато Gemini не даде отговор), Apify (чете публични обяви от български сайтове за работа и LinkedIn Jobs по ключови думи или по линк към обява), Resend (имейли) и Stripe (плащания на работодатели). Apify чете един публичен профил в LinkedIn само ако поискаш да го импортираме и дадеш линк към него.",
         "Някои доставчици могат да обработват данни извън ЕС със защитни мерки по закон, например стандартни договорни клаузи.",
       ],
     },
     {
       heading: "Изкуствен интелект",
       body: [
-        "Част от текстовете, които пишеш, се изпращат на модел с изкуствен интелект, за да изготви кариерен път, CV или мотивационно писмо за теб и за да провери текст за неподходящо съдържание. Резултатите са чернови: ти решаваш какво да запазиш и изпратиш. Не вземаме решения за кандидатури с изкуствен интелект.",
+        "В зависимост от функцията изпращаме на Google Gemini или Anthropic (Claude) данни като целта ти за учене, избраната от теб работа, нивата на уменията ти, какво правиш в уроците и част от текстовете, които пишеш. Използваме тези данни, за да изготвим кариерен път, уроци, CV или мотивационно писмо за теб, да ти дадем обратна връзка за ученето и да проверим текст за неподходящо съдържание. Не добавяме имейла и паролата ти за вход към тези заявки. Доставчиците на изкуствен интелект могат да обработват тези данни извън ЕС при описаните по-горе защитни мерки. Ако качиш профила си от LinkedIn като PDF файл, съдържанието му се изпраща на Google Gemini, за да го прочете; ползваме го само за да попълним профила и уменията ти. Резултатите са чернови: ти решаваш какво да запазиш и изпратиш. Не вземаме решения за кандидатури с изкуствен интелект.",
       ],
     },
     {
@@ -99,7 +99,7 @@ const bgPrivacy: LegalDoc = {
 const enPrivacy: LegalDoc = {
   title: "Privacy policy",
   updatedLabel: "Last updated",
-  updated: "27 November 2026",
+  updated: "28 November 2026",
   intro:
     "OneForAll helps young people find their first internship and job. Here we explain in plain words what data we keep, why, who sees it and what your rights are.",
   sections: [
@@ -142,14 +142,14 @@ const enPrivacy: LegalDoc = {
     {
       heading: "Providers that help us",
       body: [
-        "Supabase (database, sign-in, photos; server in Ireland, EU), Vercel (hosting), Google Gemini (artificial intelligence), Resend (emails) and Stripe (payments for employers).",
+        "Supabase (database, sign-in, photos; server in Ireland, EU), Vercel (hosting), Google Gemini (artificial intelligence, including as a fallback for career paths and lessons), Anthropic (Claude for career paths and lessons, and for checking text when Gemini gives no answer), Apify (reads public job ads from Bulgarian job sites and LinkedIn Jobs using search terms or a link to an ad), Resend (emails) and Stripe (payments for employers). Apify reads one public LinkedIn profile only if you ask us to import it and provide the link.",
         "Some providers may process data outside the EU with safeguards required by law, such as standard contractual clauses.",
       ],
     },
     {
       heading: "Artificial intelligence",
       body: [
-        "Some of the text you write is sent to an AI model to draft a career path, a CV or a cover letter for you and to check text for inappropriate content. The results are drafts: you decide what to keep and send. We do not make decisions about applications with AI.",
+        "Depending on the feature, we send Google Gemini or Anthropic (Claude) information such as your learning goal, your chosen job, your skill levels, what you do in lessons and some of the text you write. We use this information to draft a career path, lessons, a CV or a cover letter for you, to give you feedback on your learning and to check text for inappropriate content. We do not add your sign-in email or password to these requests. AI providers may process this data outside the EU under the safeguards described above. If you upload your LinkedIn profile as a PDF file, its content is sent to Google Gemini to be read; we use it only to fill in your profile and skills. The results are drafts: you decide what to keep and send. We do not make decisions about applications with AI.",
       ],
     },
     {
