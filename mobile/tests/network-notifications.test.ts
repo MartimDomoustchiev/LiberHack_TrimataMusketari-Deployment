@@ -20,20 +20,8 @@ describe('seen time', () => {
 });
 
 describe('buildNotifications', () => {
-  it('groups new messages by sender and links to each thread', () => {
-    const result = buildNotifications({
-      ...empty, messages: [
-        { sender_id: 'first', created_at: hoursAgo(1) },
-        { sender_id: 'second', created_at: hoursAgo(1.5) },
-        { sender_id: 'first', created_at: hoursAgo(2) },
-        { sender_id: 'first', created_at: hoursAgo(30) },
-      ],
-    });
-    expect(result.items).toMatchObject([
-      { kind: 'messages', count: 2, at: hoursAgo(1), target: { app: '/messages/first' } },
-      { kind: 'messages', count: 1, at: hoursAgo(1.5), target: { app: '/messages/second' } },
-    ]);
-    expect(result.unread).toBe(3);
+  it('ignores old message notifications after messaging is retired', () => {
+    expect(buildNotifications({ ...empty, messages: [{ sender_id: 'first', created_at: hoursAgo(1) }] }).items).toEqual([]);
   });
 
   it('shows no messages item when every message was seen', () => {
@@ -63,10 +51,10 @@ describe('buildNotifications', () => {
     }));
     const result = buildNotifications({ ...empty, messages: [{ sender_id: 'first', created_at: hoursAgo(0.5) }], applications });
     expect(result.items).toHaveLength(MAX_ITEMS);
-    expect(result.items[0].kind).toBe('messages');
+    expect(result.items[0].kind).toBe('application');
     const times = result.items.map(item => Date.parse(item.at));
     expect([...times].sort((a, b) => b - a)).toEqual(times);
-    expect(result.unread).toBe(11);
+    expect(result.unread).toBe(10);
   });
 });
 

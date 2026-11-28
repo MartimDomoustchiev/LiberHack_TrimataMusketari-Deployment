@@ -17,7 +17,6 @@ export type ApplicationRow = {
 export type Target = { app: string } | { web: string };
 
 export type NotificationItem =
-  | { id: string; kind: 'messages'; count: number; at: string; unread: boolean; target: Target }
   | {
     id: string; kind: 'application'; company: string; title: string; status: string;
     at: string; unread: boolean; target: Target;
@@ -39,20 +38,6 @@ export function buildNotifications(input: {
   const { seenAt } = input;
   const items: NotificationItem[] = [];
 
-  const newMessages = input.messages.filter(row => Date.parse(row.created_at) > seenAt);
-  const threads = new Map<string, { count: number; at: string }>();
-  for (const message of newMessages) {
-    const thread = threads.get(message.sender_id);
-    if (thread) thread.count++;
-    else threads.set(message.sender_id, { count: 1, at: message.created_at });
-  }
-  for (const [sender, thread] of threads) {
-    items.push({
-      id: `messages-${sender}`, kind: 'messages', count: thread.count, at: thread.at,
-      unread: true, target: { app: `/messages/${sender}` },
-    });
-  }
-
   for (const row of input.applications) {
     if (!row.listing) continue;
     items.push({
@@ -63,7 +48,7 @@ export function buildNotifications(input: {
   }
 
   items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  const unread = newMessages.length + items.filter(item => item.kind !== 'messages' && item.unread).length;
+  const unread = items.filter(item => item.unread).length;
   return { items: items.slice(0, MAX_ITEMS), unread };
 }
 
@@ -75,7 +60,6 @@ type TextLabels = {
 
 /** The item's sentence in the current language (website: t.notifications.*). */
 export function notificationText(item: NotificationItem, labels: TextLabels) {
-  if (item.kind === 'messages') return labels.messages(item.count);
   return labels.application(item.company, item.title, labels.status[item.status] ?? item.status);
 }
 

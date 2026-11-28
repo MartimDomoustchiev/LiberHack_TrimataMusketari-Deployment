@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { LEGAL } from "@/lib/i18n/legal";
 
 // Stripe is gone: everything is free (migration 71), so no payments are processed.
-const providers = ["Supabase", "Vercel", "Google Gemini", "Anthropic", "Apify", "Resend"];
+const providers = ["Supabase", "Vercel", "Google Gemini", "Anthropic", "Resend"];
 
 describe.each([
   {
@@ -10,7 +10,7 @@ describe.each([
     date: "28 ноември 2026 г.",
     providersHeading: "Доставчици, които ни помагат",
     aiHeading: "Изкуствен интелект",
-    linkedin: "Apify чете един публичен профил в LinkedIn само ако поискаш да го импортираме и дадеш линк към него.",
+    linkedin: "Anthropic търси публична информация за LinkedIn профила само когато поискаш импорт с линк към собствения си профил.",
     placeholders: ["[Име на администратора на данни, адрес]", "[имейл за контакт]"],
     aiDetails: [
       "целта ти за учене", "избраната от теб работа", "нивата на уменията ти",
@@ -37,7 +37,7 @@ describe.each([
     date: "28 November 2026",
     providersHeading: "Providers that help us",
     aiHeading: "Artificial intelligence",
-    linkedin: "Apify reads one public LinkedIn profile only if you ask us to import it and provide the link.",
+    linkedin: "Anthropic searches public LinkedIn information only when you request an import using your own profile link.",
     placeholders: ["[Name of the data controller, address]", "[contact email]"],
     aiDetails: [
       "your learning goal", "your chosen job", "your skill levels",

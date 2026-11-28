@@ -31,7 +31,7 @@ const bgPrivacy: LegalDoc = {
       heading: "Кой може да ползва OneForAll",
       body: [
         "Сайтът е за хора на 14 или повече години. Ако си под 18, препоръчваме родител или настойник да знае, че ползваш сайта.",
-        "Съобщенията са само за работа: можеш да пишеш на работодателя по обява, а проверен работодател пише само на хората, кандидатствали по неговите обяви.",
+        "Можеш да разглеждаш обяви, да кандидатстваш и да следиш напредъка си.",
       ],
     },
     {
@@ -62,7 +62,7 @@ const bgPrivacy: LegalDoc = {
     {
       heading: "Доставчици, които ни помагат",
       body: [
-        "Supabase (база данни, вход, снимки; сървър в Ирландия, ЕС), Vercel (хостинг), Google Gemini (изкуствен интелект, включително като резервен вариант за кариерния път и уроците), Anthropic (Claude за кариерния път и уроците, както и за проверка на текст, когато Gemini не даде отговор), Apify (чете публични обяви от български сайтове за работа и LinkedIn Jobs по ключови думи или по линк към обява), Resend (имейли). Apify чете един публичен профил в LinkedIn само ако поискаш да го импортираме и дадеш линк към него.",
+        "Supabase (база данни, вход, снимки; сървър в Ирландия, ЕС), Vercel (хостинг), Google Gemini (изкуствен интелект, включително като резервен вариант за кариерния път и уроците), Anthropic (Claude за кариерния път, уроците, проверка на текст и търсене на публични обяви), Resend (имейли). Anthropic търси публична информация за LinkedIn профила само когато поискаш импорт с линк към собствения си профил.",
         "Някои доставчици могат да обработват данни извън ЕС със защитни мерки по закон, например стандартни договорни клаузи.",
       ],
     },
@@ -111,7 +111,7 @@ const enPrivacy: LegalDoc = {
       heading: "Who can use OneForAll",
       body: [
         "The site is for people aged 14 or older. If you are under 18, we recommend that a parent or guardian knows you use the site.",
-        "Messages are only about jobs: you can write to the employer of a listing, and a verified employer writes only to people who applied to their listings.",
+        "You can browse jobs, apply and follow your progress.",
       ],
     },
     {
@@ -142,7 +142,7 @@ const enPrivacy: LegalDoc = {
     {
       heading: "Providers that help us",
       body: [
-        "Supabase (database, sign-in, photos; server in Ireland, EU), Vercel (hosting), Google Gemini (artificial intelligence, including as a fallback for career paths and lessons), Anthropic (Claude for career paths and lessons, and for checking text when Gemini gives no answer), Apify (reads public job ads from Bulgarian job sites and LinkedIn Jobs using search terms or a link to an ad), Resend (emails). Apify reads one public LinkedIn profile only if you ask us to import it and provide the link.",
+        "Supabase (database, sign-in, photos; server in Ireland, EU), Vercel (hosting), Google Gemini (artificial intelligence, including as a fallback for career paths and lessons), Anthropic (Claude for career paths, lessons, text checks and public job search), Resend (emails). Anthropic searches public LinkedIn information only when you request an import using your own profile link.",
         "Some providers may process data outside the EU with safeguards required by law, such as standard contractual clauses.",
       ],
     },
@@ -196,7 +196,7 @@ const bgTerms: LegalDoc = {
     {
       heading: "Работодатели и ментори",
       body: [
-        "Работодателите публикуват само истински обяви и пишат на кандидати само във връзка с работа или стаж. Кандидатите не плащат за кандидатстване.",
+        "Работодателите публикуват само истински обяви за работа или стаж. Кандидатите не плащат за кандидатстване.",
         "Работодателите и менторите са проверени от нас, но не гарантираме за всяка обява. Ако нещо те притеснява, докладвай го.",
       ],
     },

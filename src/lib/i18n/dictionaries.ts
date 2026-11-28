@@ -159,9 +159,9 @@ export const en = {
     bandCta: "Start your search",
     bandNote: "No credit card. Takes about two minutes.",
     employersTitle: "Hiring young people?",
-    employersText: "Post internships, see real progress and talk to applicants directly.",
+    employersText: "Post internships, see real progress and manage applications.",
     employersCta: "For employers",
-    safety: "We verify employers before they can post listings or message applicants.",
+    safety: "We verify employers before they can publish listings.",
   },
   auth: {
     shellTitle: "Your progress is your CV.",
@@ -178,7 +178,7 @@ export const en = {
     roleOptions: {
       youth: ["I'm starting out", "Build a path, log progress, get a CV"],
       experienced: ["I'm experienced", "Be found, mentor and endorse"],
-      employer: ["I'm hiring", "Post listings and contact applicants"],
+      employer: ["I'm hiring", "Post listings and review applications"],
     } as Record<string, [string, string]>,
     passwordHint: "At least 8 characters, using at least 3 of: lowercase letters, uppercase letters, numbers and symbols.",
     strength: { label: "Strength", weak: "Weak", fair: "Fair", good: "Good", strong: "Strong" },
@@ -476,6 +476,7 @@ export const en = {
     lockedEndorse: "Endorsing unlocks once our team has verified you.",
   },
   social: {
+    messagesRemoved: "Messaging is unavailable. You can browse jobs and manage applications.",
     errComment: "Write a short comment.",
     errDuplicate: "You already endorsed this.",
     errEndorse: "You can't endorse this achievement.",
@@ -792,9 +793,9 @@ export const bg: Dict = {
     bandCta: "Започни търсенето",
     bandNote: "Без карта. Отнема около две минути.",
     employersTitle: "Търсиш млади хора?",
-    employersText: "Публикувай стажове, виж реален напредък и говори директно с кандидатите.",
+    employersText: "Публикувай стажове, виж реален напредък и разглеждай кандидатурите.",
     employersCta: "За работодатели",
-    safety: "Проверяваме работодателите, преди да могат да публикуват обяви или да пишат на кандидати.",
+    safety: "Проверяваме работодателите, преди да могат да публикуват обяви.",
   },
   auth: {
     shellTitle: "Твоят напредък е твоето CV.",
@@ -811,7 +812,7 @@ export const bg: Dict = {
     roleOptions: {
       youth: ["Тепърва започвам", "Път, дневник на напредъка, CV"],
       experienced: ["Имам опит", "Бъди открит, менторствай, препоръчвай"],
-      employer: ["Търся служители", "Публикувай обяви и пиши на кандидати"],
+      employer: ["Търся служители", "Публикувай обяви и разглеждай кандидатури"],
     },
     passwordHint: "Поне 8 символа, с поне 3 от: малки букви, главни букви, цифри и символи.",
     strength: { label: "Сила", weak: "Слаба", fair: "Средна", good: "Добра", strong: "Силна" },
@@ -1109,6 +1110,7 @@ export const bg: Dict = {
     lockedEndorse: "Препоръките се отключват, след като екипът ни те провери.",
   },
   social: {
+    messagesRemoved: "Съобщенията са премахнати. Можеш да разглеждаш обяви и да следиш кандидатурите си.",
     errComment: "Напиши кратък коментар.",
     errDuplicate: "Вече си препоръчал това.",
     errEndorse: "Не можеш да препоръчаш това постижение.",

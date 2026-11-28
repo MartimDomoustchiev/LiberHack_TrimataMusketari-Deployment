@@ -29,6 +29,8 @@
         {
           "redirects": [
             { "source": "/network", "destination": "/" },
+            { "source": "/messages", "destination": "/internships" },
+            { "source": "/messages/[id]", "destination": "/internships" },
             { "source": "/people/[id]", "destination": "/" }
           ]
         }

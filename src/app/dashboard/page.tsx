@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Award, BriefcaseBusiness, ClipboardList, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, Users } from "lucide-react";
+import { ArrowRight, Award, BriefcaseBusiness, ClipboardList, Clock, Eye, EyeOff, FileText, Plus, Route, Search, Star, Target, Telescope, User, Users } from "lucide-react";
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, skillMatch, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
@@ -21,9 +21,8 @@ export default async function DashboardPage() {
   const firstName = profile.full_name.split(" ")[0] || "";
 
   if (profile.role === "employer") {
-    const [{ count: candidates }, { count: received }, { data: myListings }] = await Promise.all([
+    const [{ count: candidates }, { data: myListings }] = await Promise.all([
       supabase.from("profiles").select("id", { count: "exact", head: true }).eq("is_discoverable", true).in("role", ["youth", "experienced"]),
-      supabase.from("messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id),
       supabase.from("listings").select("status, closes_at, applications(status)").eq("employer_id", user.id),
     ]);
     const today = todayInSofia();
@@ -50,16 +49,14 @@ export default async function DashboardPage() {
           <StatTile icon={ClipboardList} tone="flame" value={liveListings} label={t.jobs.dashListings} href="/listings" />
           <StatTile icon={BriefcaseBusiness} tone="sun" value={newApplicants} label={t.jobs.dashApplicants} href="/listings" />
           <StatTile icon={Users} tone="lagoon" value={candidates ?? 0} label={d.stat.candidates} href="/discover" />
-          <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.replies} href="/messages" />
         </div>
       </div>
     );
   }
 
-  const [{ data: path }, { data: achievements }, { count: received }] = await Promise.all([
+  const [{ data: path }, { data: achievements }] = await Promise.all([
     supabase.from("paths").select("id, dream").eq("user_id", user.id).maybeSingle(),
     supabase.from("achievements").select("*").eq("user_id", user.id).order("achieved_on", { ascending: false }).returns<Achievement[]>(),
-    supabase.from("messages").select("id", { count: "exact", head: true }).eq("recipient_id", user.id),
   ]);
   const { data: steps } = path
     ? await supabase.from("path_steps").select("*").eq("path_id", path.id).order("position").returns<PathStep[]>()
@@ -147,7 +144,6 @@ export default async function DashboardPage() {
           <div className="grid grid-cols-2 gap-4">
             <StatTile icon={Award} tone="lagoon" value={achievements?.length ?? 0} label={d.stat.achievements} href="/log" />
             <StatTile icon={Star} tone="sun" value={endorsements ?? 0} label={d.stat.endorsements} href={`/profile/${user.id}`} />
-            <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.messages} href="/messages" />
             <StatTile icon={Route} tone="flame" value={`${done}/${total}`} label={d.stat.pathSteps} href="/path" />
           </div>
         </div>
@@ -157,7 +153,6 @@ export default async function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-3">
           <StatTile icon={Award} tone="lagoon" value={achievements?.length ?? 0} label={d.stat.achievements} href="/log" />
           <StatTile icon={Star} tone="sun" value={endorsements ?? 0} label={d.stat.endorsementsReceived} href={`/profile/${user.id}`} />
-          <StatTile icon={MessageCircle} tone="peach" value={received ?? 0} label={d.stat.messages} href="/messages" />
         </div>
       )}
 

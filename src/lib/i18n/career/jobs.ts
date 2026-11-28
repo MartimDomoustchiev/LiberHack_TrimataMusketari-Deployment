@@ -14,7 +14,7 @@ export const jobsEn = {
   searchPlaceholder: "e.g. junior developer",
   searchButton: "Search",
   searchBusy: "Searching…",
-  searchHint: "Results appear as each site answers. Every post links to the original.",
+  searchHint: "Haiku 5.5 searches current public offers and matches them to your goal. Open each original post to check availability.",
 
   linkTitle: "Paste a job link",
   linkLabel: "Link to a job post",
@@ -92,7 +92,7 @@ export const jobsBg: typeof jobsEn = {
   searchPlaceholder: "напр. junior разработчик",
   searchButton: "Търси",
   searchBusy: "Търся…",
-  searchHint: "Резултатите се появяват, щом всеки сайт отговори. Всяка обява води към оригинала.",
+  searchHint: "Haiku 5.5 намира актуални публични обяви за твоята цел. Отвори оригиналната обява, за да провериш дали още е активна.",
 
   linkTitle: "Постави линк към обява",
   linkLabel: "Линк към обява",

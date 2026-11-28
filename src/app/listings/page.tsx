@@ -4,7 +4,6 @@ import { ClipboardList, ExternalLink, Pencil, Plus, ShieldAlert, Users } from "l
 import { CompanyLogo, listingAction, listingMeta } from "@/components/listing-ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
-import { JobMessageLink } from "@/components/job-message-link";
 import { SubmitButton } from "@/components/action-form";
 import { EmptyState, PageHeader, btn, textLink } from "@/components/ui";
 import { deleteListing, setListingStatus } from "@/app/actions/listings";
@@ -50,7 +49,6 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
         subtitle={J.listingsSub}
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <JobMessageLink supabase={supabase} userId={user.id} className={listingAction} label={t.messages.title} unreadLabel={t.notifications.messages} />
             {verified && <Link href="/listings/new" className={btn}><Plus size={18} aria-hidden="true" /> {J.newListing}</Link>}
           </div>
         }

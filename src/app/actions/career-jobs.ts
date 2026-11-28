@@ -22,11 +22,11 @@ import { requireOnboarded } from "@/lib/session";
 
 /** "Read the post": a pasted link. A link that is already known goes straight to its job page; otherwise one actor run starts and the page polls it. */
 export async function importJobLink(_prev: LinkImportState, formData: FormData): Promise<LinkImportState> {
-  const { c } = await getCareerT();
+  const { c, t } = await getCareerT();
   if (v3Disabled()) return { status: "error", message: c.common.notReady };
-  const { user } = await requireOnboarded();
+  const { user, supabase } = await requireOnboarded();
 
-  const result = await startLinkImport(runDeps(), { userId: user.id, rawLink: str(formData, "link", MAX_LINK_LENGTH + 600) });
+  const result = await startLinkImport(runDeps(supabase, user.id, t), { userId: user.id, rawLink: str(formData, "link", MAX_LINK_LENGTH + 600) });
   if (result.ok && result.kind === "ready") redirect(`/jobs/${result.jobId}`);
   if (result.ok) return { status: "polling", runId: result.runId };
 

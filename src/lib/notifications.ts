@@ -9,21 +9,13 @@ export const SEEN_COOKIE = "notif_seen";
 const WINDOW_DAYS = 14;
 const FIRST_VISIT_DAYS = 3;
 
-export type NotificationKind = "messages" | "application" | "applicant";
+export type NotificationKind = "application" | "applicant";
 export type NotificationItem = { id: string; kind: NotificationKind; text: string; href: string; at: string; unread: boolean };
 
 export async function getSeenAt(now = Date.now()): Promise<number> {
   const raw = (await cookies()).get(SEEN_COOKIE)?.value;
   const t = raw ? Date.parse(raw) : NaN;
   return Number.isFinite(t) ? t : now - FIRST_VISIT_DAYS * 86_400_000;
-}
-
-export async function countUnreadMessages(supabase: SupabaseClient, userId: string, senderId?: string): Promise<number> {
-  const seenAt = new Date(await getSeenAt()).toISOString();
-  const query = supabase.from("messages").select("id", { count: "exact", head: true })
-    .eq("recipient_id", userId).gt("created_at", seenAt);
-  if (senderId) query.eq("sender_id", senderId);
-  return (await query).count ?? 0;
 }
 
 type AppUpdate = { id: string; status: string; updated_at: string; listing: { id: string; title: string; company: string } | null };
@@ -44,9 +36,7 @@ export async function loadNotifications(
   const N = t.notifications;
   const isEmployer = profile.role === "employer";
 
-  const [msgs, apps] = await Promise.all([
-    supabase.from("messages").select("sender_id, created_at").eq("recipient_id", userId).gte("created_at", since).order("created_at", { ascending: false }).limit(50),
-    isEmployer
+  const apps = await (isEmployer
       ? supabase
           .from("applications")
           .select("id, created_at, listing:listings!inner(id, title, employer_id)")
@@ -64,21 +54,10 @@ export async function loadNotifications(
           .gte("updated_at", since)
           .order("updated_at", { ascending: false })
           .limit(5)
-          .returns<AppUpdate[]>(),
-  ]);
+          .returns<AppUpdate[]>()
+  );
 
   const items: NotificationItem[] = [];
-
-  const newMessages = (msgs.data ?? []).filter((m) => Date.parse(m.created_at as string) > seenAt);
-  const threads = new Map<string, { count: number; at: string }>();
-  for (const message of newMessages) {
-    const thread = threads.get(message.sender_id);
-    if (thread) thread.count++;
-    else threads.set(message.sender_id, { count: 1, at: message.created_at });
-  }
-  for (const [sender, thread] of threads) {
-    items.push({ id: `messages-${sender}`, kind: "messages", text: N.messages(thread.count), href: `/messages/${sender}`, at: thread.at, unread: true });
-  }
 
   if (isEmployer) {
     for (const a of (apps.data ?? []) as NewApplicant[]) {
@@ -94,6 +73,6 @@ export async function loadNotifications(
   }
 
   items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  const unread = newMessages.length + items.filter((item) => item.kind !== "messages" && item.unread).length;
+  const unread = items.filter(item => item.unread).length;
   return { items: items.slice(0, 8), unread };
 }

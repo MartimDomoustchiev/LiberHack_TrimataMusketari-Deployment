@@ -5,6 +5,7 @@ import { startLinkImport } from "@/lib/jobs/link-import";
 import { startSearch } from "@/lib/jobs/search";
 import { supabaseJobsStore } from "@/lib/jobs/store-supabase";
 import { createImportDeps } from "@/lib/linkedin/deps";
+import { takeAiQuota } from "@/lib/ai/usage";
 import { runUrlImport } from "@/lib/linkedin/import-flow";
 
 type Query = { table: string; steps: Map<string, unknown[]> };
@@ -53,6 +54,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("APIFY_MAX_RUNS_PER_DAY", "8");
   vi.stubEnv("APIFY_TOKEN", "fixture-token");
+  vi.stubEnv("ANTHROPIC_API_KEY", "fixture-key");
+  vi.mocked(takeAiQuota).mockResolvedValue({ ok: true });
   vi.spyOn(console, "error").mockImplementation(() => {});
   queries.length = 0;
   runs.length = 0;
@@ -143,17 +146,13 @@ describe("atomic cap at the Apify entry points", () => {
     expect(apify.started).toHaveLength(1);
   });
 
-  it("preserves LinkedIn's three-attempt allowance and honors both denials before calling the actor", async () => {
-    decision(false, 0, "limit");
+  it("uses AI quota for LinkedIn without reserving a scraper run", async () => {
+    vi.mocked(takeAiQuota).mockResolvedValueOnce({ ok: false, message: "quota" });
     expect(await profile()).toEqual({ ok: false, reason: "attempts" });
-    expectCapRequest("linkedin-profile", 3, 1);
-    decision(false, 0, "busy");
-    expect(await profile()).toEqual({ ok: false, reason: "capped" });
     expect(h.fetchProfile).not.toHaveBeenCalled();
-    decision(true, 1);
     expect(await profile()).toEqual({ ok: false, reason: "empty" });
     expect(h.fetchProfile).toHaveBeenCalledExactlyOnceWith("example");
-    expect(queries.filter(({ table }) => table === "ai_usage")).toEqual([]);
+    expect(h.rpc).not.toHaveBeenCalled();
   });
 
   it.each(["PGRST202", "42883", "PGRST205", "42P01"])("keeps the legacy limits for all three paths on %s", async (code) => {
@@ -169,12 +168,7 @@ describe("atomic cap at the Apify entry points", () => {
     expect(queries.filter(({ steps }) => steps.get("select")?.[0] === "id, started_at")).toHaveLength(2);
     expect(queries.filter(({ steps }) => steps.get("select")?.[0] === "id, apify_run_id, started_at, status")).toHaveLength(2);
 
-    aiUsageCount = 4;
-    expect(await profile()).toEqual({ ok: false, reason: "attempts" });
-    expect(h.fetchProfile).not.toHaveBeenCalled();
-    aiUsageCount = 3;
-    expect(await profile()).toEqual({ ok: false, reason: "empty" });
-    expect(h.fetchProfile).toHaveBeenCalledOnce();
+
   });
 
   it.each([{ code: "42501" }, { code: "42703" }, null])("fails closed for unrelated errors or malformed replies (%s)", async (error) => {
@@ -183,7 +177,6 @@ describe("atomic cap at the Apify entry points", () => {
     const linkWorld = world();
     expect(await search(searchWorld.deps)).toEqual({ ok: false, reason: "error" });
     expect(await link(linkWorld.deps)).toEqual({ ok: false, reason: "error" });
-    expect(await profile()).toEqual({ ok: false, reason: "check-failed" });
     expect(searchWorld.apify.started).toEqual([]);
     expect(linkWorld.apify.started).toEqual([]);
     expect(h.fetchProfile).not.toHaveBeenCalled();

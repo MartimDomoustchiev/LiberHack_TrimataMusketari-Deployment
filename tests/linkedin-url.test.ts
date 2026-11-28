@@ -4,6 +4,9 @@ import { extractLinkedInUsername, parseLinkedInUrl } from "@/lib/linkedin/url";
 describe("parseLinkedInUrl: links that are accepted", () => {
   const good: [string, string][] = [
     ["https://linkedin.com/in/ivan-test", "ivan-test"],
+    ["linkedin.com/in/ivan-test", "ivan-test"],
+    ["www.linkedin.com/in/ivan-test", "ivan-test"],
+    ["https://m.linkedin.com/in/ivan-test", "ivan-test"],
     ["https://www.linkedin.com/in/ivan-test", "ivan-test"],
     ["https://www.linkedin.com/in/ivan-test/", "ivan-test"],
     ["https://www.linkedin.com/in/ivan-test?utm_source=share&utm_medium=member_ios", "ivan-test"],
@@ -36,8 +39,6 @@ describe("parseLinkedInUrl: hostile and wrong inputs are refused", () => {
     ["javascript:", "javascript:alert(1)"],
     ["javascript: with the address in a comment", "javascript:alert(1)//https://www.linkedin.com/in/ivan-test"],
     ["data:", "data:text/html,<script>alert(1)</script>"],
-    ["no scheme", "linkedin.com/in/ivan-test"],
-    ["no scheme with www", "www.linkedin.com/in/ivan-test"],
     ["protocol-relative", "//www.linkedin.com/in/ivan-test"],
     ["one slash", "https:/www.linkedin.com/in/ivan-test"],
     ["no slashes", "https:www.linkedin.com/in/ivan-test"],
@@ -63,7 +64,6 @@ describe("parseLinkedInUrl: hostile and wrong inputs are refused", () => {
     ["the default port written out", "https://www.linkedin.com:443/in/ivan-test"],
     ["trailing dot in the host", "https://www.linkedin.com./in/ivan-test"],
     ["three-letter subdomain", "https://abc.linkedin.com/in/ivan-test"],
-    ["one-letter subdomain", "https://m.linkedin.com/in/ivan-test"],
     ["two subdomains", "https://a.bg.linkedin.com/in/ivan-test"],
     ["a digit in the country code", "https://b1.linkedin.com/in/ivan-test"],
     // path

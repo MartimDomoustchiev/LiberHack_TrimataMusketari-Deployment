@@ -67,7 +67,6 @@ vi.mock("@/lib/ai/usage", () => ({ takeAiQuota: state.quota }));
 vi.mock("@/lib/linkedin/pdf-read", () => ({ readPdfFacts: vi.fn() }));
 
 import { PDF_QUOTA_ROUTE, createImportDeps } from "@/lib/linkedin/deps";
-import { SCRAPE_ROUTE } from "@/lib/linkedin/limits";
 
 const record = { url: "https://www.linkedin.com/in/ivan-test", raw: { a: 1 }, facts: emptyProfileFacts(), fetchedAt: "2026-11-28T12:00:00.000Z" };
 const t = { ai: { quota: "q" } } as never;
@@ -183,88 +182,24 @@ describe("writing the profile fields (the user's own client)", () => {
   });
 });
 
-describe("takeScrapeAttempt: every paid scrape is recorded before the actor runs", () => {
-  const NOW = new Date("2026-11-28T12:00:00.000Z");
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW);
-    vi.stubEnv("APIFY_TOKEN", "test-token");
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllEnvs();
-  });
+describe("LinkedIn public research quota", () => {
+  beforeEach(() => vi.stubEnv("ANTHROPIC_API_KEY", "test-key"));
+  afterEach(() => vi.unstubAllEnvs());
 
-  const inserted = { data: [{ id: 77 }] };
-
-  it("inserts the attempt first, then counts this user's attempts of the last 24 hours, with the service role", async () => {
-    state.results["ai_usage.select"] = [{ count: 1, data: null, error: null }];
-    state.results["ai_usage.insert"] = [inserted];
+  it("uses the AI quota without creating scraper reservations", async () => {
+    state.quota.mockResolvedValue({ ok: true });
     expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: true });
-    expect(state.ops.map((o) => `${o.table}.${o.op}`)).toEqual(["ai_usage.insert", "ai_usage.select"]); // insert first, count second
-    const [insert] = ops("ai_usage", "insert");
-    expect(insert.payload).toEqual({ user_id: "user-1", route: "linkedin_url" });
-    const [count] = ops("ai_usage", "select");
-    expect(count.selectOptions).toEqual({ count: "exact", head: true });
-    expect(count.filters).toEqual([
-      ["user_id", "eq", "user-1"],
-      ["route", "eq", "linkedin_url"],
-      ["called_at", "gte", new Date(NOW.getTime() - 24 * 3_600_000).toISOString()],
-    ]);
-  });
-
-  it("allows exactly 3 attempts in 24 hours (the new one included) and refuses the fourth, taking its own row back", async () => {
-    for (const count of [1, 2, 3]) {
-      state.ops.length = 0;
-      state.results["ai_usage.select"] = [{ count, data: null, error: null }];
-      expect(await deps().takeScrapeAttempt("user-1"), `attempt ${count}`).toEqual({ ok: true });
-      expect(ops("ai_usage", "delete")).toHaveLength(0);
-    }
-    state.ops.length = 0;
-    state.results["ai_usage.insert"] = [inserted];
-    state.results["ai_usage.select"] = [{ count: 4, data: null, error: null }];
-    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "limit" });
-    const [giveBack] = ops("ai_usage", "delete");
-    expect(giveBack.filters).toEqual([["id", "eq", 77], ["user_id", "eq", "user-1"]]); // only its own row, of this user
-  });
-
-  it("fails CLOSED: when the attempt cannot be written or counted the paid actor must not run", async () => {
-    state.results["ai_usage.insert"] = [{ data: null, error: { code: "XX000" } }];
-    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "error" });
-    expect(ops("ai_usage", "select")).toHaveLength(0);
-
-    state.ops.length = 0;
-    state.results["ai_usage.insert"] = [inserted];
-    state.results["ai_usage.select"] = [{ count: null, data: null, error: { code: "XX000" } }];
-    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "error" });
-    expect(ops("ai_usage", "delete")).toHaveLength(1); // the row it wrote does not stay and eat an attempt
-
-    state.ops.length = 0;
-    state.results["ai_usage.insert"] = [inserted];
-    state.results["ai_usage.select"] = [{ count: null, data: null, error: null }]; // no count at all
-    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "error" });
-  });
-
-  it("answers 'not ready' for a missing table and 'error' when the database client throws", async () => {
-    state.results["ai_usage.insert"] = [{ data: null, error: { code: "42P01" } }];
-    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "not-ready" });
-    state.adminThrows = true;
-    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "error" });
-    expect(JSON.stringify((console.error as ReturnType<typeof vi.fn>).mock.calls)).toBe(JSON.stringify([["linkedin attempt failed:", "Error"]]));
-  });
-
-  it("does not start (and uses up no attempt) when there is no Apify token", async () => {
-    vi.stubEnv("APIFY_TOKEN", "");
-    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "not-configured" });
+    expect(state.quota).toHaveBeenCalledWith(expect.anything(), "user-1", "linkedin_url", t);
     expect(state.ops).toHaveLength(0);
   });
-
-  it("logs only error codes, and the route fits the 20 characters of ai_usage.route", async () => {
-    state.results["ai_usage.insert"] = [{ data: null, error: { code: "XX000" } }];
-    await deps().takeScrapeAttempt("user-1");
-    expect(JSON.stringify((console.error as ReturnType<typeof vi.fn>).mock.calls)).toBe(JSON.stringify([["linkedin attempt insert failed:", "XX000"]]));
-    expect(SCRAPE_ROUTE).toBe("linkedin_url");
-    expect(SCRAPE_ROUTE.length).toBeLessThanOrEqual(20);
+  it("refuses a request when the quota is exhausted", async () => {
+    state.quota.mockResolvedValue({ ok: false, message: "limit" });
+    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "limit" });
+  });
+  it("refuses before spending quota when the API key is missing", async () => {
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    expect(await deps().takeScrapeAttempt("user-1")).toEqual({ ok: false, reason: "not-configured" });
+    expect(state.quota).not.toHaveBeenCalled();
   });
 });
 

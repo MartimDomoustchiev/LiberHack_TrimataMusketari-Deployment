@@ -88,6 +88,18 @@ export async function startLinkImport(deps: RunDeps, input: { userId: string; ra
       return { ok: true, kind: "ready", jobId: cached.id };
     }
 
+    if (deps.research) {
+      if (!deps.research.configured()) return { ok: false, reason: "not-configured" };
+      if (!(await deps.research.takeQuota())) return { ok: false, reason: "limit" };
+      const jobs = await deps.research.find(url);
+      const exact = jobs.filter(job => canonicalJobUrl(job.url) === url);
+      if (!exact.length) return { ok: false, reason: "paste" };
+      const saved = await deps.store.upsertJobs(exact, nowIso);
+      const jobId = saved[0]?.id;
+      if (!jobId) return { ok: false, reason: "paste" };
+      await deps.store.insertRun({ ...base, apifyRunId: null, status: "done", resultIds: [jobId], error: null, finishedAt: nowIso });
+      return { ok: true, kind: "ready", jobId };
+    }
     if (!deps.apify.configured()) return { ok: false, reason: "not-configured" };
     const dayAgo = new Date(nowMs - DAY_MS).toISOString();
     const [linkStarts, apifyRunIds] = await Promise.all([deps.store.listLinkRunStarts(userId, dayAgo), deps.store.apifyRunIdsSince(dayAgo)]);

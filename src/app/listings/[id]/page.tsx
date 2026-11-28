@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, ExternalLink, MessageCircle, Pencil, UserRound, Users } from "lucide-react";
+import { ArrowLeft, ExternalLink, Pencil, UserRound, Users } from "lucide-react";
 import { StatusBadge, listingAction } from "@/components/listing-ui";
 import { MarkViewed } from "@/components/listing-client";
 import { SubmitButton } from "@/components/action-form";
 import { ClearNotice } from "@/components/clear-notice";
-import { JobMessageLink } from "@/components/job-message-link";
 import { Avatar, EmptyState, Tag, input, textLink } from "@/components/ui";
 import { setApplicationStatus } from "@/app/actions/listings";
 import { requireOnboarded } from "@/lib/session";
@@ -58,7 +57,6 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
           <p className="mt-1 text-muted">{isLive(l) ? J.open : J.closed} · {formatDay(t.locale, l.created_at)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <JobMessageLink supabase={supabase} userId={user.id} className={listingAction} label={t.messages.title} unreadLabel={t.notifications.messages} />
           <Link href={`/listings/${l.id}/edit`} className={listingAction}><Pencil size={14} aria-hidden="true" /> {J.editListing}</Link>
           {isLive(l) && <Link href={`/internships/${l.id}`} className={listingAction}><ExternalLink size={14} aria-hidden="true" /> {J.viewOnBoard}</Link>}
         </div>
@@ -89,7 +87,6 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {p && <Link href={`/profile/${p.id}`} className={listingAction}><UserRound size={14} aria-hidden="true" /> {J.openProfile}</Link>}
-                      {p && <Link href={`/messages/${p.id}?listing=${l.id}`} className={listingAction}><MessageCircle size={14} aria-hidden="true" /> {J.message}</Link>}
                     </div>
                   </div>
 

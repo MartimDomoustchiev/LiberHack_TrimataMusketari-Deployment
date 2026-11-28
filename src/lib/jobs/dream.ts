@@ -4,7 +4,7 @@ import { loadSkillLevels } from "@/lib/compat/levels";
 import { toExternalCard, type JobCardData } from "@/lib/jobs/cards";
 import { isUsableKeyword, normalizeKeyword } from "@/lib/jobs/keyword";
 import { DAY_MS, JOB_RETENTION_DAYS } from "@/lib/jobs/limits";
-import { activeSources, sourceById } from "@/lib/jobs/registry";
+import { JOB_SOURCES, sourceById } from "@/lib/jobs/registry";
 import { supabaseJobsStore } from "@/lib/jobs/store-supabase";
 import { safeHttpsUrl } from "@/lib/jobs/urls";
 
@@ -26,8 +26,8 @@ export async function dreamJobs(supabase: SupabaseClient, userId: string, limit 
 
     const store = supabaseJobsStore();
     const since = new Date(Date.now() - JOB_RETENTION_DAYS * DAY_MS).toISOString();
-    const runs = await Promise.all(activeSources().map((source) => store.findDoneRun(source.id, keyword, since).catch(() => null)));
-    const ids = [...new Set(runs.flatMap((run) => run?.resultIds ?? []))].slice(0, 100);
+    const runs = await Promise.all(JOB_SOURCES.map((source) => store.findDoneRun(source.id, keyword, since).catch(() => null)));
+    const ids = [...new Set(runs.flatMap((run) => run?.apifyRunId === null ? run.resultIds : []))].slice(0, 100);
     if (ids.length === 0) return { dream, cards: [] };
 
     const [jobs, levels] = await Promise.all([store.getJobsByIds(ids), loadSkillLevels(supabase, userId)]);

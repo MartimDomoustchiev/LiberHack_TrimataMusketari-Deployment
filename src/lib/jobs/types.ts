@@ -70,6 +70,11 @@ export type SourceDeps = {
 
 /** Everything starting and advancing runs needs. */
 export type RunDeps = SourceDeps & {
+  research?: {
+    configured(): boolean;
+    takeQuota(): Promise<boolean>;
+    find(query: string): Promise<ExternalJob[]>;
+  };
   store: JobsStore;
   apify: ApifyApi;
   now(): Date;

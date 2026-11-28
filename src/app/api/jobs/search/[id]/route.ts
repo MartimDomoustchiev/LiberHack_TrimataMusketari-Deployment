@@ -17,7 +17,7 @@ export async function GET(_request: NextRequest, ctx: { params: Promise<{ id: st
   const auth = await requireV3Api();
   if ("response" in auth) return auth.response;
   const { id } = await ctx.params;
-  const { c } = await getCareerT();
-  const { status, body } = await handleRunGet({ id, userId: auth.user.id }, apiDeps(auth.supabase, auth.user.id, c.jobs.ownSite));
+  const { c, t } = await getCareerT();
+  const { status, body } = await handleRunGet({ id, userId: auth.user.id }, apiDeps(auth.supabase, auth.user.id, c.jobs.ownSite, t));
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }

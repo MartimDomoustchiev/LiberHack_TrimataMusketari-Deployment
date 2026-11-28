@@ -16,7 +16,7 @@ const MAX_INPUT_LENGTH = 800;
 
 /** https://(authority)(path)(?query)(#hash): no whitespace, no backslash and no control characters anywhere. */
 const SHAPE = /^https:\/\/([^/?#]+)(\/[^?#]*)?(?:\?[^#]*)?(?:#.*)?$/i;
-const HOST = /^(?:linkedin\.com|(?:www|[a-z]{2})\.linkedin\.com)$/i;
+const HOST = /^(?:linkedin\.com|(?:www|m|[a-z]{2})\.linkedin\.com)$/i;
 const PATH = /^\/in\/([^/]+)\/?$/;
 /** After decoding: letters and digits of any alphabet, and hyphens inside. */
 const USERNAME = /^[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?$/u;
@@ -31,7 +31,8 @@ export type LinkedInTarget = {
 /** Returns the username and canonical address, or null for anything that is not a plain LinkedIn profile link. */
 export function parseLinkedInUrl(input: unknown): LinkedInTarget | null {
   if (typeof input !== "string") return null;
-  const raw = input.trim();
+  const pasted = input.trim();
+  const raw = /^(?:(?:www|m|[a-z]{2})\.)?linkedin\.com\//i.test(pasted) ? `https://${pasted}` : pasted;
   if (raw.length === 0 || raw.length > MAX_INPUT_LENGTH) return null;
   if (/[\s\\\u0000-\u001f\u007f-\u009f]/.test(raw)) return null;
 

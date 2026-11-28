@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { Bell, ClipboardList, MessageCircle, Users } from "lucide-react";
+import { Bell, ClipboardList, Users } from "lucide-react";
 import { markNotificationsSeen } from "@/app/actions/notifications";
 import type { NotificationItem, NotificationKind } from "@/lib/notifications";
 
-const ICONS: Record<NotificationKind, typeof Bell> = { messages: MessageCircle, application: ClipboardList, applicant: Users };
+const ICONS: Record<NotificationKind, typeof Bell> = { application: ClipboardList, applicant: Users };
 
 export type BellLabels = { title: string; none: string; aria: string };
 

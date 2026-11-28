@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { apifyConfigured, getItems, getRun, startRun } from "@/lib/apify/client";
+import { findCurrentJobs } from "@/lib/jobs/research";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { moderationError } from "@/lib/moderation";
 import { loadSkillLevels } from "@/lib/compat/levels";
@@ -8,11 +8,11 @@ import { loadJobProfile, saveJobProfile } from "@/lib/compat/job-profiles";
 import { extractRequirements } from "@/lib/compat/requirements";
 import type { Dict } from "@/lib/i18n/server";
 import { maxRunsPerDay } from "@/lib/jobs/limits";
-import { activeSources, isSourceEnabled, sourceById, sourceForUrl } from "@/lib/jobs/registry";
+import { JOB_SOURCES, sourceById, sourceForUrl } from "@/lib/jobs/registry";
 import { searchOwnListings } from "@/lib/jobs/own-listings";
 import { supabaseJobsStore } from "@/lib/jobs/store-supabase";
 import type { ApiDeps } from "@/lib/jobs/api";
-import type { ApifyApi, PageDeps, RunDeps } from "@/lib/jobs/types";
+import type { PageDeps, RunDeps } from "@/lib/jobs/types";
 import { siteUrl } from "@/lib/site-url";
 
 /**
@@ -20,23 +20,22 @@ import { siteUrl } from "@/lib/site-url";
  * service-role store and the compat placeholders. Route handlers, pages and actions call these and nothing else.
  */
 
-const realApify: ApifyApi = {
-  configured: () => apifyConfigured(),
-  startRun: (actor, input, opts) => startRun(actor, input, opts),
-  getRun: (runId) => getRun(runId),
-  getItems: (datasetId, opts) => getItems(datasetId, opts),
-};
-
-export function runDeps(): RunDeps {
+export function runDeps(supabase: SupabaseClient, userId: string, t: Dict): RunDeps {
+  const unavailable = async (): Promise<never> => { throw new Error("scrapers-disabled"); };
   return {
     store: supabaseJobsStore(),
-    apify: realApify,
+    apify: { configured: () => false, startRun: unavailable, getRun: unavailable, getItems: unavailable },
+    research: {
+      configured: () => Boolean(process.env.ANTHROPIC_API_KEY),
+      takeQuota: async () => (await takeAiQuota(supabase, userId, "job_research", t)).ok,
+      find: query => findCurrentJobs(query),
+    },
     now: () => new Date(),
     maxRunsPerDay: maxRunsPerDay(),
-    sources: () => activeSources(),
-    sourceById: (id) => sourceById(id),
-    sourceForUrl: (raw) => sourceForUrl(raw),
-    isSourceEnabled: (source) => isSourceEnabled(source),
+    sources: () => [...JOB_SOURCES],
+    sourceById,
+    sourceForUrl,
+    isSourceEnabled: () => true,
   };
 }
 
@@ -64,9 +63,9 @@ function siteOrigin(): string {
   }
 }
 
-export function apiDeps(supabase: SupabaseClient, userId: string, ownSiteName: string): ApiDeps {
+export function apiDeps(supabase: SupabaseClient, userId: string, ownSiteName: string, t: Dict): ApiDeps {
   return {
-    run: runDeps(),
+    run: runDeps(supabase, userId, t),
     siteOrigin: siteOrigin(),
     loadLevels: () => loadSkillLevels(supabase, userId),
     ownListings: (keyword) => searchOwnListings(supabase, keyword),

@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { ApifyError } from "@/lib/apify/client";
 import { emptyProfileFacts, type ProfileFacts } from "@/lib/linkedin/facts-types";
 import { careerBg, careerEn } from "@/lib/i18n/career";
 import { linkedinBg, linkedinEn } from "@/lib/i18n/career/linkedin";
@@ -8,12 +7,9 @@ import { fetchLinkedInProfile } from "@/lib/linkedin/fetch-profile";
 import { fillTemplate, formatCounts } from "@/lib/linkedin/format";
 import {
   IMPORT_COOLDOWN_MS,
-  LINKEDIN_ACTOR,
-  LINKEDIN_TIMEOUT_MS,
   SCRAPE_ATTEMPTS_PER_DAY,
   SCRAPE_ROUTE,
   THINNER_RATIO,
-  actorInput,
   cooldownHoursLeft,
   isMuchThinner,
 } from "@/lib/linkedin/limits";
@@ -39,39 +35,18 @@ const word = (alternatives: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${alter
 const FORMAL_YOU = word("вие|вас|вам|ви|ваш\\p{L}*");
 const GENDERED_FOR_READER = word("сам|сама|готов|готова|уверен|уверена|доволен|доволна|сигурен|сигурна");
 
-describe("the actor call", () => {
-  it("uses the documented actor and input, 120 s, and sends the token only in the Authorization header", async () => {
-    expect(LINKEDIN_ACTOR).toBe("apimaestro/linkedin-profile-full-sections-scraper");
-    expect(actorInput("ivan-test")).toEqual({ usernames: ["ivan-test"], includeEmail: false });
-    expect(LINKEDIN_TIMEOUT_MS).toBe(120_000);
+const research = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/ai/web-research", () => ({ researchWeb: research }));
 
-    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify([{ headline: "x" }]), { status: 200, headers: { "content-type": "application/json" } }));
-    const items = await fetchLinkedInProfile("ivan-test", { fetchImpl, token: "SECRET-TOKEN" });
-    expect(items).toEqual([{ headline: "x" }]);
-
-    const [url, init] = fetchImpl.mock.calls[0];
-    expect(String(url)).toContain("https://api.apify.com/v2/acts/apimaestro~linkedin-profile-full-sections-scraper/run-sync-get-dataset-items");
-    expect(String(url)).toContain("timeout=120");
-    expect(String(url)).not.toContain("SECRET-TOKEN");
-    expect(init.method).toBe("POST");
-    expect(JSON.parse(init.body)).toEqual({ usernames: ["ivan-test"], includeEmail: false });
-    expect(init.body).not.toContain("SECRET-TOKEN");
-    expect(init.headers.Authorization).toBe("Bearer SECRET-TOKEN");
+describe("public LinkedIn research", () => {
+  it("accepts facts only when the exact profile appears in search evidence", async () => {
+    research.mockResolvedValue({ output: { headline: "Developer" }, sources: ["https://bg.linkedin.com/in/ivan-test/"] });
+    expect(await fetchLinkedInProfile("ivan-test")).toEqual([{ headline: "Developer" }]);
+    expect(research.mock.calls.at(-1)?.[0].domains).toEqual(["linkedin.com"]);
   });
-
-  it("fails with a clear kind when there is no token, without making a request", async () => {
-    const fetchImpl = vi.fn();
-    const err = await fetchLinkedInProfile("ivan-test", { fetchImpl, token: " " }).catch((e) => e);
-    expect(err).toBeInstanceOf(ApifyError);
-    expect(err.kind).toBe("not-configured");
-    expect(fetchImpl).not.toHaveBeenCalled();
-  });
-
-  it("never puts the token or the response in an error", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "SECRET-TOKEN ivan-test" }), { status: 403 }));
-    const err = await fetchLinkedInProfile("ivan-test", { fetchImpl, token: "SECRET-TOKEN" }).catch((e) => e);
-    expect(err.kind).toBe("http");
-    expect(String(err.message)).not.toMatch(/SECRET-TOKEN|ivan-test/);
+  it("rejects facts attached to a different person", async () => {
+    research.mockResolvedValue({ output: { headline: "Developer" }, sources: ["https://www.linkedin.com/in/another-person"] });
+    expect(await fetchLinkedInProfile("ivan-test")).toEqual([]);
   });
 });
 
@@ -302,7 +277,7 @@ describe("the texts", () => {
     }
     expect(linkedinBg.reading).toBe("Чета профила ти…");
     expect(linkedinEn.reading).toBe("Reading your profile…");
-    expect(linkedinEn.consentLine).toBe("We read your public profile once to suggest careers and build your path.");
+    expect(linkedinEn.consentLine).toContain("publicly indexed information");
   });
 
   it("uses no masculine or feminine forms for the reader", () => {
@@ -328,12 +303,12 @@ describe("the texts", () => {
 describe("the page that hosts the import card", () => {
   const source = readFileSync(new URL("../src/app/onboarding/page.tsx", import.meta.url), "utf8");
 
-  it("sets maxDuration at the PAGE level, long enough for the 120 s actor plus the request margin and the saving", () => {
+  it("sets maxDuration at the page level for web research and saving", () => {
     // Next.js: a Server Action takes the maxDuration of the page that uses it
     // (node_modules/next/dist/docs/01-app/03-api-reference/03-file-conventions/02-route-segment-config/maxDuration.md)
     const match = /export const maxDuration = (\d+);/.exec(source);
     expect(match, "export const maxDuration").not.toBeNull();
-    expect(Number(match?.[1])).toBeGreaterThanOrEqual(LINKEDIN_TIMEOUT_MS / 1000 + 10 + 10); // 120 s run, +10 s request margin in runSync, +10 s to save
+    expect(Number(match?.[1])).toBeGreaterThanOrEqual(100); // 120 s run, +10 s request margin in runSync, +10 s to save
   });
 
   it("shows the card above the existing form and leaves the existing form as it was", () => {

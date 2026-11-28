@@ -1,3 +1,4 @@
+import { startResearchSearch } from "@/lib/jobs/research";
 import { isUsableKeyword, normalizeKeyword } from "@/lib/jobs/keyword";
 import {
   DAY_MS,
@@ -37,6 +38,7 @@ export type StartSearchResult =
   | { ok: false; reason: "not-configured" | "invalid" | "limit" | "busy" | "not-ready" | "error" };
 
 export async function startSearch(deps: RunDeps, input: { userId: string; keyword: unknown }): Promise<StartSearchResult> {
+  if (deps.research) return startResearchSearch(deps, input);
   const keyword = normalizeKeyword(input.keyword);
   if (!isUsableKeyword(keyword)) return { ok: false, reason: "invalid" };
   const sources = deps.sources();

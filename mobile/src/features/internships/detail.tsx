@@ -171,16 +171,6 @@ export default function ListingDetail() {
           <Text style={[styles.bold, { color: theme.brand }]}>{detail.saved ? s.saved : s.save}</Text>
         </Pressable>
         {saveError && <Notice error message={saveError} />}
-        {/* messages are only about jobs: write to whoever posted this one (live, or one you applied to) */}
-        {!!session && app?.profile.role !== 'employer' && l.employer_id !== userId && (live || !!detail.application) && <Pressable accessibilityRole="button" accessibilityLabel={s.writeEmployer}
-          onPress={() => router.push({ pathname: '/messages/[id]', params: { id: l.employer_id, listing: l.id } })}
-          style={{
-            minHeight: 46, borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 8,
-            alignItems: 'center', justifyContent: 'center', borderColor: theme.border, backgroundColor: theme.card,
-          }}>
-          <Glyph name="chat" size={18} color={theme.brand} />
-          <Text style={[styles.bold, { color: theme.brand }]}>{s.writeEmployer}</Text>
-        </Pressable>}
       </Card>
 
       <Card style={{ gap: 14 }}>

@@ -8,7 +8,6 @@ export const PROTECTED = [
   "/log",
   "/cv",
   "/discover",
-  "/messages",
   "/settings",
   "/admin",
   "/profile",

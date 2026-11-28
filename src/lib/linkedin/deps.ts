@@ -1,65 +1,20 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { takeAiQuota } from "@/lib/ai/usage";
-import { apifyConfigured } from "@/lib/apify/client";
 import { isNotReady, isUniqueViolation } from "@/lib/career/db";
 import { replaceSkillEvidence } from "@/lib/compat/evidence";
 import type { Dict } from "@/lib/i18n/server";
-import { takeApifyRun } from "@/lib/jobs/store-supabase";
 import { moderationError } from "@/lib/moderation";
 import { syncProfileSkills } from "@/lib/skills";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readLastImport } from "@/lib/linkedin/facts";
 import { fetchLinkedInProfile } from "@/lib/linkedin/fetch-profile";
-import type { ImportDeps, ImportRecord, Outcome, ScrapeAttempt } from "@/lib/linkedin/import-flow";
-import { IMPORT_COOLDOWN_MS, SCRAPE_ATTEMPTS_PER_DAY, SCRAPE_ROUTE } from "@/lib/linkedin/limits";
+import type { ImportDeps, ImportRecord, Outcome } from "@/lib/linkedin/import-flow";
 import { readPdfFacts } from "@/lib/linkedin/pdf-read";
 import type { FillField, ProfileFields, ProfileFill } from "@/lib/linkedin/profile-fill";
 
 /** Route name for takeAiQuota (free text, 20 characters at most): the PDF reading is the only AI call of the import. */
 export const PDF_QUOTA_ROUTE = "linkedin_pdf";
-
-/**
- * Reserve a paid attempt before the actor call. `userId` comes from the session. Without the cap migration, insert
- * into `ai_usage` before counting so concurrent attempts can see each other, and remove the row if refused.
- */
-async function takeScrapeAttempt(userId: string, now: Date): Promise<ScrapeAttempt> {
-  if (!apifyConfigured()) return { ok: false, reason: "not-configured" }; // nothing would be spent: do not use up an attempt
-  try {
-    const admin = createAdminClient();
-    const reservation = await takeApifyRun(admin, { userId, kind: "linkedin-profile", perUserDay: SCRAPE_ATTEMPTS_PER_DAY });
-    if (reservation) return reservation.allowed ? { ok: true } : { ok: false, reason: reservation.reason };
-
-    // Until the cap migration is applied, keep the existing per-user attempt check.
-    const { data: row, error } = await admin.from("ai_usage").insert({ user_id: userId, route: SCRAPE_ROUTE }).select("id").single();
-    if (error || !row) {
-      if (isNotReady(error)) return { ok: false, reason: "not-ready" };
-      console.error("linkedin attempt insert failed:", error?.code ?? "");
-      return { ok: false, reason: "error" };
-    }
-    const giveBack = () => admin.from("ai_usage").delete().eq("id", row.id).eq("user_id", userId);
-    const since = new Date(now.getTime() - IMPORT_COOLDOWN_MS).toISOString();
-    const { count, error: countError } = await admin
-      .from("ai_usage")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .eq("route", SCRAPE_ROUTE)
-      .gte("called_at", since);
-    if (countError || typeof count !== "number") {
-      console.error("linkedin attempt count failed:", countError?.code ?? "");
-      await giveBack();
-      return { ok: false, reason: "error" };
-    }
-    if (count > SCRAPE_ATTEMPTS_PER_DAY) {
-      await giveBack();
-      return { ok: false, reason: "limit" };
-    }
-    return { ok: true };
-  } catch (err) {
-    console.error("linkedin attempt failed:", err instanceof Error ? err.name : "unknown");
-    return { ok: false, reason: "error" };
-  }
-}
 
 /**
  * Raw LinkedIn data is readable only by its owner and the server, and the table has no write policy for users: it is
@@ -146,7 +101,11 @@ export function createImportDeps(supabase: SupabaseClient, t: Dict): ImportDeps 
     // would call (and pay for) Apify. The server may always read the user's own row.
     lastImport: (userId) => readLastImport(createAdminClient(), userId),
     fetchProfile: (username) => fetchLinkedInProfile(username),
-    takeScrapeAttempt: (userId) => takeScrapeAttempt(userId, new Date()),
+    takeScrapeAttempt: async (userId) => {
+      if (!process.env.ANTHROPIC_API_KEY) return { ok: false, reason: "not-configured" };
+      const quota = await takeAiQuota(supabase, userId, "linkedin_url", t);
+      return quota.ok ? { ok: true } : { ok: false, reason: "limit" };
+    },
     readPdf: (bytes) => readPdfFacts(bytes),
     takeQuota: (userId) => takeAiQuota(supabase, userId, PDF_QUOTA_ROUTE, t),
     save: saveImport,

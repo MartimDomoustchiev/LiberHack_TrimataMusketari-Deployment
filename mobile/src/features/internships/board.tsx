@@ -6,7 +6,6 @@ import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
 import { theme } from '@/theme';
-import { useUnreadCount } from '@/features/messages/unread';
 import { loadMe, type Me } from './data';
 import { BoardFilters } from './filters';
 import { useBoard } from './hooks';
@@ -34,8 +33,6 @@ export default function Board() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [me, setMe] = useState<Me>();
   const board = useBoard(filters);
-  // messages are only about jobs, so the inbox opens from here (it left the Profile menu)
-  const unread = useUnreadCount();
   const userId = session?.user.id;
 
   // skills for the match pills; refreshed on return (logging an achievement can add skills)
@@ -71,15 +68,6 @@ export default function Board() {
         onPress={() => router.push('/internships/applications')} style={pill}>
         <Glyph name="clipboard" size={18} color={theme.brand} />
         <Text style={[ui.small, { color: theme.brand }]}>{s.myApplications}</Text>
-      </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={unread > 0 ? s.messagesUnread(unread) : s.messages}
-        onPress={() => router.push('/messages')} style={pill}>
-        <Glyph name="chat" size={18} color={theme.brand} />
-        <Text style={[ui.small, { color: theme.brand }]}>{s.messages}</Text>
-        {unread > 0 && <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
-          alignItems: 'center', justifyContent: 'center', backgroundColor: theme.brand }}>
-          <Text style={{ color: '#fff', fontFamily: 'Onest_700Bold', fontSize: 11 }}>{unread > 99 ? '99+' : unread}</Text>
-        </View>}
       </Pressable>
     </View>
     <View style={{ gap: 4, marginTop: -6 }}>

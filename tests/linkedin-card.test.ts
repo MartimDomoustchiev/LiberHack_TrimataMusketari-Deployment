@@ -97,10 +97,10 @@ describe("LinkedInImportForm (rendered)", () => {
     expect(out).toContain("Add your LinkedIn profile");
     expect(out).toMatch(/<label[^>]*for="[^"]+-url"[^>]*>LinkedIn profile link<\/label>/);
     const url = inputWith(out, 'name="linkedin_url"');
-    expect(url).toContain('type="url"');
+    expect(url).toContain('type="text"');
     expect(url).toContain("required");
     expect(url).toMatch(/id="[^"]+-url"/); // the label points at it
-    expect(out).toContain("We read your public profile once to suggest careers and build your path.");
+    expect(out).toContain("Haiku reads publicly indexed information for your profile");
     const consent = inputWith(out, 'name="consent"');
     expect(consent).toContain('type="checkbox"');
     expect(consent).toContain("required");
@@ -124,7 +124,7 @@ describe("LinkedInImportForm (rendered)", () => {
   it("is in Bulgarian first when the page is", () => {
     const out = html({ lang: "bg" });
     expect(out).toContain("Добави LinkedIn профила си");
-    expect(out).toContain("Четем публичния ти профил веднъж, за да ти предложим кариери и да изградим пътя ти.");
+    expect(out).toContain("Haiku прочита публично индексираната информация за профила ти.");
     expect(out).toContain("Пропусни за сега");
     expect(out).not.toContain("Add your LinkedIn profile");
   });

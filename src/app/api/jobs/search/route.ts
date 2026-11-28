@@ -5,7 +5,7 @@ import { handleSearchPost, requestOriginOf, MAX_BODY_LENGTH } from "@/lib/jobs/a
 import { apiDeps } from "@/lib/jobs/server";
 
 /** Starting up to five Apify runs at once can take a few seconds. Segment config: seconds, within every Vercel plan's limit. */
-export const maxDuration = 30;
+export const maxDuration = 120;
 
 /**
  * POST /api/jobs/search  { keyword }  ->  { runs: [{ id, source, name }], own: [card] }
@@ -20,10 +20,10 @@ export async function POST(request: NextRequest) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_LENGTH) return json({ error: "invalid" }, 413);
   const rawBody = (await request.text()).slice(0, MAX_BODY_LENGTH + 1);
 
-  const { c } = await getCareerT();
+  const { c, t } = await getCareerT();
   const { status, body } = await handleSearchPost(
     { origin: request.headers.get("origin"), requestOrigin: requestOriginOf(request.url, request.headers), rawBody, userId: auth.user.id },
-    apiDeps(auth.supabase, auth.user.id, c.jobs.ownSite),
+    apiDeps(auth.supabase, auth.user.id, c.jobs.ownSite, t),
   );
   return json(body, status);
 }

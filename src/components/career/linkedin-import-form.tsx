@@ -113,7 +113,7 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
           <input
             id={`${ids}-url`}
             name="linkedin_url"
-            type="url"
+            type="text"
             inputMode="url"
             autoComplete="url"
             required

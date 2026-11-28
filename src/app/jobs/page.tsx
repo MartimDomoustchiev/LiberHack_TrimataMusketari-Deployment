@@ -9,7 +9,7 @@ import { dreamJobs } from "@/lib/jobs/dream";
 import { readSharedParams } from "@/lib/jobs/share";
 
 /** Also the time limit of the server actions used on this page (reading a link, reading pasted text: a model call can take up to 20 s). */
-export const maxDuration = 30;
+export const maxDuration = 120;
 
 /** Job ads are shown only to the signed-in user who asked for them: the page is never indexed. */
 export async function generateMetadata(): Promise<Metadata> {
