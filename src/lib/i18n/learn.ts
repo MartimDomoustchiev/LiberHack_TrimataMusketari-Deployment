@@ -1,11 +1,24 @@
 import type { JobLevel } from "@/lib/contracts";
+import { learnLessonBg, learnLessonEn } from "./learn-lesson";
+import { learnPathBg, learnPathEn } from "./learn-path";
+import { learnPlayerBg, learnPlayerEn } from "./learn-player";
+import { learnTutorBg, learnTutorEn } from "./learn-tutor";
+import { learnVoiceBg, learnVoiceEn } from "./learn-voice";
 
-/** Strings for the v3 learning path (Aleksandar's area), in English and Bulgarian. Read through getT() or DICTS[lang]. */
+/**
+ * Strings for the v3 learning path (Aleksandar's area), in English and Bulgarian. Read through getT() or DICTS[lang].
+ * Each part of the lane has its own file (learn-lesson, learn-path, learn-player, learn-tutor, learn-voice).
+ */
 
 const LEVEL_EN: Record<JobLevel, string> = { intern: "your first internship", junior: "junior", mid: "mid-level", senior: "senior" };
 const LEVEL_BG: Record<JobLevel, string> = { intern: "първия ти стаж", junior: "джуниър", mid: "мидъл", senior: "сениър" };
 
 export const learnEn = {
+  lesson: learnLessonEn,
+  path: learnPathEn,
+  player: learnPlayerEn,
+  tutor: learnTutorEn,
+  voice: learnVoiceEn,
   /** Messages of the createLearningPath action (src/app/actions/learn.ts). Path errors reuse t.path.err. */
   create: {
     off: "This isn't available yet.",
@@ -29,6 +42,11 @@ export const learnEn = {
 };
 
 export const learnBg: typeof learnEn = {
+  lesson: learnLessonBg,
+  path: learnPathBg,
+  player: learnPlayerBg,
+  tutor: learnTutorBg,
+  voice: learnVoiceBg,
   create: {
     off: "Това още не е достъпно.",
     notReady: "Новите учебни пътища още се подготвят. Опитай пак по-късно.",
