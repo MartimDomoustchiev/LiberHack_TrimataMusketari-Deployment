@@ -455,7 +455,7 @@ Martin adds the keys to Vercel; each person keeps their own `.env.local`. Never 
 **Decided later on 2026-11-28** (Aleksandar, answering the questions that were still open):
 - **Q2:** unchanged. The model picks the chapters and tags each with the nearest `JobLevel`.
 - **Q5:** v3 goes into the phone app too, not only the website. The first version covers chapters, lessons, exercises and the mentor; the tutor and voice come later. It is built as its own PR.
-- **Interviews** (and the mentor and the review test, which belong to the same loop) are open to experienced job seekers, not only young people. Employers stay excluded. Experienced users get Learn and Interview in their menu.
+- **Interviews** (and the mentor and the review test, which belong to the same loop) are open to experienced job seekers, not only young people. Employers stay excluded. Experienced users get the same v3 menu as young people: Learn, Interview, Career and Jobs.
 - **Apify cap:** left as it is (8 runs a day).
 - **Moderation:** when Gemini gives no answer, the text is checked by Claude Haiku 5.5 (`CLAUDE_MODERATION_MODEL` changes the model). A Haiku refusal counts as blocked. Only when Haiku is unavailable too does the text go through, because the blocklist already ran.
 - Still open: what to do with the leftover anonymous-mode code (see `problems.md`).
