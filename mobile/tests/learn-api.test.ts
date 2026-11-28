@@ -14,7 +14,7 @@ const lessonReply = {
       content: {
         sections: [{ id: 's1', heading: 'Intro', body: 'Text' }],
         sources: [],
-        exercise: [{ kind: 'choice', prompt: 'Which?', options: ['a', 'b', 'c'], answer: 0, explain: '' }],
+        exercise: [{ id: 'q1', kind: 'choice', prompt: 'Which?', options: ['a', 'b', 'c'], answer: 0, explain: '' }],
       },
     },
   },

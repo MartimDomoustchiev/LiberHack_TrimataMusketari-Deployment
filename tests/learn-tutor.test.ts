@@ -4,7 +4,8 @@ import { POST } from "@/app/api/learn/tutor/route";
 import { normalizeSkill } from "@/lib/contracts";
 import { DICTS } from "@/lib/i18n/dictionaries";
 import type { LessonContent, TutorRequest } from "@/lib/learn/api";
-import { buildTutorPrompt, parseTutorRequest, type TutorHistoryMessage } from "@/lib/learn/tutor";
+import { buildTutorPrompt, MAX_TUTOR_MESSAGE_LENGTH, parseTutorRequest, type TutorHistoryMessage } from "@/lib/learn/tutor";
+import * as phone from "../mobile/src/features/learn/tutor/model";
 
 const fakes = vi.hoisted(() => ({
   createClient: vi.fn(),
@@ -15,6 +16,8 @@ const fakes = vi.hoisted(() => ({
   moderationError: vi.fn(),
 }));
 
+// The route imports the mobile context, which is "server-only".
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: fakes.createClient }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: fakes.createAdminClient }));
 vi.mock("@/lib/contracts/flags", () => ({ isV3Enabled: fakes.isV3Enabled }));
@@ -72,6 +75,36 @@ describe("parseTutorRequest", () => {
     { answer: 2 },
   ])("rejects invalid fields %o", (fields) => {
     expect(parseTutorRequest({ ...request, ...fields })).toBeNull();
+  });
+});
+
+// The phone app keeps its own copy of the limit and builds the request itself (mobile/src/features/learn/tutor/model.ts).
+describe("the phone app's tutor request", () => {
+  it("uses the server's message limit", () => {
+    expect(phone.MAX_TUTOR_MESSAGE_LENGTH).toBe(MAX_TUTOR_MESSAGE_LENGTH);
+  });
+
+  it.each([
+    ["reading", { phase: "reading" as const }, { lessonId, mode: "lesson" }],
+    ["a section", { phase: "reading" as const, sectionId: "s2" }, { lessonId, mode: "lesson", sectionId: "s2" }],
+    ["a question before Check", { phase: "exercise" as const, questionId: "q1", checked: false }, { lessonId, mode: "exercise", questionId: "q1", checked: false }],
+    ["a question after Check", { phase: "exercise" as const, questionId: "q1", checked: true }, { lessonId, mode: "exercise", questionId: "q1", checked: true }],
+  ])("builds a request the route accepts, unchanged, for %s", (_name, screen, expected) => {
+    const body = JSON.parse(JSON.stringify({ ...phone.buildTutorContext(lessonId, screen), message: "Help" }));
+    expect(parseTutorRequest(body)).toEqual({ ...expected, message: "Help" });
+  });
+
+  it("accepts a message exactly when the route does (499, 500, 501 characters, and blanks around them)", () => {
+    for (const draft of ["", "  ", "a".repeat(499), "a".repeat(500), "a".repeat(501), ` ${"a".repeat(500)} `, ` ${"a".repeat(501)} `]) {
+      const prepared = phone.prepareMessage(draft);
+      expect(parseTutorRequest({ lessonId, mode: "lesson", message: draft }) !== null, JSON.stringify(draft.length)).toBe(prepared.ok);
+    }
+  });
+
+  it("sends a question id the route can find: the ids of questions are 1 to 20 characters", () => {
+    for (const questionId of ["q1", "x".repeat(20)]) {
+      expect(parseTutorRequest({ ...phone.buildTutorContext(lessonId, { phase: "exercise", questionId, checked: false }), message: "Help" })).not.toBeNull();
+    }
   });
 });
 
