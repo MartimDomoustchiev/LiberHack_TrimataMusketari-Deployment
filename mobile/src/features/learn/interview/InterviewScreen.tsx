@@ -37,9 +37,9 @@ function Bubble({ turn, s }: { turn: InterviewTurn; s: InterviewStrings }) {
   return <View accessible accessibilityLabel={`${who}. ${turn.content}`} style={{
     alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '88%', gap: 4, paddingHorizontal: 14, paddingVertical: 10,
     borderRadius: 18, borderBottomRightRadius: mine ? 6 : 18, borderBottomLeftRadius: mine ? 18 : 6, borderWidth: 1,
-    borderColor: mine ? '#fde0c8' : theme.border, backgroundColor: mine ? theme.softOrange : theme.card,
+    borderColor: theme.border, backgroundColor: mine ? theme.lavender : theme.card,
   }}>
-    <Text style={{ fontFamily: 'Onest_600SemiBold', fontSize: 12, color: mine ? theme.brand : theme.violet }}>{who}</Text>
+    <Text style={{ fontFamily: 'Onest_600SemiBold', fontSize: 12, color: mine ? theme.brand : theme.ember }}>{who}</Text>
     <Text style={{ ...styles.text, color: theme.ink, lineHeight: 22 }}>{turn.content}</Text>
   </View>;
 }

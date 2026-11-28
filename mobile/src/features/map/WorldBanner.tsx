@@ -25,7 +25,7 @@ export const WorldBanner = memo(function WorldBanner({ world, active, s, learnS,
       <Text style={banner.level}>{learnS.levels[chapter.level]}</Text>
       <Text accessibilityRole="header" style={styles.title}>{chapter.title}</Text>
     </View>}
-    <View style={[banner.card, { backgroundColor: active ? theme.ink : theme.card }]}>
+    <View style={[banner.card, { backgroundColor: active ? theme.orange : theme.card }]}>
       {engraved && <Svg width={112} height="100%" viewBox="0 0 112 100" preserveAspectRatio="none"
         style={banner.engraving} accessible={false}>
         {[0, 12, 24, 36, 48].map(i => <Path key={i}
@@ -39,8 +39,8 @@ export const WorldBanner = memo(function WorldBanner({ world, active, s, learnS,
         <Text style={[banner.count, { color: detail }]}>{soon ? s.state.soon : s.progress(completed, lessons.length)}</Text>
       </View>
       <Text accessibilityRole="header" style={[styles.title, { color: text }]}>{step.title}</Text>
-      <View style={[banner.track, { backgroundColor: active ? theme.muted : theme.border }]}>
-        <View style={[banner.fill, { width: `${lessons.length ? 100 * completed / lessons.length : 0}%` }]} />
+      <View style={[banner.track, { backgroundColor: active ? theme.ember : theme.softOrange }]}>
+        <View style={[banner.fill, { backgroundColor: active ? theme.softOrange : theme.orange, width: `${lessons.length ? 100 * completed / lessons.length : 0}%` }]} />
       </View>
     </View>
   </View>;
@@ -49,8 +49,8 @@ export const WorldBanner = memo(function WorldBanner({ world, active, s, learnS,
 const banner = StyleSheet.create({
   wrap: { backgroundColor: theme.background, paddingHorizontal: 20, paddingVertical: 8 },
   chapter: { paddingVertical: 10, paddingHorizontal: 16, gap: 3, marginBottom: 6,
-    backgroundColor: theme.lavender, borderRadius: 18 },
-  level: { fontFamily: 'Onest_700Bold', fontSize: 12, color: theme.violet },
+    backgroundColor: theme.softOrange, borderRadius: 18 },
+  level: { fontFamily: 'Onest_700Bold', fontSize: 12, color: theme.ember },
   card: { borderRadius: 18, paddingVertical: 12, paddingHorizontal: 16, gap: 7, overflow: 'hidden',
     borderWidth: 1, borderColor: theme.border },
   engraving: { position: 'absolute', right: 0, top: 0 },
@@ -59,5 +59,5 @@ const banner = StyleSheet.create({
   kicker: { fontFamily: 'Onest_700Bold', fontSize: 11, letterSpacing: 1.4 },
   count: { fontFamily: 'Onest_600SemiBold', fontSize: 12, fontVariant: ['tabular-nums'] },
   track: { height: 3, borderRadius: 3, overflow: 'hidden', marginTop: 2 },
-  fill: { height: '100%', backgroundColor: theme.orange, borderRadius: 3 },
+  fill: { height: '100%', borderRadius: 3 },
 });

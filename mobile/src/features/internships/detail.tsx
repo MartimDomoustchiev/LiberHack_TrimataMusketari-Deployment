@@ -113,7 +113,7 @@ export default function ListingDetail() {
       <View style={{ alignSelf: 'center' }}><StatusBadge status={detail.application.status} /></View>
     </Pressable>;
   } else if (!live) {
-    bar = <View style={{ minHeight: 52, borderRadius: 14, backgroundColor: '#f1f0f5', justifyContent: 'center',
+    bar = <View style={{ minHeight: 52, borderRadius: 14, backgroundColor: theme.cream, justifyContent: 'center',
       paddingHorizontal: 14 }}>
       <Text style={[styles.bold, { color: theme.muted, textAlign: 'center' }]}>{s.closedNotice}</Text>
     </View>;
@@ -155,7 +155,7 @@ export default function ListingDetail() {
           <Fact icon="briefcase" text={`${s.schedule[l.schedule]} · ${s.kindOne[l.kind]}`} />
         </View>
         <View style={[styles.row, { gap: 6, flexWrap: 'wrap' }]}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.orange }} />
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: theme.brand }} />
           <Text style={[ui.small, { color: theme.brand }]}>{postedLabel(s, daysAgo(l.created_at))}</Text>
           {!!l.closes_at && <Text style={styles.muted}>· {s.closesOn(formatDay(language, l.closes_at))}</Text>}
         </View>
@@ -199,7 +199,7 @@ export default function ListingDetail() {
         <Text style={[styles.text, { lineHeight: 22 }]}>{l.description}</Text>
       </Card>
 
-      <Card style={{ borderColor: '#f3c9a6', borderWidth: 1.5, gap: 12 }}>
+      <Card style={{ borderColor: theme.border, borderWidth: 1.5, gap: 12 }}>
         <Text accessibilityRole="header" style={styles.title}>{s.matchTitle}</Text>
         {l.skills.length === 0 ? <Text style={styles.text}>{s.matchNoSkills}</Text> : <>
           <View style={[styles.row, { flexWrap: 'wrap' }]}>

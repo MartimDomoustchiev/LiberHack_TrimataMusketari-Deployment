@@ -25,7 +25,7 @@ export function Avatar({ name, uri, size = 52 }: { name: string; uri: string | n
 type Tone = 'brand' | 'violet' | 'neutral' | 'success' | 'cream';
 const tones: Record<Tone, { bg: string; fg: string }> = {
   brand: { bg: theme.softOrange, fg: theme.brand },
-  violet: { bg: theme.lavender, fg: '#4b3bb0' },
+  violet: { bg: theme.lavender, fg: theme.violet },
   neutral: { bg: theme.background, fg: theme.text },
   success: { bg: theme.successBg, fg: theme.success },
   cream: { bg: theme.cream, fg: theme.brand },

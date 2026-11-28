@@ -1,11 +1,11 @@
 export const theme = {
-  background: '#fafafc', card: '#ffffff', border: '#e6e4ee', ink: '#2e2a40',
-  text: '#4a4558', muted: '#6b6680', brand: '#b84e00', orange: '#ec7000',
-  softOrange: '#fff1e6', violet: '#6d55f0', lavender: '#f1effe', cream: '#fbf5ef',
+  background: '#f6ece1', card: '#fffaf4', border: '#dcc9b4', ink: '#2a1a12',
+  text: '#3a2a20', muted: '#604a3a', brand: '#0c45b0', orange: '#7a3e26',
+  softOrange: '#dfbfa0', violet: '#0c3a94', lavender: '#e4ebf9', cream: '#efe1d1',
   success: '#1f7a45', successBg: '#e3f4ea', danger: '#b42318', dangerBg: '#fde8e6',
   gold: '#e9b23f', goldSoft: '#fbf1d9', goldInk: '#815300',
-  silver: '#c1bfcd', silverSoft: '#f2f1f6', bronze: '#bb875f',
-  trail: '#97939f', copper: '#d46213', ember: '#923d08', onDark: '#eeeaf5',
+  silver: '#c6ab92', silverSoft: '#f1e6d9', bronze: '#795039',
+  trail: '#795b46', copper: '#7a3e26', ember: '#5a2c1a', onDark: '#f6ece1',
 };
 
 /** Paper, terrain and woodcut inks for successive worlds of the career atlas. */

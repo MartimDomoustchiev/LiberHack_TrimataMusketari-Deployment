@@ -23,8 +23,8 @@ export function BigButton({ label, onPress, tone = 'brand', disabled = false }: 
     disabled={disabled} onPress={onPress}
     style={({ pressed }) => ({
       minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18,
-      backgroundColor: disabled ? theme.border : fill, borderWidth: outline ? 1 : 0, borderColor: theme.border,
-      opacity: pressed ? 0.85 : 1,
+      backgroundColor: disabled ? theme.cream : fill, borderWidth: outline ? 1 : 0, borderColor: theme.border,
+      opacity: pressed ? 0.95 : 1,
     })}>
     <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 16, textAlign: 'center',
       color: disabled ? theme.muted : outline ? theme.brand : '#fff' }}>{label}</Text>
@@ -108,11 +108,11 @@ export function Prompt({ question, chosen, verdict, s }: {
   const parts = question.kind === 'fill' ? splitBlank(question.prompt) : null;
   if (!parts) return <Text accessibilityRole="header" style={text}>{question.prompt}</Text>;
   const filled = chosen === null ? null : question.options[chosen];
-  // empty: a calm violet slot; chosen: brand orange; after "Check": green or red
+  // The stronger fill signals a chosen answer before the verdict is shown.
   let colors = { ink: theme.violet, background: theme.lavender };
   if (verdict === 'right') colors = { ink: theme.success, background: theme.successBg };
   else if (verdict === 'wrong') colors = { ink: theme.danger, background: theme.dangerBg };
-  else if (filled) colors = { ink: theme.brand, background: theme.softOrange };
+  else if (filled) colors = { ink: '#fff', background: theme.brand };
   const blank = filled ?? ' '.repeat(9);
   return <Text accessibilityRole="header" accessibilityLabel={`${parts[0]} ${filled ?? s.blank} ${parts[1]}`}
     style={text}>
@@ -127,8 +127,8 @@ export type OptionLook = 'idle' | 'selected' | 'right' | 'wrong' | 'faded';
 
 const optionColors: Record<OptionLook, { border: string; background: string; ink: string; key: string }> = {
   idle: { border: theme.border, background: theme.card, ink: theme.ink, key: theme.background },
-  selected: { border: theme.brand, background: theme.softOrange, ink: theme.ink, key: '#fde0c8' },
-  right: { border: theme.success, background: theme.successBg, ink: theme.success, key: '#c9e8d4' },
+  selected: { border: theme.brand, background: theme.lavender, ink: theme.violet, key: theme.card },
+  right: { border: theme.success, background: theme.successBg, ink: theme.success, key: theme.successBg },
   wrong: { border: theme.danger, background: theme.dangerBg, ink: theme.danger, key: '#f8cfca' },
   faded: { border: theme.border, background: theme.card, ink: theme.muted, key: theme.background },
 };

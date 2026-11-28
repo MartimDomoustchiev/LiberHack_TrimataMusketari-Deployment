@@ -42,8 +42,8 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 export function Mark({ size = 32 }: { size?: number }) {
   return <Svg width={size} height={size} viewBox="0 0 32 32">
     <Circle cx="11" cy="17" r="10" fill={c.orange} />
-    <Circle cx="21" cy="17" r="10" fill={c.violet} opacity="0.9" />
-    <Circle cx="16" cy="11" r="10" fill="#ffb36b" opacity="0.92" />
+    <Circle cx="21" cy="17" r="10" fill="#9db4e0" opacity="0.9" />
+    <Circle cx="16" cy="11" r="10" fill={c.softOrange} opacity="0.92" />
   </Svg>;
 }
 export function Action({ label, onPress, secondary = false, disabled = false }: {
@@ -71,8 +71,8 @@ export const StatusPill = memo(function StatusPill() {
   const streak = formatDays(language, p.streak);
   return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 6,
     backgroundColor: c.cream, borderWidth: 1, borderColor: c.border, borderRadius: 22 }}>
-    <PillItem icon="flame" color={c.orange} value={streak} label={streak} />
-    <PillItem icon="flash" color={c.brand} value={`${p.xp} XP`} label={`${p.xp} XP`} />
+    <PillItem icon="flame" color="#b84e00" value={streak} label={streak} />
+    <PillItem icon="flash" color={c.goldInk} value={`${p.xp} XP`} label={`${p.xp} XP`} />
     <PillItem icon="ribbon" color={c.violet} value={`${t('level')} ${p.level}`} label={`${t('level')} ${p.level}`} />
     <PillItem icon="heart" color={c.danger} value={String(hearts)} label={quizStrings[language].hearts(hearts)} />
   </View>;
@@ -88,7 +88,7 @@ export function GoalRing({ xp }: { xp: number }) {
   return <View accessibilityLabel={`${xp}/60 XP`} style={{ width: 88, height: 88,
     alignItems: 'center', justifyContent: 'center' }}>
     <Svg width={88} height={88} style={{ position: 'absolute' }}>
-      <Circle cx="44" cy="44" r="35" stroke={c.border} strokeWidth="8" fill="none" />
+      <Circle cx="44" cy="44" r="35" stroke={c.softOrange} strokeWidth="8" fill="none" />
       <Circle cx="44" cy="44" r="35" stroke={c.orange} strokeWidth="8" fill="none"
         strokeDasharray={`${circumference} ${circumference}`}
         strokeDashoffset={circumference * (1 - Math.min(xp / 60, 1))} rotation="-90" origin="44, 44" />

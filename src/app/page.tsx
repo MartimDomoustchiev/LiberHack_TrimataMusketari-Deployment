@@ -56,7 +56,7 @@ function PathTile({ L }: { L: Dict["landing"] }) {
 
 function EndorseTile({ L }: { L: Dict["landing"] }) {
   return (
-    <div aria-hidden="true" className="flex h-full flex-col justify-end rounded-2xl bg-linear-to-br from-[#ffb36b] to-[#ec7000] p-4">
+    <div aria-hidden="true" className="flex h-full flex-col justify-end rounded-2xl bg-linear-to-br from-[#dfbfa0] to-[#bc8c69] p-4">
       <div className="rounded-xl bg-surface p-3.5 shadow-lift">
         <div className="flex items-center gap-2.5">
           <Avatar name="Ivana Koleva" size={32} />
@@ -303,13 +303,13 @@ export default async function Home() {
         <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[1.3fr_1fr]">
           <div>
             <h2 className="max-w-xl text-4xl font-bold leading-[1.08] text-white sm:text-5xl">{L.bandTitle}</h2>
-            <p className="mt-4 max-w-xl text-lg text-[#c9c5d8]">{L.bandText}</p>
+            <p className="mt-4 max-w-xl text-lg text-[#f6ece1]">{L.bandText}</p>
           </div>
           <div className="text-center">
             <Link href="/signup?role=youth" className={`${btnLg} w-full`}>
               {L.bandCta} <ArrowRight size={18} aria-hidden="true" />
             </Link>
-            <p className="mt-3 text-sm text-[#c9c5d8]">{L.bandNote}</p>
+            <p className="mt-3 text-sm text-[#f6ece1]">{L.bandNote}</p>
           </div>
         </div>
       </section>

@@ -19,7 +19,7 @@ export function Confetti({ pieces = 150 }: { pieces?: number }) {
     resize();
     window.addEventListener("resize", resize);
 
-    const colors = ["#ec7000", "#ff9a3d", "#f5b82e", "#2fa39a", "#7c6cf0", "#ff7a6b"];
+    const colors = ["#7a3e26", "#dfbfa0", "#f5b82e", "#2fa39a", "#0c45b0", "#ff7a6b"];
     const W = () => el.width;
     const H = () => el.height;
     const parts = Array.from({ length: pieces }, (_, i) => {
