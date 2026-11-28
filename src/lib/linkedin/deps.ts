@@ -5,6 +5,7 @@ import { apifyConfigured } from "@/lib/apify/client";
 import { isNotReady, isUniqueViolation } from "@/lib/career/db";
 import { replaceSkillEvidence } from "@/lib/compat/evidence";
 import type { Dict } from "@/lib/i18n/server";
+import { takeApifyRun } from "@/lib/jobs/store-supabase";
 import { moderationError } from "@/lib/moderation";
 import { syncProfileSkills } from "@/lib/skills";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -19,17 +20,17 @@ import type { FillField, ProfileFields, ProfileFill } from "@/lib/linkedin/profi
 export const PDF_QUOTA_ROUTE = "linkedin_pdf";
 
 /**
- * Records one paid scrape attempt and says whether it may go ahead. The rows live in `ai_usage` (route `linkedin_url`),
- * written with the service role: no migration, and the existing user-id index serves the count. INSERT FIRST, THEN
- * COUNT, so two requests that arrive together (also on two servers) cannot both slip under the limit: each sees the
- * other's row, and at worst both are refused, then the person retries. A refused attempt takes its own row back out, so
- * only attempts that really called the actor count. Every error fails CLOSED: when this cannot count, the paid actor is
- * not called (otherwise a database outage would mean unlimited paid runs). `userId` comes from the session.
+ * Reserve a paid attempt before the actor call. `userId` comes from the session. Without the cap migration, insert
+ * into `ai_usage` before counting so concurrent attempts can see each other, and remove the row if refused.
  */
 async function takeScrapeAttempt(userId: string, now: Date): Promise<ScrapeAttempt> {
   if (!apifyConfigured()) return { ok: false, reason: "not-configured" }; // nothing would be spent: do not use up an attempt
   try {
     const admin = createAdminClient();
+    const reservation = await takeApifyRun(admin, { userId, kind: "linkedin-profile", perUserDay: SCRAPE_ATTEMPTS_PER_DAY });
+    if (reservation) return reservation.allowed ? { ok: true } : { ok: false, reason: reservation.reason };
+
+    // Until the cap migration is applied, keep the existing per-user attempt check.
     const { data: row, error } = await admin.from("ai_usage").insert({ user_id: userId, route: SCRAPE_ROUTE }).select("id").single();
     if (error || !row) {
       if (isNotReady(error)) return { ok: false, reason: "not-ready" };

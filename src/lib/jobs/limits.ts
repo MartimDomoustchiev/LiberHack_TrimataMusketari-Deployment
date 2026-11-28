@@ -140,12 +140,17 @@ export function planSearch<S extends { id: ExternalSourceId }>(opts: {
 
 // ------------------------------------------------------------------ reserve first, then re-check (parallel requests)
 
+/** The post-insert check may carry the database's decision instead of a legacy list of start times. */
+export type DailyStarts<T> = T[] & { withinLimit?: boolean };
+export type LinkStart = { id: string; startedAt: string };
+export type RunCommitments = Commitment[] | { reservedStarts: ReadonlySet<string> };
+export type ApifyRunKind = "job-search" | "job-link" | "linkedin-profile";
+
 /**
  * The limits above are read BEFORE a row is written, so two requests at the same moment would both see room. The
  * callers therefore insert their rows first, read the numbers again (now including their own rows) and give up,
  * deleting their rows, when they are not inside the limit. Everyone who ranks themselves by the same order
- * (`started_at`, then `id`) reaches the same answer, so at most `limit` of the parallel requests get through. It is a
- * best effort over the REST API; a real fix is one atomic SQL function in the style of `take_ai_quota` (open item).
+ * (`started_at`, then `id`) is the best-effort fallback until the atomic Apify reservation is available.
  */
 
 /** One `job_search_runs` row that is, or may be, using an Apify run: it has a run id, or it is still being started. */
@@ -157,7 +162,8 @@ function byStartThenId(a: { id: string; startedAt: string }, b: { id: string; st
 }
 
 /** Is the search that started at `myStartedAt` inside the user's limit? (`startTimes` already holds its own rows.) */
-export function searchWithinLimit(startTimes: string[], myStartedAt: string, limit = USER_SEARCHES_PER_DAY): boolean {
+export function searchWithinLimit(startTimes: DailyStarts<string>, myStartedAt: string, limit = USER_SEARCHES_PER_DAY): boolean {
+  if (startTimes.withinLimit !== undefined) return startTimes.withinLimit;
   const mine = Date.parse(myStartedAt);
   const earlier = new Set<number>();
   for (const iso of startTimes) {
@@ -168,7 +174,8 @@ export function searchWithinLimit(startTimes: string[], myStartedAt: string, lim
 }
 
 /** Is the link run `myId` inside the user's limit? (`starts` already holds it.) */
-export function linkWithinLimit(starts: { id: string; startedAt: string }[], myId: string, limit = USER_LINKS_PER_DAY): boolean {
+export function linkWithinLimit(starts: DailyStarts<LinkStart>, myId: string, limit = USER_LINKS_PER_DAY): boolean {
+  if (starts.withinLimit !== undefined) return starts.withinLimit;
   const sorted = [...starts].sort(byStartThenId);
   const index = sorted.findIndex((s) => s.id === myId);
   return index !== -1 && index < limit;
@@ -179,7 +186,8 @@ export function linkWithinLimit(starts: { id: string; startedAt: string }[], myI
  * already have an id count once each; rows that are still being started (no id yet, younger than `START_GRACE_MS`)
  * queue up in (`started_at`, `id`) order, and a row is allowed only when everything before it still fits.
  */
-export function allowedStarts(commitments: Commitment[], myIds: string[], cap: number, nowMs: number): Set<string> {
+export function allowedStarts(commitments: RunCommitments, myIds: string[], cap: number, nowMs: number): Set<string> {
+  if ("reservedStarts" in commitments) return new Set(myIds.filter((id) => commitments.reservedStarts.has(id)));
   const used = countDistinctRuns(commitments.map((c) => c.apifyRunId));
   const pending = commitments
     .filter((c) => c.apifyRunId === null && c.status === "running" && nowMs - Date.parse(c.startedAt) <= START_GRACE_MS * 2)
