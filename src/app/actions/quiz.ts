@@ -8,7 +8,7 @@ import { generateQuizLesson } from "@/lib/ai/quiz";
 import {
   LESSONS_PER_STEP,
   currentHearts,
-  heartsAfter,
+  heartsRowAfter,
   lessonXp,
   msUntilNextHeart,
   parseQuestions,
@@ -31,6 +31,7 @@ async function heartsNow(userId: string) {
   const { data } = await createAdminClient().from("quiz_hearts").select("hearts, updated_at").eq("user_id", userId).maybeSingle();
   const now = new Date();
   return {
+    row: data,
     hearts: currentHearts(data?.hearts, data?.updated_at, now),
     waitMs: data ? msUntilNextHeart(data.hearts, data.updated_at, now) : 0,
   };
@@ -140,7 +141,7 @@ export async function finishLesson(lessonId: string, answersJson: string): Promi
   const correct = scoreAnswers(questions, answers);
   const total = questions.length;
 
-  const [{ count: earlier }, { data: recent }, { hearts }] = await Promise.all([
+  const [{ count: earlier }, { data: recent }, { row }] = await Promise.all([
     admin.from("quiz_attempts").select("id", { count: "exact", head: true }).eq("lesson_id", lessonId),
     admin
       .from("quiz_attempts")
@@ -152,12 +153,13 @@ export async function finishLesson(lessonId: string, answersJson: string): Promi
   const today = sofiaDay(new Date());
   const earnedToday = (recent ?? []).filter((a) => sofiaDay(a.created_at) === today).reduce((sum, a) => sum + a.xp, 0);
   const xp = lessonXp(correct, total, { replay: (earlier ?? 0) > 0, earnedToday });
-  const left = heartsAfter(hearts, total - correct);
+  // one heart per mistake, keeping the time already earned toward the next heart
+  const next = heartsRowAfter(row?.hearts, row?.updated_at, total - correct);
 
   const [{ error: attemptError }, { error: heartsError }] = await Promise.all([
     admin.from("quiz_attempts").insert({ user_id: user.id, lesson_id: lessonId, correct, total, xp }),
-    admin.from("quiz_hearts").upsert({ user_id: user.id, hearts: left, updated_at: new Date().toISOString() }),
+    admin.from("quiz_hearts").upsert({ user_id: user.id, ...next }),
   ]);
   if (attemptError || heartsError) return { ok: false, error: Q.badAnswers };
-  return { ok: true, correct, total, xp, perfect: correct === total, hearts: left };
+  return { ok: true, correct, total, xp, perfect: correct === total, hearts: next.hearts };
 }

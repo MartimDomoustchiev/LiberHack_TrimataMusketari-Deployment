@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from '@/components';
@@ -64,6 +64,19 @@ function Notice({ icon, title, body, children }: {
   </ScrollView>;
 }
 
+/** While the AI writes the first lesson (3-15 s): a short line that changes, so the wait feels deliberate. */
+function PreparingLine({ lines }: { lines: readonly string[] }) {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setAt(value => Math.min(value + 1, lines.length - 1)), 2400);
+    return () => clearInterval(timer);
+  }, [lines]);
+  return <Text accessibilityLiveRegion="polite"
+    style={{ fontFamily: 'Onest_600SemiBold', fontSize: 14, color: theme.brand, textAlign: 'center' }}>
+    {lines[at]}
+  </Text>;
+}
+
 function optionLook(index: number, selected: number | null, answer: number, checked: boolean): OptionLook {
   if (!checked) return index === selected ? 'selected' : 'idle';
   if (index === answer) return 'right';
@@ -123,7 +136,9 @@ function Lesson({ stepId, lessonNo }: { stepId: string; lessonNo: number }) {
   const verdict: Verdict = !checked ? 'open' : correct ? 'right' : 'wrong';
   let body: React.ReactNode;
   if (phase.name === 'loading') {
-    body = <Notice icon={<Spinner />} title={s.preparing} body={s.preparingBody} />;
+    body = <Notice icon={<Spinner />} title={s.preparing} body={s.preparingBody}>
+      <PreparingLine lines={s.preparingSteps} />
+    </Notice>;
   } else if (phase.name === 'failed') {
     const noHearts = phase.heartRow !== null;
     const title = noHearts ? (clock.hearts ? s.heartReady : s.outTitle) : s.unavailable;

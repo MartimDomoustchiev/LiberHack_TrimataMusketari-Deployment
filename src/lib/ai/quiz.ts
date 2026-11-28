@@ -1,7 +1,7 @@
 import { generateText, Output } from "ai";
 import { z } from "zod";
 import { withModelFallback } from "./model";
-import { cleanQuestion, QUESTIONS_PER_LESSON, type QuizQuestion } from "@/lib/quiz";
+import { cleanQuestion, pickLessonQuestions, QUESTIONS_PER_LESSON, type QuizQuestion } from "@/lib/quiz";
 
 // No min/max in the schema: some providers' structured-output modes reject them. cleanQuestion() enforces limits.
 export const QuizSchema = z.object({
@@ -53,7 +53,7 @@ export async function generateQuizLesson(
       }),
     );
     const questions = output.questions.map((q) => cleanQuestion(q)).filter((q): q is QuizQuestion => q !== null);
-    return questions.length >= 4 ? questions.slice(0, QUESTIONS_PER_LESSON) : null;
+    return questions.length >= 4 ? pickLessonQuestions(questions, QUESTIONS_PER_LESSON) : null;
   } catch (err) {
     console.error("generateQuizLesson failed", err instanceof Error ? err.message.slice(0, 160) : err);
     return null;
