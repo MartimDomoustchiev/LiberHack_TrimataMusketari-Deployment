@@ -7,12 +7,18 @@ import { InlineEditor } from "@/components/inline-editor";
 import { StepToggle } from "@/components/step-toggle";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
+import { CreatePathForm } from "@/components/learn/path/create-path-form";
+import { PathChapters } from "@/components/learn/path/path-chapters";
 import { addStep, deleteStep, dismissPathTranslation, moveStep, regeneratePath, translatePathAction, updateStep } from "@/app/actions/path";
+import { isV3Enabled } from "@/lib/contracts/flags";
 import { stepsToTranslate } from "@/lib/paths";
 import { cookies } from "next/headers";
 import { Card, IconTile, PageHeader, ProgressBar, btnGhost, btnSoft, iconBtn, input, label } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
+import { loadPathCompatibility, loadPathView } from "./path-data";
+
+export const maxDuration = 180;
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -25,9 +31,37 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
   const { supabase, user, profile } = await requireOnboarded();
   const { lang, t } = await getT();
   const P = t.path;
-  if (profile.role !== "youth") redirect("/dashboard");
+  const v3Enabled = isV3Enabled();
+  if (profile.role === "employer" || (!v3Enabled && profile.role !== "youth")) redirect("/dashboard");
 
-  const { data: path } = await supabase.from("paths").select("id, dream").eq("user_id", user.id).maybeSingle();
+  const { data: path, error: pathError } = await supabase.from("paths").select("id, dream").eq("user_id", user.id).maybeSingle();
+  // A failed read cannot tell us whether creating a path would replace one.
+  const createForm = v3Enabled && !pathError
+    ? <CreatePathForm copy={t.learn.path.create} existingDream={path?.dream ?? null} />
+    : null;
+  if (v3Enabled && path) {
+    const view = await loadPathView(supabase, user.id, path.id);
+    if (view) {
+      const compat = await loadPathCompatibility(supabase, user.id, path.id);
+      return (
+        <div className="space-y-6">
+          <PathChapters dream={path.dream} view={view} compat={compat} lang={lang} copy={t.learn.path} />
+          {createForm}
+        </div>
+      );
+    }
+  }
+
+  // Experienced job seekers can create a v3 path via the hub. The legacy editor is youth-only.
+  if (profile.role !== "youth") {
+    return (
+      <>
+        <PageHeader icon={Route} tone="flame" title={t.learn.path.titleEmpty} />
+        {createForm}
+      </>
+    );
+  }
+
   const { data: steps } = path
     ? await supabase.from("path_steps").select("*").eq("path_id", path.id).order("position").returns<PathStep[]>()
     : { data: [] as PathStep[] };
@@ -52,6 +86,8 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
         title={path ? P.title(path.dream) : P.titleEmpty}
         subtitle={P.sub}
       />
+
+      {!path && createForm}
 
       {sp.notice === "fallback" && (
         <p role="status" className="rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">
@@ -202,6 +238,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
       <Link href="/log" className={btnGhost}>
         <Award size={16} aria-hidden="true" /> {P.goLog}
       </Link>
+      {path && createForm}
     </div>
   );
 }
