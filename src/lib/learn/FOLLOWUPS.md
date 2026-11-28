@@ -5,7 +5,7 @@ types. MAR-0 (PR #6) was merged while ALE-2 was in progress, so the code now use
 records what was fixed, what is still open, and the live-run findings. Code that depends on an open item points
 here with `FOLLOWUPS.md #<n>`.
 
-Last updated 2026-11-28 (ALE-2b).
+Last updated 2026-11-28 (ALE-3 to ALE-6, built by five Codex agents and merged by Claude).
 
 ## Done
 
@@ -34,6 +34,9 @@ Last updated 2026-11-28 (ALE-2b).
    **Martin still has to run `20261129000050_v3_path_save.sql` on the hosted DB**; until then the action answers
    "not ready yet". Optional: add the file to the list in `scripts/rls-test.mjs`.
 
+13. ~~**Time limit for the page that runs `createLearningPath`.**~~ **Done (ALE-3).** `/path` sets `maxDuration = 180`,
+    `/learn/[lessonId]` 120 (the first open writes the lesson), and `/api/learn/tutor` 60. Still check item 19.
+
 ## Still open
 
 7. **Real targets and levels (needs Denislav's DEN-3).** `generatePathSkeleton()` takes a `PathTarget` and a `SkillLevels`
@@ -54,10 +57,23 @@ Last updated 2026-11-28 (ALE-2b).
     structure was right, but it wrote 1–2 lessons per step instead of the 3–4 asked, cited a mobile-apps paper for a CSS
     lesson, and had one typo in Bulgarian. Compare with Claude (item 9); if Claude is much better, consider asking Gemini
     for fewer, better lessons, or top up thin steps from the fallback lessons.
-13. **Time limit for the page that runs `createLearningPath`.** A Claude path call can take up to about 150 s (the
-    budget in `src/lib/ai/claude.ts`). Server Actions use the time limit of the page that calls them, so the page that
-    shows the form (ALE-3, `src/app/path/`) needs `export const maxDuration = …` above that. Check the Vercel plan's
-    maximum first; if it is lower, lower the `path` budget in `claude.ts` to fit.
 14. **AI quota spent when only half the SQL is in.** The action checks that the v3 tables exist before generating, so
     nothing is spent before `v3_core`. But if `v3_core` is applied and `20261129000050` is not, the path is generated
     (and the quota taken) and then the save answers "not ready yet". Goes away once Martin runs migration 050.
+15. **The tutor's "checked" flag comes from the browser.** Before Check the tutor never sees the answer, but a direct
+    API caller can send `checked: true` and get the answer and explanation early, then score full XP. The daily XP cap
+    limits the gain. Fix later: remember on the server which questions were checked (e.g. when an answer is shown).
+16. **"Educate me" replaces an old v2 path.** `educateMeForJob()` builds a full v3 path when the user has no v3 chapters,
+    which deletes a v2 path and its progress (same rule as `createLearningPath`). Denislav's button should say so before
+    calling it, or we decide otherwise in Q1 (`PARALLEL_PLAN.md` §10).
+17. **Finishing an exercise is several writes.** `finishExercise` saves the attempt, then progress, evidence and the
+    step's `done` flag separately, so a failure in between leaves a saved attempt without the rest, and the daily XP cap
+    isn't enforced across two requests at the same moment. A database function (like `save_v3_path`) would make it atomic.
+18. **SQL for Martin, in order:** `20261129000050_v3_path_save.sql` (save) and `20261129000051_v3_path_append.sql`
+    (`append_v3_chapter` for "Educate me"). Until then the actions answer "not ready yet". Optional: add both to
+    `scripts/rls-test.mjs`; `tests/learn-save.test.ts` and `tests/learn-extend.test.ts` already run them in PGlite.
+19. **Vercel time limits.** The pages ask for 180 s (`/path`), 120 s (`/learn/[lessonId]`) and 60 s (tutor). Check the
+    plan's maximum; if it is lower, lower the `path` and `lesson` budgets in `src/lib/ai/claude.ts` to fit.
+20. **Not yet checked by hand:** signed-in browser QA at 390 px and 1280 px in BG and EN (path, player, tutor, voice in
+    Chrome/Safari, no mic in Firefox), and a live run with Claude (item 9) and the hosted DB once items 18 is done.
+

@@ -42,6 +42,7 @@ export const learnPlayerEn = {
   score: (correct: number, total: number) => `${correct} of ${total} correct`,
   xp: (xp: number) => `+${xp} XP`,
   perfect: "Perfect!",
+  practiceNote: "This was practice without points: the AI couldn't write this lesson just now. Open the lesson again later for the real exercise.",
   nextLesson: "Next lesson",
 };
 
@@ -83,5 +84,6 @@ export const learnPlayerBg: typeof learnPlayerEn = {
   score: (correct, total) => `${correct} от ${total} верни отговора`,
   xp: (xp) => `+${xp} XP`,
   perfect: "Перфектно!",
+  practiceNote: "Това беше упражнение без точки: AI-то не успя да напише урока точно сега. Отвори урока отново по-късно за истинското упражнение.",
   nextLesson: "Следващ урок",
 };

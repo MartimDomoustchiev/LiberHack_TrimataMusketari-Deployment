@@ -17,13 +17,21 @@ import { UNANSWERED } from "@/lib/learn/exercise";
 import { ExerciseQuestion } from "./exercise-question";
 
 type Position = { mode: "lesson" | "exercise"; index: number };
-type Submission = { state: "saving" } | { state: "error"; error: string } | { state: "done"; result: Extract<FinishExerciseResult, { ok: true }> };
+type Submission =
+  | { state: "saving" }
+  | { state: "error"; error: string }
+  | { state: "done"; result: Extract<FinishExerciseResult, { ok: true }> }
+  /** Unsaved fallback exercise (the AI was busy): scored here, no points, nothing sent to the server. */
+  | { state: "practice"; correct: number; total: number };
 
 export function LessonPlayer({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const { sections, exercise, sources } = lesson.content;
   const copy = DICTS[lang].learn.player;
   const spoken = DICTS[lesson.lang].learn.player;
   const nextLessonHref = lesson.nextLessonId ? `/learn/${lesson.nextLessonId}` : null;
+  // openLesson returns fallback questions (ids "fallback-q…") without saving them when the AI is busy, so the
+  // server has nothing to score them against: they are practice only.
+  const practiceOnly = exercise.length > 0 && exercise.every((q) => q.id.startsWith("fallback-"));
 
   const [position, setPosition] = useState<Position>({ mode: "lesson", index: 0 });
   const [responses, setResponses] = useState(() => exercise.map(() => ({ chosen: UNANSWERED, checked: false })));
@@ -135,8 +143,13 @@ export function LessonPlayer({ lesson, lang }: { lesson: LessonView; lang: Lang 
     }
 
     submitted.current = true;
-    setSubmission({ state: "saving" });
     const answers = responses.map((item) => item.checked ? item.chosen : UNANSWERED);
+    if (practiceOnly) {
+      const correct = exercise.filter((q, i) => answers[i] === q.answer).length;
+      setSubmission({ state: "practice", correct, total: exercise.length });
+      return;
+    }
+    setSubmission({ state: "saving" });
     startTransition(async () => {
       let result: FinishExerciseResult;
       try {
@@ -198,6 +211,14 @@ export function LessonPlayer({ lesson, lang }: { lesson: LessonView; lang: Lang 
       {submission?.state === "error" && (
         <Card className="space-y-4">
           <h2 ref={heading} tabIndex={-1} role="alert" className="text-lg font-bold">{submission.error}</h2>
+          <Link href="/path" className={`${btnGhost} min-h-11`}>{copy.backToPath}</Link>
+        </Card>
+      )}
+      {submission?.state === "practice" && (
+        <Card className="space-y-4 border-sun/40">
+          <h2 ref={heading} tabIndex={-1} className="text-xl font-bold sm:text-2xl">{copy.results}</h2>
+          <p className="text-lg font-semibold text-heading tabular-nums">{copy.score(submission.correct, submission.total)}</p>
+          <p role="status" className="rounded-xl bg-sun-soft px-4 py-3 text-sm text-sun-ink">{copy.practiceNote}</p>
           <Link href="/path" className={`${btnGhost} min-h-11`}>{copy.backToPath}</Link>
         </Card>
       )}
