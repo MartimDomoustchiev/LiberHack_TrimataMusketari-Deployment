@@ -464,7 +464,12 @@ Martin adds the keys to Vercel; each person keeps their own `.env.local`. Never 
 - **Anonymous mode:** stays as it is (off for everyone, code left in place). Nothing to do.
 - **Privacy policy:** names Anthropic (Claude) and Apify as providers, says which kinds of data go to the AI providers, and says that an uploaded LinkedIn PDF is read by Google Gemini. Only the provider lines and one sentence each were added; the drafts still need a lawyer.
 - **Weekly league:** experienced learners take part like young people (migration 054). Employers never. The separate daily point caps of the quiz and of v3 exercises are unchanged.
-- **Phone app, second version, started:** creating a learning path from the phone, and v3 exercises counting in the XP bar. The tutor, voice, the review test and the interview come after.
+- **Phone app, second version:** creating a learning path from the phone and v3 exercises counting in the XP bar (merged).
+
+**Decided on 2026-11-28, fourth round** (Aleksandar):
+- **Built, in review:** on the phone the review test, the chapter interview, the Ask-AI tutor and lessons read aloud; on the website the interview voice; fixes for AI letters (slashed gender forms), English salary units and the language of old-path steps.
+- **Interview "Try again" on the phone:** only for temporary failures. The interview actions now say why they refused (`reason`), the text shown is unchanged.
+- **Interview language note** for Martin's files goes into the pull request notes (a one-line addition), not into code changed by Aleksandar.
 
 **Q0 (decide first): scraping and the rule in `execution.md` §4.** This plan uses six Apify actors (one for LinkedIn profiles, five for job sites), but `execution.md` says no scraping of other job sites. Martin's side wrote that rule, so all three agree on this first, and then Martin updates `execution.md`.
 

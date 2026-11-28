@@ -115,10 +115,10 @@ Looked at and not done, so nobody has to rediscover why:
   must be applied by hand on the hosted database (see problems.md: the `db:push` ledger stops at migration 14). Open: separate
   quiz and v3 daily caps allow up to twice the old weekly maximum (no decision), and experienced learners are in the league
   but cannot see it (the phone app is youth-only, there is no web league page).
-- **Phone app parity for chapters, v3 lessons and the mentor (Q5: yes).** First version merged (#23). Second version in review:
-  create a path from the phone (`alex/mobile-create-path`) and XP, level, streak and daily goals counting v3 exercises
-  (`alex/mobile-xp`). Still not on the phone: the Ask-AI tutor, voice, the review test and the chapter interview. None of it
-  has been looked at on a device.
+- **Phone app parity (Q5: yes).** The phone now has the path, lessons, exercise, mentor note, review test, chapter interview,
+  the Ask-AI tutor (streamed through the tutor route, which now also accepts the phone's login), lessons read aloud with
+  the position remembered, path creation and v3 points in the XP bar (PRs of 2026-11-28, in review). Still not on the
+  phone: voice commands (speech recognition) and a section id for the tutor. None of it has been looked at on a device.
 - **One shared background job search per chosen career (Denislav, DEN-4 phase 3).** The team capped Apify at
   `APIFY_MAX_RUNS_PER_DAY=8`; one career pick across the four enabled sources would use half of it. Build it only if it
   reuses runs that are already cached.
@@ -129,6 +129,7 @@ Looked at and not done, so nobody has to rediscover why:
 - **New columns in `v3_core` tables** (certificate credential URL, a `job_interests` flag): schema decisions for Martin.
 - **Percentages on cards from sites other than dev.bg.** By design: only dev.bg gives a tech stack, and there is no model
   call per ad. The job page still extracts requirements once per job.
-- **Interviewer voice (Martin, MAR-3).** The `useVoice()` pieces exist in `src/components/learn/voice/`; wiring them into
-  the interview screen is in his files.
+- **Interviewer voice (website).** Done (PR `alex/web-interview-voice`): read the questions aloud and dictate answers, both off
+  until turned on. Open: the interview session does not carry its stored `lang` to the browser, so a mid-interview language
+  switch would use the wrong voice language (`interviewSessionView` in `src/lib/coach/interview-server.ts`, Martin's file).
 
