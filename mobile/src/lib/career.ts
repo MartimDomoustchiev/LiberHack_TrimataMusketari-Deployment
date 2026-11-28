@@ -15,15 +15,15 @@ export function careerTheme(dream: string): Theme {
   return themes.find(([, pattern]) => pattern.test(dream))?.[0] ?? 'general';
 }
 export const careerThemes: Record<Theme, { bg: string; en: string; palette: { sky: string; ground: string; accent: string } }> = {
-  tech: { bg: 'Програмист', en: 'Developer', palette: { sky: '#e3e5ff', ground: '#d6dcf3', accent: '#6d55f0' } },
-  design: { bg: 'Дизайнер', en: 'Designer', palette: { sky: '#f1e6ff', ground: '#eadbee', accent: '#6d55f0' } },
-  architecture: { bg: 'Архитект', en: 'Architect', palette: { sky: '#e2ecf4', ground: '#e9dfd4', accent: '#b84e00' } },
-  health: { bg: 'Медицински специалист', en: 'Health professional', palette: { sky: '#e3f2f1', ground: '#d7e9df', accent: '#6d55f0' } },
-  culinary: { bg: 'Готвач', en: 'Chef', palette: { sky: '#fff0df', ground: '#eadbce', accent: '#ec7000' } },
-  business: { bg: 'Бизнес специалист', en: 'Business professional', palette: { sky: '#eae8fa', ground: '#dedcea', accent: '#6d55f0' } },
-  science: { bg: 'Изследовател', en: 'Researcher', palette: { sky: '#e2eef3', ground: '#dbe7e6', accent: '#6d55f0' } },
-  education: { bg: 'Преподавател', en: 'Educator', palette: { sky: '#fff1df', ground: '#e9e1d1', accent: '#b84e00' } },
-  law: { bg: 'Юрист', en: 'Legal professional', palette: { sky: '#e9e8f2', ground: '#ddd9e5', accent: '#6d55f0' } },
-  media: { bg: 'Журналист', en: 'Journalist', palette: { sky: '#f5eaf0', ground: '#e8dce4', accent: '#b84e00' } },
-  general: { bg: 'Изследовател на възможности', en: 'Explorer', palette: { sky: '#f3eafa', ground: '#e9e3ed', accent: '#ec7000' } },
+  tech: { bg: 'Програмист', en: 'Developer', palette: { sky: '#e4ebf9', ground: '#d6e1f6', accent: '#0c45b0' } },
+  design: { bg: 'Дизайнер', en: 'Designer', palette: { sky: '#edf1fa', ground: '#e6d5c8', accent: '#0c45b0' } },
+  architecture: { bg: 'Архитект', en: 'Architect', palette: { sky: '#e4ebf9', ground: '#e8d4bf', accent: '#7a3e26' } },
+  health: { bg: 'Медицински специалист', en: 'Health professional', palette: { sky: '#ecf2f9', ground: '#e1e9f5', accent: '#0c45b0' } },
+  culinary: { bg: 'Готвач', en: 'Chef', palette: { sky: '#f6ece1', ground: '#e6cdb5', accent: '#7a3e26' } },
+  business: { bg: 'Бизнес специалист', en: 'Business professional', palette: { sky: '#e4ebf9', ground: '#d9e3f6', accent: '#0c45b0' } },
+  science: { bg: 'Изследовател', en: 'Researcher', palette: { sky: '#eaf0f8', ground: '#dce6f5', accent: '#0c45b0' } },
+  education: { bg: 'Преподавател', en: 'Educator', palette: { sky: '#f5e8d9', ground: '#e8d8c5', accent: '#7a3e26' } },
+  law: { bg: 'Юрист', en: 'Legal professional', palette: { sky: '#e8edf6', ground: '#e4d6c7', accent: '#0c45b0' } },
+  media: { bg: 'Журналист', en: 'Journalist', palette: { sky: '#f3e5d8', ground: '#e9d2bf', accent: '#7a3e26' } },
+  general: { bg: 'Изследовател на възможности', en: 'Explorer', palette: { sky: '#f6ece1', ground: '#e8d4bf', accent: '#7a3e26' } },
 };

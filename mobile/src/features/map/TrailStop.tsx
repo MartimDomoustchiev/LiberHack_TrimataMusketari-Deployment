@@ -78,10 +78,12 @@ export const TrailStop = memo(function TrailStop({ lesson, milestone, index, cou
       <View style={[ui.disc, { width: size, height: size }]}>
         {active && <Pulse motion={motion} />}
         {lesson ? <LinearGradient
-          colors={warm ? [theme.copper, theme.brand] : open ? [theme.card, theme.softOrange] : [theme.card, theme.silverSoft]}
-          style={[ui.coin, { borderColor: selected ? theme.ink : warm || open ? theme.brand : theme.silver,
-            borderBottomColor: warm ? theme.ember : open ? theme.brand : theme.silver }]}>
-          <View style={[ui.coinFace, { borderColor: warm ? theme.copper : theme.border }]}>
+          colors={done ? [theme.copper, theme.ember] : active ? [theme.brand, theme.violet]
+            : open ? [theme.card, theme.lavender] : [theme.cream, theme.softOrange]}
+          style={[ui.coin, { borderColor: warm && selected ? theme.card
+            : done ? theme.ember : active || open ? theme.brand : theme.silver,
+            borderBottomColor: done ? theme.ember : active || open ? theme.violet : theme.silver }]}>
+          <View style={[ui.coinFace, { borderColor: warm ? theme.card : selected ? open ? theme.brand : theme.ember : theme.border }]}>
             {warm || open ? <QuizIcon name={done ? 'check' : 'play'} size={active ? 30 : 25}
               color={warm ? theme.card : theme.brand} filled={!done} strokeWidth={done ? 3 : 1.6} />
               : <Ionicons name={soon ? 'clock' : 'lock-closed'} size={23} color={theme.muted} />}
@@ -105,11 +107,11 @@ const ui = StyleSheet.create({
   coinFace: { width: '100%', height: '100%', borderWidth: 1, borderRadius: 64,
     alignItems: 'center', justifyContent: 'center' },
   pulse: { position: 'absolute', width: '116%', height: '116%', borderWidth: 2,
-    borderRadius: 64, borderColor: theme.orange, backgroundColor: theme.softOrange },
+    borderRadius: 64, borderColor: theme.brand, backgroundColor: theme.lavender },
   bubbleAnchor: { position: 'absolute', alignItems: 'center', width: '100%' },
-  bubble: { backgroundColor: theme.ink, paddingHorizontal: 13, paddingVertical: 5, borderRadius: 12 },
-  bubbleText: { color: theme.card, fontFamily: 'Onest_700Bold', fontSize: 13 },
-  pointer: { width: 8, height: 8, marginTop: -4, backgroundColor: theme.ink, transform: [{ rotate: '45deg' }] },
+  bubble: { backgroundColor: theme.softOrange, paddingHorizontal: 13, paddingVertical: 5, borderRadius: 12 },
+  bubbleText: { color: theme.ink, fontFamily: 'Onest_700Bold', fontSize: 13 },
+  pointer: { width: 8, height: 8, marginTop: -4, backgroundColor: theme.softOrange, transform: [{ rotate: '45deg' }] },
   starAnchor: { position: 'absolute', alignItems: 'center' },
   stars: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5,
     paddingVertical: 2, borderRadius: 10, backgroundColor: theme.goldSoft },

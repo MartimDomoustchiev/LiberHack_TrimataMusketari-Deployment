@@ -13,8 +13,8 @@ const onest = Onest({ variable: "--font-onest", subsets: ["latin", "cyrillic"] }
 // Colours the phone's browser bar to match the page; lets content use the full screen on iPhone.
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#16141f" },
+    { media: "(prefers-color-scheme: light)", color: "#f6ece1" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c1410" },
   ],
   viewportFit: "cover",
 };

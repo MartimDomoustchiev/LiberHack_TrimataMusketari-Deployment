@@ -28,8 +28,8 @@ function StepToggle({ step, index, isNext, disabled, onPress }: {
   onPress: () => void;
 }) {
   const l = useFeatureStrings(strings);
-  const background = step.done ? theme.brand : isNext ? theme.softOrange : theme.card;
-  const border = step.done || isNext ? theme.brand : theme.border;
+  const background = step.done ? theme.orange : isNext ? theme.lavender : theme.card;
+  const border = step.done ? theme.orange : isNext ? theme.brand : theme.border;
   return <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: step.done, disabled }}
     accessibilityLabel={step.done ? l.markNotDone(step.title) : l.markDone(step.title)}
     disabled={disabled} onPress={onPress}
@@ -52,8 +52,8 @@ function StepToggle({ step, index, isNext, disabled, onPress }: {
 
 function Badge({ text, tone }: { text: string; tone: 'next' | 'done' }) {
   const colors = tone === 'next'
-    ? { backgroundColor: theme.softOrange, color: theme.brand }
-    : { backgroundColor: theme.successBg, color: theme.success };
+    ? { backgroundColor: theme.lavender, color: theme.violet }
+    : { backgroundColor: theme.softOrange, color: theme.ember };
   return <Text style={[colors, {
     fontFamily: 'Onest_600SemiBold', fontSize: 12, paddingHorizontal: 10, paddingVertical: 3,
     borderRadius: 999, overflow: 'hidden',
@@ -106,7 +106,7 @@ function StepRow({ step, index, last, isNext, linked, busy, feedback, actions }:
 }) {
   const l = useFeatureStrings(strings);
   const [editing, setEditing] = useState(false);
-  const border = isNext ? theme.orange : step.done ? '#bfe3cc' : theme.border;
+  const border = isNext ? theme.brand : step.done ? theme.softOrange : theme.border;
   return <View style={{ flexDirection: 'row', gap: 12 }}>
     <View style={{ alignItems: 'center', width: 44 }}>
       <StepToggle step={step} index={index} isNext={isNext} disabled={busy} onPress={() => actions.toggle(step)} />

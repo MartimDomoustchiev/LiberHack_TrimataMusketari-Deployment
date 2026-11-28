@@ -110,7 +110,7 @@ function Discoverable({ profile, reload }: PanelProps) {
         </View>
         <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Switch accessible={false} focusable={false} tabIndex={-1} value={visible}
-            trackColor={{ true: theme.violet, false: theme.border }} thumbColor="#ffffff" {...webThumb} />
+            trackColor={{ true: theme.brand, false: theme.trail }} thumbColor="#ffffff" {...webThumb} />
         </View>
       </Pressable>
       <Feedback error message={action.error} />

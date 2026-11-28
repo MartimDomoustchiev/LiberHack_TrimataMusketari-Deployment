@@ -1,58 +1,54 @@
 @import "tailwindcss";
 
 /*
- * Theme: clean job-board look. Light grey-violet page, white cards, dark ink, one strong orange.
- *   Orange #ec7000 (decoration, large text) · Deep orange #b84e00 (buttons, links: AA with white)
- *   Ink #2e2a40 · Violet #6d55f0 · Cream panels #fbf5ef · Lavender panels #f1effe
- *   One rounded geometric sans for everything (Onest, with Cyrillic).
- * Token names are kept from the first theme (flame, lagoon, sun…) so every page follows the new
- * palette: flame = orange, lagoon = violet, sun = amber, peach = cream, night = ink.
+ * Light sand grounds the page, brown marks completed progress, and blue marks actions.
+ * Token names stay stable for existing components.
  * Every "*-ink" colour reaches WCAG AA (4.5:1) as text on its "*-soft" background.
  */
 :root {
   color-scheme: light;
   --font-body: var(--font-onest);
   --font-heading: var(--font-onest);
-  --background: #fafafc;
-  --foreground: #4a4558;
-  --heading: #2e2a40;
-  --muted: #6b6680;
-  --surface: #ffffff;
-  --surface-2: #f5f4f9;
-  --border: #e6e4ee;
+  --background: #f6ece1;
+  --foreground: #3a2a20;
+  --heading: #2a1a12;
+  --muted: #604a3a;
+  --surface: #fffaf4;
+  --surface-2: #efe1d1;
+  --border: #dcc9b4;
 
-  --brand: #b84e00;        /* deep orange: buttons and links (5.1:1 with white) */
+  --brand: #0c45b0;
   --brand-fg: #ffffff;
-  --brand-soft: #fff1e6;
-  --accent: #ec7000;       /* bright orange: dots, borders, fills (not for text: 2.9:1) */
-  --accent-text: #c95800;  /* orange for words: 4.1:1 on the page, 4.3:1 on white */
-  --accent-2: #ff9a3d;
-  --sand: #ffc58f;         /* light orange for progress fills */
-  --sand-soft: #fbf5ef;    /* cream panel */
-  --on-sand: #2e2a40;
-  --lavender: #f1effe;     /* lavender panel */
-  --ink-band: #2e2a40;     /* dark closing band */
-  --lagoon-fg: #ffffff;    /* text on violet buttons */
-  --line-warm: #f7d9bf;    /* border of cream panels */
-  --line-cool: #d9d2fb;    /* border of lavender panels */
-  --line-accent: #f3b27a;  /* orange outline cards */
+  --brand-soft: #e4ebf9;
+  --accent: #7a3e26;
+  --accent-text: #7a3e26;
+  --accent-2: #986247;
+  --sand: #dfbfa0;
+  --sand-soft: #eddbc7;
+  --on-sand: #2a1a12;
+  --lavender: #e4ebf9;
+  --ink-band: #5a2c1a;
+  --lagoon-fg: #ffffff;
+  --line-warm: #dcc9b4;
+  --line-cool: #c0cfea;
+  --line-accent: #a67358;
 
   /* tones for icons, tags and tiles */
-  --flame: #ec7000;  --flame-soft: #fff0e3;  --flame-ink: #a84500;
-  --lagoon: #6d55f0; --lagoon-soft: #efedfe; --lagoon-ink: #4f37d1;
+  --flame: #7a3e26;  --flame-soft: #eddbc7;  --flame-ink: #66341f;
+  --lagoon: #0c45b0; --lagoon-soft: #e4ebf9; --lagoon-ink: #0c3a94;
   --sun: #f2b705;    --sun-soft: #fff6d6;    --sun-ink: #7a5600;
-  --peach: #f59e6b;  --peach-soft: #fcede4;  --peach-ink: #a2481a;
-  --night: #2e2a40;  --night-soft: #ecebf2;  --night-ink: #2e2a40;
+  --peach: #dfbfa0;  --peach-soft: #f1e3d4;  --peach-ink: #694530;
+  --night: #5a2c1a;  --night-soft: #efe1d1;  --night-ink: #2a1a12;
 
   --success: #1f7a45;
   --success-soft: #e3f4ea;
   --danger: #b42318;
   --danger-soft: #fde8e6;
 
-  --grad-brand: linear-gradient(135deg, #b84e00 0%, #c95800 100%);
-  --grad-text: linear-gradient(90deg, #c95800, #ec7000);
-  --shadow: 0 1px 2px rgb(46 42 64 / 0.05), 0 4px 16px -6px rgb(46 42 64 / 0.08);
-  --shadow-lg: 0 2px 4px rgb(46 42 64 / 0.05), 0 20px 40px -16px rgb(46 42 64 / 0.18);
+  --grad-brand: linear-gradient(135deg, #0c3a94 0%, #0c45b0 100%);
+  --grad-text: linear-gradient(90deg, #5a2c1a, #7a3e26);
+  --shadow: 0 1px 2px rgb(42 26 18 / 0.05), 0 4px 16px -6px rgb(42 26 18 / 0.08);
+  --shadow-lg: 0 2px 4px rgb(42 26 18 / 0.05), 0 20px 40px -16px rgb(42 26 18 / 0.18);
 }
 
 /*
@@ -66,43 +62,43 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --background: #16141f;
-    --foreground: #d9d6e4;
-    --heading: #f4f2fa;
-    --muted: #a39fb6;
-    --surface: #1f1c2b;
-    --surface-2: #262236;
-    --border: #34304a;
+    --background: #1c1410;
+    --foreground: #e8dccf;
+    --heading: #faf3ea;
+    --muted: #c3ae9b;
+    --surface: #261c16;
+    --surface-2: #30241c;
+    --border: #4a382c;
 
-    --brand: #ff8a2b;
-    --brand-fg: #1a1206;
-    --brand-soft: #3a2616;
-    --accent: #ff8a2b;
-    --accent-text: #ff8a2b;
-    --accent-2: #ffb06b;
-    --sand: #c46a1c;
-    --sand-soft: #2a2230;
-    --on-sand: #f4f2fa;
-    --lavender: #25213d;
-    --ink-band: #0f0d17;
-    --lagoon-fg: #16141f;
-    --line-warm: #4d3626;
-    --line-cool: #3f3769;
-    --line-accent: #7a4a22;
+    --brand: #6f9bff;
+    --brand-fg: #0a1a3d;
+    --brand-soft: #1b2a4d;
+    --accent: #d98c63;
+    --accent-text: #f0b898;
+    --accent-2: #e4a783;
+    --sand: #b99172;
+    --sand-soft: #3c2d23;
+    --on-sand: #2a1a12;
+    --lavender: #1b2a4d;
+    --ink-band: #5a2c1a;
+    --lagoon-fg: #0a1a3d;
+    --line-warm: #5b4334;
+    --line-cool: #435580;
+    --line-accent: #946549;
 
-    --flame: #ff8a2b;  --flame-soft: #3a2616;  --flame-ink: #ffb27a;
-    --lagoon: #8f7bff; --lagoon-soft: #2a2550; --lagoon-ink: #b3a6ff;
+    --flame: #d98c63;  --flame-soft: #412b21;  --flame-ink: #f0b898;
+    --lagoon: #6f9bff; --lagoon-soft: #1b2a4d; --lagoon-ink: #a9c3ff;
     --sun: #f2c94c;    --sun-soft: #332c14;    --sun-ink: #f5d77a;
-    --peach: #f59e6b;  --peach-soft: #3a2a20;  --peach-ink: #f7b98f;
-    --night: #c9c5d8;  --night-soft: #2a2638;  --night-ink: #e4e1ee;
+    --peach: #b99172;  --peach-soft: #3c2d23;  --peach-ink: #edc6a8;
+    --night: #e8dccf;  --night-soft: #30241c;  --night-ink: #faf3ea;
 
     --success: #6fd19b;
     --success-soft: #173a2c;
     --danger: #ff9a8a;
     --danger-soft: #3d1d1a;
 
-    --grad-brand: linear-gradient(135deg, #ff8a2b 0%, #ffa24f 100%);
-    --grad-text: linear-gradient(90deg, #ff8a2b, #ffb06b);
+    --grad-brand: linear-gradient(135deg, #6f9bff 0%, #a9c3ff 100%);
+    --grad-text: linear-gradient(90deg, #f0b898, #edc6a8);
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.4);
     --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.6);
   }
@@ -110,43 +106,43 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #16141f;
-  --foreground: #d9d6e4;
-  --heading: #f4f2fa;
-  --muted: #a39fb6;
-  --surface: #1f1c2b;
-  --surface-2: #262236;
-  --border: #34304a;
+  --background: #1c1410;
+  --foreground: #e8dccf;
+  --heading: #faf3ea;
+  --muted: #c3ae9b;
+  --surface: #261c16;
+  --surface-2: #30241c;
+  --border: #4a382c;
 
-  --brand: #ff8a2b;
-  --brand-fg: #1a1206;
-  --brand-soft: #3a2616;
-  --accent: #ff8a2b;
-  --accent-text: #ff8a2b;
-  --accent-2: #ffb06b;
-  --sand: #c46a1c;
-  --sand-soft: #2a2230;
-  --on-sand: #f4f2fa;
-  --lavender: #25213d;
-  --ink-band: #0f0d17;
-  --lagoon-fg: #16141f;
-  --line-warm: #4d3626;
-  --line-cool: #3f3769;
-  --line-accent: #7a4a22;
+  --brand: #6f9bff;
+  --brand-fg: #0a1a3d;
+  --brand-soft: #1b2a4d;
+  --accent: #d98c63;
+  --accent-text: #f0b898;
+  --accent-2: #e4a783;
+  --sand: #b99172;
+  --sand-soft: #3c2d23;
+  --on-sand: #2a1a12;
+  --lavender: #1b2a4d;
+  --ink-band: #5a2c1a;
+  --lagoon-fg: #0a1a3d;
+  --line-warm: #5b4334;
+  --line-cool: #435580;
+  --line-accent: #946549;
 
-  --flame: #ff8a2b;  --flame-soft: #3a2616;  --flame-ink: #ffb27a;
-  --lagoon: #8f7bff; --lagoon-soft: #2a2550; --lagoon-ink: #b3a6ff;
+  --flame: #d98c63;  --flame-soft: #412b21;  --flame-ink: #f0b898;
+  --lagoon: #6f9bff; --lagoon-soft: #1b2a4d; --lagoon-ink: #a9c3ff;
   --sun: #f2c94c;    --sun-soft: #332c14;    --sun-ink: #f5d77a;
-  --peach: #f59e6b;  --peach-soft: #3a2a20;  --peach-ink: #f7b98f;
-  --night: #c9c5d8;  --night-soft: #2a2638;  --night-ink: #e4e1ee;
+  --peach: #b99172;  --peach-soft: #3c2d23;  --peach-ink: #edc6a8;
+  --night: #e8dccf;  --night-soft: #30241c;  --night-ink: #faf3ea;
 
   --success: #6fd19b;
   --success-soft: #173a2c;
   --danger: #ff9a8a;
   --danger-soft: #3d1d1a;
 
-  --grad-brand: linear-gradient(135deg, #ff8a2b 0%, #ffa24f 100%);
-  --grad-text: linear-gradient(90deg, #ff8a2b, #ffb06b);
+  --grad-brand: linear-gradient(135deg, #6f9bff 0%, #a9c3ff 100%);
+  --grad-text: linear-gradient(90deg, #f0b898, #edc6a8);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.4);
   --shadow-lg: 0 24px 48px -16px rgb(0 0 0 / 0.6);
 }
@@ -218,8 +214,8 @@
   }
 
   ::selection {
-    background: #ffd9b3;
-    color: #2e2a40;
+    background: var(--brand-soft);
+    color: var(--lagoon-ink);
   }
 
   :focus-visible {
@@ -232,6 +228,51 @@
     accent-color: var(--brand);
   }
 }
+
+/* Shared controls inherit an accent that reads against the closing and dashboard bands. */
+.bg-ink-band {
+  --brand: #dfbfa0;
+  --brand-fg: #2a1a12;
+  color: #f6ece1;
+}
+
+.bg-ink-band [role="img"] {
+  --accent: #f6ece1;
+  --accent-2: #dfbfa0;
+  --sand: #dfbfa0;
+  --sand-soft: #795039;
+}
+
+/* Keep selected controls blue where they still share the older tone classes. */
+.bg-brand-soft { --flame-ink: var(--lagoon-ink); }
+.bg-brand-soft.border-accent,
+.border-accent.ring-accent\/10 { border-color: var(--brand); }
+.ring-accent\/10 { --accent: var(--brand); }
+.ring-accent\/10 .bg-flame-soft.text-flame-ink {
+  background-color: var(--brand-soft);
+  color: var(--lagoon-ink);
+}
+.underline.text-accent-text,
+.bg-flame-soft.text-accent { color: var(--brand); }
+
+/* The filled length already conveys progress, so the last part needs to stay visible too. */
+.from-accent.via-accent-2.to-sand {
+  background-image: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+.bg-lagoon.text-lagoon-fg {
+  background-color: var(--flame);
+  color: var(--background);
+}
+.bg-lagoon\/60 { background-color: var(--flame); }
+.bg-success.text-white,
+.bg-danger.text-white { color: var(--surface); }
+
+.fill-sun.text-sun { color: var(--sun-ink); }
+.fill-surface.text-border,
+.fill-surface-2.text-border { color: var(--muted); }
+
+.placeholder\:text-muted\/70:not(.bg-ink-band *)::placeholder { color: var(--muted); }
 
 /* font only: never sets colour, so it combines with any text-* class */
 @utility font-heading {
@@ -276,14 +317,14 @@
 /* soft multi-colour glow used behind hero sections */
 @utility bg-mesh {
   background-image:
-    radial-gradient(40% 50% at 12% 18%, rgb(236 112 0 / 0.12), transparent 70%),
-    radial-gradient(35% 45% at 88% 12%, rgb(109 85 240 / 0.12), transparent 70%),
-    radial-gradient(40% 50% at 80% 90%, rgb(255 197 143 / 0.2), transparent 70%);
+    radial-gradient(40% 50% at 12% 18%, color-mix(in oklab, var(--flame) 8%, transparent), transparent 70%),
+    radial-gradient(35% 45% at 88% 12%, color-mix(in oklab, var(--lagoon) 8%, transparent), transparent 70%),
+    radial-gradient(40% 50% at 80% 90%, color-mix(in oklab, var(--sand) 20%, transparent), transparent 70%);
 }
 
 @keyframes soft-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgb(236 112 0 / 0.45); }
-  50% { box-shadow: 0 0 0 8px rgb(236 112 0 / 0); }
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--brand) 45%, transparent); }
+  50% { box-shadow: 0 0 0 8px transparent; }
 }
 
 @utility animate-soft-pulse {
@@ -365,10 +406,10 @@ body:has([data-game-level]) { overflow: hidden; }
 }
 .g-btn:hover:not(:disabled) { filter: brightness(1.06); }
 .g-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 0 color-mix(in oklab, var(--g-face) 62%, #000); }
-.g-btn:focus-visible { outline: 3px solid var(--heading); outline-offset: 3px; }
+.g-btn:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
 .g-btn:disabled { --g-face: var(--surface-2); --g-text: var(--muted); box-shadow: 0 5px 0 0 var(--border); cursor: not-allowed; }
-.g-btn-success { --g-face: var(--success); --g-text: var(--background); }
-.g-btn-danger { --g-face: var(--danger); --g-text: var(--background); }
+.g-btn-success { --g-face: var(--success); --g-text: var(--surface); }
+.g-btn-danger { --g-face: var(--danger); --g-text: var(--surface); }
 .g-btn-ghost { --g-face: var(--surface); --g-text: var(--heading); border: 2px solid var(--border); box-shadow: 0 4px 0 0 var(--border); }
 .g-btn-ghost:active:not(:disabled) { box-shadow: 0 1px 0 0 var(--border); }
 
@@ -391,11 +432,11 @@ body:has([data-game-level]) { overflow: hidden; }
   -webkit-tap-highlight-color: transparent;
 }
 .g-tile:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 0 var(--border); }
-.g-tile:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.g-tile[data-state="chosen"] { border-color: var(--accent); background: var(--brand-soft); color: var(--flame-ink); box-shadow: 0 4px 0 0 var(--accent); }
+.g-tile:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.g-tile[data-state="chosen"] { border-color: var(--brand); background: var(--brand-soft); color: var(--lagoon-ink); box-shadow: 0 4px 0 0 var(--brand); }
 .g-tile[data-state="right"] { border-color: var(--success); background: var(--success-soft); box-shadow: 0 4px 0 0 var(--success); }
 .g-tile[data-state="wrong"] { border-color: var(--danger); background: var(--danger-soft); box-shadow: 0 4px 0 0 var(--danger); animation: g-shake 0.42s ease; }
-.g-tile[data-state="dim"] { opacity: 0.5; }
+.g-tile[data-state="dim"] { background: var(--surface-2); color: var(--muted); }
 .g-key {
   display: inline-flex;
   flex: none;
@@ -407,7 +448,6 @@ body:has([data-game-level]) { overflow: hidden; }
   border: 2px solid currentColor;
   font-size: 0.85rem;
   font-weight: 800;
-  opacity: 0.75;
 }
 .g-gap {
   display: inline-flex;
@@ -419,20 +459,20 @@ body:has([data-game-level]) { overflow: hidden; }
   padding: 0.25rem 0.75rem;
   vertical-align: middle;
   border-radius: 0.75rem;
-  border: 2px dashed var(--accent);
+  border: 2px dashed var(--brand);
   background: var(--surface-2);
-  color: var(--flame-ink);
+  color: var(--lagoon-ink);
   font-weight: 800;
 }
 .g-gap[data-filled="true"] { border-style: solid; background: var(--brand-soft); animation: g-pop 0.28s ease-out; }
 
 /* the progress bar of a level */
-.g-bar { height: 1rem; border-radius: 999px; background: var(--surface-2); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
+.g-bar { height: 1rem; border-radius: 999px; background: var(--sand-soft); overflow: hidden; box-shadow: inset 0 0 0 1px var(--border); }
 .g-bar > span {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+  background: var(--flame);
   box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.12), inset 0 3px 0 rgb(255 255 255 / 0.35);
   transition: width 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -445,24 +485,24 @@ body:has([data-game-level]) { overflow: hidden; }
 @keyframes g-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
 @keyframes g-float { 0% { opacity: 0; transform: translateY(6px) scale(0.9); } 15% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14px); } }
 @keyframes g-star { 0% { transform: scale(0) rotate(-45deg); opacity: 0; } 70% { transform: scale(1.25) rotate(8deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
-@keyframes g-ring { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 55%, transparent); } 100% { box-shadow: 0 0 0 20px transparent; } }
+@keyframes g-ring { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--brand) 55%, transparent); } 100% { box-shadow: 0 0 0 20px transparent; } }
 @keyframes g-unlock { 0% { transform: scale(1); } 30% { transform: scale(0.82); } 65% { transform: scale(1.22); } 100% { transform: scale(1); } }
 @keyframes g-wiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
 
 /* the world map: one region per chapter, in four moods; each has light and dark colours */
-.g-region-0 { --sky: #fff1e3; --sky2: #ffe2c4; --far: #ffd9b3; --hill: #ffc48f; --deco: #f6a465; --road: #fff8f0; }
+.g-region-0 { --sky: #f6ece1; --sky2: #eddac6; --far: #e6ccb2; --hill: #dfbfa0; --deco: #a97857; --road: #fffaf4; }
 .g-region-1 { --sky: #e7f6ef; --sky2: #cfeee0; --far: #bfe5d3; --hill: #99d4b9; --deco: #5fb38f; --road: #f4fbf8; }
-.g-region-2 { --sky: #f0ebff; --sky2: #e0d8ff; --far: #d3c9ff; --hill: #b7a8fb; --deco: #8f7bff; --road: #faf8ff; }
+.g-region-2 { --sky: #edf1fa; --sky2: #e4ebf9; --far: #d6e1f6; --hill: #bacded; --deco: #748fbd; --road: #f6f8fc; }
 .g-region-3 { --sky: #e6f3fb; --sky2: #cfe7f6; --far: #bcdff2; --hill: #95cbe8; --deco: #5aa7d4; --road: #f5fafd; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .g-region-0 { --sky: #2a2230; --sky2: #33282f; --far: #3d2f30; --hill: #4a3628; --deco: #8a5a33; --road: #3a3036; }
+  :root:not([data-theme="light"]) .g-region-0 { --sky: #261c16; --sky2: #30241c; --far: #37291f; --hill: #473326; --deco: #a17659; --road: #3c2d23; }
   :root:not([data-theme="light"]) .g-region-1 { --sky: #1b2826; --sky2: #20302d; --far: #243b35; --hill: #2a4a40; --deco: #3f7a64; --road: #2a3734; }
-  :root:not([data-theme="light"]) .g-region-2 { --sky: #211e36; --sky2: #29254a; --far: #2f2a57; --hill: #3a3370; --deco: #6a5bd0; --road: #322e4c; }
+  :root:not([data-theme="light"]) .g-region-2 { --sky: #192438; --sky2: #1b2a4d; --far: #24385b; --hill: #2c4469; --deco: #6587bd; --road: #26344a; }
   :root:not([data-theme="light"]) .g-region-3 { --sky: #1b2532; --sky2: #20304a; --far: #223a52; --hill: #29486a; --deco: #3f78a8; --road: #2c3644; }
 }
-:root[data-theme="dark"] .g-region-0 { --sky: #2a2230; --sky2: #33282f; --far: #3d2f30; --hill: #4a3628; --deco: #8a5a33; --road: #3a3036; }
+:root[data-theme="dark"] .g-region-0 { --sky: #261c16; --sky2: #30241c; --far: #37291f; --hill: #473326; --deco: #a17659; --road: #3c2d23; }
 :root[data-theme="dark"] .g-region-1 { --sky: #1b2826; --sky2: #20302d; --far: #243b35; --hill: #2a4a40; --deco: #3f7a64; --road: #2a3734; }
-:root[data-theme="dark"] .g-region-2 { --sky: #211e36; --sky2: #29254a; --far: #2f2a57; --hill: #3a3370; --deco: #6a5bd0; --road: #322e4c; }
+:root[data-theme="dark"] .g-region-2 { --sky: #192438; --sky2: #1b2a4d; --far: #24385b; --hill: #2c4469; --deco: #6587bd; --road: #26344a; }
 :root[data-theme="dark"] .g-region-3 { --sky: #1b2532; --sky2: #20304a; --far: #223a52; --hill: #29486a; --deco: #3f78a8; --road: #2c3644; }
 
 .g-region { background: linear-gradient(180deg, var(--sky) 0%, var(--sky2) 100%); }
@@ -487,13 +527,11 @@ body:has([data-game-level]) { overflow: hidden; }
 }
 a.g-node:hover { filter: brightness(1.05); }
 a.g-node:active { transform: translateY(5px); box-shadow: 0 2px 0 0 var(--lip), inset 0 -5px 0 rgb(0 0 0 / 0.08); }
-a.g-node:focus-visible { outline: 4px solid var(--heading); outline-offset: 4px; }
-.g-node[data-state="done"] { --face: var(--sun); --lip: color-mix(in oklab, var(--sun) 60%, #000); --ink: #5c3d00; }
-.g-node[data-state="current"] { --face: var(--accent); --lip: color-mix(in oklab, var(--accent) 60%, #000); --ink: #fff; width: 5.5rem; height: 5.5rem; }
-.g-node[data-state="locked"] { --face: color-mix(in oklab, var(--surface) 70%, var(--far)); --lip: color-mix(in oklab, var(--far) 70%, #000 10%); --ink: color-mix(in oklab, var(--muted) 80%, var(--deco)); }
+a.g-node:focus-visible { outline: 4px solid var(--brand); outline-offset: 4px; }
+.g-node[data-state="done"] { --face: var(--flame); --lip: color-mix(in oklab, var(--flame) 60%, #000); --ink: var(--background); }
+.g-node[data-state="current"] { --face: var(--brand); --lip: color-mix(in oklab, var(--brand) 60%, #000); --ink: var(--brand-fg); width: 5.5rem; height: 5.5rem; }
+.g-node[data-state="locked"] { --face: var(--sand); --lip: color-mix(in oklab, var(--sand) 70%, #000); --ink: var(--on-sand); }
 .g-node[data-boss] { width: 6rem; height: 6rem; border-radius: 1.75rem; }
-.g-node[data-boss][data-state="current"] { --face: var(--lagoon); --lip: color-mix(in oklab, var(--lagoon) 60%, #000); }
-.g-node[data-boss][data-state="done"] { --face: var(--success); --lip: color-mix(in oklab, var(--success) 60%, #000); --ink: var(--background); }
 
 /* the speech bubble over the current level */
 .g-bubble {
@@ -501,7 +539,7 @@ a.g-node:focus-visible { outline: 4px solid var(--heading); outline-offset: 4px;
   padding: 0.45rem 0.85rem;
   border-radius: 0.9rem;
   background: var(--surface);
-  color: var(--flame-ink);
+  color: var(--brand);
   font-weight: 800;
   box-shadow: 0 4px 0 0 var(--border);
   border: 2px solid var(--border);

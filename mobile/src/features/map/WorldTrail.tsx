@@ -18,7 +18,7 @@ const Road = memo(function Road({ solid, dashed, width, height }: {
   return <Svg width={width} height={height} accessible={false} pointerEvents="none" style={StyleSheet.absoluteFill}>
     {!!solid && <Path d={solid} fill="none" stroke={theme.card} strokeWidth="9" strokeLinecap="round" />}
     {!!solid && <Path d={solid} fill="none" stroke={theme.copper} strokeWidth="4.5" strokeLinecap="round" />}
-    {!!dashed && <Path d={dashed} fill="none" stroke={theme.trail} strokeOpacity="0.76"
+    {!!dashed && <Path d={dashed} fill="none" stroke={theme.trail} strokeOpacity="1"
       strokeWidth="3" strokeDasharray="4 8" strokeLinecap="round" />}
   </Svg>;
 });

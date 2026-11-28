@@ -26,7 +26,7 @@ function FoxHead() {
 const COATS: Record<Theme, string> = {
   tech: "#424650", design: "#c99b42", architecture: "#a8cbd6", health: "#4a9992",
   culinary: "#f1ede6", business: "#39465c", science: "#f3f3ef", education: "#9b8978",
-  law: "#424650", media: "#66869a", general: "#798977",
+  law: "#424650", media: "#66869a", general: "#0c45b0",
 };
 
 function Outfit({ theme }: { theme: Theme }) {
