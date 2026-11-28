@@ -26,8 +26,8 @@ For **Martin, Aleksandar and Denislav, and each person's Claude Code**. Read the
 | F9 | **Recommended careers** from your LinkedIn profile, clearly showing your **strengths** | Jobs | 1 |
 | F10 | **Recommended internships/positions** by experience; after a finished chapter, **"you can probably apply now"** positions | Jobs | 2 |
 | F11 | **Recommended certificates**: only very popular, 100% official ones (e.g. Google AI Essentials) | Jobs | 2 |
-| F12 | **jobs.bg / dev.bg link import.** Paste a job link; the right scraper reads it; you see a compatibility bar and **"Educate me for this job"** | Jobs (+ Learn for the path part) | 3 |
-| F13 | **Job search runs every scraper** with the user's keyword | Jobs | 3 |
+| F12 | **Job link import.** Paste a job link from jobs.bg, dev.bg, jobtiger.bg, zaplata.bg or LinkedIn; that site's scraper reads it; you see a compatibility bar and **"Educate me for this job"** | Jobs (+ Learn for the path part) | 3 |
+| F13 | **Job search runs all five job scrapers** with the user's keyword and merges the results | Jobs | 3 |
 
 ### The user journey (also the demo)
 1. Sign up → paste your LinkedIn URL → the profile is imported (F2).
@@ -35,7 +35,7 @@ For **Martin, Aleksandar and Denislav, and each person's Claude Code**. Read the
 3. Claude builds the path in chapters ("To your first internship", "To Junior", …), each with steps, lessons and exercises grounded in OpenAlex (F1).
 4. Lesson (read it or listen to it, F5) → ask AI (F3) → exercise → mentor analysis + review test (F4) → the compatibility % goes up (F7).
 5. End of the chapter → critical interviewer (F8) → passed → "you can probably apply now" positions (F10) and certificates worth getting (F11).
-6. Download the CV (F6). Find a job on jobs.bg or dev.bg → "Educate me for this job" (F12, F13).
+6. Download the CV (F6). Search jobs on jobs.bg, dev.bg, jobtiger.bg, zaplata.bg and LinkedIn at once, or paste a link → "Educate me for this job" (F12, F13).
 
 ---
 
@@ -71,8 +71,8 @@ Only edit files in your own lane. If you need a change in someone else's files, 
 - `src/app/onboarding/**`, `src/components/dream-picker.tsx`
 - `src/app/career/**` (new hub: compatibility, recommended positions, certificates), `src/app/jobs/**` (search, paste a link, job detail)
 - The "Recommended for you" / "You can probably apply now" rows in `src/app/internships/page.tsx`
-- `src/lib/linkedin/**`, `src/lib/compat/**`, `src/lib/jobs/**` (source registry + scrapers), `src/lib/certificates/**`, `src/data/certificates.json`
-- `src/app/actions/career.ts`, `src/components/career/**`
+- `src/lib/apify/**` (one Apify client for all six actors), `src/lib/linkedin/**`, `src/lib/compat/**`, `src/lib/jobs/**` (one source file per job site), `src/lib/certificates/**`, `src/data/certificates.json`
+- `src/app/actions/career.ts`, `src/app/api/jobs/**` (search polling), `src/components/career/**`
 - `tests/jobs-*.test.ts`, `tests/linkedin-*.test.ts`, `tests/compat-*.test.ts`
 
 **Shared files.** Coach touches these once in the Day 0 PR. After that, only add lines and say so in the PR:
@@ -80,7 +80,7 @@ Only edit files in your own lane. If you need a change in someone else's files, 
 - `src/components/nav.tsx`: new nav entries, behind the flag
 - `src/lib/routes.ts`: `/learn`, `/interview`, `/career`, `/jobs` added to `PROTECTED`
 - `.env.example`: new variable names
-- `package.json`: the three new dependencies below; ask first for anything else
+- `package.json`: the two new dependencies below; ask first for anything else
 - `src/app/manifest.ts`: Jobs adds `share_target` in Phase 3
 
 ---
@@ -94,11 +94,13 @@ The goal is one merged PR after which all three lanes build against the same typ
 2. **`src/lib/contracts/`**: the types below, `normalizeSkill`, `skillLevels`, `compatibility` (pure, with tests), `recordSkillEvidence`, `chapterStatus`, and the feature flag `isV3Enabled()` (reads `FEATURE_V3`).
 3. **Stubs** that compile and render a placeholder: `educateMeForJob()` (Learn), `getProfileFacts()` and `<CompatBar>` / `<CertificateList>` (Jobs), `<MentorPanel>`, `<ReviewTest>` and `<InterviewGate>` (Coach). Each lane replaces only its own stubs.
 4. `.env.example` names, nav entries and protected routes behind the flag, one import line per lane in `dictionaries.ts`, and empty strings files for each lane.
-5. **All new dependencies in one go**, so nobody fights over `package-lock.json` later: `@ai-sdk/anthropic` (Learn), `docx` (Coach), `cheerio` (Jobs).
+5. **All new dependencies in one go**, so nobody fights over `package-lock.json` later: `@ai-sdk/anthropic` (Learn) and `docx` (Coach). Jobs needs none: Apify is called with plain `fetch`.
 
 ### Meanwhile on Laptops 1 and 3 (spikes in scratch files; nothing merged)
 - **Laptop 1:** OpenAlex topics and works for three careers (frontend developer, graphic designer, nurse), then one Claude call that turns them into a path skeleton. Output: `tests/fixtures/v3/path-skeleton.json`, `tests/fixtures/v3/openalex-topic.json` and the prompt that worked.
-- **Laptop 3:** call the Apify actor on one consenting teammate's public profile and write down the real output shape (the actor page doesn't document it). Write the zod parser, then commit an **anonymized** fixture `tests/fixtures/v3/linkedin-profile.json` with a fake name and fake companies. Never commit a real person's data. Also try fetching one jobs.bg and one dev.bg job page from server code (see §7: jobs.bg blocks bots) and save the HTML as fixtures.
+- **Laptop 3:**
+  - Run the LinkedIn profile actor on one consenting teammate's public profile and write down the real output shape (the actor page doesn't document it). Write the zod parser, then commit an **anonymized** fixture `tests/fixtures/v3/linkedin-profile.json` with a fake name and fake companies. Never commit a real person's data.
+  - Run each of the five job actors (table in L3.6) once with `"junior developer"` and 5 results, and once with a single job URL where the actor takes one. Save the output as `tests/fixtures/v3/jobs-<site>.json`, with LinkedIn's `poster*` (recruiter) fields removed. Write down which actors really open a single job URL: the jobs.bg actor doesn't say it can, and the zaplata.bg one only mentions search URLs.
 
 All three review the contracts PR together (about 30 minutes). After the merge, contracts change only through a PR all three approve.
 
@@ -121,11 +123,17 @@ export async function recordSkillEvidence(userId: string, items: SkillEvidence[]
 
 // src/lib/contracts/jobs.ts
 export type JobLevel = "intern" | "junior" | "mid" | "senior";
-export type JobSourceId = "role" | "listing" | "jobs_bg" | "dev_bg";
+export type JobSourceId = "role" | "listing" | "jobs_bg" | "dev_bg" | "jobtiger_bg" | "zaplata_bg" | "linkedin_jobs";
 export type Requirement = { skill: SkillKey; label: string; weight: 1 | 2 | 3 /* 3 = must have */; minLevel: number };
 export type JobProfile = {
   id: string; source: JobSourceId; title: string; company: string | null; city: string | null;
   url: string | null; level: JobLevel; requirements: Requirement[];
+};
+/** One job ad from any site, after that source's mapper (each actor names its fields differently). */
+export type ExternalJob = {
+  source: Exclude<JobSourceId, "role" | "listing">; sourceJobId: string; url: string; title: string;
+  company: string | null; city: string | null; salaryText: string | null; postedAt: string | null;
+  description: string | null; techStack: string[];
 };
 
 // src/lib/contracts/compat.ts
@@ -174,7 +182,8 @@ Every table has RLS on. Users SELECT only their own rows (except `job_profiles`)
 | `review_tests` | Coach | Coach | user_id, attempt_id, questions jsonb (with explanations), results jsonb, passed |
 | `chapter_interviews` | Coach | Jobs (readiness) | user_id, chapter_id, transcript jsonb, scores jsonb, verdict, passed, created_at |
 | `compat_snapshots` | Jobs | Jobs | user_id, job_profile_id, percent, day. Draws the "+12% since you started" line |
-| `external_jobs` | Jobs | Jobs | source, url (unique), title, company, city, description, fetched_at, job_profile_id. Scrape cache |
+| `external_jobs` | Jobs | Jobs | source, source_job_id, url (unique), title, company, city, salary_text, posted_at, description, tech_stack, fetched_at, job_profile_id. Job ads from the actors, deleted after 30 days |
+| `job_search_runs` | Jobs | Jobs | user_id, source, keyword (normalized) or url, apify_run_id, status, result_ids uuid[], error, started_at, finished_at. One row per actor run; a finished run for the same source and keyword from the last 6 h is reused for every user |
 | `job_interests` | Jobs | Jobs, Learn | user_id, job_profile_id, liked_at, educate_requested_at |
 | `openalex_cache` | Learn | Learn | key (unique), payload jsonb, fetched_at. Shared across users and service role only; the existing `ai_cache` is per user and expires after 6 h, which is too short here |
 
@@ -290,6 +299,7 @@ If you need something before it's ready, build against the fixture or stub. Don'
 
 **L3.1 LinkedIn import (F2)** (Phase 1)
 - A new onboarding step, "Добави LinkedIn профила си / Add your LinkedIn profile". It's optional and can be skipped. It has a URL field and a consent line ("We read your public profile once to suggest careers and build your path").
+- First build `src/lib/apify/`: `runSync(actor, input, timeoutMs)` for one-off runs, plus `startRun`, `getRun` and `getItems` for the job searches (L3.6, L3.7). It uses one `APIFY_TOKEN`, sent in the `Authorization` header.
 - Server action:
   - Accept only `linkedin.com/in/<username>` URLs and take the username from it.
   - Call Apify: `POST https://api.apify.com/v2/acts/apimaestro~linkedin-profile-full-sections-scraper/run-sync-get-dataset-items` with the body `{ "usernames": [username], "includeEmail": false }`. Send `APIFY_TOKEN` in the `Authorization` header, never in a URL or a log.
@@ -319,6 +329,7 @@ If you need something before it's ready, build against the fixture or stub. Don'
 **L3.4 Recommended positions and "you can probably apply now" (F10)** (Phase 2)
 - Our own `listings` (and external jobs from Phase 3), each with a cached `JobProfile`, ranked by compatibility for this user.
 - "Вероятно вече можеш да кандидатстваш / You can probably apply now" appears when the chapter matching the listing's level is done (`chapterStatus().done`) and compatibility is at least 70%. An internship needs the first chapter tagged `intern` or above; a junior job needs one tagged `junior`.
+- Phase 3: when someone picks a target career, one background search across all five job actors for that title fills this list with real Bulgarian job ads too. It's shared by everyone with the same target and runs at most once a day.
 - Shown on `/career` and as a row on `/internships`.
 - **Done when:** finishing chapter 1 (fixture) moves matching internships into the "you can probably apply now" row.
 
@@ -331,16 +342,32 @@ If you need something before it's ready, build against the fixture or stub. Don'
 - **Done when:** a test shows an AI answer with an unknown certificate id is dropped, and a test checks every catalog URL against an allowlist of issuer domains.
 
 **L3.6 Job link import and "Educate me for this job" (F12)** (Phase 3)
-- `/jobs` gets "Постави линк към обява / Paste a job link".
-- A source registry in `src/lib/jobs/sources/`: each source is `{ id, matches(url), fetchByUrl(url), search(keyword) }`. Start with `jobs-bg.ts`, `dev-bg.ts` and `internal.ts` (our own listings); adding zaplata.bg later is one more file. For an unknown site, show "Още не четем този сайт; постави текста на обявата / We don't read this site yet; paste the job text".
-- Flow: fetched job → `external_jobs` (24 h cache) → `extractRequirements` → `JobProfile` → a page with the compatibility bar, strengths, gaps and the button **"Подготви ме за тази работа / Educate me for this job"**, which calls Learn's `educateMeForJob()`.
-- On phones, add `share_target` to `manifest.ts` so a link can be shared from the phone's browser to the site (Android). A share action in the Expo app comes later (Martin, Phase 3).
-- **Done when:** the jobs.bg and dev.bg HTML fixtures parse into title, company, city and description, and the button adds the gap chapter.
+- **The five job actors.** All are called through `src/lib/apify/` with the same `APIFY_TOKEN`. Each site gets one file in `src/lib/jobs/sources/`: `{ id, actor, matches(url), searchInput(keyword), urlInput(url) | null, toExternalJob(item) }`. Adding another site later means adding one file. Field names below are from the actor pages; the Day 0 runs confirm them.
 
-**L3.7 Search across every source (F13)** (Phase 3)
-- The search box on `/jobs` sends the keyword to every source in parallel (`Promise.allSettled`, 8 s each). It merges the results, removes duplicates by URL or title + company, sorts by compatibility, shows each card's source and names any source that failed ("dev.bg не отговори / dev.bg didn't answer").
-- Server cache per source and keyword for 1 hour, plus a per-user rate limit. Scrapers send a clear user agent and make one request at a time per site.
-- **Done when:** with one source down, the others' results still show (test with mocked sources).
+| Site | Actor | Keyword search input | Single job link | Useful output fields | Notes |
+|---|---|---|---|---|---|
+| jobs.bg | `studio-amba/jobs-bg-scraper` | `searchQuery`, `location`, `language: "bg"`, `maxResults`, `includeDetails` | not documented: check on Day 0, otherwise paste the text | `jobTitle`, `company`, `location`, `salary` (one string), `jobDescription`, `requirements`, `url`, `sourceId` | Its page shows **50% of runs succeeding**. It gets past jobs.bg's Cloudflare/DataDome check through Bright Data. Treat it as the least reliable source |
+| dev.bg | `unfenced-group/devbg-scraper` | `searchQuery`, `location` (slug, e.g. `sofiya`), `maxResults`. **Set `seniority: ""` and `workMode: ""`**: they default to "5+ години опит" and "hybrid" | `startUrls` (the search filters are then ignored) | `title`, `companyName` (only with `fetchDetails`), `locations[]`, `workMode`, `seniority`, `techStack[]`, `description`, `url` | No salaries. `techStack` gives requirements without an AI call |
+| jobtiger.bg | `unfenced-group/jobtiger-bg-scraper` | `searchQuery`, `maxResults`; optional `region` (numeric id), `worktimes`, `joblevels` | `startUrls` (job detail URLs) | `title`, `company`, `city`, `salaryMin`, `salaryMax`, `salaryCurrency`, `salaryPeriod`, `description` (with `fetchDetails`), `postedAt`, `url` | |
+| zaplata.bg | `unfenced-group/zaplata-bg-scraper` | `searchQuery`, `maxDaysOld`, `maxResults`, `skipReposts: true` | only search URLs are documented: check on Day 0 | `title`, `company`, `location`, `publishDate`, `url` | The documented output has no description; check what `fetchDetails: true` adds |
+| LinkedIn Jobs | `bebity/linkedin-jobs-scraper` | `titles: [keyword]`, `locations: ["Bulgaria"]`, `rows`; optional `publishedAt`, `experienceLevels`, `workTypes` | `startUrls` with `linkedin.com/jobs/view/<id>`, `maxRowsPerUrl: 1` | `title`, `companyName`, `location`, `description`, `experienceLevel`, `workType`, `salaryMin`/`salaryMax`, `publishedAt`, `jobUrl`, `applyUrl` | The most used of the five (about 50,000 users, 4.45★). Drop the `poster*` (recruiter) fields straight away; never store them |
+
+- **Flow:**
+  1. `/jobs` has "Постави линк към обява / Paste a job link". The link's host picks the source. An unknown site, or a source that can't open single links, shows "Постави текста на обявата / Paste the job text instead".
+  2. If the URL is already in `external_jobs` and less than 24 h old, use it. Otherwise start one actor run with `urlInput(url)` and show "Чета обявата… / Reading the job post…" while the page polls; a one-job run takes roughly 10–40 s.
+  3. `toExternalJob` → `external_jobs` → requirements (dev.bg's `techStack` directly, otherwise `extractRequirements` on the description) → `JobProfile`.
+  4. The job page shows the compatibility bar, strengths, gaps and the button **"Подготви ме за тази работа / Educate me for this job"**, which calls Learn's `educateMeForJob()`.
+- On phones, add `share_target` to `manifest.ts` so a link can be shared from the phone's browser to the site (Android). A share action in the Expo app comes later (Martin, Phase 3).
+- **Done when:** each site's fixture maps to `ExternalJob` (one test per source); a link from each site that supports single links gives a job page with the bar; the button adds the gap chapter.
+
+**L3.7 Search across all five job sites (F13)** (Phase 3)
+- A search on `/jobs` starts one run per source at the same time, 20 results each (`maxResults`, or `rows` for LinkedIn). An actor run takes 20–60 s, so the search can't make the page wait:
+  1. `POST` the search. For each source, reuse a finished `job_search_runs` row with the same source and keyword from the last 6 h, or start a new Apify run (asynchronous) and save its run id.
+  2. The page polls `GET /api/jobs/search/<id>` every few seconds. The server asks Apify for each run's status. When a run finishes, the server reads its dataset, maps the items, saves them in `external_jobs` and marks the row done.
+  3. Results appear site by site as they arrive. They're merged, deduplicated by URL or by title + company (the same ad is often on several sites) and sorted by compatibility. Each card names its site. A failed or slow source shows "dev.bg не отговори / dev.bg didn't answer" without hiding the others.
+- Our own `listings` are a sixth source, answered straight from the DB.
+- **Cost:** about $1–1.5 per 1,000 results, so a full search (5 × 20 results) is around 15 cents and a cached one is free. Limits: 10 new searches per user per day, a global cap on runs per day (`APIFY_MAX_RUNS_PER_DAY`) and a monthly spending limit in the Apify console.
+- **Done when:** with one source failing and one timing out (mocked), the other results still show, and a second identical search within 6 h starts no new runs (test).
 
 ---
 
@@ -351,7 +378,7 @@ If you need something before it's ready, build against the fixture or stub. Don'
 | **0** (Day 0) | OpenAlex + Claude spike | contracts PR, core migration | Apify + job-site spike, fixtures | Review the contracts together; Martin runs the migration |
 | **1** | L1.1, L1.2 | L2.4 CV export, L2.1 mentor against fixtures | L3.1, L3.2, L3.3 | **Demo 1:** LinkedIn → recommended careers with % → pick one → path with chapters |
 | **2** | L1.3, L1.4 | L2.1 wired up, L2.2, L2.3 | L3.4, L3.5 | **Demo 2:** lesson → ask AI → exercise → mentor + review test → % rises → interview → "you can probably apply now" → CV download |
-| **3** | L1.5, L1.6 | league XP, phone-app parity, voice for the interviewer | L3.6, L3.7 | **Demo 3:** the whole journey plus jobs.bg/dev.bg; `FEATURE_V3` turned on in production |
+| **3** | L1.5, L1.6 | league XP, phone-app parity, voice for the interviewer | L3.6, L3.7 | **Demo 3:** the whole journey plus search and link import across all five job sites; `FEATURE_V3` turned on in production |
 
 At each sync (about 30 minutes): everyone rebases on `main`, walks through the demo on a Vercel preview with the flag on, and lists what broke. No phase ends with a red `main`.
 
@@ -363,12 +390,10 @@ At each sync (about 30 minutes): everyone rebases on `main`, walks through the d
 |---|---|---|---|---|
 | **Claude API** | path skeleton (F1), lesson content | `ANTHROPIC_API_KEY`, `CLAUDE_PATH_MODEL` (default `claude-opus-5-5`), `CLAUDE_LESSON_MODEL` (default `claude-sonnet-5-5`) | billed per token: the skeleton once per path, content once per lesson per language | through `@ai-sdk/anthropic`, the same zod pattern as today |
 | **OpenAlex** | source material for lessons | `OPENALEX_API_KEY` (free, optional) | With a free key: $1/day budget; `search=` costs $1 per 1,000 calls (about 1,000 searches a day); lookups by id are free; 30 requests/s. Without a key the budget is about 10× smaller | Register the key with a team address, not a personal one. Abstracts come as `abstract_inverted_index` and must be rebuilt. OpenAlex covers research papers: good for topic structure and "further reading", weak for hands-on tool tutorials. So Claude writes the lesson and cites OpenAlex where it fits |
-| **Apify** | LinkedIn import (F2) | `APIFY_TOKEN` | from $10 per 1,000 profiles (about 1 cent each); no free tier mentioned | No LinkedIn login or cookies needed. Input: `usernames` (array), `includeEmail`, `locale`. Output field names aren't documented, hence the Day 0 spike |
+| **Apify: LinkedIn profile** (`apimaestro/linkedin-profile-full-sections-scraper`) | LinkedIn import (F2) | `APIFY_TOKEN` | from $10 per 1,000 profiles (about 1 cent each) | No LinkedIn login or cookies needed. Input: `usernames` (array), `includeEmail`, `locale`. Output field names aren't documented, hence the Day 0 spike |
+| **Apify: five job actors** (jobs.bg, dev.bg, jobtiger.bg, zaplata.bg, LinkedIn Jobs; table in L3.6) | job search and job links (F10, F12, F13) | the same `APIFY_TOKEN`, `APIFY_MAX_RUNS_PER_DAY` | about $1.00–1.49 per 1,000 results (the pages contradict themselves on exact prices, so check before paying); 100 results take under a minute | Apify's page says new accounts get $5 of free credit a month. Four of the five are small community actors with a handful of users each; LinkedIn Jobs is widely used |
 | **Gemini** (existing) | tutor, mentor, review test, interviewer, requirement extraction, career suggestions, LinkedIn-PDF fallback | existing `GOOGLE_GENERATIVE_AI_API_KEY` | free-tier quota, handled by the existing cooldown and fallback | `withModelFallback`, `takeAiQuota` |
-| **jobs.bg** | F12, F13 | — | — | Our test fetch got **HTTP 403 even for robots.txt**: the site blocks bots. Spike it on Day 0. If it's blocked from servers, use an Apify actor for jobs.bg or the "paste the job text" fallback. Read the terms of use before shipping |
-| **dev.bg** | F12, F13 | — | — | robots.txt allows job pages for all bots (only one events path is disallowed). It answered **HTTP 429** to quick repeated requests, so cache and go slowly |
-
-`execution.md` §4 says "no new AI provider and no new keys". For v3 this is lifted **only** for Anthropic (F1), OpenAlex and Apify. Martin adds the keys to Vercel; each laptop keeps its own `.env.local`. Never commit keys or paste them in PRs or chat. Set spending alerts in the Anthropic and Apify dashboards.
+`execution.md` §4 says "no new AI provider and no new keys". For v3 this is lifted **only** for Anthropic (F1), OpenAlex and Apify. The same section also says "no scraping of other job sites". The six Apify actors reverse that rule, so it needs everyone's agreement first (Q0 in §10). Martin adds the keys to Vercel; each laptop keeps its own `.env.local`. Never commit keys or paste them in PRs or chat. Set spending alerts in the Anthropic and Apify dashboards.
 
 ---
 
@@ -384,7 +409,11 @@ At each sync (about 30 minutes): everyone rebases on `main`, walks through the d
   - Show the consent line before importing.
   - No real person's data in fixtures, logs or PR screenshots.
   - Deleting an account deletes everything (FK cascade).
-- **Scraping:** only when a user acts (pastes a link or searches), always cached, slow, and with a link to the original post and the source's name. Don't republish full job descriptions on public pages.
+- **Scraping:** only through the six Apify actors in this plan; we don't write our own scrapers.
+  - Runs start only when a user acts (searches, pastes a link or picks a target career). They're cached and capped.
+  - Every job card links to the original post and names the site.
+  - Full descriptions are used for the compatibility calculation and shown only to the signed-in user who asked, never on public or indexed pages.
+  - Ads older than 30 days are deleted.
 - **Strings:** BG + EN in your lane's strings file, informal "ти", gender-neutral ("Вероятно вече можеш да кандидатстваш", not "готов/а"), no emoji in the UI.
 - **Tests:** no real network calls in tests; use `tests/fixtures/v3/`. Every new table gets RLS checks in `scripts/rls-test.mjs`.
 - **PRs:** one task per PR, with the task id first in the title (`L3.1 LinkedIn import`). Rebase on `main` daily.
@@ -400,7 +429,9 @@ At each sync (about 30 minutes): everyone rebases on `main`, walks through the d
 | Claude is slow or down | The Gemini chain, then the existing non-AI fallback path |
 | OpenAlex finds little for practical skills | Claude writes the lesson anyway; the sources section is hidden when empty |
 | Vercel's function time limit on long AI calls | One skeleton call first, lesson content lazily per lesson, streaming wherever the user waits |
-| jobs.bg blocks requests from servers | An Apify actor or paste-the-text; dev.bg and our own listings still work |
+| A job actor breaks, slows down, or its site changes | Every source is optional: the search shows the rest and names the missing site. The jobs.bg actor already shows only 50% successful runs. Link import falls back to pasting the text |
+| Apify costs grow | Result caps per run, a 6 h cache shared by everyone, per-user and daily run caps, a monthly limit in the Apify console |
+| The sites' terms (LinkedIn forbids automated access, zaplata.bg forbids reproducing its content, jobs.bg blocks bots) | A team decision (Q0). We link to the original, never republish ads on public pages, and delete them after 30 days |
 | No Bulgarian voice in the browser | Gemini TTS (spike), or the English voice with a notice |
 | The compatibility % feels random | A fixed formula with the strengths and gaps behind the number on screen; the snapshots show why it moved |
 | The AI invents certificates | Catalog only, with the id check |
@@ -409,6 +440,8 @@ At each sync (about 30 minutes): everyone rebases on `main`, walks through the d
 ---
 
 ## 10. Open questions (decide in the Day 0 call)
+
+**Q0 (decide first): scraping and the rule in `execution.md` §4.** This plan uses six Apify actors (one for LinkedIn profiles, five for job sites), but `execution.md` says no scraping of other job sites. Martin's side wrote that rule, so all three agree on this first, and then Martin updates `execution.md`.
 
 1. **Q1: Who takes which laptop?** The split in §1 is only a suggestion, based on what each person has built so far.
 2. **Q2: "Educate me for this job" when a path already exists.** Add a gap chapter to the current path (recommended), or switch to a new path for that job? Today each user has one path (`paths.user_id` is unique).
