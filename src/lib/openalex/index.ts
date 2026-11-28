@@ -1,8 +1,8 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createOpenAlexClient, type OpenAlexCache, type OpenAlexClient } from "./client";
+import { createOpenAlexClient, type OpenAlexCache, type OpenAlexLookupClient } from "./client";
 
-export type { OpenAlexTopic, OpenAlexWork } from "./parse";
+export type { OpenAlexSource, OpenAlexTopic, OpenAlexWork } from "./parse";
 
 const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const MISSING_TABLE_RETRY_MS = 10 * 60 * 1000;
@@ -43,10 +43,10 @@ function supabaseCache(): OpenAlexCache {
   };
 }
 
-let client: OpenAlexClient | null = null;
+let client: OpenAlexLookupClient | null = null;
 
 /** The app's OpenAlex client (server only). Created on first use, so env vars are read at runtime. */
-export function getOpenAlex(): OpenAlexClient {
+export function getOpenAlex(): OpenAlexLookupClient {
   client ??= createOpenAlexClient({ apiKey: process.env.OPENALEX_API_KEY || undefined, cache: supabaseCache() });
   return client;
 }
