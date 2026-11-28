@@ -40,7 +40,7 @@ function LessonButton({ lessonNo, state, hint, s, onPress }: {
     accessibilityHint={locked ? hint : undefined} accessibilityState={{ disabled: locked }} disabled={locked}
     onPress={onPress}
     style={({ pressed }) => ({
-      flex: 1, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10,
+      flexBasis: '30%', flexGrow: 1, minHeight: 92, alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10,
       paddingHorizontal: 4, borderRadius: 16, borderWidth: 1, borderColor: colors.border,
       backgroundColor: colors.background, opacity: pressed ? 0.8 : 1,
       transform: [{ scale: pressed ? 0.97 : 1 }],
@@ -76,7 +76,7 @@ export function MapLessons({ lessons, stepLocked, onOpen }: {
       </View>}
     </View>
     <Text style={styles.muted}>{!lessons ? s.soonBody : stepLocked ? s.lessonsLockedStep : s.lessonsHint}</Text>
-    {lessons && <View style={{ flexDirection: 'row', gap: 10 }}>
+    {lessons && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
       {lessons.map((state, index) => <LessonButton key={index} lessonNo={index + 1} state={state} s={s}
         hint={stepLocked ? s.lessonsLockedStep : s.lessonLockedHint(index)} onPress={() => onOpen(index + 1)} />)}
     </View>}

@@ -33,17 +33,17 @@ describe('quiz lesson states (the rules startLesson enforces)', () => {
   });
 
   it('marks lessons done, perfect (in either language), open or locked', () => {
-    expect(stepLessons(steps[0], steps, quiz)).toEqual(['perfect', 'done', 'open']);
-    expect(stepLessons(steps[1], steps, quiz)).toEqual(['open', 'locked', 'locked']);
+    expect(stepLessons(steps[0], steps, quiz)).toEqual(['perfect', 'done', 'open', 'locked', 'locked', 'locked']);
+    expect(stepLessons(steps[1], steps, quiz)).toEqual(['open', 'locked', 'locked', 'locked', 'locked', 'locked']);
     // after the current step everything is locked, even with an old attempt
-    expect(stepLessons(steps[2], steps, quiz)).toEqual(['locked', 'locked', 'locked']);
+    expect(stepLessons(steps[2], steps, quiz)).toEqual(['locked', 'locked', 'locked', 'locked', 'locked', 'locked']);
     const all = steps.map(step => ({ ...step, done: true }));
-    expect(stepLessons(all[2], all, quiz)).toEqual(['perfect', 'open', 'locked']);
+    expect(stepLessons(all[2], all, quiz)).toEqual(['perfect', 'open', 'locked', 'locked', 'locked', 'locked']);
   });
 
   it('opens only lesson 1 when nothing was played yet, and counts finished lessons', () => {
     const empty: QuizData = { lessons: [], attempts: [], hearts: null };
-    expect(stepLessons(steps[1], steps, empty)).toEqual(['open', 'locked', 'locked']);
+    expect(stepLessons(steps[1], steps, empty)).toEqual(['open', 'locked', 'locked', 'locked', 'locked', 'locked']);
     expect(finishedCount(['perfect', 'done', 'open'])).toBe(2);
     expect(finishedCount(['locked', 'locked', 'locked'])).toBe(0);
     expect(lessonProgress(quiz).get('s1:1')).toEqual({ finished: true, perfect: true });
@@ -52,7 +52,7 @@ describe('quiz lesson states (the rules startLesson enforces)', () => {
 
   it('requires the previous attempt even if historical data has gaps', () => {
     const partial = { ...quiz, attempts: [attempt('l2', 6)] };
-    expect(stepLessons(steps[0], steps, partial)).toEqual(['open', 'locked', 'open']);
+    expect(stepLessons(steps[0], steps, partial)).toEqual(['open', 'locked', 'open', 'locked', 'locked', 'locked']);
   });
 
   it('treats missing quiz tables as "not set up yet"', () => {
