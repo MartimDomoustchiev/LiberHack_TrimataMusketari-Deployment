@@ -8,6 +8,8 @@ import {
   INTERVIEW_MAX_QUESTIONS,
   INTERVIEW_MIN_QUESTIONS,
   type InterviewActionResult,
+  interviewGateReason,
+  type InterviewFailureReason,
 } from "@/lib/coach/interview";
 import {
   checkInterviewData,
@@ -41,16 +43,16 @@ async function withInterviewAction(
 ): Promise<InterviewActionResult> {
   const { lang, t } = await getT();
   const copy = t.coach.interview;
-  if (!isV3Enabled()) return { ok: false, error: copy.unavailable };
+  if (!isV3Enabled()) return { ok: false, error: copy.unavailable, reason: "unavailable" };
   const { supabase, user, profile } = await requireOnboarded();
-  if (!isLearnerRole(profile.role)) return { ok: false, error: copy.unavailable };
+  if (!isLearnerRole(profile.role)) return { ok: false, error: copy.unavailable, reason: "unavailable" };
 
   try {
     return await run({ supabase, userId: user.id, lang, t, copy });
   } catch (error) {
-    if (error instanceof InterviewAiError) return { ok: false, error: copy.aiError };
-    if (interviewSchemaMissing(error)) return { ok: false, error: copy.soon };
-    return { ok: false, error: copy.actionError };
+    if (error instanceof InterviewAiError) return { ok: false, error: copy.aiError, reason: "ai_error" };
+    if (interviewSchemaMissing(error)) return { ok: false, error: copy.soon, reason: "soon" };
+    return { ok: false, error: copy.actionError, reason: "failed" };
   }
 }
 
@@ -62,15 +64,15 @@ async function runModel<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-async function quotaError({ supabase, userId, t, copy }: ActionContext) {
+async function quotaError({ supabase, userId, t, copy }: ActionContext): Promise<{ error: string; reason: InterviewFailureReason } | null> {
   const quota = await takeAiQuota(supabase, userId, "interview", t);
   if (quota.ok) return null;
-  return quota.message === t.ai.quota ? copy.quota : quota.message;
+  return quota.message === t.ai.quota ? { error: copy.quota, reason: "quota" } : { error: quota.message, reason: "failed" };
 }
 
 async function recoverResult(context: ActionContext, chapterId: string, sessionId: string) {
   const result = await readInterviewResult(context, chapterId, sessionId);
-  if (!result) return { ok: false, error: context.copy.changed } as const;
+  if (!result) return { ok: false, error: context.copy.changed, reason: "changed" } as const;
 
   await syncInterviewEvidence(context, result);
   return { ok: true, saved: savedInterviewView(result) } as const;
@@ -90,30 +92,30 @@ async function loadTurn(context: ActionContext, sessionId: string) {
 }
 
 function sessionChanged({ copy }: ActionContext, session: LoadedSession | null): InterviewActionResult {
-  if (session) return { ok: false, error: copy.changed, session: interviewSessionView(session) };
-  return { ok: false, error: copy.changed };
+  if (session) return { ok: false, error: copy.changed, reason: "changed", session: interviewSessionView(session) };
+  return { ok: false, error: copy.changed, reason: "changed" };
 }
 
 /** Open or resume the caller's interview for an eligible chapter, or return its saved result. */
 export async function startInterview(chapterId: string): Promise<InterviewActionResult> {
   return withInterviewAction(async (context) => {
     const { lang, userId, copy } = context;
-    if (!isInterviewId(chapterId)) return { ok: false, error: copy.notOwned };
+    if (!isInterviewId(chapterId)) return { ok: false, error: copy.notOwned, reason: "not_owned" };
     const [chapter] = await readOwnedChapters(context, chapterId);
-    if (!chapter) return { ok: false, error: copy.notOwned };
+    if (!chapter) return { ok: false, error: copy.notOwned, reason: "not_owned" };
 
     const state = await readInterviewState(context, chapter);
     const { eligibility, latest, session, steps } = state;
     if (latest && (eligibility.kind === "passed" || eligibility.kind === "cooldown")) {
       return recoverResult(context, chapter.id, latest.id);
     }
-    if (eligibility.kind !== "ready") return { ok: false, error: interviewGateMessage(eligibility, lang) };
+    if (eligibility.kind !== "ready") return { ok: false, error: interviewGateMessage(eligibility, lang), reason: interviewGateReason(eligibility) };
     if (session) return { ok: true, session: interviewSessionView(session) };
 
     const materials = await loadInterviewMaterials(context, chapter, steps, lang);
-    if (!materials) return { ok: false, error: copy.noMaterials };
+    if (!materials) return { ok: false, error: copy.noMaterials, reason: "no_materials" };
     const quota = await takeAiQuota(context.supabase, userId, "interview", context.t);
-    if (!quota.ok) return { ok: false, error: quota.message };
+    if (!quota.ok) return { ok: false, error: quota.message, reason: quota.message === context.t.ai.quota ? "quota" : "failed" };
 
     const question = await runModel(() => nextInterviewQuestion([], materials, lang, 1));
     if (!question) throw new InterviewAiError();
@@ -131,13 +133,13 @@ export async function startInterview(chapterId: string): Promise<InterviewAction
         return recoverResult(context, chapter.id, latest.id);
       }
       if (eligibility.kind !== "ready") {
-        return { ok: false, error: interviewGateMessage(eligibility, lang) };
+        return { ok: false, error: interviewGateMessage(eligibility, lang), reason: interviewGateReason(eligibility) };
       }
-      return { ok: false, error: copy.changed };
+      return { ok: false, error: copy.changed, reason: "changed" };
     }
 
     const opened = await readInterviewSession(context, sessionId);
-    if (!opened) return { ok: false, error: copy.changed };
+    if (!opened) return { ok: false, error: copy.changed, reason: "changed" };
     if (opened.status === "finished") return recoverResult(context, chapter.id, opened.id);
     return { ok: true, session: interviewSessionView(opened) };
   });
@@ -152,15 +154,15 @@ export async function answerInterview(
   return withInterviewAction(async (context) => {
     const { userId, copy, lang } = context;
     if (typeof answer !== "string" || answer.length > INTERVIEW_ANSWER_LIMIT || !answer.trim()) {
-      return { ok: false, error: copy.answerLength(INTERVIEW_ANSWER_LIMIT) };
+      return { ok: false, error: copy.answerLength(INTERVIEW_ANSWER_LIMIT), reason: "answer_length" };
     }
 
     const turn = await loadTurn(context, sessionId);
-    if (!turn) return { ok: false, error: copy.notOwned };
+    if (!turn) return { ok: false, error: copy.notOwned, reason: "not_owned" };
     const { session, chapter, state } = turn;
     if (session.status === "finished") return recoverResult(context, chapter.id, session.id);
     if (state.eligibility.kind !== "ready") {
-      return { ok: false, error: interviewGateMessage(state.eligibility, lang) };
+      return { ok: false, error: interviewGateMessage(state.eligibility, lang), reason: interviewGateReason(state.eligibility) };
     }
     if (session.question_count !== questionNumber || session.transcript.at(-1)?.role !== "interviewer") {
       return sessionChanged(context, state.session);
@@ -170,9 +172,9 @@ export async function answerInterview(
     const transcript = [...session.transcript, candidateTurn];
     let questionCount = session.question_count;
     const materials = await loadInterviewMaterials(context, chapter, state.steps, session.lang);
-    if (!materials) return { ok: false, error: copy.noMaterials };
+    if (!materials) return { ok: false, error: copy.noMaterials, reason: "no_materials" };
     const quota = await quotaError(context);
-    if (quota) return { ok: false, error: quota };
+    if (quota) return { ok: false, error: quota.error, reason: quota.reason };
 
     if (questionCount < INTERVIEW_MAX_QUESTIONS) {
       const next = await runModel(() =>
@@ -204,20 +206,20 @@ export async function finishInterview(sessionId: string): Promise<InterviewActio
   return withInterviewAction(async (context) => {
     const { userId, copy, lang } = context;
     const turn = await loadTurn(context, sessionId);
-    if (!turn) return { ok: false, error: copy.notOwned };
+    if (!turn) return { ok: false, error: copy.notOwned, reason: "not_owned" };
     const { session, chapter, state } = turn;
     if (session.status === "finished") return recoverResult(context, chapter.id, session.id);
     if (state.eligibility.kind !== "ready") {
-      return { ok: false, error: interviewGateMessage(state.eligibility, lang) };
+      return { ok: false, error: interviewGateMessage(state.eligibility, lang), reason: interviewGateReason(state.eligibility) };
     }
     if (session.question_count < INTERVIEW_MIN_QUESTIONS || session.transcript.at(-1)?.role !== "candidate") {
-      return { ok: false, error: copy.incomplete, session: interviewSessionView(session) };
+      return { ok: false, error: copy.incomplete, reason: "incomplete", session: interviewSessionView(session) };
     }
 
     const materials = await loadInterviewMaterials(context, chapter, state.steps, session.lang);
-    if (!materials) return { ok: false, error: copy.noMaterials };
+    if (!materials) return { ok: false, error: copy.noMaterials, reason: "no_materials" };
     const quota = await quotaError(context);
-    if (quota) return { ok: false, error: quota };
+    if (quota) return { ok: false, error: quota.error, reason: quota.reason };
 
     const evaluation = await runModel(() => evaluateInterview(session.transcript, materials, session.lang));
     const { error } = await createAdminClient().rpc("finish_interview_session", {

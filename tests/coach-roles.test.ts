@@ -73,18 +73,18 @@ describe("the review test (startReviewTest)", () => {
 describe("the chapter interview (startInterview)", () => {
   it("refuses an employer before anything else", async () => {
     signInAs("employer");
-    await expect(startInterview(BAD_ID)).resolves.toEqual({ ok: false, error: en.coach.interview.unavailable });
+    await expect(startInterview(BAD_ID)).resolves.toEqual({ ok: false, error: en.coach.interview.unavailable, reason: "unavailable" });
     expect(from).not.toHaveBeenCalled();
   });
 
   it.each(["youth", "experienced"])("lets %s in", async (role) => {
     signInAs(role);
-    await expect(startInterview(BAD_ID)).resolves.toEqual({ ok: false, error: en.coach.interview.notOwned });
+    await expect(startInterview(BAD_ID)).resolves.toEqual({ ok: false, error: en.coach.interview.notOwned, reason: "not_owned" });
   });
 
   it("stays closed while FEATURE_V3 is off, for everyone", async () => {
     vi.mocked(isV3Enabled).mockReturnValue(false);
     signInAs("experienced");
-    await expect(startInterview(BAD_ID)).resolves.toEqual({ ok: false, error: en.coach.interview.unavailable });
+    await expect(startInterview(BAD_ID)).resolves.toEqual({ ok: false, error: en.coach.interview.unavailable, reason: "unavailable" });
   });
 });
