@@ -1,0 +1,124 @@
+body:has(.europass-cv) > :is(.no-print, a[href="#main"]) {
+  display: none;
+}
+
+.europass-cv {
+  max-width: 210mm;
+  margin-inline: auto;
+  padding: clamp(1rem, 4vw, 18mm);
+  background: white;
+  color: black;
+  font: 10.5pt/1.4 Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.europass-identity {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.europass-identity img {
+  width: auto;
+  height: auto;
+  max-width: 96px;
+  max-height: 96px;
+}
+
+.europass-cv h1 {
+  margin-bottom: 4pt;
+  font: bold 24pt/1.15 Arial, sans-serif;
+  white-space: pre-line;
+}
+
+.europass-cv h2 {
+  margin: 8.5pt 0 3pt;
+  font: bold 13.5pt/1.2 Arial, sans-serif;
+}
+
+.europass-cv h3 {
+  margin-bottom: 2pt;
+  font: bold 11pt/1.25 Arial, sans-serif;
+  white-space: pre-line;
+}
+
+.europass-cv table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.europass-label {
+  width: 27%;
+}
+
+.europass-cv :is(th, td) {
+  padding: 1.5pt 8pt 1.5pt 0;
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-line;
+}
+
+.europass-cv th {
+  font-weight: normal;
+}
+
+.europass-cv p + p {
+  margin-top: 3pt;
+}
+
+.europass-cv p {
+  white-space: pre-line;
+}
+
+.europass-cv dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
+}
+
+.europass-cv dt::after {
+  content: ":";
+}
+
+.europass-cv ul {
+  margin: 0;
+  padding-left: 1.15em;
+  list-style: disc;
+}
+
+.europass-cv li + li {
+  margin-top: 3pt;
+}
+
+@page europass {
+  size: A4;
+  margin: 18mm;
+}
+
+@media print {
+  body:has(.europass-cv) {
+    display: block;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  main:has(> .europass-cv) {
+    max-width: none;
+    padding: 0;
+  }
+
+  .europass-cv {
+    page: europass;
+    max-width: none;
+    padding: 0;
+  }
+
+  .europass-cv :is(h2, h3) {
+    break-after: avoid;
+  }
+
+  .europass-cv :is(header, tr, li) {
+    break-inside: avoid;
+  }
+}

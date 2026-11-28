@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { FileText, MessageCircleQuestionMark, NotebookPen, Printer, WandSparkles } from "lucide-react";
+import {
+  Download, FileText, MessageCircleQuestionMark, NotebookPen, Printer, WandSparkles,
+} from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { ClearNotice } from "@/components/clear-notice";
 import { generateCvAction, guidedAnswersAction, saveCvAction } from "@/app/actions/cv";
-import { Card, IconTile, PageHeader, btn, input, label, hint } from "@/components/ui";
+import { Card, IconTile, PageHeader, btn, btnGhost, input, label, hint } from "@/components/ui";
 import type { Achievement, Cv } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
+import { isV3Enabled } from "@/lib/contracts/flags";
 
+/** Localize the CV editor title. */
 export async function generateMetadata() {
   const { t } = await getT();
   return { title: t.titles.cv };
@@ -16,11 +20,13 @@ export async function generateMetadata() {
 
 const GUIDED_NAMES = ["school", "help", "proud"] as const;
 
+/** Show the CV editor and the available print or download actions. */
 export default async function CvPage({ searchParams }: PageProps<"/cv">) {
   const { supabase, user, profile } = await requireOnboarded();
   if (profile.role === "employer") redirect("/dashboard");
   const [sp, { t }] = await Promise.all([searchParams, getT()]);
   const C = t.cv;
+  const downloads = t.coach.cvExport;
 
   const [{ data: cv }, { data: achievements }] = await Promise.all([
     supabase.from("cvs").select("*").eq("user_id", user.id).maybeSingle<Cv>(),
@@ -30,6 +36,7 @@ export default async function CvPage({ searchParams }: PageProps<"/cv">) {
   // lines whose achievement was deleted are dropped: every line must point at something real
   if (cv) cv.bullets = cv.bullets.filter((b) => titleById.has(b.achievement_id));
   const hasAchievements = (achievements?.length ?? 0) > 0;
+  const showDownloads = cv && isV3Enabled();
 
   return (
     <div className="space-y-6">
@@ -39,7 +46,21 @@ export default async function CvPage({ searchParams }: PageProps<"/cv">) {
         title={C.title}
         subtitle={C.sub}
         action={
-          cv ? (
+          showDownloads ? (
+            <div className="flex flex-wrap gap-2">
+              <a href="/api/cv/export?format=docx" className={`${btn} min-h-11`}>
+                <Download size={16} aria-hidden="true" /> {downloads.docx}
+              </a>
+              <a
+                href="/cv/print?layout=europass"
+                target="_blank"
+                rel="noopener"
+                className={`${btnGhost} min-h-11`}
+              >
+                <Printer size={16} aria-hidden="true" /> {downloads.pdf}
+              </a>
+            </div>
+          ) : cv ? (
             <Link href="/cv/print" className={btn}>
               <Printer size={16} aria-hidden="true" /> {C.print}
             </Link>
