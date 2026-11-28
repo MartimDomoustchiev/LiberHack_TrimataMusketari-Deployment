@@ -10,17 +10,7 @@ function heartsEn(n: number) {
 
 export const strings = {
   bg: {
-    // Map: step sheet and nodes
-    lessons: 'Уроци',
-    lessonsHint: 'Завърши урок, за да отключиш следващия.',
-    lessonsLockedStep: 'Стигни до тази стъпка, за да отключиш уроците ѝ.',
-    soon: 'Скоро',
-    soonBody: 'Уроците за стъпките от пътя ти идват скоро.',
     lesson: (n: number) => `Урок ${n}`,
-    lessonState: { locked: 'Заключен', open: 'Започни', done: 'Завършен', perfect: 'Перфектен' },
-    lessonLockedHint: (n: number) => `Първо завърши урок ${n}.`,
-    nodeProgress: (done: number, total: number) => `Уроци: ${done} от ${total}`,
-    // lesson player
     preparing: 'Подготвяме урока…',
     preparingBody: 'Първия път AI го пише специално за теб. Това отнема няколко секунди.',
     preparingSteps: ['Чета стъпката от пътя ти…', 'Подбирам въпроси от реалната работа…', 'Пиша обясненията…', 'Почти готово…'],
@@ -65,15 +55,7 @@ export const strings = {
     toMap: 'Към картата',
   },
   en: {
-    lessons: 'Lessons',
-    lessonsHint: 'Finish a lesson to unlock the next one.',
-    lessonsLockedStep: 'Reach this step to unlock its lessons.',
-    soon: 'Soon',
-    soonBody: 'Lessons for the steps of your path are coming soon.',
     lesson: (n: number) => `Lesson ${n}`,
-    lessonState: { locked: 'Locked', open: 'Start', done: 'Completed', perfect: 'Perfect' },
-    lessonLockedHint: (n: number) => `Finish lesson ${n} first.`,
-    nodeProgress: (done: number, total: number) => `Lessons: ${done} of ${total}`,
     preparing: 'Getting your lesson ready…',
     preparingBody: 'The first time, the AI writes it just for you. This takes a few seconds.',
     preparingSteps: ['Reading your path step…', 'Picking questions from the real job…', 'Writing the explanations…', 'Almost ready…'],

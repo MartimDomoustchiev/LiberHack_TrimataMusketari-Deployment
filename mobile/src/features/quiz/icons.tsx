@@ -1,3 +1,4 @@
+import { theme } from '@/theme';
 import Svg, { Path } from 'react-native-svg';
 
 /** Icons the quiz needs beyond src/components/icons.tsx, in the same 24px, 1.8 stroke style. */
@@ -25,6 +26,6 @@ export function QuizIcon({ name, size = 20, color, filled = false, strokeWidth =
 }
 
 /** Gold for perfect lessons (the same gold as first place in the league). */
-export const GOLD = '#e9b23f';
-export const GOLD_SOFT = '#fbf1d9';
-export const GOLD_INK = '#8a5a00';
+export const GOLD = theme.gold;
+export const GOLD_SOFT = theme.goldSoft;
+export const GOLD_INK = theme.goldInk;

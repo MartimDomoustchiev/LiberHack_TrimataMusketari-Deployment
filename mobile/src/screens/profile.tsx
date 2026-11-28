@@ -1,6 +1,8 @@
-import { Ionicons } from '@/components/icons';
 import { HubMenu } from '@/features/hub/HubMenu';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { HeroPanel } from '@/components/HeroPanel';
+import { Ionicons } from '@/components/icons';
+import { Medallion } from '@/components/Medallion';
 import { Action, Card, IconName, Mascot, Screen, StatusPill, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { careerTheme, careerThemes } from '@/lib/career';
@@ -10,42 +12,47 @@ import { supabase } from '@/lib/supabase';
 import { openWeb } from '@/lib/ui';
 import { theme } from '@/theme';
 
-function BadgeMedallion({ title, unlocked, progress, icon }: {
-  title: string; unlocked: boolean; progress: string; icon: IconName;
+function BadgeMedallion({ title, unlocked, progress, icon, columns, state }: {
+  title: string; unlocked: boolean; progress: string; icon: IconName; columns: number; state: string;
 }) {
-  return <View style={{ width: '25%', alignItems: 'center', padding: 4, gap: 4 }}>
-    <View style={{ width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center',
-      backgroundColor: unlocked ? theme.softOrange : theme.border }}>
-      <Ionicons name={unlocked ? icon : 'lock-closed'} size={24} color={unlocked ? theme.brand : theme.muted} />
-    </View><Text style={{ ...styles.muted, fontSize: 11, lineHeight: 14, textAlign: 'center' }} numberOfLines={2}>{title}</Text>
+  return <View accessible accessibilityLabel={`${title}, ${state}, ${progress}`}
+    style={[profile.badge, { width: `${100 / columns}%` }]}>
+    <View>
+      <Medallion icon={icon} metal={unlocked ? 'gold' : 'stone'} size={62} />
+      {!unlocked && <View style={profile.lock}><Ionicons name="lock-closed" color={theme.card} size={11} /></View>}
+    </View>
+    <Text style={profile.label}>{title}</Text>
     {!unlocked && <Text style={styles.muted}>{progress}</Text>}
   </View>;
 }
 export default function Profile() {
   const { data, t, language, setLanguage } = useApp();
+  const { width, fontScale } = useWindowDimensions();
   if (!data) return null;
   const selectedTheme = careerTheme(data.path?.dream ?? '');
   const career = careerThemes[selectedTheme];
   const p = calculateProgress(data);
   const icons: IconName[] = ['footsteps', 'flag', 'trophy', 'ribbon', 'star', 'people', 'briefcase', 'flame',
     'school', 'star'];
-  return <Screen><StatusPill /><Text style={styles.heading}>
-    {language === 'bg' ? 'Награди и профил' : 'Rewards & profile'}</Text>
-    <Card style={{ backgroundColor: theme.lavender, alignItems: 'center', padding: 24 }}>
-      <Mascot theme={selectedTheme} size={120} />
-      <Text style={styles.title}>{t('mascot')}: {career[language]}</Text>
-      <Text style={{ ...styles.muted, textAlign: 'center' }}>{language === 'bg'
-        ? 'Облеклото следва мечтаната ти професия' : 'Their outfit follows your dream job'}</Text>
-    </Card>
-    <Text style={styles.title}>{t('badges')}</Text>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+  const bg = language === 'bg';
+  const columns = Math.max(1, Math.min(4, Math.floor((width - 40) / (96 * fontScale))));
+  const done = data.steps.filter(step => step.done).length;
+  return <Screen tab><StatusPill /><Text accessibilityRole="header" style={styles.heading}>
+    {bg ? 'Награди и профил' : 'Rewards & profile'}</Text>
+    <HeroPanel tone="violet" art={<Mascot theme={selectedTheme} standing size={86} />}>
+      <Text style={styles.muted}>{t('mascot')}</Text>
+      <Text style={styles.title}>{data.path?.dream || career[language]}</Text>
+      {!!data.steps.length && <Text style={[styles.muted, { marginTop: 4 }]}>
+        {done}/{data.steps.length} {bg ? 'завършени етапа' : 'stages completed'}</Text>}
+    </HeroPanel>
+    <View style={profile.section}>
+      <Text accessibilityRole="header" style={styles.title}>{t('badges')}</Text>
+      <Text style={styles.muted}>{p.badges.filter(b => b.unlocked).length}/{p.badges.length}</Text>
+    </View>
+    <Card style={profile.collection}>
       {p.badges.map((badge, index) => <BadgeMedallion key={badge.key} title={t(badge.key as TranslationKey)}
         unlocked={badge.unlocked} progress={`${Math.min(badge.current, badge.target)}/${badge.target}`}
-        icon={icons[index]} />)}
-    </View>
-    <Card style={{ flexDirection: 'row', justifyContent: 'space-around' }}>
-      <Text style={styles.bold}>{p.xp} XP</Text><Text style={styles.bold}>{t('level')} {p.level}</Text>
-      <Text style={styles.bold}>{data.steps.filter(step => step.done).length}/{data.steps.length}</Text>
+        columns={columns} state={badge.unlocked ? t('done') : bg ? 'Заключено' : 'Locked'} icon={icons[index]} />)}
     </Card>
     <HubMenu />
     <Card><Text style={styles.title}>{language === 'bg' ? 'Език и изход' : 'Language & sign out'}</Text>
@@ -63,3 +70,12 @@ export default function Profile() {
     </Card>
   </Screen>;
 }
+
+const profile = StyleSheet.create({
+  section: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  collection: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, padding: 4 },
+  badge: { alignItems: 'center', paddingHorizontal: 4, paddingVertical: 12, gap: 4 },
+  lock: { position: 'absolute', right: 0, bottom: 0, width: 18, height: 18, borderRadius: 9,
+    borderWidth: 1, borderColor: theme.card, backgroundColor: theme.muted, alignItems: 'center', justifyContent: 'center' },
+  label: { ...styles.bold, fontSize: 13, textAlign: 'center' },
+});

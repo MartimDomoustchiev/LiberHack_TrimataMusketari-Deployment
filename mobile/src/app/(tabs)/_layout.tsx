@@ -30,12 +30,10 @@ function TabBar({ state, navigateToTab, descriptors }: TabProps) {
 }
 export default function TabLayout() {
   const { t, language, data } = useApp();
-  const insets = useSafeAreaInsets();
   // a young person who signed up but never finished the website's onboarding form does it here first
   if (needsOnboarding(data?.profile)) return <Redirect href="/onboarding" />;
-  // the tabs have no header: every tab starts below the status bar and the Dynamic Island
-  return <Tabs tabBar={props => <TabBar {...props} />}
-    screenOptions={{ headerShown: false, sceneStyle: { paddingTop: insets.top, backgroundColor: theme.background } }}>
+  // the tabs have no header; each tab screen keeps its own top inset (Screen `tab`, the map's root)
+  return <Tabs tabBar={props => <TabBar {...props} />} screenOptions={{ headerShown: false }}>
     <Tabs.Screen name="index" options={{ title: t('map') }} />
     <Tabs.Screen name="internships" options={{ title: internships[language].tab }} />
     <Tabs.Screen name="quests" options={{ title: t('quests') }} />

@@ -1,5 +1,6 @@
 import { Ionicons } from '@/components/icons';
-import { ReactNode } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { memo, ReactNode, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useHeartClock } from '@/features/quiz/useHeartClock';
@@ -19,8 +20,17 @@ export const styles = StyleSheet.create({
   bold: { fontFamily: 'Onest_600SemiBold', fontSize: 15, color: c.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });
-export function Screen({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) {
-  return <ScrollView contentContainerStyle={styles.screen} refreshControl={refreshControl}>{children}</ScrollView>;
+export function Screen({ children, refreshControl, tab = false }: {
+  children: ReactNode; refreshControl?: React.ReactElement; tab?: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  // Headerless tabs own their top inset on both platforms. Stack screens defer to their native header.
+  return <ScrollView style={tab ? { marginTop: insets.top, marginLeft: insets.left, marginRight: insets.right,
+    backgroundColor: c.background } : undefined}
+    automaticallyAdjustContentInsets={!tab} contentInsetAdjustmentBehavior={tab ? 'never' : 'automatic'}
+    contentContainerStyle={[styles.screen, tab && { paddingTop: 8 }]} refreshControl={refreshControl}>
+    {children}
+  </ScrollView>;
 }
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <View style={[{
@@ -53,20 +63,20 @@ function PillItem({ icon, color, value, label }: { icon: string; color: string; 
     <Text numberOfLines={1} style={{ ...styles.bold, fontSize: 14 }}>{value}</Text>
   </View>;
 }
-export function StatusPill() {
+export const StatusPill = memo(function StatusPill() {
   const { data, t, language } = useApp();
   const { hearts } = useHeartClock(data?.quiz?.hearts);
-  if (!data) return null;
-  const p = calculateProgress(data);
+  const p = useMemo(() => data && calculateProgress(data), [data]);
+  if (!p) return null;
   const streak = formatDays(language, p.streak);
-  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 6,
-    backgroundColor: c.cream, borderWidth: 1, borderColor: c.border, borderRadius: 24 }}>
+  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 6,
+    backgroundColor: c.cream, borderWidth: 1, borderColor: c.border, borderRadius: 22 }}>
     <PillItem icon="flame" color={c.orange} value={streak} label={streak} />
     <PillItem icon="flash" color={c.brand} value={`${p.xp} XP`} label={`${p.xp} XP`} />
     <PillItem icon="ribbon" color={c.violet} value={`${t('level')} ${p.level}`} label={`${t('level')} ${p.level}`} />
     <PillItem icon="heart" color={c.danger} value={String(hearts)} label={quizStrings[language].hearts(hearts)} />
   </View>;
-}
+});
 export function ProgressBar({ value }: { value: number }) {
   return <View style={{ height: 8, backgroundColor: c.softOrange, borderRadius: 8, overflow: 'hidden' }}>
     <View style={{ width: `${Math.max(0, Math.min(value, 1)) * 100}%`, height: 8,

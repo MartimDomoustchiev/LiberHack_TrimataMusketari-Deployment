@@ -19,21 +19,16 @@ export function InternshipsMapCard() {
   const read = useFocusedRead(useCallback(() => loadMapCount(userId, dream), [userId, dream]));
   const count = read.data ?? 0;
   const title = count > 0 ? s.mapCount(count) : s.mapBrowse;
-  const body = count > 0 ? s.mapCountBody : s.mapBrowseBody;
-  return <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${body}`}
+  return <Pressable accessibilityRole="link" accessibilityLabel={title}
     onPress={() => router.navigate('/internships')} style={({ pressed }) => ({
-      minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 10,
-      borderRadius: 16, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card,
-      opacity: pressed ? 0.85 : 1,
+      minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 6,
+      borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: pressed ? theme.cream : theme.card,
     })}>
-    <View style={{ width: 38, height: 38, borderRadius: 12, backgroundColor: theme.softOrange,
+    <View style={{ width: 28, height: 28, borderRadius: 8, backgroundColor: theme.softOrange,
       alignItems: 'center', justifyContent: 'center' }}>
-      <Glyph name="briefcase" size={20} color={theme.brand} />
+      <Glyph name="briefcase" size={17} color={theme.brand} />
     </View>
-    <View style={{ flex: 1 }}>
-      <Text style={styles.bold} numberOfLines={1}>{read.data === undefined ? ' ' : title}</Text>
-      <Text style={[styles.muted, { fontSize: 12.5 }]} numberOfLines={2}>{read.data === undefined ? ' ' : body}</Text>
-    </View>
-    <Glyph name="chevron" size={18} color={theme.muted} />
+    <Text style={[styles.bold, { flex: 1, fontSize: 14 }]}>{title}</Text>
+    <Glyph name="chevron" size={16} color={theme.muted} />
   </Pressable>;
 }

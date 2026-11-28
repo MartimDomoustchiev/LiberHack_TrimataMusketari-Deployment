@@ -57,6 +57,17 @@ describe('progress', () => {
     expect([p.xp, p.level, p.dailyXp, p.weeklyXp, p.streak]).toEqual([100, 2, 60, 60, 2]);
     expect(p.badges.find(b => b.key === 'fivePerfect')?.current).toBe(1);
   });
+  it('counts the fourth through sixth focuses toward quests, XP and distinct perfect lessons', () => {
+    const lessons = Array.from({ length: 6 }, (_, i) => ({ id: `l${i}`, step_id: 's', lesson_no: i + 1 }));
+    const attempts = lessons.map((l, i) => ({
+      lesson_id: l.id, correct: 6, total: 6, xp: 40, created_at: i < 3 ? '2026-11-24T09:00Z' : '2026-11-25T09:00Z',
+    }));
+    const p = calculateProgress({ ...empty, quiz: { lessons, attempts } }, new Date('2026-11-25T12:00Z'));
+    expect([p.dailyXp, p.weeklyXp]).toEqual([120, 240]);
+    expect(p.quests.map(q => q.current)).toEqual([2, 1, 60, 0]);
+    expect(p.badges.find(b => b.key === 'fivePerfect')).toMatchObject({ current: 6, unlocked: true });
+  });
+
   it('caps lesson quests and ignores a quiz that is not set up', () => {
     const many = { attempts: Array.from({ length: 4 }, (_, i) =>
       ({ lesson_id: `l${i}`, correct: 3, total: 6, xp: 15, created_at: '2026-11-25T09:00:00Z' })) };

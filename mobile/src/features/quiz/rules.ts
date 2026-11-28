@@ -5,6 +5,7 @@
  */
 
 export const LESSONS_PER_STEP = 6;
+export const XP_PER_CORRECT = 5;
 export const MAX_HEARTS = 5;
 /** One heart comes back every 30 minutes. */
 export const HEART_REFILL_MS = 30 * 60 * 1000;
