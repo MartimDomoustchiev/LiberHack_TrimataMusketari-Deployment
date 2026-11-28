@@ -15,7 +15,8 @@ export type MobileAction =
   | 'completeOnboarding' | 'changeName' | 'updateSettings' | 'updateDiscoverable'
   | 'uploadAvatar' | 'removeAvatar'
   | 'startLesson' | 'finishLesson'
-  | 'openLesson' | 'finishExercise' | 'markLessonRead' | 'reviewAttempt' | 'createLearningPath';
+  | 'openLesson' | 'finishExercise' | 'markLessonRead' | 'reviewAttempt' | 'createLearningPath'
+  | 'startReviewTest' | 'answerReviewQuestion' | 'startInterview' | 'answerInterview' | 'finishInterview';
 
 /** A file for multipart upload (React Native's FormData accepts this shape). */
 export type BridgeFile = { uri: string; name: string; type: string };

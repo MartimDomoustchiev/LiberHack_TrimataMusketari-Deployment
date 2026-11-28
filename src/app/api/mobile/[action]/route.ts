@@ -22,9 +22,11 @@ import { changeName, completeOnboarding, updateDiscoverable, updateSettings } fr
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
 import { finishLesson, startLesson } from "@/app/actions/quiz";
 import { reviewAttempt } from "@/app/actions/coach";
+import { answerInterview, finishInterview, startInterview } from "@/app/actions/interview";
 import { createLearningPath } from "@/app/actions/learn";
 import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
 import { openLesson } from "@/app/actions/learn-lesson";
+import { answerReviewQuestion, startReviewTest } from "@/app/actions/review";
 
 /**
  * Bridge for the phone app: runs the website's own server actions (same validation, moderation, limits,
@@ -36,6 +38,11 @@ import { openLesson } from "@/app/actions/learn-lesson";
 type Adapter = (form: FormData) => Promise<unknown>;
 
 const id = (form: FormData, key = "id") => str(form, key, 60);
+/** A text exactly as typed (no trimming or cutting): the action itself checks its length and refuses a too long one. */
+const raw = (form: FormData, key: string) => {
+  const value = form.get(key);
+  return typeof value === "string" ? value : "";
+};
 
 const ACTIONS: Record<string, Adapter> = {
   addAchievement: (form) => addAchievement(undefined, form),
@@ -84,6 +91,15 @@ const ACTIONS: Record<string, Adapter> = {
   finishExercise: (form) => finishExercise(id(form, "lesson_id"), str(form, "answers", MAX_EXERCISE_ANSWERS)),
   markLessonRead: (form) => markLessonRead(id(form, "lesson_id"), Number(str(form, "time_spent_s", 8)), Number(str(form, "replays", 5))),
   reviewAttempt: (form) => reviewAttempt(id(form, "attempt_id")),
+
+  // the review test after an exercise: the server writes the questions (AI), grades each answer and records the evidence
+  startReviewTest: (form) => startReviewTest(id(form, "attempt_id")),
+  answerReviewQuestion: (form) => answerReviewQuestion(id(form, "review_test_id"), str(form, "question_id", 20), Number(str(form, "chosen", 2))),
+
+  // the chapter interview: 8 to 12 questions in a chat. The server asks (AI), keeps the transcript and scores it at the end.
+  startInterview: (form) => startInterview(id(form, "chapter_id")),
+  answerInterview: (form) => answerInterview(id(form, "session_id"), raw(form, "answer"), Number(str(form, "question_number", 3))),
+  finishInterview: (form) => finishInterview(id(form, "session_id")),
 };
 
 /** Same as MAX_ANSWERS_JSON in src/lib/learn/exercise.ts. */
