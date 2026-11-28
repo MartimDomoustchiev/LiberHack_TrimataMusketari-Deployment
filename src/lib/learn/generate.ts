@@ -1,25 +1,24 @@
-import type { generateStructured } from "@/lib/ai/claude";
+import type { generateStructured, StructuredResult } from "@/lib/ai/claude";
 import { normalizeSkill } from "@/lib/contracts";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import type { OpenAlexClient } from "@/lib/openalex/client";
-import { buildSkeletonPrompt, isUsableSkeleton, markTestOut, sanitizeSkeleton, SkeletonSchema, slugify } from "./skeleton";
+import {
+  buildChapterPrompt, buildOutlinePrompt, ChapterDetailsSchema, isUsableSkeleton, levelsUpTo, LIMITS,
+  markTestOut, OutlineSchema, sanitizeOutline, sanitizeSkeleton, type ChapterDetails, type ChapterOutline, type RawSkeleton,
+} from "./skeleton";
 import { buildSourcePack } from "./sources";
 import {
   JOB_LEVELS, LEVEL_BAR,
-  type Concept, type JobLevel, type PathSkeleton, type PathTarget, type SkeletonStep, type SkillKey, type SkillLevels, type SourcePack,
+  type Concept, type JobLevel, type PathSkeleton, type PathTarget, type SkillKey, type SkillLevels, type SourcePack,
 } from "./types";
-
-/**
- * ALE-2 path generation, without the database: OpenAlex source pack -> one Claude call (Gemini if Claude
- * is unavailable) -> sanitized skeleton -> test-out marks. Never throws and never returns an empty path:
- * if every model fails, a simple non-AI path built from the job's requirements is returned.
- *
- * skeletonToRows() maps the result to the columns of the v3_core migration (plus source_ids from
- * 20261129000050_v3_path_save); save.ts writes them in one transaction.
- */
 
 export const MAX_TARGET_TITLE = 120;
 const MAX_REQUIREMENTS = 12;
+const SOURCE_PACK_MS = 20_000;
+const OUTLINE_MS = 40_000;
+// Leave time inside the route's 180-second limit for auth, quota and saving the path.
+const PATH_GENERATION_MS = 140_000;
+const EMPTY_PACK: SourcePack = { topics: [], works: [] };
 
 export type GenerateDeps = {
   openAlex: OpenAlexClient;
@@ -30,7 +29,7 @@ export type GenerateDeps = {
 
 export type GeneratedPath = {
   skeleton: PathSkeleton;
-  via: "claude" | "gemini" | "fallback";
+  via: "claude" | "gemini" | "mixed" | "fallback";
   model: string | null;
   pack: SourcePack;
 };
@@ -51,46 +50,81 @@ function capTarget(t: PathTarget): PathTarget {
   };
 }
 
-/** The levels from intern up to the target, at most 4 chapters. */
-function levelsUpTo(target: JobLevel): JobLevel[] {
-  return JOB_LEVELS.slice(0, JOB_LEVELS.indexOf(target) + 1);
+function fallbackLesson(title: string, skill: string, chapter: number, step: number, lesson: number) {
+  return { title, concepts: [{ tag: `fallback-${chapter + 1}-${step + 1}-${lesson + 1}`, label: title, skill }], skills: [skill], sourceIds: [] };
 }
 
-/**
- * The non-AI path: one chapter per level up to the target, the requirements spread over the chapters by
- * how advanced they are, three lessons per skill, and a project and interview step so it is never thin.
- */
+/** One chapter per level, with shared practice and six lessons for each distinct required skill. */
 export function fallbackSkeleton(target: PathTarget, lang: Lang): PathSkeleton {
+  target = capTarget(target);
   const text = DICTS[lang].learn.fallback;
   const job = target.title || text.dreamJob;
-  const jobKey = normalizeSkill(job);
   const levels = levelsUpTo(target.level);
   const reqs = [...target.requirements].sort((a, b) => a.minLevel - b.minLevel || b.weight - a.weight);
-  const skills: { key: SkillKey; label: string; minLevel: number }[] = reqs.length > 0
-    ? reqs.map((r) => ({ key: r.skill, label: r.label, minLevel: r.minLevel }))
-    : [{ key: jobKey, label: job, minLevel: 0 }];
+  const skills = new Map<SkillKey, (typeof reqs)[number]>();
+  for (const req of reqs) if (!skills.has(req.skill)) skills.set(req.skill, req);
+  const required = [...skills.values()];
+  const jobSkill = required[0]?.skill ?? (normalizeSkill(job) || normalizeSkill(text.dreamJob));
+  if (!required.length) required.push({ skill: jobSkill, label: job.slice(0, LIMITS.label), weight: 1, minLevel: 0 });
 
-  const lesson = (title: string, tag: string, skill: SkillKey) => {
-    const concepts: Concept[] = [{ tag, label: title.slice(0, 60), skill }];
-    return { title: title.slice(0, 80), concepts, skills: [skill], sourceIds: [] };
-  };
-
-  const used = new Set<SkillKey>();
-  const chapters = levels.map((level, i) => {
-    const last = i === levels.length - 1;
-    const mine = skills.filter((s) => !used.has(s.key) && (last || s.minLevel <= LEVEL_BAR[level])).slice(0, 4);
-    for (const s of mine) used.add(s.key);
-    const steps: SkeletonStep[] = mine.map((s) => ({
-      title: text.learnStep(s.label).slice(0, 80),
-      description: text.learnStepBody(s.label),
-      lessons: text.lessons(s.label).map((title, li) => lesson(title, `${slugify(s.key) || "skill"}-${i + 1}-${li + 1}`, s.key)),
-    }));
-    const chapterSkill = mine[0]?.key ?? jobKey;
-    steps.push({ title: text.projectStep(job).slice(0, 80), description: text.projectStepBody, lessons: [lesson(text.projectStep(job), `project-${level}`, chapterSkill)] });
-    if (last) steps.push({ title: text.interviewStep, description: text.interviewStepBody, lessons: [lesson(text.interviewStep, `interview-${level}`, chapterSkill)] });
-    return { title: text.chapterTitle(level, job).slice(0, 80), goal: text.chapterGoal(level, job), level, testOut: false, steps };
+  const chapters = levels.map((level, ci) => {
+    const mine = required.filter(({ minLevel }) => (levels.find((candidate) => minLevel <= LEVEL_BAR[candidate]) ?? target.level) === level);
+    const chapterSkill = mine[0]?.skill ?? jobSkill;
+    const steps = [
+      ...(level === "intern" ? text.foundations.map((step) => ({ ...step, skill: chapterSkill })) : []),
+      ...mine.map(({ label, skill }) => ({ title: text.learnStep(label), description: text.learnStepBody(label), lessons: text.lessons(label), skill })),
+      ...[
+        text.scenario,
+        { title: text.interviewStep, description: text.interviewStepBody, lessons: text.interviewLessons },
+        { title: text.projectStep(job), description: text.projectStepBody, lessons: text.projectLessons },
+      ].map((step) => ({ ...step, lessons: step.lessons.map((title) => text.atLevel(title, level)), skill: chapterSkill })),
+    ];
+    return {
+      title: text.chapterTitle(level, job), goal: text.chapterGoal(level, job), level,
+      steps: steps.map(({ title, description, lessons, skill }, si) => ({
+        title, description, lessons: lessons.map((lesson, li) => fallbackLesson(lesson, skill, ci, si, li)),
+      })),
+    };
   });
-  return { chapters };
+  return sanitizeSkeleton({ chapters }, EMPTY_PACK, target);
+}
+
+export function generationBudget(deadline: number, now: number, geminiMs: number): { totalMs: number; claudeMs: number } | null {
+  const totalMs = deadline - now;
+  return totalMs > 0 ? { totalMs, claudeMs: Math.max(1, totalMs - geminiMs) } : null;
+}
+
+async function withDeadline<T>(deadline: number, run: (expired: Promise<never>) => Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Path generation deadline reached")), Math.max(0, deadline - Date.now()));
+  });
+  try {
+    return await run(expired);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function fitsOutline(details: ChapterDetails, chapter: ChapterOutline): boolean {
+  return details.steps.length === chapter.steps.length && details.steps.every((step, i) =>
+    step.description.trim() && step.lessons.length === chapter.steps[i].lessonTitles.length,
+  );
+}
+
+/** Each result occupies its outline slot even if another chapter finished first or timed out. */
+export function assembleChapters(outline: readonly ChapterOutline[], details: readonly (ChapterDetails | null)[], lang: Lang): RawSkeleton {
+  const { outlineStepBody } = DICTS[lang].learn.fallback;
+  return { chapters: outline.map(({ title, goal, level, steps }, ci) => ({
+    title, goal, level,
+    steps: steps.map(({ title, lessonTitles, skill }, si) => {
+      const step = details[ci]?.steps[si];
+      return {
+        title, description: step?.description ?? outlineStepBody,
+        lessons: lessonTitles.map((title, li) => step ? { ...step.lessons[li], title } : fallbackLesson(title, skill, ci, si, li)),
+      };
+    }),
+  })) };
 }
 
 export async function generatePathSkeleton(
@@ -98,19 +132,68 @@ export async function generatePathSkeleton(
   deps: GenerateDeps,
 ): Promise<GeneratedPath> {
   const target = capTarget(input.target);
-  const englishTitle = deps.englishTitle && !/[a-z]/i.test(target.title) ? await deps.englishTitle(target.title).catch(() => null) : null;
-  const pack = await buildSourcePack(target, deps.openAlex, { englishTitle }).catch((): SourcePack => ({ topics: [], works: [] }));
+  let calls = 0;
+  const sourceDeadline = Date.now() + SOURCE_PACK_MS;
+  const pack = await withDeadline(sourceDeadline, async (expired) => {
+    const translate = !/[a-z]/i.test(target.title) ? deps.englishTitle : undefined;
+    let englishTitle = null;
+    if (translate) {
+      calls++;
+      englishTitle = await Promise.race([Promise.resolve().then(() => translate(target.title)).catch(() => null), expired]);
+    }
+    return Promise.race([buildSourcePack(target, deps.openAlex, { englishTitle }), expired]);
+  }).catch(() => EMPTY_PACK);
 
+  const finish = (skeleton: PathSkeleton, via: GeneratedPath["via"], model: string | null, aiChapters: number): GeneratedPath => {
+    const lessons = skeleton.chapters.reduce((total, chapter) => total + chapter.steps.reduce((n, step) => n + step.lessons.length, 0), 0);
+    console.info(`[learn] path generation calls=${calls} aiChapters=${aiChapters} fallbackChapters=${skeleton.chapters.length - aiChapters} lessons=${lessons}`);
+    return { skeleton: markTestOut(skeleton, input.levels), via, model, pack };
+  };
+
+  const context = { ...input, target, pack };
+  const started = Date.now();
+  const deadline = started + PATH_GENERATION_MS;
+  const outlineDeadline = started + OUTLINE_MS;
+  let outline: ChapterOutline[];
+  let outlineResult: StructuredResult<unknown>;
   try {
-    const { system, prompt } = buildSkeletonPrompt({ target, levels: input.levels, pack, lang: input.lang });
-    const result = await deps.generate({ task: "path", system, prompt, schema: SkeletonSchema });
-    const skeleton = sanitizeSkeleton(result.output, pack, target);
-    if (!isUsableSkeleton(skeleton)) throw new Error("the model returned too little to use");
-    return { skeleton: markTestOut(skeleton, input.levels), via: result.via, model: result.model, pack };
-  } catch (err) {
-    console.error("[learn] path generation fell back to the non-AI path:", err instanceof Error ? err.message.slice(0, 160) : err);
-    return { skeleton: markTestOut(fallbackSkeleton(target, input.lang), input.levels), via: "fallback", model: null, pack };
+    const { system, prompt } = buildOutlinePrompt(context);
+    const budget = generationBudget(outlineDeadline, Date.now(), 10_000);
+    if (!budget) throw new Error("No time to write the path outline");
+    const result = await withDeadline(outlineDeadline, (expired) => {
+      calls++;
+      return Promise.race([deps.generate({ task: "path", system, prompt, schema: OutlineSchema, effort: "low", maxTokens: 10_000 }, budget), expired]);
+    });
+    const cleaned = sanitizeOutline(result.output, target);
+    if (!isUsableSkeleton(cleaned, target.level)) throw new Error("The path outline is incomplete");
+    outline = cleaned.chapters;
+    outlineResult = result;
+  } catch {
+    return finish(fallbackSkeleton(target, input.lang), "fallback", null, 0);
   }
+
+  // Race each call separately against the same timer so timed-out calls leave completed chapters intact.
+  const results = await withDeadline(deadline, (expired) => Promise.all(outline.map(async (chapter, i) => {
+    const earlierLessonTitles = outline.slice(0, i).flatMap(({ steps }) => steps.flatMap(({ lessonTitles }) => lessonTitles));
+    const { system, prompt } = buildChapterPrompt({ ...context, chapter, earlierLessonTitles });
+    const budget = generationBudget(deadline, Date.now(), 20_000);
+    if (!budget) return null;
+    try {
+      calls++;
+      const result = await Promise.race([
+        deps.generate({ task: "path", system, prompt, schema: ChapterDetailsSchema, effort: "medium", maxTokens: 12_000 }, budget), expired,
+      ]);
+      return fitsOutline(result.output, chapter) ? result : null;
+    } catch {
+      return null;
+    }
+  })));
+  const skeleton = sanitizeSkeleton(assembleChapters(outline, results.map((result) => result?.output ?? null), input.lang), pack, target);
+  const written = results.filter((result) => result !== null);
+  const used = [outlineResult, ...written];
+  const via = written.length === outline.length && used.every((result) => result.via === outlineResult.via) ? outlineResult.via : "mixed";
+  const model = used.every((result) => result.model === outlineResult.model) ? outlineResult.model : null;
+  return finish(skeleton, via, model, written.length);
 }
 
 // ---------------------------------------------------------------- rows for the database (ALE-2b saves them)
