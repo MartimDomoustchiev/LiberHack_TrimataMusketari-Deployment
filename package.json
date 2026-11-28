@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.126",
+    "@anthropic-ai/sdk": "^1.14.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "ai": "^7.0.181",
