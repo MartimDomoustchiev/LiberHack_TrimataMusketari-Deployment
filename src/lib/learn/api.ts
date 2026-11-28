@@ -37,6 +37,26 @@ export type FinishExerciseResult =
   | { ok: true; attemptId: string; correct: number; total: number; xp: number; results: AttemptResult[] }
   | { ok: false; error: string };
 
+/** What the model said about a written task. `modelAnswer` is revealed with the grade, never before. */
+export type TaskGrade = { score: number; feedback: string; criteria: { text: string; met: boolean }[]; modelAnswer: string };
+
+/**
+ * Returned by gradeTask() (src/app/actions/learn-task.ts), called when the learner presses Check on a task. `seal` ties the
+ * grade to the user, the lesson, the question, the answer text and an expiry, so finishExercise() can trust it without
+ * asking the model again and without a database row. An unavailable AI is `reason: "ai_unavailable"`: the task is then
+ * not graded (not counted as wrong) and the exercise can still be finished.
+ */
+export type GradeTaskResult =
+  | { ok: true; grade: TaskGrade; seal: string }
+  | { ok: false; error: string; reason?: "ai_unavailable" | "quota" | "invalid" | "off" | "not_found" };
+
+/**
+ * The signatures the website player and the phone bridge call (added with the new question kinds):
+ *   finishExercise(lessonId, answersJson, sealsJson?)  answersJson: a JSON array with one ExerciseAnswer per question (the old
+ *     plain array of numbers stays valid); sealsJson: a JSON object { [questionId]: seal } with the seals gradeTask returned.
+ *   gradeTask(lessonId, questionId, answer) -> GradeTaskResult
+ */
+
 /** Returned by markLessonRead() in src/app/actions/learn-exercise.ts. */
 export type MarkReadResult = { ok: true } | { ok: false; error: string };
 
