@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endSpace, stopCenter, stopLayout, landingOffset, layoutTrail, roadPaint, TRAIL_LEAD } from '../src/features/map/layout';
+import { endSpace, stopLayout, landingOffset, layoutTrail, roadPaint, TRAIL_LEAD } from '../src/features/map/layout';
 
 describe('lesson trail geometry', () => {
   it.each([280, 320, 390, 430, 768])('keeps seven distinct stops, hit targets and turns within a %ipt world', width => {
@@ -38,7 +38,7 @@ describe('lesson trail geometry', () => {
     const trail = layoutTrail(390, 0, 128);
     for (const i of [4, 5, 6]) {
       const content = trail.height + endSpace(i, 128, 500);
-      expect(trail.points[i].y - landingOffset(trail.points[i].y, 500, content, 96, 128)).toBeCloseTo(200);
+      expect(trail.points[i].y - landingOffset(trail.points[i].y, 500, content, 96)).toBeCloseTo(200);
     }
     expect(endSpace(-1, 128, 500)).toBe(0);
   });
@@ -69,19 +69,10 @@ describe('lesson trail geometry', () => {
   });
 
   it('lands at 40% of the viewport subject to the pinned banner and scroll limits', () => {
-    expect(landingOffset(2180, 500, 3600, 96, 128)).toBe(1980);
-    expect(landingOffset(84, 500, 3600, 96, 128)).toBe(0);
-    expect(landingOffset(3500, 500, 3600, 96, 128)).toBe(3100);
-    expect(landingOffset(84, 500, 240, 96, 128)).toBe(0);
-  });
-
-  it.each([128, 176])('keeps the active row below a tall sticky banner at row height %i', row => {
-    const viewport = 440;
-    const banner = 156;
-    const nodeY = 2180;
-    const rowTop = nodeY - stopCenter(row);
-    const offset = landingOffset(nodeY, viewport, 3600, banner, row);
-    expect(rowTop - offset).toBeGreaterThan(banner);
-    expect(rowTop + row - offset).toBeLessThanOrEqual(viewport);
+    expect(landingOffset(2180, 500, 3600, 96)).toBe(1980);
+    expect(landingOffset(2180, 360, 3600, 140)).toBe(1984);
+    expect(landingOffset(84, 500, 3600, 96)).toBe(0);
+    expect(landingOffset(3500, 500, 3600, 96)).toBe(3100);
+    expect(landingOffset(84, 500, 240, 96)).toBe(0);
   });
 });

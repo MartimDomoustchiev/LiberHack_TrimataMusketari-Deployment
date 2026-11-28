@@ -47,7 +47,7 @@ export function OnboardingForm({ profile }: { profile: SettingsProfile }) {
       <Card>
         <Text accessibilityRole="header" style={styles.title}>{s.created}</Text>
         {outcome === 'fallback' && <Text style={styles.text}>{s.createdFallback}</Text>}
-        <Action label={s.viewPath} onPress={() => router.replace('/map')} />
+        <Action label={s.viewPath} onPress={() => router.replace('/')} />
       </Card>
     );
   }

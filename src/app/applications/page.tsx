@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bookmark, Check, ClipboardList } from "lucide-react";
-import { SectionTabs } from "@/components/section-tabs";
 import { CompanyLogo, StatusBadge, listingMeta } from "@/components/listing-ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
@@ -66,7 +65,6 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
     <div className="mx-auto max-w-4xl">
       {notice && <ClearNotice />}
       <PageHeader icon={ClipboardList} tone="flame" title={J.trackerTitle} subtitle={J.trackerSub} />
-      <SectionTabs page="/applications" profile={profile} t={t} />
       {notice === "sent" && (
         <div role="status" className="mb-6 flex flex-col items-center rounded-2xl bg-success-soft px-6 py-8 text-center">
           <span className="flex size-14 items-center justify-center rounded-full bg-success text-surface animate-check-pop">

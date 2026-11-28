@@ -6,8 +6,11 @@ import { useApp } from '@/lib/app-context';
 import { theme } from '@/theme';
 import { entries as cvEntries } from '@/features/cv/entry';
 import { entries as progressEntries } from '@/features/progress/entry';
+import { entries as learnEntries } from '@/features/learn/entry';
+import { entries as messageEntries } from '@/features/messages/entry';
 import { entries as networkEntries } from '@/features/network/entry';
 import { entries as settingsEntries } from '@/features/settings/entry';
+import { useUnreadCount } from '@/features/messages/unread';
 import { useNotificationCount } from '@/features/network/notifications';
 
 type Entry = { route: string; icon: string; label: { bg: string; en: string } };
@@ -15,19 +18,24 @@ type Entry = { route: string; icon: string; label: { bg: string; en: string } };
 /** Order of the rows in the Profile hub. Features register their screens in their own entry.ts. */
 const ENTRIES: readonly Entry[] = [
   ...progressEntries,
-  ...cvEntries,
+  ...learnEntries,
+  ...messageEntries,
   ...networkEntries,
+  ...cvEntries,
   ...settingsEntries,
 ];
 
+/** The Profile tab's menu: every screen outside the four tabs, with unread badges. */
 export function HubMenu() {
   const { language } = useApp();
+  const unread = useUnreadCount();
   const notifications = useNotificationCount();
+  const badges: Record<string, number> = { '/messages': unread, '/notifications': notifications };
   return (
     <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
       {ENTRIES.map((entry, index) => {
         const label = entry.label[language];
-        const badge = entry.route === '/notifications' ? notifications : 0;
+        const badge = badges[entry.route] ?? 0;
         return (
           <Pressable
             key={entry.route}
@@ -37,7 +45,6 @@ export function HubMenu() {
             style={({ pressed }) => ({
               ...styles.row,
               minHeight: 56,
-              paddingVertical: 8,
               paddingHorizontal: 16,
               borderTopWidth: index === 0 ? 0 : 1,
               borderTopColor: theme.border,
@@ -50,7 +57,7 @@ export function HubMenu() {
             </View>
             <Text style={{ ...styles.bold, flex: 1 }}>{label}</Text>
             {badge > 0 && (
-              <View style={{ minWidth: 22, minHeight: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center',
+              <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center',
                 justifyContent: 'center', backgroundColor: theme.brand }}>
                 <Text style={{ color: '#ffffff', fontFamily: 'Onest_700Bold', fontSize: 12 }}>
                   {badge > 99 ? '99+' : badge}

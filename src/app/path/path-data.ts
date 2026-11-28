@@ -2,10 +2,9 @@ import "server-only";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { compatibility, type JobProfile } from "@/lib/contracts";
 import {
-  buildPathView, type ChapterRow, type LessonRow, type ProgressRow, type StepRow,
+  buildPathView, type AttemptRow, type ChapterRow, type LessonRow, type ProgressRow, type StepRow,
 } from "@/lib/learn/path-view";
 import { isNotReady } from "@/lib/learn/save";
-import { loadGameAttempts } from "@/lib/learn/game-data";
 import { levelsFromEvidence, targetFromJobRow, type EvidenceRow, type JobProfileRow } from "@/lib/learn/target";
 
 type ReadResult<T> = { data: T | null; error: PostgrestError | null };
@@ -30,10 +29,6 @@ async function readRows<T>(query: { range(from: number, to: number): PromiseLike
 
 /** Read the signed-in user's chapter path. Before the v3 migration, a legacy path has no chapter rows. */
 export async function loadPathView(supabase: SupabaseClient, userId: string, pathId: string) {
-  return (await loadPathGameView(supabase, userId, pathId))?.view ?? null;
-}
-
-export async function loadPathGameView(supabase: SupabaseClient, userId: string, pathId: string) {
   const chapters = await readRows(supabase.from("path_chapters")
     .select("id, sort_order, job_level, title, goal, test_out")
     .eq("user_id", userId).eq("path_id", pathId).order("id").returns<ChapterRow[]>());
@@ -45,23 +40,22 @@ export async function loadPathGameView(supabase: SupabaseClient, userId: string,
       .eq("path_id", pathId).order("id").returns<StepRow[]>()),
     readRows(supabase.from("path_lessons").select("id, step_id, sort_order, title")
       .eq("user_id", userId).order("id").returns<LessonRow[]>()),
-    loadGameAttempts(supabase, userId),
+    readRows(supabase.from("lesson_attempts").select("lesson_id, correct, total")
+      .eq("user_id", userId).order("id").returns<AttemptRow[]>()),
     readRows(supabase.from("lesson_progress").select("lesson_id, status")
       .eq("user_id", userId).order("lesson_id").returns<ProgressRow[]>()),
     readRows(supabase.from("chapter_interviews").select("chapter_id")
       .eq("user_id", userId).eq("passed", true).order("id").returns<{ chapter_id: string }[]>()),
   ]);
 
-  const passedChapterIds = new Set(interviews?.map((row) => row.chapter_id));
-  const view = buildPathView({
+  return buildPathView({
     chapters,
     steps: steps ?? [],
     lessons: lessons ?? [],
-    attempts,
+    attempts: attempts ?? [],
     progress: progress ?? [],
-    passedChapterIds,
+    passedChapterIds: new Set(interviews?.map((row) => row.chapter_id)),
   });
-  return view ? { view, attempts, passedChapterIds } : null;
 }
 
 type TargetJobRow = JobProfileRow & Pick<JobProfile, "id" | "company" | "city" | "url"> & { job_source: JobProfile["source"] };

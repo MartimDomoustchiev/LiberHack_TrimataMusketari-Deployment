@@ -244,7 +244,7 @@ export const jobsEn = {
   backToListings: "Back to my listings",
 
   // dashboard and company page
-  dashTitle: "Positions for you",
+  dashTitle: "Internships for you",
   dashSub: "Sorted by how well your skills match.",
   dashEmpty: "No open internships right now. Check back soon.",
   dashApplications: "Applications",
@@ -521,7 +521,7 @@ export const jobsBg: JobsDict = {
   statusSaved: "Статусът е обновен.",
   backToListings: "Обратно към обявите",
 
-  dashTitle: "Позиции за теб",
+  dashTitle: "Стажове за теб",
   dashSub: "Подредени според това колко пасват уменията ти.",
   dashEmpty: "В момента няма отворени стажове. Провери пак скоро.",
   dashApplications: "Кандидатури",

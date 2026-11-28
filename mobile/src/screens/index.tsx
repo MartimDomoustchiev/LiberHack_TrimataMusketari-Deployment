@@ -4,15 +4,14 @@ import {
   Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Action, Card, Mark, Mascot, Screen, styles } from '@/components';
-import { HeroPanel } from '@/components/HeroPanel';
-import { strings as learnStrings } from '@/features/learn/strings';
-import type { LearnData } from '@/features/learn/model';
+import { Action, Card, Mark, StatusPill, styles } from '@/components';
+import { NotificationBell } from '@/features/hub/NotificationBell';
+import { InternshipsMapCard } from '@/features/internships/map-card';
 import { endSpace } from '@/features/map/layout';
 import { buildLearnMap } from '@/features/map/learn-map';
 import { learnMapStrings } from '@/features/map/learn-strings';
 import { LearnStatusPill } from '@/features/map/LearnStatusPill';
-import type { Stop } from '@/features/map/model';
+import { buildPath, type Stop } from '@/features/map/model';
 import { strings } from '@/features/map/strings';
 import { useMapMotion } from '@/features/map/useMapMotion';
 import { useMapScroll } from '@/features/map/useMapScroll';
@@ -22,24 +21,8 @@ import { useApp } from '@/lib/app-context';
 import { careerTheme } from '@/lib/career';
 import { theme } from '@/theme';
 
-export default function LearnMapScreen() {
-  const { data, language, refresh, refreshing } = useApp();
-  if (!data) return null;
-  if (data.learn) return <LearnMap key={data.learn.path.id} path={data.learn} />;
-
-  const s = learnStrings[language].emptyPath;
-  const career = careerTheme(data.path?.dream ?? '');
-  return <Screen tab refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
-    <HeroPanel tone="warm" art={<Mascot theme={career} standing size={88} />}>
-      <Text accessibilityRole="header" style={styles.heading}>{s.title}</Text>
-      <Text style={styles.text}>{s.body}</Text>
-    </HeroPanel>
-    <Action label={s.action} onPress={() => router.push('/learn/new')} />
-  </Screen>;
-}
-
-function LearnMap({ path }: { path: LearnData }) {
-  const { language, t, refresh, refreshing, error } = useApp();
+export default function MapScreen() {
+  const { data, language, t, refresh, refreshing, error } = useApp();
   const s = strings[language];
   const learnS = learnMapStrings[language];
   const insets = useSafeAreaInsets();
@@ -48,13 +31,16 @@ function LearnMap({ path }: { path: LearnData }) {
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [selected, setSelected] = useState<Stop | null>(null);
   const motion = useMapMotion() === true;
-  // On a short viewport or with large accessibility text the chrome scrolls away with the map.
-  const scrollHeader = height < 640 || fontScale > 1.4;
-  const { worlds, current, target, progress } = useMemo(() => buildLearnMap(path), [path]);
-  const { scroll, scrollYRef, inspectingRef, onOffset, onBanner, onSize, onDetails } =
-    useMapScroll(target, row, size.height, path.path.id, !scrollHeader);
+  const path = useMemo(() => data?.learn ? buildLearnMap(data.learn) : buildPath(data?.steps ?? [], data?.quiz ?? null),
+    [data?.learn, data?.steps, data?.quiz]);
+  const { worlds, current } = path;
+  const learnMap = 'progress' in path ? path : null;
+  const last = worlds[worlds.length - 1];
+  const target = learnMap ? learnMap.target : current ?? (last ? { stepId: last.step.id, index: last.lessons.length } : null);
+  const { scroll, scrollY, inspecting, onOffset, onBanner, onSize, onDetails } =
+    useMapScroll(target, row, size.height, data?.learn?.path.id ?? data?.path?.id);
   const [focused, setFocused] = useState(false);
-  const onClose = useCallback(() => { inspectingRef.current = false; setSelected(null); }, [inspectingRef]);
+  const onClose = useCallback(() => { inspecting.current = false; setSelected(null); }, [inspecting]);
   useFocusEffect(useCallback(() => {
     setFocused(true);
     return () => { setFocused(false); onClose(); };
@@ -62,20 +48,24 @@ function LearnMap({ path }: { path: LearnData }) {
   const onSelect = useCallback((stepId: string, index: number) => {
     setSelected(previous => previous?.stepId === stepId && previous.index === index ? null : { stepId, index });
   }, []);
-  useLayoutEffect(() => { inspectingRef.current = !!selected; }, [inspectingRef, selected]);
+  useLayoutEffect(() => { inspecting.current = !!selected; }, [inspecting, selected]);
   const sticky = useMemo(() => worlds.map((_, i) => i * 2), [worlds]);
-  const { dream } = path.path;
-  const career = careerTheme(dream);
+  const dream = data?.learn?.path.dream ?? data?.path?.dream;
+  const career = careerTheme(dream ?? '');
+  const currentWorld = current ? worlds.findIndex(w => w.step.id === current.stepId) : worlds.length;
+  if (!data) return null;
 
+  // On a short viewport or with large accessibility text the chrome scrolls away with the map.
+  const scrollHeader = height < (learnMap ? 640 : 580) || fontScale > 1.4;
   // Background taps dismiss the card. The header's links and the card's close button keep their own roles.
   const dismissBackground = { onStartShouldSetResponder: () => !!selected, onResponderRelease: onClose };
   const header = <View {...dismissBackground} style={map.header}>
-    <LearnStatusPill />
-    <View style={map.learnProgress}>
+    {learnMap ? <LearnStatusPill /> : <StatusPill />}
+    {learnMap && <View style={map.learnProgress}>
       <View style={map.name}>
-        {!!dream && <Text accessibilityRole="header" style={styles.bold} numberOfLines={2}>{dream}</Text>}
+        {!!learnMap.chapterTitle && <Text style={styles.bold} numberOfLines={2}>{learnMap.chapterTitle}</Text>}
         <Text accessibilityLiveRegion="polite" style={styles.muted}>
-          {learnS.progress(progress.done, progress.total)}
+          {learnS.progress(learnMap.progress.done, learnMap.progress.total)}
         </Text>
       </View>
       <Link href="/learn" asChild>
@@ -83,19 +73,28 @@ function LearnMap({ path }: { path: LearnData }) {
           <Text style={map.listText}>{learnS.list}</Text>
         </Pressable>
       </Link>
-    </View>
+    </View>}
+    <View style={map.identity}><Mark size={32} /><View style={map.name}>
+      <Text accessibilityRole="header" style={styles.heading}>OneForAll</Text>
+      {!!(data.path || learnMap) && <Text style={styles.muted}>{dream}</Text>}
+    </View><NotificationBell /></View>
+    <InternshipsMapCard />
     {error && <Card><Text accessibilityRole="alert" style={styles.text}>{t('error')}</Text>
       <Action secondary label={t('retry')} onPress={() => void refresh()} /></Card>}
   </View>;
 
   const sections = worlds.flatMap((world, i) => {
     const id = world.step.id;
-    const currentIndex = current?.stepId === id ? current.index : -1;
-    const locked = world.lessons.findIndex(lesson => lesson.state === 'locked');
-    const solidCount = locked >= 0 ? locked : world.lessons.length + (world.milestone.state === 'locked' ? 0 : 2);
+    const active = i === currentWorld;
+    const currentIndex = active && current ? current.index : -1;
+    let solidCount = i < currentWorld ? world.lessons.length + 2 : currentIndex + 1;
+    if ('milestone' in world) {
+      const locked = world.lessons.findIndex(lesson => lesson.state === 'locked');
+      solidCount = locked >= 0 ? locked : world.lessons.length + (world.milestone.state === 'locked' ? 0 : 2);
+    }
     return [
       <View key={`banner-${id}`} {...dismissBackground} onLayout={e => onBanner(id, e.nativeEvent.layout.height)}>
-        <WorldBanner world={world} active={target?.stepId === id} s={s} />
+        <WorldBanner world={world} active={learnMap ? target?.stepId === id : active} s={s} learnS={learnS} />
       </View>,
       <WorldTrail key={id} world={world} worldIndex={i} width={size.width} row={row}
         currentIndex={currentIndex} solidCount={solidCount}
@@ -111,12 +110,12 @@ function LearnMap({ path }: { path: LearnData }) {
   }]}>
     {!scrollHeader && header}
     <ScrollView ref={scroll} style={map.scroll} contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
+      refreshControl={learnMap ? <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} /> : undefined}
       onLayout={e => {
         const { width, height: viewport } = e.nativeEvent.layout;
         setSize(old => old.width === width && old.height === viewport ? old : { width, height: viewport });
       }}
-      onScroll={e => { scrollYRef.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32}
+      onScroll={e => { scrollY.current = e.nativeEvent.contentOffset.y; }} scrollEventThrottle={32}
       onContentSizeChange={onSize} showsVerticalScrollIndicator={false}
       stickyHeaderIndices={size.width && worlds.length && !scrollHeader ? sticky : undefined}>
       {/* no empty placeholder before the sections: react-native-web counts `false` children, which shifted
@@ -124,7 +123,8 @@ function LearnMap({ path }: { path: LearnData }) {
       {scrollHeader ? [<View key="map-header">{header}</View>, ...(size.width > 0 ? sections : [])]
         : size.width > 0 ? sections : null}
       {!worlds.length && <View style={map.empty}><Card>
-        <Mark size={44} /><Text style={styles.text}>{learnS.empty}</Text>
+        <Mark size={44} /><Text style={styles.text}>{learnMap ? learnS.empty : t('noPath')}</Text>
+        {!learnMap && <Action label={t('createPath')} onPress={() => router.push('/path')} />}
       </Card></View>}
     </ScrollView>
   </View>;
@@ -134,11 +134,12 @@ const map = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.background },
   scroll: { flex: 1 },
   header: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
   name: { flex: 1, gap: 1 },
   learnProgress: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12,
     paddingRight: 4, paddingVertical: 2, borderRadius: 14, borderWidth: 1,
     backgroundColor: theme.card, borderColor: theme.border },
-  listLink: { minWidth: 44, minHeight: 44, flexShrink: 1, maxWidth: '50%', paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  listText: { ...styles.bold, color: theme.brand, fontSize: 14, textAlign: 'center', textDecorationLine: 'underline' },
+  listLink: { minWidth: 44, minHeight: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+  listText: { ...styles.bold, color: theme.brand, fontSize: 14, textDecorationLine: 'underline' },
   empty: { padding: 20 },
 });

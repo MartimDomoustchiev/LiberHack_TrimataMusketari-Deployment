@@ -69,7 +69,7 @@ describe('variable lesson counts', () => {
         expect(trail.height).toBeGreaterThan(previousBottom);
         const last = trail.points[count];
         const content = trail.height + endSpace(count, row, viewport, count);
-        const offset = landingOffset(last.y + 400, viewport, content + 400, 100, row);
+        const offset = landingOffset(last.y + 400, viewport, content + 400, 100);
         expect(last.y + 400 - offset).toBeCloseTo(viewport * 0.4);
       }
     }

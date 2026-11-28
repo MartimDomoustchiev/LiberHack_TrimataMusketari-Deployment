@@ -3,7 +3,6 @@ export const V3_ROUTES = ["/learn", "/interview", "/career", "/jobs"];
 /** Pages that need an account. The proxy sends signed-out visitors to /login, and robots.txt keeps search engines out. */
 export const PROTECTED = [
   "/dashboard",
-  "/me",
   "/onboarding",
   "/path",
   "/log",
@@ -26,7 +25,6 @@ export const PROTECTED_PATTERNS = [/^\/internships\/[^/]+\/apply\/?$/];
 /** Public pages with nothing to index (forms, API, email links). */
 export const NOT_INDEXED = [
   "/api",
-  "/me",
   "/auth",
   "/login",
   "/signup",

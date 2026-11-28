@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { BriefcaseBusiness } from "lucide-react";
-import { SectionTabs } from "@/components/section-tabs";
 import { JobLinkForm } from "@/components/career/job-link-form";
 import { JobSearch } from "@/components/career/job-search";
 import { PageHeader } from "@/components/ui";
@@ -24,15 +23,14 @@ export async function generateMetadata(): Promise<Metadata> {
  * boxes, it never starts anything. `searchParams` is a promise in this version of Next.js.
  */
 export default async function JobsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const { profile } = await requireV3Page();
-  const [{ lang, t, c }, sp] = await Promise.all([getCareerT(), searchParams]);
+  await requireV3Page();
+  const [{ lang, c }, sp] = await Promise.all([getCareerT(), searchParams]);
   const shared = readSharedParams(sp);
   const locale = lang === "bg" ? "bg-BG" : "en-GB";
 
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader title={c.jobs.pageTitle} subtitle={c.jobs.pageSubtitle} icon={BriefcaseBusiness} tone="lagoon" />
-      <SectionTabs page="/jobs" profile={profile} t={t} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
         {/* a link that was just shared comes first on a phone */}
         <div className={`min-w-0 lg:order-2 ${shared.link || shared.text ? "order-first" : ""}`}>
