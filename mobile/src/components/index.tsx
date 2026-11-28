@@ -20,10 +20,7 @@ export const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });
 export function Screen({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) {
-  // "automatic": tab screens (no header) start below the status bar / Dynamic Island; screens under a
-  // stack header get no extra space, because the header already covers the safe area
-  return <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.screen}
-    refreshControl={refreshControl}>{children}</ScrollView>;
+  return <ScrollView contentContainerStyle={styles.screen} refreshControl={refreshControl}>{children}</ScrollView>;
 }
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <View style={[{
@@ -48,21 +45,26 @@ export function Action({ label, onPress, secondary = false, disabled = false }: 
     <Text style={[styles.bold, { color: secondary ? c.brand : '#fff', textAlign: 'center' }]}>{label}</Text>
   </Pressable>;
 }
+/** One segment of the status pill: icon + value, centred in an equal share of the width. */
+function PillItem({ icon, color, value, label }: { icon: string; color: string; value: string; label: string }) {
+  return <View accessible accessibilityLabel={label}
+    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+    <Ionicons name={icon} size={18} color={color} />
+    <Text numberOfLines={1} style={{ ...styles.bold, fontSize: 14 }}>{value}</Text>
+  </View>;
+}
 export function StatusPill() {
   const { data, t, language } = useApp();
   const { hearts } = useHeartClock(data?.quiz?.hearts);
   if (!data) return null;
   const p = calculateProgress(data);
-  return <View style={{ ...styles.row, justifyContent: 'space-around', backgroundColor: c.cream,
-    borderWidth: 1, borderColor: c.border, borderRadius: 20, minHeight: 44 }}>
-    <View style={styles.row}><Ionicons name="flame" size={19} color={c.orange} />
-      <Text style={styles.bold}>{formatDays(language, p.streak)}</Text></View>
-    <Text style={styles.bold}>{p.xp} XP</Text>
-    <Text style={styles.bold}>{t('level')} {p.level}</Text>
-    <View accessible accessibilityLabel={quizStrings[language].hearts(hearts)} style={{ ...styles.row, gap: 6 }}>
-      <Ionicons name="heart" size={18} color={c.danger} />
-      <Text style={styles.bold}>{hearts}</Text>
-    </View>
+  const streak = formatDays(language, p.streak);
+  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 6,
+    backgroundColor: c.cream, borderWidth: 1, borderColor: c.border, borderRadius: 24 }}>
+    <PillItem icon="flame" color={c.orange} value={streak} label={streak} />
+    <PillItem icon="flash" color={c.brand} value={`${p.xp} XP`} label={`${p.xp} XP`} />
+    <PillItem icon="ribbon" color={c.violet} value={`${t('level')} ${p.level}`} label={`${t('level')} ${p.level}`} />
+    <PillItem icon="heart" color={c.danger} value={String(hearts)} label={quizStrings[language].hearts(hearts)} />
   </View>;
 }
 export function ProgressBar({ value }: { value: number }) {
