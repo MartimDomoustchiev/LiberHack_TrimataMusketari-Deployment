@@ -1,3 +1,51 @@
-export const coachEn = {};
+export const coachEn = {
+  notAvailable: "Mentor feedback is unavailable here.",
+  notYours: "I couldn’t find that lesson or exercise in your path.",
+  readError: "I couldn’t load your activity. You can try again.",
+  notReady: "Your lesson activity isn’t available yet.",
+  loading: "Preparing your feedback…",
+  fallback: "Feedback based on your activity",
+  strengths: "What went well",
+  weakConcepts: "What to review",
+  nextAction: "Next step",
+  score: (correct: number, total: number) => `You got ${correct} of ${total} right.`,
+  review: (labels: string) => `Review: ${labels}.`,
+  conceptStrength: (label: string) => `You answered every question on “${label}” correctly.`,
+  revisit: (label: string) => `Revisit the lesson example for “${label}”.`,
+  revisitMistake: "Explain the correct answer to one question you missed.",
+  recallConcept: "Explain one concept from the lesson in your own words.",
+  studyTime: (minutes: number, seconds: number) => `Recorded study time: ${minutes} min ${seconds} sec.`,
+  tutorQuestions: (count: number) => `Recent tutor questions: ${count}.`,
+  replays: (count: number) => `Recorded replays: ${count}.`,
+  previewTitle: "Mentor preview",
+  previewAi: "Exercise with AI feedback",
+  previewFallback: "Exercise with activity-based feedback",
+  previewLesson: "Lesson without an exercise",
+};
 
-export const coachBg: typeof coachEn = {};
+export const coachBg: typeof coachEn = {
+  notAvailable: "Тук няма обратна връзка от ментора.",
+  notYours: "Не намирам този урок или упражнение в твоя път.",
+  readError: "Не успях да заредя данните за урока. Можеш да опиташ отново.",
+  notReady: "Данните за урока още не са налични.",
+  loading: "Подготвям обратната връзка…",
+  fallback: "Обратна връзка по записаното за урока",
+  strengths: "Какво се получи добре",
+  weakConcepts: "Какво да прегледаш",
+  nextAction: "Следваща стъпка",
+  score: (correct, total) => `Ти отговори вярно на ${correct} от ${total}.`,
+  review: (labels) => `Прегледай: ${labels}.`,
+  conceptStrength: (label) => `Отговори вярно на всички въпроси за „${label}“.`,
+  revisit: (label) => `Върни се към примера за „${label}“ в урока.`,
+  revisitMistake: "Обясни верния отговор на един въпрос, който сгреши.",
+  recallConcept: "Обясни едно понятие от урока със свои думи.",
+  studyTime: (minutes, seconds) => `Отчетено време за учене: ${minutes} мин ${seconds} сек.`,
+  tutorQuestions: (count) => `Скорошни въпроси към помощника: ${count}.`,
+  replays: (count) => `Отчетени повторения: ${count}.`,
+  previewTitle: "Преглед на ментора",
+  previewAi: "Упражнение с обратна връзка от ИИ",
+  previewFallback: "Упражнение с обратна връзка по резултатите",
+  previewLesson: "Урок без упражнение",
+};
+
+export const coachCopy = { bg: coachBg, en: coachEn };
