@@ -125,7 +125,7 @@ export function World({ lang, chapters, stats, theme, dream, currentId, fromId }
         </div>
       </div>
 
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[max(env(safe-area-inset-bottom),1.5rem)] z-20 flex justify-center">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-20 lg:bottom-6 flex justify-center">
         {toast && <p className="g-anim-pop rounded-full bg-heading px-4 py-2 font-extrabold text-background shadow-lift">{copy.unlocked}</p>}
       </div>
 
