@@ -21,6 +21,7 @@ const PATHS = {
   filter: 'M4 6 H20 M7 12 H17 M10 18 H14',
   alert: 'M12 3 L22 20 H2 Z M12 9 V14 M12 17 V17.5',
   plus: 'M12 5 V19 M5 12 H19',
+  chat: 'M4 5 H20 V16 H9 L5 20 V16 H4 Z',
   external: 'M14 4 H20 V10 M20 4 L11 13 M18 14 V20 H4 V6 H10',
 } as const;
 

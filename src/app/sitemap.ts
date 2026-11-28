@@ -6,7 +6,7 @@ import { todayInSofia } from "@/lib/dates";
 // listings change all day; the sitemap is rebuilt at most once an hour
 export const revalidate = 3600;
 
-const PAGES = ["/", "/internships", "/employers", "/pricing", "/privacy", "/terms"];
+const PAGES = ["/", "/internships", "/employers", "/privacy", "/terms"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl();

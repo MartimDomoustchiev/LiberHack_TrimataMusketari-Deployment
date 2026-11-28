@@ -31,18 +31,6 @@ export type Profile = {
   stripe_subscription_id?: string | null;
 };
 
-/** Days Premium keeps working after the paid period if a renewal event is late (same as the database). */
-export const PREMIUM_GRACE_DAYS = 3;
-
-export function isPremium(p: Pick<Profile, "plan" | "plan_renews_at">, now = Date.now()): boolean {
-  if (p.plan !== "premium") return false;
-  if (!p.plan_renews_at) return true;
-  return new Date(p.plan_renews_at).getTime() + PREMIUM_GRACE_DAYS * 86_400_000 > now;
-}
-
-/** Free-plan limits for employers (also enforced in the database). */
-export const FREE_LIMITS = { contactsPerMonth: 3, aiSearchesPerDay: 3 } as const;
-
 /** Before the verification migration runs, every account counts as verified (the old behaviour). */
 export function isVerified(p: Pick<Profile, "is_verified">): boolean {
   return p.is_verified ?? true;
@@ -91,41 +79,8 @@ export type Message = {
   recipient_id: string;
   body: string;
   created_at: string;
+  /** The listing the conversation is about (migration 71; missing before it runs and in older messages). */
+  listing_id?: string | null;
 };
-
-export type Connection = {
-  id: string;
-  requester_id: string;
-  addressee_id: string;
-  status: "pending" | "accepted" | "declined";
-  note: string;
-  created_at: string;
-};
-
-/** How the signed-in user relates to someone else in the network. */
-export type ConnectionState =
-  | { kind: "none" }
-  | { kind: "sent"; id: string; cancellable: boolean }
-  | { kind: "incoming"; id: string; note: string; declinedBefore: boolean }
-  | { kind: "connected"; id: string };
-
-export function connectionState(me: string, other: string, rows: Connection[]): ConnectionState {
-  const c = rows.find(
-    (r) => (r.requester_id === me && r.addressee_id === other) || (r.requester_id === other && r.addressee_id === me),
-  );
-  if (!c) return { kind: "none" };
-  if (c.status === "accepted") return { kind: "connected", id: c.id };
-  // a declined request still looks "sent" to the sender, so a decline is never announced
-  // (only a pending request can be withdrawn)
-  if (c.requester_id === me) return { kind: "sent", id: c.id, cancellable: c.status === "pending" };
-  // the receiver can still accept a request they declined earlier
-  return { kind: "incoming", id: c.id, note: c.note, declinedBefore: c.status === "declined" };
-}
-
-/** Who can use the network: young people, and mentors once an admin verified them. */
-export function canNetwork(p: Pick<Profile, "role" | "is_verified">): boolean {
-  if (p.role === "youth") return true;
-  return p.role === "experienced" && isVerified(p);
-}
 
 export const OPEN_TO_OPTIONS = ["full-time", "part-time", "advisory", "mentoring"] as const;

@@ -1,6 +1,7 @@
 export const strings = {
   bg: {
     title: 'Съобщения',
+    about: (title: string) => `Относно: ${title}`,
     conversation: 'Разговор',
     empty: 'Още няма съобщения',
     emptyHint: 'Когато работодател или някоя от твоите връзки ти пише, разговорът ще се появи тук.',
@@ -41,6 +42,7 @@ export const strings = {
   },
   en: {
     title: 'Messages',
+    about: (title: string) => `About: ${title}`,
     conversation: 'Conversation',
     empty: 'No messages yet',
     emptyHint: 'When an employer or one of your connections writes to you, the conversation shows up here.',
