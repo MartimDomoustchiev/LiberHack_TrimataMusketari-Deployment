@@ -17,6 +17,7 @@ const profile: SettingsProfile = {
   bio: '',
   city: 'Пловдив',
   declared_skills: ['Figma', 'Илюстрация'],
+  company_name: null,
   is_discoverable: false,
   avatar_path: null,
 };

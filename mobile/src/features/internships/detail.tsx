@@ -112,6 +112,13 @@ export default function ListingDetail() {
       </View>
       <View style={{ alignSelf: 'center' }}><StatusBadge status={detail.application.status} /></View>
     </Pressable>;
+  } else if (l.employer_id === userId) {
+    bar = <Pressable accessibilityRole="button" accessibilityLabel={s.myCompany} onPress={() => router.push('/company')} style={{
+      minHeight: 52, borderRadius: 14, backgroundColor: theme.brand, alignItems: 'center', justifyContent: 'center',
+      paddingHorizontal: 14,
+    }}>
+      <Text style={[styles.bold, { color: '#fff' }]}>{s.myCompany}</Text>
+    </Pressable>;
   } else if (!live) {
     bar = <View style={{ minHeight: 52, borderRadius: 14, backgroundColor: theme.cream, justifyContent: 'center',
       paddingHorizontal: 14 }}>

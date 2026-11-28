@@ -24,6 +24,8 @@ type Ach = { title: string; description: string; skills: string[]; days: number;
 type Person = {
   email: string;
   name: string;
+  // Since migration 73 sign-up makes everybody an ordinary person (role youth), whatever role is asked for, so the
+  // demo "employer" accounts are ordinary accounts with a company name after the first seed; the role here only picks the demo data.
   role: "youth" | "experienced" | "employer";
   headline: string;
   city: string;

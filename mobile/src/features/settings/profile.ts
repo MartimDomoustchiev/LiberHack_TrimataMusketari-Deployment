@@ -11,6 +11,8 @@ export type SettingsProfile = {
   bio: string;
   city: string;
   declared_skills: string[];
+  /** A person with a company (Settings) gets "My company" and can post listings; empty = no company. */
+  company_name: string | null;
   is_discoverable: boolean;
   avatar_path: string | null;
 };
@@ -24,6 +26,8 @@ export const PROFILE_COLUMNS =
 /** Form field names, exactly as the website's forms send them (str(formData, "…") in actions/profile.ts). */
 export const nameKeys = ['first_name', 'middle_name', 'last_name'] as const;
 export const profileKeys = ['headline', 'city', 'bio', 'skills'] as const;
+/** The company name is saved on its own (changeCompany); the website cuts it at 100 characters. */
+export const COMPANY_MAX = 100;
 export type NameKey = (typeof nameKeys)[number];
 export type ProfileKey = (typeof profileKeys)[number];
 export type FieldKey = NameKey | ProfileKey | 'dream';

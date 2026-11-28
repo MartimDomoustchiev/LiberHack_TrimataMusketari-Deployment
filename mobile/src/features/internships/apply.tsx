@@ -5,19 +5,21 @@ import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { callAction, type BridgeResponse } from '@/lib/bridge';
 import { useFeatureStrings } from '@/lib/feature-strings';
-import { openWeb } from '@/lib/ui';
 import { theme } from '@/theme';
 import { loadApply } from './data';
 import { listingMeta } from './format';
 import { useActionLock, useFocusedRead } from './hooks';
 import { Glyph } from './icons';
-import { isLive, isSentRedirect, letterLength, MAX_LETTER } from './listings';
+import { isLive, letterLength, MAX_MESSAGE } from './listings';
 import { strings } from './strings';
-import { Logo, Notice, ReadState, Sheet, TextLink, tones, ui } from './ui';
+import { Logo, Notice, ReadState, Sheet, tones, ui } from './ui';
 
 type Confirm = { kind: 'before' } | { kind: 'after'; draft: string };
 
-/** Apply to a listing (website: src/app/internships/[id]/apply/page.tsx + components/apply-form.tsx). */
+/**
+ * Write to the company of a listing (website: src/app/internships/[id]/apply/page.tsx + components/apply-form.tsx).
+ * There are no applications any more: the first message starts a conversation about the listing (sendMessage).
+ */
 export default function Apply() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, language, refresh } = useApp();
@@ -64,12 +66,14 @@ export default function Apply() {
     else draft();
   }
   function submit() {
+    const recipient = read.data?.listing.employer_id;
+    if (!recipient) return;
     void action.run(async current => {
       setFormError(undefined);
       setSending(true);
-      const res = await callAction('applyToListing', { listing_id: String(id), cover_letter: letter }, language);
+      const res = await callAction('sendMessage', { recipient_id: recipient, listing_id: String(id), body: letter.trim() }, language);
       setSending(false);
-      const ok = res.kind === 'ok' || (res.kind === 'redirect' && isSentRedirect(res.path));
+      const ok = res.kind === 'ok';
       if (ok) void refresh();
       if (!current()) return;
       if (!ok) {
@@ -77,7 +81,7 @@ export default function Apply() {
         return;
       }
       setSent(true);
-      setTimeout(() => router.replace({ pathname: '/internships/applications', params: { notice: 'sent' } }), 900);
+      setTimeout(() => router.replace({ pathname: '/messages/[id]', params: { id: recipient, listing: String(id) } }), 900);
     });
   }
 
@@ -101,13 +105,13 @@ export default function Apply() {
         <Action secondary label={s.backToBoard} onPress={() => router.navigate('/internships')} /></Card>
     </View>;
   }
-  const { listing, cv, me } = data;
-  if (data.applied) return <Redirect href="/internships/applications" />;
-  if (!isLive(listing)) return <Redirect href={{ pathname: '/internships/[id]', params: { id: listing.id } }} />;
+  const { listing, me } = data;
+  // your own listing: nothing to write; a closed one: nobody can start a conversation about it
+  if (listing.employer_id === userId || !isLive(listing)) return <Redirect href={{ pathname: '/internships/[id]', params: { id: listing.id } }} />;
 
   const length = letterLength(letter);
-  const over = length > MAX_LETTER;
-  const near = !over && length >= MAX_LETTER * 0.95;
+  const over = length > MAX_MESSAGE;
+  const near = !over && length >= MAX_MESSAGE * 0.95;
   const counterColor = over ? theme.danger : near ? tones.sun.fg : theme.muted;
 
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }}
@@ -133,21 +137,6 @@ export default function Apply() {
             <Text style={styles.muted} numberOfLines={2}>
               {[me.full_name, me.headline].filter(Boolean).join(' · ')}
             </Text>
-          </View>
-        </View>
-        <View style={[styles.row, { alignItems: 'flex-start' }]}>
-          <Dot ok={!!cv} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={styles.bold}>{s.yourCv}</Text>
-            {cv ? <>
-              <Text style={styles.muted}>{s.cvSnapshot}</Text>
-              {!!cv.summary && <Text style={[styles.muted, { fontStyle: 'italic' }]} numberOfLines={2}>
-                {String(cv.summary).slice(0, 90)}
-              </Text>}
-            </> : <>
-              <Text style={styles.muted}>{s.noCv}</Text>
-              <TextLink label={s.makeCv} onPress={() => void openWeb('/cv')} />
-            </>}
           </View>
         </View>
       </Card>
@@ -176,18 +165,18 @@ export default function Apply() {
           style={[ui.input, { minHeight: 200, lineHeight: 22, borderColor: over ? theme.danger : theme.border }]} />
         <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'flex-start' }]}>
           <Text style={[styles.muted, { flex: 1 }]}>{s.coverHint}</Text>
-          <Text accessibilityLabel={s.characters(length, MAX_LETTER)} style={[styles.muted, {
+          <Text accessibilityLabel={s.characters(length, MAX_MESSAGE)} style={[styles.muted, {
             color: counterColor, fontFamily: over || near ? 'Onest_700Bold' : 'Onest_400Regular',
             fontVariant: ['tabular-nums'],
-          }]}>{length}/{MAX_LETTER}</Text>
+          }]}>{length}/{MAX_MESSAGE}</Text>
         </View>
-        {over && <Notice error message={s.coverTooLong(length - MAX_LETTER)} />}
+        {over && <Notice error message={s.coverTooLong(length - MAX_MESSAGE)} />}
         {aiNote && (aiNote.error
           ? <Notice error message={aiNote.message} />
           : <View accessibilityLiveRegion="polite" style={{ backgroundColor: tones.lagoon.bg, borderRadius: 12,
             padding: 12 }}><Text style={[ui.small, { color: tones.lagoon.fg }]}>{aiNote.message}</Text></View>)}
         {formError && <Notice error message={formError} />}
-        <Action label={sending ? s.sending : s.send} disabled={action.busy || over} onPress={submit} />
+        <Action label={sending ? s.sending : s.send} disabled={action.busy || over || !letter.trim()} onPress={submit} />
       </Card>
     </ScrollView>
 

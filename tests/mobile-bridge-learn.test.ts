@@ -9,6 +9,7 @@ const m = vi.hoisted(() => ({
   saveVoicePosition: vi.fn(), loadVoicePosition: vi.fn(),
   startReviewTest: vi.fn(), answerReviewQuestion: vi.fn(), startInterview: vi.fn(), answerInterview: vi.fn(), finishInterview: vi.fn(),
   getUser: vi.fn(), gradeTask: vi.fn(),
+  changeCompany: vi.fn(), saveListing: vi.fn(), setListingStatus: vi.fn(), deleteListing: vi.fn(),
 }));
 
 vi.mock("@/app/actions/learn", () => ({ createLearningPath: m.createLearningPath }));
@@ -24,7 +25,8 @@ vi.mock("@/app/actions/interview", () => ({
 // the actions the bridge already had: only their names matter for loading the route
 vi.mock("@/app/actions/achievements", () => ({ addAchievement: vi.fn(), deleteAchievement: vi.fn(), updateAchievement: vi.fn() }));
 vi.mock("@/app/actions/listings", () => ({
-  addSkillsToPath: vi.fn(), applyToListing: vi.fn(), draftCoverLetterAction: vi.fn(), toggleSaved: vi.fn(), withdrawApplication: vi.fn(),
+  addSkillsToPath: vi.fn(), applyToListing: vi.fn(), deleteListing: m.deleteListing, draftCoverLetterAction: vi.fn(), saveListing: m.saveListing,
+  setListingStatus: m.setListingStatus, toggleSaved: vi.fn(), withdrawApplication: vi.fn(),
 }));
 vi.mock("@/app/actions/path", () => ({
   addStep: vi.fn(), deleteStep: vi.fn(), moveStep: vi.fn(), regeneratePath: vi.fn(), translatePathAction: vi.fn(), updateStep: vi.fn(),
@@ -33,7 +35,7 @@ vi.mock("@/app/actions/cv", () => ({ generateCvAction: vi.fn(), guidedAnswersAct
 vi.mock("@/app/actions/network", () => ({ removeConnection: vi.fn(), respondToRequest: vi.fn(), sendConnectionRequest: vi.fn() }));
 vi.mock("@/app/actions/social", () => ({ sendMessage: vi.fn() }));
 vi.mock("@/app/actions/reports", () => ({ submitReport: vi.fn() }));
-vi.mock("@/app/actions/profile", () => ({ changeName: vi.fn(), completeOnboarding: vi.fn(), updateDiscoverable: vi.fn(), updateSettings: vi.fn() }));
+vi.mock("@/app/actions/profile", () => ({ changeCompany: m.changeCompany, changeName: vi.fn(), completeOnboarding: vi.fn(), updateDiscoverable: vi.fn(), updateSettings: vi.fn() }));
 vi.mock("@/app/actions/account", () => ({ removeAvatar: vi.fn(), uploadAvatar: vi.fn() }));
 vi.mock("@/app/actions/quiz", () => ({ finishLesson: vi.fn(), startLesson: vi.fn() }));
 vi.mock("server-only", () => ({}));
@@ -238,5 +240,59 @@ describe("the bridge's v3 learning actions", () => {
     for (const stub of [m.startReviewTest, m.answerReviewQuestion, m.startInterview, m.answerInterview, m.finishInterview]) {
       expect(stub).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe("the bridge's \"My company\" actions", () => {
+  const LISTING = "0f8b3c2e-aaaa-4222-8333-444455556666";
+
+  it("changeCompany forwards the form and returns the website's own answer", async () => {
+    m.changeCompany.mockResolvedValue({ ok: true, message: "Company saved." });
+    const reply = await call("changeCompany", { company_name: "Acme Studio" });
+    expect(m.changeCompany).toHaveBeenCalledExactlyOnceWith(undefined, expect.any(FormData));
+    expect(m.changeCompany.mock.calls[0][1].get("company_name")).toBe("Acme Studio");
+    expect(reply).toMatchObject({ status: 200, body: { ok: true, result: { ok: true, message: "Company saved." } } });
+  });
+
+  it("saveListing passes every field to the website's action, which does the checks", async () => {
+    m.saveListing.mockResolvedValue({ error: "Give the listing a title." });
+    const fields = { title: "Junior designer", category: "design", kind: "job", paid: "on", description: "x".repeat(40), id: LISTING };
+    const reply = await call("saveListing", fields);
+    const form = m.saveListing.mock.calls[0][1] as FormData;
+    for (const [key, value] of Object.entries(fields)) expect(form.get(key)).toBe(value);
+    expect(reply.body).toEqual({ ok: true, result: { error: "Give the listing a title." } });
+  });
+
+  it("a saved listing comes back as the website's redirect, which the app reads", async () => {
+    const { redirect } = await import("next/navigation");
+    m.saveListing.mockImplementation(async () => redirect("/company?notice=published"));
+    const reply = await call("saveListing", { title: "Junior designer" });
+    expect(reply.body).toEqual({ ok: true, redirect: "/company?notice=published" });
+  });
+
+  it("setListingStatus opens only on the exact word open and closes on anything else", async () => {
+    const { redirect } = await import("next/navigation");
+    m.setListingStatus.mockImplementation(async () => redirect("/company?notice=closed"));
+    await call("setListingStatus", { id: LISTING, status: "open" });
+    expect(m.setListingStatus).toHaveBeenLastCalledWith(LISTING, "open");
+    await call("setListingStatus", { id: LISTING, status: "OPEN" });
+    expect(m.setListingStatus).toHaveBeenLastCalledWith(LISTING, "closed");
+    await call("setListingStatus", { id: LISTING });
+    expect(m.setListingStatus).toHaveBeenLastCalledWith(LISTING, "closed");
+  });
+
+  it("deleteListing takes the id, trimmed and cut like every other id", async () => {
+    const { redirect } = await import("next/navigation");
+    m.deleteListing.mockImplementation(async () => redirect("/company?notice=deleted"));
+    const reply = await call("deleteListing", { id: `  ${LISTING}  ` });
+    expect(m.deleteListing).toHaveBeenCalledExactlyOnceWith(LISTING);
+    expect(reply.body).toEqual({ ok: true, redirect: "/company?notice=deleted" });
+  });
+
+  it("all four need a token", async () => {
+    for (const action of ["changeCompany", "saveListing", "setListingStatus", "deleteListing"]) {
+      expect((await call(action, {}, {})).status, action).toBe(401);
+    }
+    for (const stub of [m.changeCompany, m.saveListing, m.setListingStatus, m.deleteListing]) expect(stub).not.toHaveBeenCalled();
   });
 });

@@ -81,15 +81,13 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const schema = z.object({
     email: z.string().email(t.auth.err.email),
     password: z.string().min(8, t.auth.err.password).max(72, t.auth.err.password),
-    role: z.enum(["youth", "experienced", "employer"], { message: t.auth.err.role }),
   });
   const parsed = schema.safeParse({
     email: str(formData, "email", 200).toLowerCase(),
     password: password(formData),
-    role: str(formData, "role", 20),
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { email, role } = parsed.data;
+  const { email } = parsed.data;
   const pwProblem = passwordProblem(parsed.data.password);
   if (pwProblem) return { error: pwProblem === "common" ? t.auth.err.passwordCommon : t.auth.err.passwordWeak };
   // first, middle (optional) and last name, each checked on its own
@@ -125,7 +123,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
       type: "signup",
       email,
       password: parsed.data.password,
-      options: { data: { role, full_name, ...nameMeta } },
+      options: { data: { full_name, ...nameMeta } }, // no role: everyone signs up as a person (a company is added later in Settings)
     });
     if (error) {
       // (before migration 7 we can't check first) email already registered: send a sign-in link instead
@@ -150,7 +148,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const { error } = await supabase.auth.signUp({
     email,
     password: parsed.data.password,
-    options: { data: { role, full_name, ...nameMeta }, emailRedirectTo: `${siteUrl()}/auth/callback` },
+    options: { data: { full_name, ...nameMeta }, emailRedirectTo: `${siteUrl()}/auth/callback` },
   });
   if (error) return { error: authError(t, error) };
   redirect(checkEmailPage(email));

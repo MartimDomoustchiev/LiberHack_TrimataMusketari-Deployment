@@ -29,6 +29,8 @@ export const PIPELINE: ApplicationStatus[] = ['applied', 'viewed', 'interview', 
 
 /** The website's limit for a cover letter (src/lib/ai/cover.ts). */
 export const MAX_LETTER = 3000;
+/** The website cuts a message at 2000 characters (sendMessage), so the box stops there too. */
+export const MAX_MESSAGE = 2000;
 export const PAGE_SIZE = 12;
 /** A listing counts as new for this many hours, like the website's "New" label and count. */
 export const NEW_HOURS = 48;

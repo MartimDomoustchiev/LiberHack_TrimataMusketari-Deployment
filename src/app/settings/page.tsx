@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogOut, Pencil, Settings } from "lucide-react";
 import { SubmitButton } from "@/components/action-form";
-import { changeName, updateDiscoverable, updateSettings } from "@/app/actions/profile";
+import { changeCompany, changeName, updateDiscoverable, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount } from "@/app/actions/account";
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
@@ -15,7 +15,7 @@ import { AvatarEditor } from "@/components/avatar-editor";
 import { DiscoverableSwitch } from "@/components/discoverable-switch";
 import { Card, PageHeader, btnGhost, chip, hint, input, label, textLink } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
-import { OPEN_TO_OPTIONS } from "@/lib/types";
+import { OPEN_TO_OPTIONS, hasCompany } from "@/lib/types";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { getTheme, type Theme } from "@/lib/theme";
@@ -91,7 +91,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     { id: "last_name", label: t.common.lastName, value: profile.last_name ?? "", autoComplete: "family-name", optional: false },
   ] as const;
   const profileRows = [
-    ...(profile.role === "employer" ? [{ label: t.fields.company, value: profile.company_name || S.notSet }] : []),
     { label: profile.role === "employer" ? t.fields.headlineEmployer : t.fields.headline, value: profile.headline || S.notSet },
     { label: t.fields.city, value: profile.city || S.notSet },
     { label: t.fields.about, value: profile.bio || S.notSet },
@@ -100,9 +99,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       : []),
     ...(profile.role === "experienced"
       ? [{ label: t.fields.openTo, value: profile.open_to.map((o) => t.common.openTo[o]).join(", ") || S.notSet }]
-      : []),
-    ...(profile.role !== "youth" && "verification_note" in profile
-      ? [{ label: t.fields.verifyLabel, value: profile.verification_note || S.notSet }]
       : []),
   ];
   const emailChange = typeof sp.emailChange === "string" ? sp.emailChange : "";
@@ -198,12 +194,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             formClassName="mt-5 space-y-4 border-t border-border pt-5"
             showSavedMessage
           >
-            {profile.role === "employer" && (
-              <div>
-                <label htmlFor="profile-company" className={label}>{t.fields.company}</label>
-                <input id="profile-company" name="company_name" defaultValue={profile.company_name} required maxLength={100} className={input} />
-              </div>
-            )}
             <div>
               <label htmlFor="profile-headline" className={label}>{profile.role === "employer" ? t.fields.headlineEmployer : t.fields.headline}</label>
               <input id="profile-headline" name="headline" defaultValue={profile.headline} maxLength={120} className={input} />
@@ -249,16 +239,35 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
                 </div>
               </fieldset>
             )}
-            {profile.role !== "youth" && "verification_note" in profile && (
-              <div>
-                <label htmlFor="profile-verify" className={label}>{t.fields.verifyLabel}</label>
-                <input id="profile-verify" name="verification_note" defaultValue={profile.verification_note ?? ""} placeholder={t.fields.verifyPh} maxLength={300} className={input} />
-                <p className={hint}>{t.fields.verifyHint}</p>
-              </div>
-            )}
           </InlineEditor>
         </section>
       </Card>
+
+      <Section id="company-title" title={S.company} sub={S.companySub}>
+        {/* a company is just a name here: with it, "My company" appears in the menu and listings can be posted */}
+        <InlineEditor
+          className={bubble}
+          summaryClassName={bubbleSummary}
+          summary={<BubbleRow label={S.companyLabel} value={profile.company_name || S.notSet} change={S.change} />}
+          action={changeCompany}
+          submitLabel={S.companySave}
+          pendingLabel={t.common.saving}
+          cancelLabel={t.common.cancel}
+          formClassName={bubbleForm}
+          showSavedMessage
+        >
+          <div>
+            <label htmlFor="company-name" className={label}>{S.companyLabel}</label>
+            <input id="company-name" name="company_name" defaultValue={profile.company_name} maxLength={100} autoComplete="organization" className={input} />
+            <p className={hint}>{S.companyHint}</p>
+          </div>
+        </InlineEditor>
+        {hasCompany(profile) && (
+          <Link href="/company" className={textLink}>
+            {S.companyGo} →
+          </Link>
+        )}
+      </Section>
 
       <Section id="account-title" title={S.account} sub={S.accountSub}>
         {/* each is a bubble that shows its value (the password stays hidden); pressing it opens the form to change it */}
@@ -274,11 +283,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           formClassName={bubbleForm}
           showSavedMessage
         >
-          {profile.role !== "youth" && profile.is_verified && (
-            <p role="note" className="rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
-              {profile.role === "employer" ? t.fields.reverifyEmployer : t.fields.reverify}
-            </p>
-          )}
           <div className="grid gap-3 sm:grid-cols-3">
             {nameParts.map(({ id, label: text, value, autoComplete, optional }) => (
               <div key={id}>

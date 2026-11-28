@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { csv, str, type ActionState } from "@/lib/form";
-import { isVerified } from "@/lib/types";
+import { hasCompany } from "@/lib/types";
 import { todayInSofia } from "@/lib/dates";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
@@ -28,7 +28,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function revalidateListing(id?: string) {
-  revalidatePath("/listings");
+  revalidatePath("/company");
   revalidatePath("/internships");
   revalidatePath("/");
   if (id) revalidatePath(`/internships/${id}`);
@@ -49,8 +49,7 @@ export async function saveListing(_prev: ActionState, formData: FormData): Promi
   const { supabase, user, profile } = await requireOnboarded();
   const { t } = await getT();
   const E = t.jobs.formErr;
-  if (profile.role !== "employer") return { error: E.generic };
-  if (!isVerified(profile)) return { error: E.verify };
+  if (!hasCompany(profile)) return { error: E.verify }; // a listing needs a company (Settings)
 
   const id = str(formData, "id", 40);
   const title = str(formData, "title", 120);
@@ -94,7 +93,7 @@ export async function saveListing(_prev: ActionState, formData: FormData): Promi
     if (error) return { error: listingError(t, error) };
     if (!data) return { error: E.generic };
     revalidateListing(id);
-    redirect("/listings?notice=saved");
+    redirect("/company?notice=saved");
   }
 
   const { data, error } = await supabase
@@ -104,12 +103,12 @@ export async function saveListing(_prev: ActionState, formData: FormData): Promi
     .single();
   if (error || !data) return { error: listingError(t, error ?? {}) };
   revalidateListing(data.id as string);
-  redirect("/listings?notice=published");
+  redirect("/company?notice=published");
 }
 
 export async function setListingStatus(id: string, status: "open" | "closed") {
   const { supabase, user } = await requireOnboarded();
-  if (!UUID.test(id)) redirect("/listings");
+  if (!UUID.test(id)) redirect("/company");
   const patch: { status: "open" | "closed"; closes_at?: null } = { status };
   if (status === "open") {
     // reopening an expired listing also removes its old closing date
@@ -118,17 +117,17 @@ export async function setListingStatus(id: string, status: "open" | "closed") {
   }
   const { error } = await supabase.from("listings").update(patch).eq("id", id).eq("employer_id", user.id);
   revalidateListing(id);
-  if (error) redirect(`/listings?error=${/2 open listings/i.test(error.message) ? "limit" : "save"}`);
-  redirect(`/listings?notice=${status === "open" ? "reopened" : "closed"}`);
+  if (error) redirect(`/company?error=${/2 open listings/i.test(error.message) ? "limit" : "save"}`);
+  redirect(`/company?notice=${status === "open" ? "reopened" : "closed"}`);
 }
 
 export async function deleteListing(id: string) {
   const { supabase, user } = await requireOnboarded();
-  if (!UUID.test(id)) redirect("/listings");
+  if (!UUID.test(id)) redirect("/company");
   const { data, error } = await supabase.from("listings").delete().eq("id", id).eq("employer_id", user.id).select("id");
   revalidateListing(id);
-  if (error || !data?.length) redirect("/listings?error=delete");
-  redirect("/listings?notice=deleted");
+  if (error || !data?.length) redirect("/company?error=delete");
+  redirect("/company?notice=deleted");
 }
 
 /** Employer moves an application along: viewed, interview, offer, not selected. */

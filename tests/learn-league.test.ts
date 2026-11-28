@@ -20,8 +20,13 @@ describe("weekly_league()", () => {
   let lesson = "";
   let step = "";
 
-  const user = async (name: string, role: "youth" | "experienced" | "employer" = "youth") =>
-    (await db.query<{ id: string }>(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
+  // Sign-up always makes an ordinary person since migration 73 (the role in the metadata is ignored), so other roles
+  // are set afterwards the way the service role would (auth.uid() is null here, which the role lock allows).
+  const user = async (name: string, role: "youth" | "experienced" | "employer" = "youth") => {
+    const id = (await db.query<{ id: string }>(`insert into auth.users (raw_user_meta_data) values ($1::jsonb) returning id`, [JSON.stringify({ role, full_name: name })])).rows[0].id;
+    if (role !== "youth") await db.query("update public.profiles set role = $2::public.user_role where id = $1", [id, role]);
+    return id;
+  };
   const league = async (userId: string) => {
     await db.query("select set_config('request.jwt.claim.sub', $1, false)", [userId]);
     await db.exec("set role authenticated");

@@ -5,7 +5,7 @@ import { ListingForm } from "@/components/listing-form";
 import { Card, PageHeader, textLink } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
-import { isVerified } from "@/lib/types";
+import { hasCompany } from "@/lib/types";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -14,11 +14,10 @@ export async function generateMetadata() {
 
 export default async function NewListingPage() {
   const [{ t }, { profile }] = await Promise.all([getT(), requireOnboarded()]);
-  if (profile.role !== "employer") redirect("/internships?notice=employers");
-  if (!isVerified(profile)) redirect("/listings");
+  if (!hasCompany(profile)) redirect("/settings"); // add a company first
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/listings" className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
+      <Link href="/company" className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
         <ArrowLeft size={16} aria-hidden="true" /> {t.jobs.backToListings}
       </Link>
       <div className="mt-4">

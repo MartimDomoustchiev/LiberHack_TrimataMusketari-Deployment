@@ -57,3 +57,16 @@ describe('internship actions through the bridge', () => {
       .toEqual({ kind: 'unauthorized' });
   });
 });
+
+describe('writing to the company (sendMessage replaces applying)', () => {
+  it('reads a sent message as ok, with the website\'s own message', async () => {
+    const res = await parseResponse(Response.json({ ok: true, result: { ok: true, message: 'Sent.' } }), 'en');
+    expect(res).toMatchObject({ kind: 'ok', message: 'Sent.' });
+  });
+
+  it('reads the website\'s refusal as an error with its text', async () => {
+    const res = await parseResponse(Response.json({ ok: true, result: { error: 'Messages are only about jobs.' } }), 'en');
+    expect(res).toEqual({ kind: 'error', message: 'Messages are only about jobs.' });
+  });
+});
+

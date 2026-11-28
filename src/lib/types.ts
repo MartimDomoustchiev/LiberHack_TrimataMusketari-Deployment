@@ -36,9 +36,15 @@ export function isVerified(p: Pick<Profile, "is_verified">): boolean {
   return p.is_verified ?? true;
 }
 
-/** Employers and experienced members need verification before they message or endorse. */
+/** A person who has added a company (Settings) can post listings, in "My company". No separate account type. */
+export function hasCompany(p: Pick<Profile, "company_name">): boolean {
+  return (p.company_name ?? "").trim() !== "";
+}
+
+/** There is no approval step any more (companies are just a name in Settings), so nobody "waits for verification". */
 export function needsVerification(p: Profile): boolean {
-  return p.role !== "youth" && !isVerified(p);
+  void p;
+  return false;
 }
 
 export type Path = { id: string; user_id: string; dream: string; created_at: string };

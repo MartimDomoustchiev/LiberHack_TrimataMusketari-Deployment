@@ -13,7 +13,7 @@ import { openWeb, webUrl } from '@/lib/ui';
 import { theme } from '@/theme';
 import { loadThread, type Thread } from './data';
 import {
-  bodyLimit, canSend, isPending, messageFields, partnerIdentity, pendingMessage, threadRows, withPending,
+  bodyLimit, canCompose, canSend, isPending, messageFields, partnerIdentity, pendingMessage, threadRows, withPending,
   type PendingMessage, type ThreadRow,
 } from './model';
 import { Avatar, fieldStyle, Icon, ReadStatus, Sheet, SheetRow } from './parts';
@@ -179,7 +179,7 @@ function Conversation({ userId, partnerId, listingId }: { userId: string; partne
             const mine = item.message.sender_id === userId;
             return <Bubble row={item} mine={mine} author={mine ? s.you : identity.name} />;
           }} />}
-    {data.partner.role === 'employer' && userId !== partnerId &&
+    {canCompose(userId, partnerId, data.messages.length, listingId) &&
       <Composer value={draft} onChange={setDraft} onSend={() => void send()} sending={sending}
         error={error} s={s} />}
 

@@ -14,6 +14,16 @@ export const strings = {
     // profile
     profile: 'Профил',
     profileSub: 'Какво виждат другите за теб.',
+    // company (website: settings.company*)
+    company: 'Компания',
+    companySub: 'Имаш компания? Добави я, за да публикуваш обяви. Кандидатите ти пишат от обявата. Изчисти името, за да я махнеш.',
+    companyLabel: 'Име на компанията',
+    companyHint: 'Името, което се показва на обявите ти.',
+    companySave: 'Запази компанията',
+    addCompany: 'Добави компания',
+    editCompany: 'Промени компанията',
+    removeCompany: 'Махни компанията',
+    goCompany: 'Към моята компания',
     editProfile: 'Редактирай профила',
     headline: 'Кратко представяне',
     headlinePh: 'Бъдещ графичен дизайнер',
@@ -102,6 +112,16 @@ export const strings = {
     // profile
     profile: 'Profile',
     profileSub: 'What others see about you.',
+    // company (website: settings.company*)
+    company: 'Company',
+    companySub: 'Have a company? Add it to post listings. Candidates write to you from the listing. Clear the name to remove it.',
+    companyLabel: 'Company name',
+    companyHint: 'The name shown on your listings.',
+    companySave: 'Save company',
+    addCompany: 'Add a company',
+    editCompany: 'Change company',
+    removeCompany: 'Remove company',
+    goCompany: 'Go to my company',
     editProfile: 'Edit profile',
     headline: 'Headline',
     headlinePh: 'Aspiring graphic designer',

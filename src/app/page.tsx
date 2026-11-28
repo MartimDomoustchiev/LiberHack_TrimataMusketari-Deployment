@@ -306,7 +306,7 @@ export default async function Home() {
             <p className="mt-4 max-w-xl text-lg text-[#f6ece1]">{L.bandText}</p>
           </div>
           <div className="text-center">
-            <Link href="/signup?role=youth" className={`${btnLg} w-full`}>
+            <Link href="/signup" className={`${btnLg} w-full`}>
               {L.bandCta} <ArrowRight size={18} aria-hidden="true" />
             </Link>
             <p className="mt-3 text-sm text-[#f6ece1]">{L.bandNote}</p>
