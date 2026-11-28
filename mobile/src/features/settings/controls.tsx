@@ -83,7 +83,7 @@ function OutArrow({ color }: { color: string }) {
   );
 }
 
-/** Opens a page of the website for what the bridge does not offer (email, password, billing, deletion). */
+/** Opens a page of the website for what the bridge does not offer (email, password, deletion). */
 export function WebsiteLink({ label, path, danger }: { label: string; path: string; danger?: boolean }) {
   const s = useFeatureStrings(strings);
   const [failed, setFailed] = useState(false);

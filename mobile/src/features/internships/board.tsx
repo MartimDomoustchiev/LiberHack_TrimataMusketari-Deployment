@@ -6,6 +6,7 @@ import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
 import { theme } from '@/theme';
+import { useUnreadCount } from '@/features/messages/unread';
 import { loadMe, type Me } from './data';
 import { BoardFilters } from './filters';
 import { useBoard } from './hooks';
@@ -15,6 +16,11 @@ import { strings } from './strings';
 import { searchQuery } from './web-search';
 import { WebSearchRow } from './web-search-row';
 import { Empty, ListingRow, ListingSkeleton, Notice, Segmented, ui } from './ui';
+
+const pill = {
+  minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12,
+  borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card,
+} as const;
 
 // the field's border shows focus instead of the browser's inner outline
 const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
@@ -28,6 +34,8 @@ export default function Board() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [me, setMe] = useState<Me>();
   const board = useBoard(filters);
+  // messages are only about jobs, so the inbox opens from here (it left the Profile menu)
+  const unread = useUnreadCount();
   const userId = session?.user.id;
 
   // skills for the match pills; refreshed on return (logging an achievement can add skills)
@@ -57,15 +65,21 @@ export default function Board() {
   const loading = board.phase === 'loading';
 
   const header = <View style={{ gap: 14, paddingBottom: 4 }}>
-    <View style={[styles.row, { justifyContent: 'space-between' }]}>
-      <Text style={[ui.small, { flex: 1, color: theme.muted }]}>{s.boardEyebrow}</Text>
+    <Text style={[ui.small, { color: theme.muted }]}>{s.boardEyebrow}</Text>
+    <View style={[styles.row, { gap: 8, flexWrap: 'wrap' }]}>
       <Pressable accessibilityRole="button" accessibilityLabel={s.myApplications}
-        onPress={() => router.push('/internships/applications')} style={{
-          minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12,
-          borderRadius: 14, borderWidth: 1, borderColor: theme.border, backgroundColor: theme.card,
-        }}>
+        onPress={() => router.push('/internships/applications')} style={pill}>
         <Glyph name="clipboard" size={18} color={theme.brand} />
         <Text style={[ui.small, { color: theme.brand }]}>{s.myApplications}</Text>
+      </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel={unread > 0 ? s.messagesUnread(unread) : s.messages}
+        onPress={() => router.push('/messages')} style={pill}>
+        <Glyph name="chat" size={18} color={theme.brand} />
+        <Text style={[ui.small, { color: theme.brand }]}>{s.messages}</Text>
+        {unread > 0 && <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
+          alignItems: 'center', justifyContent: 'center', backgroundColor: theme.brand }}>
+          <Text style={{ color: '#fff', fontFamily: 'Onest_700Bold', fontSize: 11 }}>{unread > 99 ? '99+' : unread}</Text>
+        </View>}
       </Pressable>
     </View>
     <View style={{ gap: 4, marginTop: -6 }}>

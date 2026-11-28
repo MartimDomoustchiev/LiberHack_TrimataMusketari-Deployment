@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canReport, canSend, dayLabel, inboxTime, initials, isPending, isUnread, latestByPartner, messageFields,
+  canReport, canSend, dayLabel, inboxTime, initials, isPending, isUnread, latestByPartner, latestListingsByPartner, messageFields,
   partnerIdentity, pendingMessage, reportFields, sofiaDay, threadRows, unreadCount, withPending,
   type Message, type Partner,
 } from '../src/features/messages/model';
@@ -28,6 +28,19 @@ describe('inbox', () => {
     expect([...latest.keys()]).toEqual([firm, ana]);
     expect(latest.get(firm)?.id).toBe('m4');
     expect(latest.get(ana)?.id).toBe('m3');
+  });
+
+  it('keeps the newest named listing when an old app replies without an ID', () => {
+    const messages = [
+      { ...window[0], listing_id: null },
+      window[1],
+      { ...window[2], listing_id: 'second-listing' },
+      { ...window[3], listing_id: 'first-listing' },
+    ];
+    expect(latestListingsByPartner(messages, me)).toEqual(new Map([
+      [ana, 'second-listing'],
+      [firm, 'first-listing'],
+    ]));
   });
 
   it('marks a conversation when the newest message is from the other person', () => {
@@ -135,6 +148,10 @@ describe('sending', () => {
   it('sends the website form fields, trimmed and capped at 2000 characters', () => {
     expect(messageFields(ana, '  Здравей!  ')).toEqual({ recipient_id: ana, body: 'Здравей!' });
     expect(messageFields(ana, 'x'.repeat(2500)).body).toHaveLength(2000);
+    // a conversation started from a listing says which one; anything that isn't an id is left out
+    const listing = '0f8fad5b-d9cb-469f-a165-70867728950e';
+    expect(messageFields(ana, 'Hi', listing)).toEqual({ recipient_id: ana, body: 'Hi', listing_id: listing });
+    expect(messageFields(ana, 'Hi', 'nope')).toEqual({ recipient_id: ana, body: 'Hi' });
   });
 
   it('does not send blank messages', () => {

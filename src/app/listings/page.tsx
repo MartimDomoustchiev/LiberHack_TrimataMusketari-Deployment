@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ClipboardList, Crown, ExternalLink, Pencil, Plus, ShieldAlert, Users } from "lucide-react";
+import { ClipboardList, ExternalLink, Pencil, Plus, ShieldAlert, Users } from "lucide-react";
 import { CompanyLogo, listingAction, listingMeta } from "@/components/listing-ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
+import { JobMessageLink } from "@/components/job-message-link";
 import { SubmitButton } from "@/components/action-form";
 import { EmptyState, PageHeader, btn, textLink } from "@/components/ui";
 import { deleteListing, setListingStatus } from "@/app/actions/listings";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
-import { isPremium, isVerified } from "@/lib/types";
+import { isVerified } from "@/lib/types";
 import { LISTING_COLUMNS, isLive, isMissingTable, type Listing } from "@/lib/listings";
 
 export async function generateMetadata() {
@@ -36,9 +37,6 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
     .returns<Row[]>();
   const rows = data ?? [];
   const verified = isVerified(profile);
-  const premium = isPremium(profile);
-  const liveCount = rows.filter((r) => isLive(r)).length;
-  const atLimit = !premium && liveCount >= 2;
   const notices: Record<string, string> = { published: J.publishedOk, saved: J.savedOk, closed: J.closedOk, reopened: J.reopenedOk, deleted: J.deletedOk };
   const errors: Record<string, string> = { limit: J.formErr.limit, save: J.formErr.generic, delete: J.formErr.generic };
 
@@ -51,9 +49,10 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
         title={J.listingsTitle}
         subtitle={J.listingsSub}
         action={
-          verified && !atLimit ? (
-            <Link href="/listings/new" className={btn}><Plus size={18} aria-hidden="true" /> {J.newListing}</Link>
-          ) : undefined
+          <div className="flex flex-wrap items-center gap-2">
+            <JobMessageLink supabase={supabase} userId={user.id} className={listingAction} label={t.messages.title} unreadLabel={t.notifications.messages} />
+            {verified && <Link href="/listings/new" className={btn}><Plus size={18} aria-hidden="true" /> {J.newListing}</Link>}
+          </div>
         }
       />
 
@@ -65,14 +64,6 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
           <ShieldAlert size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
           <span>{J.needVerification} <Link href="/settings" className="font-bold underline">{t.common.settings}</Link></span>
         </p>
-      )}
-      {verified && !premium && (
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3">
-          <p className="text-sm text-foreground">{atLimit ? J.formErr.limit : J.freeLimit(liveCount)}</p>
-          <Link href="/pricing" className={`${textLink} gap-1.5 text-sm font-bold text-brand hover:underline`}>
-            <Crown size={16} aria-hidden="true" /> {J.goPremium}
-          </Link>
-        </div>
       )}
 
       {isMissingTable(error) ? (

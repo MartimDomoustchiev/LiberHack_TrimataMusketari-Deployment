@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   Sparkles,
   Target,
-  Users,
 } from "lucide-react";
 import { Avatar, btnLg, chip, textLink, type IconType } from "@/components/ui";
 import { CompanyLogo, ListingTile } from "@/components/listing-ui";
@@ -19,7 +18,7 @@ import { homeStats } from "@/lib/listings-server";
 import { CATEGORIES, LISTING_CARD_COLUMNS, TOP_CATEGORIES, type ListingCard } from "@/lib/listings";
 import type { Dict } from "@/lib/i18n/dictionaries";
 
-const FEATURE_ICONS: IconType[] = [Target, Route, FileText, Users];
+const FEATURE_ICONS: IconType[] = [Target, Route, FileText];
 
 function Stat({ value, label }: { value: number; label: string }) {
   return (
@@ -131,39 +130,19 @@ function FeatureMock({ i, L }: { i: number; L: Dict["landing"] }) {
         </div>
       </div>
     );
-  if (i === 2)
-    return (
-      <div className="space-y-3">
-        <p className="eyebrow text-heading">{M.logLabel}</p>
-        {[M.logItem1, M.logItem2].map((x, k) => (
-          <div key={x} className="flex items-center gap-3 rounded-xl border border-line-warm bg-surface p-3.5">
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white"><Check size={14} strokeWidth={3} /></span>
-            <span className="text-sm font-semibold text-heading">{x}</span>
-            {k === 0 && <BadgeCheck size={18} className="ml-auto shrink-0 text-lagoon-ink" />}
-          </div>
-        ))}
-        <p className="flex items-center gap-2 text-sm font-semibold text-lagoon-ink">
-          <BadgeCheck size={16} /> {M.endorsed}
-        </p>
-      </div>
-    );
   return (
     <div className="space-y-3">
-      <p className="eyebrow flex items-center gap-2 text-lagoon-ink"><span className="size-1.5 rounded-full bg-lagoon" />{M.netLabel}</p>
-      <div className="rounded-xl border border-border bg-surface p-4">
-        <div className="flex items-center gap-3">
-          <Avatar name={M.netName} size={40} />
-          <div>
-            <p className="font-bold text-heading">{M.netName}</p>
-            <p className="text-sm text-muted">{M.netRole}</p>
-          </div>
+      <p className="eyebrow text-heading">{M.logLabel}</p>
+      {[M.logItem1, M.logItem2].map((x, k) => (
+        <div key={x} className="flex items-center gap-3 rounded-xl border border-line-warm bg-surface p-3.5">
+          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-success text-white"><Check size={14} strokeWidth={3} /></span>
+          <span className="text-sm font-semibold text-heading">{x}</span>
+          {k === 0 && <BadgeCheck size={18} className="ml-auto shrink-0 text-lagoon-ink" />}
         </div>
-        <p className="mt-3 text-sm text-foreground">{M.netNote}</p>
-        <div className="mt-4 flex items-center gap-3">
-          <span className="rounded-lg bg-lagoon px-4 py-2 text-sm font-bold text-lagoon-fg">{M.netConnect}</span>
-          <span className="text-sm text-muted">{M.netLater}</span>
-        </div>
-      </div>
+      ))}
+      <p className="flex items-center gap-2 text-sm font-semibold text-lagoon-ink">
+        <BadgeCheck size={16} /> {M.endorsed}
+      </p>
     </div>
   );
 }

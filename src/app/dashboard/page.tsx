@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Award, BriefcaseBusiness, ClipboardList, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, UserPlus, Users } from "lucide-react";
+import { ArrowRight, Award, BriefcaseBusiness, ClipboardList, Clock, Eye, EyeOff, FileText, MessageCircle, Plus, Route, Search, Star, Target, Telescope, User, Users } from "lucide-react";
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, skillMatch, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
@@ -69,8 +69,7 @@ export default async function DashboardPage() {
     ? await supabase.from("endorsements").select("id", { count: "exact", head: true }).in("achievement_id", ids)
     : { count: 0 };
 
-  const [{ count: requests }, { data: openRoles }, { data: appliedRows, count: myApplications }] = await Promise.all([
-    supabase.from("connections").select("id", { count: "exact", head: true }).eq("addressee_id", user.id).eq("status", "pending"),
+  const [{ data: openRoles }, { data: appliedRows, count: myApplications }] = await Promise.all([
     profile.role === "youth"
       ? supabase
           .from("listings")
@@ -102,20 +101,6 @@ export default async function DashboardPage() {
       <Hello name={profile.full_name} title={d.hi(firstName)} subtitle={profile.headline || d.keepGoing} />
 
       {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
-
-      {(requests ?? 0) > 0 && (
-        <Link
-          href="/network"
-          className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-lagoon/40 bg-lagoon-soft p-4 transition hover:shadow-lift"
-        >
-          <IconTile icon={UserPlus} tone="lagoon" />
-          <div className="min-w-0 flex-[1_1_14rem]">
-            <p className="font-bold text-heading">{t.network.dashTitle(requests ?? 0)}</p>
-            <p className="text-sm text-muted">{t.network.dashBody}</p>
-          </div>
-          <ArrowRight size={18} className="text-lagoon-ink" aria-hidden="true" />
-        </Link>
-      )}
 
       {!profile.is_discoverable && (
         <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-dashed border-accent-2 bg-peach-soft p-4">
