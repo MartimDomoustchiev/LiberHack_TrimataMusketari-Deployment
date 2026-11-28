@@ -183,9 +183,17 @@ export function recoverAfterFailure(
   return { reply: now, clearDraft: false, error: message };
 }
 
-/** Starting again can help unless the server says the chapter is locked, missing or the feature is off (it sends no reason today). */
+/**
+ * "Try again" only helps when the failure is temporary: the AI was busy or something unexpected failed ('ai_error',
+ * 'failed', the bridge's 'ai_busy' and 'not_ready'), or the session moved on ('changed'), or the request never got an
+ * answer (no reason: a lost connection). A chapter that is locked, not yours, in cooldown or already passed, a used-up
+ * limit, missing material or a feature that is off or not set up will answer the same again, so the screen offers
+ * Back only. A reason this list does not know hides the button too: a missing button costs a tap, a useless one
+ * costs trust. The website's reasons are checked against this list by tests/mobile-interview-parity.test.ts.
+ */
+const RETRYABLE_REASONS: readonly string[] = ['ai_error', 'failed', 'changed', 'ai_busy', 'not_ready'];
 export function canRetryStart(reason: string | undefined): boolean {
-  return reason !== 'locked' && reason !== 'not_found' && reason !== 'off';
+  return reason === undefined || RETRYABLE_REASONS.includes(reason);
 }
 
 /** The lesson an improvement points to. The id comes from the server, so it is encoded like any value put in a path. */

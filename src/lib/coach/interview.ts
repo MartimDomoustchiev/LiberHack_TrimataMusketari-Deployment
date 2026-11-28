@@ -43,10 +43,33 @@ export type SavedInterview = {
   retryHours: number;
 };
 
+/**
+ * Why an interview action refused, next to the text to show in `error`. Screens that must decide what to offer (the phone
+ * app: "Try again" only helps for `ai_error`, `failed` and `changed`) read this instead of the localized text.
+ */
+export const INTERVIEW_FAILURE_REASONS = [
+  "unavailable", "not_owned", "locked", "cooldown", "passed", "no_materials", "quota", "ai_error", "soon",
+  "changed", "incomplete", "answer_length", "failed",
+] as const;
+export type InterviewFailureReason = (typeof INTERVIEW_FAILURE_REASONS)[number];
+
+/** The reason for a refusal that comes from the interview gate (the states interviewGateMessage words). */
+export function interviewGateReason(state: InterviewGateState): InterviewFailureReason {
+  switch (state.kind) {
+    case "not_owned":
+    case "locked":
+    case "cooldown":
+    case "passed":
+      return state.kind;
+    default:
+      return "failed";
+  }
+}
+
 export type InterviewActionResult =
   | { ok: true; session: InterviewSession }
   | { ok: true; saved: SavedInterview }
-  | { ok: false; error: string; session?: InterviewSession };
+  | { ok: false; error: string; reason?: InterviewFailureReason; session?: InterviewSession };
 
 export type InterviewEvaluation = {
   scores: readonly { skill: string; score: number }[];

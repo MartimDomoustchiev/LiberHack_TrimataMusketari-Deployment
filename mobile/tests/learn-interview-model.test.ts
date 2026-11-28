@@ -312,12 +312,18 @@ describe('after something went wrong', () => {
     });
   });
 
-  it('offers Try again at the start unless the server says it cannot help', () => {
+  it('offers Try again at the start only when asking again can help', () => {
+    // no reason: the request never got an answer (a lost connection)
     expect(canRetryStart(undefined)).toBe(true);
-    expect(canRetryStart('ai_busy')).toBe(true);
-    expect(canRetryStart('locked')).toBe(false);
-    expect(canRetryStart('not_found')).toBe(false);
-    expect(canRetryStart('off')).toBe(false);
+    for (const temporary of ['ai_error', 'failed', 'changed', 'ai_busy', 'not_ready']) {
+      expect(canRetryStart(temporary), temporary).toBe(true);
+    }
+    // the same answer would come back: locked, not yours, cooldown, passed, no material, limit used up, not set up, off
+    for (const final of ['locked', 'not_owned', 'cooldown', 'passed', 'no_materials', 'quota', 'soon', 'unavailable', 'off', 'not_found']) {
+      expect(canRetryStart(final), final).toBe(false);
+    }
+    // a reason nobody has classified yet hides the button instead of offering a useless one
+    expect(canRetryStart('something_new')).toBe(false);
   });
 });
 
