@@ -1,5 +1,6 @@
 import "server-only";
-import type { ExternalJob, ExternalSourceId } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
+import type { ExternalSourceId } from "@/lib/jobs/types";
 import { isNotReady } from "@/lib/career/db";
 import { jobToRow, patchToRow, rowToJob, rowToRun, runToRow, uniqueByUrl } from "@/lib/jobs/external";
 import type { Commitment } from "@/lib/jobs/limits";

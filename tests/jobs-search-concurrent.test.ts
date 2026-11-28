@@ -137,6 +137,6 @@ describe("the pure rules", () => {
   });
 
   it("runView is unchanged for a followed row", () => {
-    expect(runView({ id: "x", userId: "u", source: "dev_bg", keyword: "k", url: null, apifyRunId: "r", status: "running", resultIds: [], error: null, startedAt: "", finishedAt: null }, "dev.bg").error).toBeNull();
+    expect(runView({ id: "x", userId: "u", source: "dev.bg", keyword: "k", url: null, apifyRunId: "r", status: "running", resultIds: [], error: null, startedAt: "", finishedAt: null }, "dev.bg").error).toBeNull();
   });
 });

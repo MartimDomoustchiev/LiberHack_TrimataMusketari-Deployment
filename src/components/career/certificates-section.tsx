@@ -7,7 +7,7 @@ import { getCareerT } from "@/lib/career/t";
 import { CATALOG } from "@/lib/certificates/catalog";
 import { loadCertificateContext } from "@/lib/certificates/context";
 import { rankCertificates } from "@/lib/certificates/suggest";
-import { isV3Enabled } from "@/lib/compat/contracts-shim";
+import { isV3Enabled } from "@/lib/contracts/flags";
 import { loadSkillLevels } from "@/lib/compat/levels";
 import { getOptionalUser } from "@/lib/session";
 

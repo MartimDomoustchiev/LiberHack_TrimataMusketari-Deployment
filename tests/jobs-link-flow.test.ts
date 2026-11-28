@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSkill } from "@/lib/compat/contracts-shim";
+import { normalizeSkill } from "@/lib/contracts";
 import { buildRequirementsPrompt, sanitizeRequirements } from "@/lib/compat/requirements-core";
 import { fakeSites, makeJobsWorld, makeRunDeps, type FakeItem, type FakeRunPlan } from "@/lib/jobs/fakes";
 import { ensureJobProfileId, loadExternalJobPage, loadPastedJobPage } from "@/lib/jobs/job-page";
@@ -49,7 +49,7 @@ describe("parseJobLink: what is read, and what becomes 'paste the job text inste
 
   it("picks the site from the link's host and builds the actor input for ONE link", () => {
     const r = parse("https://www.dev.bg/company/example/jobads/junior-react/?utm_source=share#top");
-    expect(r.ok && r.source.id).toBe("dev_bg");
+    expect(r.ok && r.source.id).toBe("dev.bg");
     expect(r.ok && r.url).toBe("https://www.dev.bg/company/example/jobads/junior-react");
     expect(r.ok && r.input).toEqual({ startUrls: [{ url: "https://www.dev.bg/company/example/jobads/junior-react" }] });
     expect(parse("https://www.linkedin.com/jobs/view/123/")).toMatchObject({ ok: true });
@@ -100,7 +100,7 @@ describe("DEN-6 done when: a pasted link from a supported site gives a job page 
     expect(started).toMatchObject({ ok: true, kind: "polling" });
     expect(w.apify.started).toHaveLength(1);
     expect(w.apify.started[0]).toMatchObject({ actor: sites.dev.actor, input: { startUrls: [{ url: "https://dev.bg/company/example/jobads/junior-react" }] }, opts: { maxItems: 1 } });
-    expect(w.store.runs[0]).toMatchObject({ userId: USER, source: "dev_bg", keyword: null, url: "https://dev.bg/company/example/jobads/junior-react", status: "done" });
+    expect(w.store.runs[0]).toMatchObject({ userId: USER, source: "dev.bg", keyword: null, url: "https://dev.bg/company/example/jobads/junior-react", status: "done" });
 
     // the run is done and points at the job
     expect(polled?.ok && polled.run.status).toBe("done");
@@ -126,7 +126,7 @@ describe("DEN-6 done when: a pasted link from a supported site gives a job page 
     expect(w.calls.save).toBe(1);
     expect(result.data.profileId).not.toBeNull();
     expect(w.store.jobs[0].jobProfileId).toBe(result.data.profileId);
-    expect(w.profiles.get(result.data.profileId!)).toMatchObject({ source: "dev_bg", url: "https://dev.bg/company/example/jobads/junior-react", title: "Junior React Developer" });
+    expect(w.profiles.get(result.data.profileId!)).toMatchObject({ source: "external", url: "https://dev.bg/company/example/jobads/junior-react", title: "Junior React Developer" });
   });
 
   it("the percentage rises when the person gets evidence for a gap, and the saved profile is reused", async () => {

@@ -1,6 +1,9 @@
 // owner: Denislav, task DEN-1
 import "server-only";
-import type { SkillKey } from "@/lib/contracts";
+import { normalizeSkill, type SkillKey } from "@/lib/contracts";
+import { isV3Enabled } from "@/lib/contracts/flags";
+import { getProfileFacts as readProfileFacts } from "@/lib/linkedin/facts";
+import { createClient } from "@/lib/supabase/server";
 
 /** Parsed facts from the user's own profile export. Dates retain the precision of the export. */
 export type ProfileFacts = {
@@ -31,9 +34,30 @@ export type ProfileFacts = {
   projects: { name: string; description: string | null; url: string | null }[];
 };
 
-/** Return empty profile facts until the PDF import is wired up. */
+/** Load the user's imported facts in the format used by the CV export. */
 export async function getProfileFacts(userId: string): Promise<ProfileFacts> {
-  void userId;
+  if (isV3Enabled()) {
+    const facts = await readProfileFacts(await createClient(), userId);
+    return {
+      headline: facts.headline || null,
+      location: facts.location || null,
+      experience: facts.experience,
+      education: facts.education,
+      skills: facts.skills.map(({ name, endorsements }) => ({
+        skill: normalizeSkill(name),
+        label: name,
+        endorsementCount: endorsements,
+      })),
+      languages: facts.languages.map(({ name, level }) => ({ name, proficiency: level || null })),
+      certifications: facts.certifications.map(({ name, issuer, issuedAt, url }) => ({
+        name,
+        issuer: issuer || null,
+        issuedOn: issuedAt,
+        credentialUrl: url,
+      })),
+      projects: facts.projects,
+    };
+  }
   return {
     headline: null,
     location: null,

@@ -1,6 +1,7 @@
-import type { ExternalJob, ExternalSourceId } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
 import type { JobSource } from "@/lib/jobs/source";
-import type { ExternalJobRow, NewRun, RunPatch, RunRow, RunStatus } from "@/lib/jobs/types";
+import { isExternalSourceId, type ExternalJobRow, type NewRun, type RunPatch } from "@/lib/jobs/types";
+import type { RunRow, RunStatus } from "@/lib/jobs/types";
 import { MAX_LINK_LENGTH, safeHttpsUrl } from "@/lib/jobs/urls";
 
 /**
@@ -110,7 +111,7 @@ function cleanTechStack(value: unknown): string[] {
 export function sanitizeExternalJob(job: unknown, source: Pick<JobSource, "id" | "matches">): ExternalJob | null {
   if (!job || typeof job !== "object") return null;
   const j = job as Record<string, unknown>;
-  if (j.source !== source.id) return null;
+  if (!isExternalSourceId(j.source) || j.source !== source.id) return null;
   const url = canonicalJobUrl(j.url);
   if (!url) return null;
   try {
@@ -194,11 +195,11 @@ export function rowToJob(row: Raw | null | undefined): ExternalJobRow | null {
   const id = str(row.id);
   const url = str(row.url);
   const title = str(row.title);
-  const source = str(row.source);
-  if (!id || !url || !title || !source) return null;
+  const source = row.source;
+  if (!id || !url || !title || !isExternalSourceId(source)) return null;
   return {
     id,
-    source: source as ExternalSourceId,
+    source,
     sourceJobId: str(row.source_job_id) ?? url,
     url,
     title,
@@ -220,14 +221,15 @@ export function rowToRun(row: Raw | null | undefined): RunRow | null {
   if (!row) return null;
   const id = str(row.id);
   const userId = str(row.user_id);
-  const source = str(row.source);
+  const source = row.source;
   const status = str(row.status);
   const startedAt = str(row.started_at);
-  if (!id || !userId || !source || !startedAt || !status || !STATUSES.includes(status as RunStatus)) return null;
+  if (!id || !userId || !startedAt || !isExternalSourceId(source)) return null;
+  if (!status || !STATUSES.includes(status as RunStatus)) return null;
   return {
     id,
     userId,
-    source: source as ExternalSourceId,
+    source,
     keyword: str(row.keyword),
     url: str(row.url),
     apifyRunId: str(row.apify_run_id),

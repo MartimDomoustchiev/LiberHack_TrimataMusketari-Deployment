@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { ApifyError } from "@/lib/apify/client";
-import { emptyProfileFacts } from "@/lib/compat/contracts-shim";
+import { emptyProfileFacts } from "@/lib/linkedin/facts-types";
 import { runPdfImport, runUrlImport, type ImportDeps, type ImportResult, type PdfRead } from "@/lib/linkedin/import-flow";
 import { factsFromActorItems } from "@/lib/linkedin/parse";
 import type { ProfileFill } from "@/lib/linkedin/profile-fill";

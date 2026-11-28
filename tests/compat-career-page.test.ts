@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { careerEn } from "@/lib/i18n/career";
-import { emptyProfileFacts, normalizeSkill, type JobProfile, type ProfileFacts, type Requirement, type SkillKey } from "@/lib/compat/contracts-shim";
+import { emptyProfileFacts, type ProfileFacts } from "@/lib/linkedin/facts-types";
+import { normalizeSkill, type JobProfile, type Requirement, type SkillKey } from "@/lib/contracts";
 import type { SkillOrigin } from "@/lib/compat/levels-core";
 
 vi.mock("server-only", () => ({}));

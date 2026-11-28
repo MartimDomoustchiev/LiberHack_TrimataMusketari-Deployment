@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { emptyProfileFacts, type ProfileFacts } from "@/lib/compat/contracts-shim";
+import { emptyProfileFacts, type ProfileFacts } from "@/lib/linkedin/facts-types";
 import { cleanText, httpsUrlOrNull, isRecord, normKey, normaliseDate, rangeFromText, toCount, type Rec } from "@/lib/linkedin/sanitize";
 
 /**

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
 import { getOptionalUser } from "@/lib/session";
-import { isV3Enabled } from "@/lib/compat/contracts-shim";
+import { isV3Enabled } from "@/lib/contracts/flags";
 
 /**
  * The first checks of /career, in the layout on purpose. `loading.tsx` (next to this file) makes the page stream, and a

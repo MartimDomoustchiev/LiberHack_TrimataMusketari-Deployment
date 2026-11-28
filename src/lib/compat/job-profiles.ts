@@ -2,11 +2,13 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isNotReady, isUniqueViolation } from "@/lib/career/db";
-import type { JobLevel, JobProfile } from "@/lib/compat/contracts-shim";
-import { JOB_PROFILE_COLUMNS, cleanJobProfileInput, exactIlike, isUuid, jobProfileFromRow } from "@/lib/compat/job-profiles-core";
+import type { JobLevel, JobProfile } from "@/lib/contracts";
+import {
+  JOB_PROFILE_COLUMNS, cleanJobProfileInput, exactIlike, isUuid, jobProfileFromRow, jobProfileToRow,
+} from "@/lib/compat/job-profiles-core";
 
 /**
- * The cached `job_profiles` table (source, title, company, city, url unique, level, requirements jsonb).
+ * The `job_profiles` cache stores role and job details, requirements, and a unique URL where available.
  * It holds no personal data and any signed-in user may read it, but only server code writes it (service role).
  * Every function treats a missing table as "not ready yet" (null / empty) and never throws.
  * NOTE: `loadJobProfile` and `loadJobProfiles` read with the service role, so the CALLER decides who may see
@@ -37,7 +39,9 @@ async function saveByUrl(admin: SupabaseClient, clean: Omit<JobProfile, "id">, u
     const existing = jobProfileFromRow(data);
     if (existing) return existing;
   }
-  const { data, error } = await admin.from("job_profiles").upsert({ ...clean, url }, { onConflict: "url" }).select(JOB_PROFILE_COLUMNS).single();
+  const { data, error } = await admin.from("job_profiles")
+    .upsert(jobProfileToRow({ ...clean, url }), { onConflict: "url" })
+    .select(JOB_PROFILE_COLUMNS).single();
   if (error) {
     logFailure("upsert", error);
     return null;
@@ -50,8 +54,8 @@ async function findWithoutUrl(admin: SupabaseClient, clean: Omit<JobProfile, "id
   let q = admin
     .from("job_profiles")
     .select(JOB_PROFILE_COLUMNS)
-    .eq("source", clean.source)
-    .eq("level", clean.level)
+    .eq("job_source", clean.source)
+    .eq("job_level", clean.level)
     .is("url", null);
   // PostgREST reads "*" in like/ilike filters as a wildcard, and backslash escaping does not cover it, so a title with
   // a "*" (for example a typed dream "C* developer") is matched exactly instead of by pattern
@@ -104,7 +108,8 @@ async function saveWithoutUrl(admin: SupabaseClient, clean: Omit<JobProfile, "id
     return found.row;
   }
 
-  const { data, error } = await admin.from("job_profiles").insert(clean).select(JOB_PROFILE_COLUMNS).single();
+  const { data, error } = await admin.from("job_profiles")
+    .insert(jobProfileToRow(clean)).select(JOB_PROFILE_COLUMNS).single();
   if (!error) return jobProfileFromRow(data);
   if (isUniqueViolation(error)) return (await find()).row; // someone saved the same role a moment ago
   logFailure("insert", error);

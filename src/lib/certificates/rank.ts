@@ -1,4 +1,4 @@
-import { normalizeSkill, type SkillKey } from "@/lib/compat/contracts-shim";
+import { normalizeSkill, type SkillKey } from "@/lib/contracts";
 import { CERT_LEVELS, type Certificate } from "@/lib/certificates/schema";
 
 /**

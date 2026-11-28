@@ -5,7 +5,7 @@ import { hostMatches } from "@/lib/jobs/map-helpers";
 // The shared mapper's own rules, with a made-up site so no real source can hide a gap in it.
 
 const matches = (url: URL): boolean => hostMatches(url.hostname, "example.test");
-const site = { id: "dev_bg" as const, matches };
+const site = { id: "dev.bg" as const, matches };
 
 describe("fieldSpec", () => {
   it("tries a site's own names first and then the common ones, without repeats", () => {

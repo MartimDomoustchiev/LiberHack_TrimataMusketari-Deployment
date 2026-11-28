@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { handleRunGet, handleSearchPost, type ApiDeps } from "@/lib/jobs/api";
+import { fakeSites, makeJobsWorld } from "@/lib/jobs/fakes";
+import { loadExternalJobPage } from "@/lib/jobs/job-page";
+import { startLinkImport } from "@/lib/jobs/link-import";
 import { NotReadyError } from "@/lib/jobs/store";
 
 /**
@@ -44,8 +48,46 @@ beforeEach(() => {
   h.respond = () => ({});
 });
 
-const JOB = { id: "00000000-0000-4000-8000-0000000000aa", source: "dev_bg", source_job_id: "x", url: "https://dev.bg/x", title: "T", tech_stack: ["React"], fetched_at: "2026-11-28T10:00:00Z", job_profile_id: null };
-const RUN = { id: "00000000-0000-4000-8000-0000000000bb", user_id: "u1", source: "dev_bg", keyword: "k", url: null, apify_run_id: "r1", status: "done", result_ids: ["a"], error: null, started_at: "2026-11-28T10:00:00Z", finished_at: "2026-11-28T10:01:00Z" };
+const JOB = { id: "00000000-0000-4000-8000-0000000000aa", source: "dev.bg", source_job_id: "x", url: "https://dev.bg/x", title: "T", tech_stack: ["React"], fetched_at: "2026-11-28T10:00:00Z", job_profile_id: null };
+const RUN = { id: "00000000-0000-4000-8000-0000000000bb", user_id: "u1", source: "dev.bg", keyword: "k", url: null, apify_run_id: "r1", status: "done", result_ids: ["a"], error: null, started_at: "2026-11-28T10:00:00Z", finished_at: "2026-11-28T10:01:00Z" };
+
+describe.each(["PGRST205", "42P01"])("jobs schema unavailable (%s)", (code) => {
+  it.each(["external_jobs", "job_search_runs"])("degrades gracefully when %s is missing", async (table) => {
+    const world = makeJobsWorld([fakeSites().dev]);
+    const store = supabaseJobsStore();
+    const api: ApiDeps = {
+      run: { ...world.deps, store },
+      siteOrigin: "https://example.test",
+      ownListings: async () => [],
+      ownSiteName: "OneForAll",
+      loadLevels: async () => new Map(),
+    };
+    h.respond = (call) => {
+      if (call.table === table) return { error: { code } };
+      if (has(call, "maybeSingle")) {
+        return { data: call.table === "job_search_runs" ? { ...RUN, result_ids: [JOB.id] } : null };
+      }
+      if (has(call, "contains", "result_ids", [JOB.id])) return { data: [{ id: RUN.id }] };
+      return { data: [] };
+    };
+
+    const posted = await handleSearchPost({
+      origin: api.siteOrigin,
+      rawBody: JSON.stringify({ keyword: "developer" }),
+      userId: RUN.user_id,
+    }, api);
+    expect(posted).toEqual({ status: 503, body: { error: "not-ready", own: [] } });
+    expect(await handleRunGet({ id: RUN.id, userId: RUN.user_id }, api))
+      .toEqual({ status: 503, body: { error: "not-ready" } });
+    expect(await startLinkImport(api.run, {
+      userId: RUN.user_id,
+      rawLink: "https://dev.bg/company/example/jobads/developer",
+    })).toEqual({ ok: false, reason: "not-ready" });
+    expect(await loadExternalJobPage({ ...world.page, store }, { userId: RUN.user_id, jobId: JOB.id }))
+      .toEqual({ ok: false, reason: "not-ready" });
+    expect(world.apify.started).toEqual([]);
+  });
+});
 
 describe("who can see what", () => {
   it("userCanSeeJob asks only about THIS user's own runs and the job's id", async () => {
@@ -75,11 +117,11 @@ describe("who can see what", () => {
 
   it("the shared cache lookup is deliberately across all users, and only for finished runs of the same site and keyword", async () => {
     h.respond = () => ({ data: [RUN] });
-    const run = await supabaseJobsStore().findDoneRun("dev_bg", "k", "2026-11-28T05:00:00Z");
+    const run = await supabaseJobsStore().findDoneRun("dev.bg", "k", "2026-11-28T05:00:00Z");
     expect(run).toMatchObject({ id: RUN.id, userId: "u1", resultIds: ["a"] });
     const call = last();
     expect(call.ops.some(([m, a]) => m === "eq" && a[0] === "user_id")).toBe(false);
-    expect(has(call, "eq", "source", "dev_bg")).toBe(true);
+    expect(has(call, "eq", "source", "dev.bg")).toBe(true);
     expect(has(call, "eq", "keyword", "k")).toBe(true);
     expect(has(call, "eq", "status", "done")).toBe(true);
     expect(has(call, "gte", "finished_at", "2026-11-28T05:00:00Z")).toBe(true);
@@ -101,7 +143,7 @@ describe("who can see what", () => {
 describe("writing", () => {
   it("upserts ads by link, once per link, without job_profile_id, and maps ids back by link", async () => {
     h.respond = () => ({ data: [{ id: "id-b", url: "https://dev.bg/b" }, { id: "id-a", url: "https://dev.bg/a" }] }); // not in request order
-    const base = { source: "dev_bg" as const, sourceJobId: "1", title: "T", company: null, city: null, salaryText: null, postedAt: null, description: null, techStack: [] };
+    const base = { source: "dev.bg" as const, sourceJobId: "1", title: "T", company: null, city: null, salaryText: null, postedAt: null, description: null, techStack: [] };
     const saved = await supabaseJobsStore().upsertJobs(
       [
         { ...base, url: "https://dev.bg/a" },
@@ -138,7 +180,7 @@ describe("writing", () => {
 
   it("inserts a run with the column names of the plan", async () => {
     h.respond = () => ({ data: RUN });
-    const row = await supabaseJobsStore().insertRun({ userId: "u1", source: "dev_bg", keyword: "k", url: null, apifyRunId: null, status: "running", resultIds: [], error: null, startedAt: "t", finishedAt: null });
+    const row = await supabaseJobsStore().insertRun({ userId: "u1", source: "dev.bg", keyword: "k", url: null, apifyRunId: null, status: "running", resultIds: [], error: null, startedAt: "t", finishedAt: null });
     expect(row.id).toBe(RUN.id);
     const insert = last().ops.find(([m]) => m === "insert")!;
     expect(Object.keys(insert[1][0] as object).sort()).toEqual(["apify_run_id", "error", "finished_at", "keyword", "result_ids", "source", "started_at", "status", "url", "user_id"]);
@@ -189,7 +231,7 @@ describe("errors", () => {
 
   it("any other database error is a plain error that carries only the code, never the message or the data sent", async () => {
     h.respond = () => ({ error: { code: "XX000", message: "duplicate key value violates unique constraint ... (user-secret@example.com)" } });
-    const err = await supabaseJobsStore().insertRun({ userId: "u1", source: "dev_bg", keyword: "k", url: null, apifyRunId: null, status: "running", resultIds: [], error: null, startedAt: "t", finishedAt: null }).catch((e) => e);
+    const err = await supabaseJobsStore().insertRun({ userId: "u1", source: "dev.bg", keyword: "k", url: null, apifyRunId: null, status: "running", resultIds: [], error: null, startedAt: "t", finishedAt: null }).catch((e) => e);
     expect(err).toBeInstanceOf(Error);
     expect(err).not.toBeInstanceOf(NotReadyError);
     expect(err.message).toContain("XX000");

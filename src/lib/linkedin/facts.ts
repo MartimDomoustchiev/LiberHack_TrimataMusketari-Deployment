@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { emptyProfileFacts, type ProfileFacts } from "@/lib/compat/contracts-shim";
+import { emptyProfileFacts, type ProfileFacts } from "@/lib/linkedin/facts-types";
 import { isNotReady } from "@/lib/career/db";
 import { cooldownHoursLeft } from "@/lib/linkedin/limits";
 import { factsCounts, hasUsefulFacts, parseStoredFacts, substanceCount, type FactsCounts } from "@/lib/linkedin/parse";
@@ -41,9 +41,7 @@ async function newestRow(supabase: SupabaseClient, userId: string, columns: stri
  * projects. Martin's CV reads it. Empty when there is no import, when the table is missing, or when the stored data
  * does not validate; never throws (a read that fails for another reason is logged with its error code only).
  *
- * SIGNATURE: `(supabase, userId)`, as the foundation's placeholder defines it and as src/app/career/page.tsx already
- * calls it. PARALLEL_PLAN.md section 2 writes `getProfileFacts(userId)`; Martin's CV must pass a Supabase client (the
- * signed-in user's own: RLS then also limits the read to their row) as the first argument.
+ * The career page and the CV adapter pass the signed-in user's RLS client and id.
  */
 export async function getProfileFacts(supabase: SupabaseClient, userId: string): Promise<ProfileFacts> {
   const result = await newestRow(supabase, userId, "facts");

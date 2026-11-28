@@ -16,7 +16,7 @@
  * from PARALLEL_PLAN.md DEN-6; the documented names are tried first, then plausible alternatives, and anything
  * unknown counts as empty. The Day 0 run with a real actor must confirm them (see the fixtures' `_comment`).
  */
-import type { ExternalJob } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
 import type { JobSource } from "@/lib/jobs/source";
 import {
   MAX_DESCRIPTION_LENGTH,

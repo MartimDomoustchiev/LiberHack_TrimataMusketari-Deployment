@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isNotReady, isUniqueViolation } from "@/lib/career/db";
-import type { JobProfile } from "@/lib/compat/contracts-shim";
+import type { JobProfile } from "@/lib/contracts";
 import { isUuid } from "@/lib/compat/job-profiles-core";
 import { loadJobProfiles } from "@/lib/compat/job-profiles";
 import { selectOwnRoles } from "@/lib/career/interests-core";
@@ -35,8 +35,6 @@ export async function markRoleInterest(userId: string, jobProfileId: string, kin
       return error;
     };
 
-    // limit(1), not maybeSingle(): job_interests has no unique key, and two rows for one role (a race) would make
-    // maybeSingle() fail every time after that
     const { data: found, error: readError } = await admin
       .from("job_interests")
       .select("liked_at")

@@ -1,5 +1,5 @@
 import { Check } from "lucide-react";
-import type { Compat } from "@/lib/compat/contracts-shim";
+import type { Compat } from "@/lib/contracts";
 import { compatBg, compatEn } from "@/lib/i18n/career/compat";
 import type { Lang } from "@/lib/i18n/dictionaries";
 

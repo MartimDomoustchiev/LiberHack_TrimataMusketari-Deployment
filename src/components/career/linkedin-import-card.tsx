@@ -1,4 +1,4 @@
-import { isV3Enabled } from "@/lib/compat/contracts-shim";
+import { isV3Enabled } from "@/lib/contracts/flags";
 import { getCareerT } from "@/lib/career/t";
 import { formatDate } from "@/lib/i18n/server";
 import { loadImportSummary } from "@/lib/linkedin/facts";

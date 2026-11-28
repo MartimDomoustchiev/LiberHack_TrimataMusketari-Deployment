@@ -1,4 +1,4 @@
-import type { SkillKey } from "@/lib/compat/contracts-shim";
+import type { SkillKey } from "@/lib/contracts";
 import { toExternalCard, toListingCard, type JobCardData, type ListingLike } from "@/lib/jobs/cards";
 import { normalizeKeyword } from "@/lib/jobs/keyword";
 import { advanceRun } from "@/lib/jobs/runs";

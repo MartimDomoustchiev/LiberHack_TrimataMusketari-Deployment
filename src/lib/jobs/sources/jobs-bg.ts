@@ -27,7 +27,7 @@ const SPEC = fieldSpec({
 });
 
 export const jobsBg: JobSource = {
-  id: "jobs_bg",
+  id: "jobs.bg",
   name: "jobs.bg",
   /**
    * DO NOT REMOVE OR WEAKEN: this source stays OFF until the team agrees. The actor reaches jobs.bg through Bright
@@ -56,5 +56,5 @@ export const jobsBg: JobSource = {
    */
   urlInput: () => null,
 
-  toExternalJob: (item) => buildExternalJob({ id: "jobs_bg", matches }, item, SPEC),
+  toExternalJob: (item) => buildExternalJob({ id: "jobs.bg", matches }, item, SPEC),
 };

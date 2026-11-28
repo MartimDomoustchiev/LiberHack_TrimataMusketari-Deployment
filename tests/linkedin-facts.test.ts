@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { emptyProfileFacts } from "@/lib/compat/contracts-shim";
+import { emptyProfileFacts } from "@/lib/linkedin/facts-types";
 import { getProfileFacts, loadImportSummary, readLastImport } from "@/lib/linkedin/facts";
 import { factsFromActorItems } from "@/lib/linkedin/parse";
 

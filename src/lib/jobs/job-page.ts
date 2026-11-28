@@ -1,10 +1,11 @@
 import { compatibility, hasRequirements } from "@/lib/compat/engine";
-import type { Compat, ExternalSourceId, JobLevel, JobProfile, Requirement } from "@/lib/compat/contracts-shim";
+import type { Compat, JobLevel, JobProfile, Requirement } from "@/lib/contracts";
+import type { ExternalSourceId } from "@/lib/jobs/types";
 import { requirementsFromTechStack, sanitizeRequirements } from "@/lib/compat/requirements-core";
 import { inferLevel } from "@/lib/jobs/level";
 import { MAX_AI_TEXT } from "@/lib/jobs/pasted";
 import { errorKind } from "@/lib/jobs/runs";
-import { NotReadyError } from "@/lib/jobs/store";
+import { NotReadyError, rethrowNotReady } from "@/lib/jobs/store";
 import type { ExternalJobRow, PageDeps } from "@/lib/jobs/types";
 import { isUuid, safeHttpsUrl } from "@/lib/jobs/urls";
 
@@ -81,11 +82,21 @@ async function requirementsFor(deps: PageDeps, job: ExternalJobRow): Promise<{ r
   let profileId = knownProfileId;
   if (requirements.length > 0) {
     const saved = await deps
-      .saveJobProfile({ source: job.source, title: job.title, company: job.company, city: job.city, url: job.url, level, requirements })
+      .saveJobProfile({
+        source: "external",
+        title: job.title,
+        company: job.company,
+        city: job.city,
+        url: job.url,
+        level,
+        requirements,
+      })
       .catch(() => null);
     if (saved) {
       profileId = saved.id;
-      if (job.jobProfileId !== saved.id) await deps.store.setJobProfileId(job.id, saved.id).catch(() => undefined);
+      if (job.jobProfileId !== saved.id) {
+        await deps.store.setJobProfileId(job.id, saved.id).catch(rethrowNotReady);
+      }
     }
   }
   return { requirements, profileId };

@@ -1,4 +1,4 @@
-import type { JobLevel } from "@/lib/compat/contracts-shim";
+import type { JobLevel } from "@/lib/contracts";
 
 /**
  * The level a job asks for, guessed from its title (Bulgarian and English words). A guess, used for the minimum

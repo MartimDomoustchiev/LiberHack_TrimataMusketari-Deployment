@@ -12,7 +12,7 @@ import {
 } from "@/lib/jobs/limits";
 import { errorKind } from "@/lib/jobs/runs";
 import type { JobSource } from "@/lib/jobs/source";
-import { NotReadyError } from "@/lib/jobs/store";
+import { NotReadyError, rethrowNotReady } from "@/lib/jobs/store";
 import { MAX_LINK_LENGTH } from "@/lib/jobs/urls";
 import type { RunDeps, SourceDeps } from "@/lib/jobs/types";
 
@@ -94,25 +94,28 @@ export async function startLinkImport(deps: RunDeps, input: { userId: string; ra
     if (!userMayImportLink(linkStarts.length)) return { ok: false, reason: "limit" };
     if (remainingRuns(deps.maxRunsPerDay, countDistinctRuns(apifyRunIds)) < 1) return { ok: false, reason: "busy" };
 
-    // housekeeping, like a search does: ads older than 30 days go. It never blocks or fails an import.
-    await deps.store.deleteJobsFetchedBefore(new Date(nowMs - JOB_RETENTION_DAYS * DAY_MS).toISOString()).catch(() => undefined);
+    const expiredBefore = new Date(nowMs - JOB_RETENTION_DAYS * DAY_MS).toISOString();
+    await deps.store.deleteJobsFetchedBefore(expiredBefore).catch(rethrowNotReady);
 
     // the row first, then the run (see search.ts)
     const row = await deps.store.insertRun({ ...base, apifyRunId: null, status: "running", resultIds: [], error: null, finishedAt: null });
     // and look again with our own row counted: parallel requests must not all get through the checks above
     const [startsNow, commitments] = await Promise.all([deps.store.listLinkRunStarts(userId, dayAgo), deps.store.runCommitments(dayAgo)]);
     const refuse = async (reason: "limit" | "busy"): Promise<StartLinkResult> => {
-      await deps.store.deleteRuns(userId, [row.id]).catch(() => undefined);
+      await deps.store.deleteRuns(userId, [row.id]).catch(rethrowNotReady);
       return { ok: false, reason };
     };
-    if (!linkWithinLimit(startsNow, row.id)) return refuse("limit");
-    if (!allowedStarts(commitments, [row.id], deps.maxRunsPerDay, nowMs).has(row.id)) return refuse("busy");
+    if (!linkWithinLimit(startsNow, row.id)) return await refuse("limit");
+    const allowed = allowedStarts(commitments, [row.id], deps.maxRunsPerDay, nowMs);
+    if (!allowed.has(row.id)) return await refuse("busy");
     try {
       const run = await deps.apify.startRun(source.actor, parsed.input, { maxItems: 1, timeoutSecs: LINK_TIMEOUT_SECS });
       await deps.store.updateRun(row.id, { apifyRunId: run.id }, true);
     } catch (err) {
+      if (err instanceof NotReadyError) throw err;
       console.error("link import: could not start a run:", source.id, errorKind(err));
-      await deps.store.updateRun(row.id, { status: "failed", error: "start-failed", finishedAt: nowIso }, true).catch(() => undefined);
+      const patch = { status: "failed" as const, error: "start-failed", finishedAt: nowIso };
+      await deps.store.updateRun(row.id, patch, true).catch(rethrowNotReady);
       return { ok: false, reason: "paste" };
     }
     return { ok: true, kind: "polling", runId: row.id };

@@ -8,7 +8,7 @@ import { CareerCard } from "@/components/career/career-card";
 import { CareerChosen } from "@/components/career/career-chosen";
 import { CareerDreamForm } from "@/components/career/career-dream-form";
 import { buildCareerCards, rankCareers } from "@/lib/career/careers-core";
-import { normalizeSkill, type SkillKey } from "@/lib/compat/contracts-shim";
+import { normalizeSkill, type SkillKey } from "@/lib/contracts";
 import { careerBg, careerEn } from "@/lib/i18n/career";
 
 const k = normalizeSkill;

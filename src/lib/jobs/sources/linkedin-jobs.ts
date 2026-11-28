@@ -65,7 +65,7 @@ const SPEC = fieldSpec({
 });
 
 export const linkedinJobs: JobSource = {
-  id: "linkedin_jobs",
+  id: "linkedin.com",
   name: "LinkedIn",
   actor: "bebity/linkedin-jobs-scraper",
   matches,
@@ -92,5 +92,5 @@ export const linkedinJobs: JobSource = {
     return { startUrls: [{ url: canonical }], maxRowsPerUrl: 1 };
   },
 
-  toExternalJob: (item) => buildExternalJob({ id: "linkedin_jobs", matches }, item, SPEC),
+  toExternalJob: (item) => buildExternalJob({ id: "linkedin.com", matches }, item, SPEC),
 };

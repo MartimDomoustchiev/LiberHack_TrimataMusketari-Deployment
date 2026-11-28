@@ -6,12 +6,12 @@ vi.mock("server-only", () => ({}));
 import { loadSkillLevels, loadSkillProfile } from "@/lib/compat/levels";
 import { DECLARED_SKILL_LEVEL, buildSkillProfile, evidenceFromRows } from "@/lib/compat/levels-core";
 import { compatibility } from "@/lib/compat/engine";
-import { EVIDENCE_LEVEL, normalizeSkill, type JobProfile, type SkillEvidence } from "@/lib/compat/contracts-shim";
+import { EVIDENCE_LEVEL, normalizeSkill, type JobProfile, type SkillEvidence } from "@/lib/contracts";
 
 const k = normalizeSkill;
 const USER = "11111111-1111-4111-8111-111111111111";
 const req = (skill: string, weight: 1 | 2 | 3, minLevel: number) => ({ skill: k(skill), label: skill, weight, minLevel });
-const job: Pick<JobProfile, "requirements"> = { requirements: [req("react", 3, 50), req("sql", 3, 50)] };
+const job: Pick<JobProfile, "requirements"> = { requirements: [req("react", 3, 50), req("UI Design", 3, 50)] };
 
 describe("buildSkillProfile", () => {
   it("scores achievement skills as achievements and declared skills lower, and the highest level wins", () => {
@@ -49,7 +49,7 @@ describe("buildSkillProfile", () => {
   it("refuses skill names that are properties of Object, so a declared 'constructor' is not a skill", () => {
     const { levels } = buildSkillProfile({ evidence: [], achievementSkills: ["constructor", "__proto__"], declaredSkills: ["constructor"] });
     for (const key of levels.keys()) expect(typeof key).toBe("string");
-    expect(evidenceFromRows([{ skill: "constructor", level: 60, source: "lesson" }]).every((e) => typeof e.skill === "string")).toBe(true);
+    expect(evidenceFromRows([{ skill: "constructor", skill_level: 60, evidence_source: "lesson" }]).every((e) => typeof e.skill === "string")).toBe(true);
   });
 
   it("drops empty and absurdly long skill names", () => {
@@ -61,11 +61,11 @@ describe("buildSkillProfile", () => {
 describe("evidenceFromRows", () => {
   it("keeps good rows and drops bad skills, levels and sources", () => {
     const rows = [
-      { skill: "SQL", level: 60, source: "exercise", ref_id: "abc" },
-      { skill: "css", level: "45", source: "lesson", ref_id: null },
-      { skill: 42, level: 50, source: "lesson" },
-      { skill: "git", level: "high", source: "lesson" },
-      { skill: "docker", level: 50, source: "made-up" },
+      { skill: "SQL", skill_level: 60, evidence_source: "exercise", ref_id: "abc" },
+      { skill: "css", skill_level: "45", evidence_source: "lesson", ref_id: null },
+      { skill: 42, skill_level: 50, evidence_source: "lesson" },
+      { skill: "git", skill_level: "high", evidence_source: "lesson" },
+      { skill: "docker", skill_level: 50, evidence_source: "made-up" },
       null,
       "junk",
     ];
@@ -80,7 +80,7 @@ describe("evidenceFromRows", () => {
 describe("loadSkillLevels", () => {
   it("asks only for the user's own rows", async () => {
     const { client, log } = fakeSupabase({
-      skill_evidence: { data: [{ skill: "react", level: 60, source: "exercise", ref_id: null }] },
+      skill_evidence: { data: [{ skill: "react", skill_level: 60, evidence_source: "exercise", ref_id: null }] },
       profiles: { data: { declared_skills: ["Figma"], skills: ["Figma"] } },
       achievements: { data: [{ skills: ["SQL"] }] },
     });
@@ -98,7 +98,8 @@ describe("loadSkillLevels", () => {
     const { client, log } = fakeSupabase({ skill_evidence: { data: [] }, profiles: { data: null }, achievements: { data: [] } });
     await loadSkillLevels(client, USER);
     const read = log.find((q) => q.table === "skill_evidence");
-    expect(read?.order).toEqual([["level", false]]);
+    expect(read?.columns).toBe("skill, skill_level, evidence_source, ref_id");
+    expect(read?.order).toEqual([["skill_level", false]]);
     expect(read?.limit).toBe(2000);
   });
 
@@ -142,15 +143,15 @@ describe("loadSkillLevels", () => {
     });
 
     const first = compatibility(await loadSkillLevels(client, USER), job);
-    expect(first.gaps.map((g) => g.skill)).toContain(k("sql"));
+    expect(first.gaps.map((g) => g.skill)).toContain(k("ui-design"));
 
-    // the user finishes an exercise on SQL: a new skill_evidence row (exercise = 60)
-    const exercise: SkillEvidence = { skill: k("sql"), level: EVIDENCE_LEVEL.exercise, source: "exercise", refId: "lesson-1" };
-    evidence.push({ skill: exercise.skill, level: exercise.level, source: exercise.source, ref_id: exercise.refId });
+    // the user finishes an exercise on UI Design: a new skill_evidence row (exercise = 60)
+    const exercise: SkillEvidence = { skill: k("UI Design"), level: EVIDENCE_LEVEL.exercise, source: "exercise", refId: "lesson-1" };
+    evidence.push({ skill: exercise.skill, skill_level: exercise.level, evidence_source: exercise.source, ref_id: exercise.refId });
 
     const second = compatibility(await loadSkillLevels(client, USER), job);
     expect(second.percent).toBeGreaterThan(first.percent);
-    expect(second.gaps.map((g) => g.skill)).not.toContain(k("sql"));
-    expect(second.strengths.map((s) => s.skill)).toContain(k("sql"));
+    expect(second.gaps.map((g) => g.skill)).not.toContain(k("ui-design"));
+    expect(second.strengths.map((s) => s.skill)).toContain(k("ui-design"));
   });
 });

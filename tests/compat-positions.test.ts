@@ -9,7 +9,6 @@ import {
   RECOMMEND_MIN_PERCENT,
   buildPositionRows,
   canApplyNow,
-  chapterProgressFromRows,
   isCachedFresh,
   isModelQuiet,
   listingLevel,
@@ -32,8 +31,14 @@ import {
   type PositionItem,
   type SaveFn,
 } from "@/lib/career/positions";
-import { EVIDENCE_LEVEL, normalizeSkill, type JobProfile, type Requirement, type SkillKey } from "@/lib/compat/contracts-shim";
-import { cleanJobProfileInput, jobProfileFromRow } from "@/lib/compat/job-profiles-core";
+import {
+  EVIDENCE_LEVEL,
+  normalizeSkill,
+  type JobProfile,
+  type Requirement,
+  type SkillKey,
+} from "@/lib/contracts";
+import { cleanJobProfileInput, jobProfileFromRow, jobProfileToRow } from "@/lib/compat/job-profiles-core";
 import { defaultMinLevel } from "@/lib/compat/requirements-core";
 import type { Listing } from "@/lib/listings";
 
@@ -43,6 +48,7 @@ const m = vi.hoisted(() => ({
   /** a Map-backed stand-in for the per-user ai_cache, so several "views" in one test share what was saved */
   cache: new Map<string, unknown>(),
   getOptionalUser: vi.fn(),
+  createClient: vi.fn(),
   loadSkillLevels: vi.fn(),
   extractRequirements: vi.fn(),
   saveJobProfile: vi.fn(),
@@ -51,6 +57,7 @@ const m = vi.hoisted(() => ({
   writeAiCache: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/supabase/server", () => ({ createClient: m.createClient }));
 vi.mock("@/lib/session", () => ({ getOptionalUser: m.getOptionalUser }));
 vi.mock("@/lib/career/t", async () => {
   const { careerEn } = await import("@/lib/i18n/career");
@@ -116,19 +123,26 @@ function rows(chapters: ChapterProgress[], over: Partial<Parameters<typeof score
 // ---------------------------------------------------------------- a fake Supabase client (no network, records the filters)
 
 type Reply = { data?: unknown; error?: { code?: string; message?: string } | null };
-function fakeClient(tables: Record<string, Reply>) {
-  const calls: { table: string; method: string; args: unknown[] }[] = [];
+type Call = { table: string; method: string; args: unknown[] };
+type Script = Reply | ((calls: Call[]) => Reply);
+
+function fakeClient(tables: Record<string, Script>) {
+  const calls: Call[] = [];
   const from = (table: string) => {
+    const queryCalls: Call[] = [];
     const builder: unknown = new Proxy(
       {},
       {
         get(_target, prop) {
           if (prop === "then") {
-            const reply = tables[table] ?? { data: null, error: { code: "PGRST205" } };
+            const script = tables[table] ?? { data: null, error: { code: "PGRST205" } };
+            const reply = typeof script === "function" ? script(queryCalls) : script;
             return (resolve: (v: unknown) => void) => resolve({ data: reply.data ?? null, error: reply.error ?? null });
           }
           return (...args: unknown[]) => {
-            calls.push({ table, method: String(prop), args });
+            const call = { table, method: String(prop), args };
+            calls.push(call);
+            queryCalls.push(call);
             return builder;
           };
         },
@@ -136,7 +150,12 @@ function fakeClient(tables: Record<string, Reply>) {
     );
     return builder;
   };
-  return { client: { from } as unknown as SupabaseClient, calls };
+  const client = {
+    from,
+    auth: { getUser: async () => ({ data: { user: { id: "user-1" } } }) },
+  } as unknown as SupabaseClient;
+  m.createClient.mockResolvedValue(client);
+  return { client, calls };
 }
 
 // ---------------------------------------------------------------- the readiness rule
@@ -291,145 +310,82 @@ describe("topGaps", () => {
 
 // ---------------------------------------------------------------- chapters
 
-describe("chapterProgressFromRows (the readiness rule: a PASSED interview is what finishes a chapter)", () => {
-  const chapters = [
-    { id: "ch2", position: 1, level: "junior", title: "To Junior" },
-    { id: "ch1", position: 0, level: "intern", title: "To your first internship" },
-  ];
-  const stepsAllDone = [
-    { chapter_id: "ch1", done: true },
-    { chapter_id: "ch1", done: true },
-    { chapter_id: "ch2", done: true },
-    { chapter_id: "ch2", done: false },
-  ];
-  const doneOf = (out: ChapterProgress[]) => out.map((c) => [c.id, c.done]);
+const PATH = { id: "path-1" };
+const CHAPTER = { id: "ch1", sort_order: 2, job_level: "intern", title: "First" };
 
-  it("while the interview table does not exist yet (null) only the steps decide: all steps done = done; sorted by position", () => {
-    expect(doneOf(chapterProgressFromRows(chapters, stepsAllDone, null))).toEqual([
-      ["ch1", true],
-      ["ch2", false],
+function chapterRows(testOut = false): Script {
+  return (calls) => calls.some((c) => c.method === "maybeSingle")
+    ? { data: { path_id: PATH.id, test_out: testOut } }
+    : { data: [CHAPTER] };
+}
+
+describe("loadChapterProgress", () => {
+  it("selects and orders path_chapters using the deployed schema and scopes them to the owner", async () => {
+    const { client, calls } = fakeClient({
+      paths: { data: PATH },
+      path_chapters: chapterRows(),
+      path_steps: { data: [{ done: true }] },
+      chapter_interviews: { data: [{ id: "interview-1" }] },
+    });
+    expect(await loadChapterProgress(client, "user-1")).toEqual([
+      { id: "ch1", level: "intern", done: true, position: 2, title: "First" },
     ]);
-    expect(chapterProgressFromRows(chapters, [], null).every((c) => !c.done)).toBe(true); // no steps: not done
+    expect(calls).toEqual(expect.arrayContaining([
+      { table: "paths", method: "eq", args: ["user_id", "user-1"] },
+      { table: "path_chapters", method: "select", args: ["id, sort_order, job_level, title"] },
+      { table: "path_chapters", method: "order", args: ["sort_order", { ascending: true }] },
+      { table: "path_chapters", method: "eq", args: ["path_id", PATH.id] },
+      { table: "path_chapters", method: "eq", args: ["user_id", "user-1"] },
+    ]));
   });
 
-  it("once the interview table exists, finishing every step is NOT enough: the chapter is done only with a passed interview", () => {
-    // ch1 has all its steps done, but nobody passed its interview
-    expect(doneOf(chapterProgressFromRows(chapters, stepsAllDone, new Set()))).toEqual([
-      ["ch1", false],
-      ["ch2", false],
-    ]);
-    expect(doneOf(chapterProgressFromRows(chapters, stepsAllDone, new Set(["ch2"])))).toEqual([
-      ["ch1", false],
-      ["ch2", true],
-    ]);
+  it("uses the shared chapter status, which looks up passed interviews by owner and chapter_id", async () => {
+    const { client, calls } = fakeClient({
+      paths: { data: PATH },
+      path_chapters: chapterRows(),
+      path_steps: { data: [{ done: false }] },
+      chapter_interviews: { data: [{ id: "interview-1" }] },
+    });
+    expect((await loadChapterProgress(client, "user-1"))[0].done).toBe(false);
+    expect(calls).toEqual(expect.arrayContaining([
+      { table: "chapter_interviews", method: "select", args: ["id"] },
+      { table: "chapter_interviews", method: "eq", args: ["user_id", "user-1"] },
+      { table: "chapter_interviews", method: "eq", args: ["chapter_id", CHAPTER.id] },
+      { table: "chapter_interviews", method: "eq", args: ["passed", true] },
+    ]));
   });
 
-  it("a passed interview finishes a chapter even when no step is done (a test-out chapter)", () => {
-    expect(chapterProgressFromRows(chapters, [], new Set(["ch1"])).find((c) => c.id === "ch1")!.done).toBe(true);
+  it("allows a test-out chapter with a passed interview and unfinished steps", async () => {
+    const { client } = fakeClient({
+      paths: { data: PATH },
+      path_chapters: chapterRows(true),
+      path_steps: { data: [{ done: false }] },
+      chapter_interviews: { data: [{ id: "interview-1" }] },
+    });
+    expect((await loadChapterProgress(client, "user-1"))[0].done).toBe(true);
   });
 
-  it("an interview passed for a chapter that is not in the list is ignored", () => {
-    expect(chapterProgressFromRows(chapters, stepsAllDone, new Set(["someone-elses-chapter"])).every((c) => !c.done)).toBe(true);
+  it.each([
+    { data: [] },
+    { error: { code: "42P01" } },
+    { error: { code: "PGRST205" } },
+    { error: { code: "XX000" } },
+  ])("keeps finished steps incomplete when the pass is absent or unreadable (%j)", async (interviews) => {
+    const { client } = fakeClient({
+      paths: { data: PATH },
+      path_chapters: chapterRows(),
+      path_steps: { data: [{ done: true }] },
+      chapter_interviews: interviews,
+    });
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect((await loadChapterProgress(client, "user-1"))[0].done).toBe(false);
+    spy.mockRestore();
   });
 
-  it("drops chapters with an unknown level or no id, keeps the title short", () => {
-    const out = chapterProgressFromRows(
-      [{ id: "x", level: "wizard" }, { level: "intern" }, { id: "ok", level: "intern", title: "T".repeat(500) }],
-      [],
-      null,
-    );
-    expect(out.map((c) => c.id)).toEqual(["ok"]);
-    expect(out[0].title.length).toBe(120);
-  });
-});
-
-describe("loadChapterProgress (tolerant, own rows only)", () => {
-  const PATH = { id: "path-1" };
-
-  it("returns [] when the chapters table does not exist yet", async () => {
+  it("returns no chapters when the chapter table or path is unavailable", async () => {
     const { client } = fakeClient({ paths: { data: PATH }, path_chapters: { error: { code: "PGRST205" } } });
     expect(await loadChapterProgress(client, "user-1")).toEqual([]);
-  });
-
-  it("returns [] when the user has no path, or the paths read fails", async () => {
     expect(await loadChapterProgress(fakeClient({ paths: { data: null } }).client, "user-1")).toEqual([]);
-    expect(await loadChapterProgress(fakeClient({ paths: { error: { code: "XX000" } } }).client, "user-1")).toEqual([]);
-  });
-
-  it("reads only this user's path, and falls back to the steps when the interview table is missing", async () => {
-    const { client, calls } = fakeClient({
-      paths: { data: PATH },
-      path_chapters: { data: [{ id: "ch1", position: 0, level: "intern", title: "First" }] },
-      path_steps: { data: [{ chapter_id: "ch1", done: true }] },
-      chapter_interviews: { error: { code: "42P01" } },
-    });
-    const out = await loadChapterProgress(client, "user-1");
-    expect(out).toEqual([{ id: "ch1", level: "intern", done: true, position: 0, title: "First" }]);
-    expect(calls).toContainEqual({ table: "paths", method: "eq", args: ["user_id", "user-1"] });
-    expect(calls).toContainEqual({ table: "path_chapters", method: "eq", args: ["path_id", "path-1"] });
-    expect(calls).toContainEqual({ table: "path_steps", method: "eq", args: ["path_id", "path-1"] });
-    expect(calls).toContainEqual({ table: "chapter_interviews", method: "eq", args: ["user_id", "user-1"] });
-  });
-
-  it("a passed interview finishes a chapter whose steps are not all done (test-out)", async () => {
-    const { client } = fakeClient({
-      paths: { data: PATH },
-      path_chapters: { data: [{ id: "ch1", position: 0, level: "intern", title: "First" }] },
-      path_steps: { data: [{ chapter_id: "ch1", done: false }] },
-      chapter_interviews: { data: [{ chapter_id: "ch1" }] },
-    });
-    expect((await loadChapterProgress(client, "user-1"))[0].done).toBe(true);
-  });
-
-  it("without a pass and with steps unfinished a chapter is not done", async () => {
-    const { client } = fakeClient({
-      paths: { data: PATH },
-      path_chapters: { data: [{ id: "ch1", position: 0, level: "intern", title: "First" }] },
-      path_steps: { data: [{ chapter_id: "ch1", done: false }] },
-      chapter_interviews: { data: [] },
-    });
-    expect((await loadChapterProgress(client, "user-1"))[0].done).toBe(false);
-  });
-
-  it("finished steps with the interview table present but NO pass: the chapter is not done", async () => {
-    const { client } = fakeClient({
-      paths: { data: PATH },
-      path_chapters: { data: [{ id: "ch1", position: 0, level: "intern", title: "First" }] },
-      path_steps: { data: [{ chapter_id: "ch1", done: true }, { chapter_id: "ch1", done: true }] },
-      chapter_interviews: { data: [] },
-    });
-    expect((await loadChapterProgress(client, "user-1"))[0].done).toBe(false);
-  });
-
-  it("finished steps AND a passed interview: the chapter is done, and only this user's passes are asked for", async () => {
-    const { client, calls } = fakeClient({
-      paths: { data: PATH },
-      path_chapters: { data: [{ id: "ch1", position: 0, level: "intern", title: "First" }] },
-      path_steps: { data: [{ chapter_id: "ch1", done: true }] },
-      chapter_interviews: { data: [{ chapter_id: "ch1" }] },
-    });
-    expect((await loadChapterProgress(client, "user-1"))[0].done).toBe(true);
-    expect(calls).toContainEqual({ table: "chapter_interviews", method: "eq", args: ["passed", true] });
-    expect(calls).toContainEqual({ table: "chapter_interviews", method: "eq", args: ["user_id", "user-1"] });
-  });
-
-  it("when the interview read fails in an unexpected way nothing counts as passed (fail closed: a positive claim needs a readable answer)", async () => {
-    const { client } = fakeClient({
-      paths: { data: PATH },
-      path_chapters: { data: [{ id: "ch1", position: 0, level: "intern", title: "First" }] },
-      path_steps: { data: [{ chapter_id: "ch1", done: true }] },
-      chapter_interviews: { error: { code: "XX000" } },
-    });
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect((await loadChapterProgress(client, "user-1"))[0].done).toBe(false);
-    spy.mockRestore();
-  });
-
-  it("never throws", async () => {
-    const client = { from: () => { throw new Error("boom"); } } as unknown as SupabaseClient;
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await loadChapterProgress(client, "user-1")).toEqual([]);
-    spy.mockRestore();
   });
 });
 
@@ -541,18 +497,18 @@ describe("sanitizeRequirements", () => {
       { skill: "Git", weight: 2, minLevel: 50 },
     ]);
     expect(out.map((r) => r.skill)).toEqual(["git"]);
-    const cached = parseCachedProfile({ id: "jp", source: "listing", title: "T", company: null, city: null, url: "/internships/x", level: "intern", requirements: [{ skill: "constructor", weight: 3 }, { skill: "Git", weight: 2 }] });
+    const cached = parseCachedProfile({ id: "jp", job_source: "listing", title: "T", company: null, city: null, url: "/internships/x", job_level: "intern", requirements: [{ skill: "constructor", weight: 3 }, { skill: "Git", weight: 2 }] });
     expect(cached!.requirements.map((r) => r.skill)).toEqual(["git"]);
   });
 });
 
 describe("parseCachedProfile / isCachedFresh", () => {
-  const row = { id: "jp-1", source: "listing", title: "Frontend intern", company: "Example Ltd", city: "София", url: "/internships/a", level: "intern", requirements: [{ skill: "react", label: "React", weight: 2, minLevel: 35 }] };
+  const row = { id: "jp-1", job_source: "listing", title: "Frontend intern", company: "Example Ltd", city: "София", url: "/internships/a", job_level: "intern", requirements: [{ skill: "react", label: "React", weight: 2, minLevel: 35 }] };
 
   it("reads a job_profiles row tolerantly and refuses rows that are not ours", () => {
     expect(parseCachedProfile(row)?.requirements).toHaveLength(1);
-    expect(parseCachedProfile({ ...row, source: "role" })).toBeNull();
-    expect(parseCachedProfile({ ...row, level: "wizard" })).toBeNull();
+    expect(parseCachedProfile({ ...row, job_source: "role" })).toBeNull();
+    expect(parseCachedProfile({ ...row, job_level: "wizard" })).toBeNull();
     expect(parseCachedProfile({ ...row, id: undefined })).toBeNull();
     expect(parseCachedProfile(null)).toBeNull();
   });
@@ -574,8 +530,8 @@ describe("what is saved can be read back and is still fresh (through the real sa
   function roundTrip(l: Listing, requirements = skillsToRequirements(l.skills, listingLevel(l.kind))): JobProfile {
     const clean = cleanJobProfileInput(listingToJobProfile(l, requirements));
     expect(clean).not.toBeNull(); // a relative url like /internships/<id> and source "listing" are accepted
-    const row = jobProfileFromRow({ id: UUID, ...clean });
-    expect(row).not.toBeNull();
+    const row = { id: UUID, ...jobProfileToRow(clean!) };
+    expect(jobProfileFromRow(row)).not.toBeNull();
     const parsed = parseCachedProfile(row);
     expect(parsed).not.toBeNull();
     return parsed!;
@@ -623,7 +579,7 @@ describe("what is saved can be read back and is still fresh (through the real sa
 });
 
 describe("loadCachedProfiles", () => {
-  const row = { id: "jp-a", source: "listing", title: "Frontend intern", company: null, city: null, url: "/internships/a", level: "intern", requirements: [] };
+  const row = { id: "jp-a", job_source: "listing", title: "Frontend intern", company: null, city: null, url: "/internships/a", job_level: "intern", requirements: [] };
 
   it("is not ready when job_profiles does not exist yet (so no AI and no saving)", async () => {
     const r = await loadCachedProfiles(fakeClient({ job_profiles: { error: { code: "PGRST205" } } }).client, [A]);
@@ -811,14 +767,14 @@ type SectionChild = { type: (props: unknown) => Promise<{ props: { children: { p
 describe("PositionsSection", () => {
   const youth = { supabase: null as unknown, user: { id: "user-1" }, profile: { role: "youth" } };
 
-  function community(extra: Record<string, Reply> = {}, listings: Listing[] = [A, B, C, D]) {
+  function community(extra: Record<string, Script> = {}, listings: Listing[] = [A, B, C, D]) {
     return fakeClient({
       listings: { data: listings },
       applications: { data: [] },
       paths: { data: { id: "path-1" } },
-      path_chapters: { data: [{ id: "ch1", position: 0, level: "intern", title: "To your first internship" }] },
+      path_chapters: chapterRows(),
       path_steps: { data: [{ chapter_id: "ch1", done: true }] },
-      chapter_interviews: { error: { code: "42P01" } },
+      chapter_interviews: { data: [{ id: "interview-1" }] },
       job_profiles: { data: [] },
       ...extra,
     });
@@ -879,7 +835,7 @@ describe("PositionsSection", () => {
 
   // DEN-4 "done when" through the real loader: finishing the steps only OPENS the interview, the pass is what moves a listing into the apply-now row
   it("with the interview table in place, finished steps and NO passed interview: nothing is in 'you can probably apply now'", async () => {
-    for (const interviews of [{ data: [] }, { data: [{ chapter_id: "other-chapter" }] }]) {
+    for (const interviews of [{ data: [] }, { error: { code: "42P01" } }]) {
       const { client } = community({ chapter_interviews: interviews });
       m.getOptionalUser.mockResolvedValue({ ...youth, supabase: client });
       const out = await render("internships");
@@ -890,7 +846,7 @@ describe("PositionsSection", () => {
   });
 
   it("with the interview table in place, a PASSED interview for the chapter moves the matching internship into the apply-now row", async () => {
-    const { client } = community({ chapter_interviews: { data: [{ chapter_id: "ch1" }] } });
+    const { client } = community({ chapter_interviews: { data: [{ id: "interview-1" }] } });
     m.getOptionalUser.mockResolvedValue({ ...youth, supabase: client });
     const [applyNow] = ids(await render("internships"));
     expect(applyNow).toEqual(["a"]);

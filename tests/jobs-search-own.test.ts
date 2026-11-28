@@ -106,37 +106,14 @@ describe("searchOwnListings", () => {
 });
 
 describe("recordEducateInterest", () => {
-  it("inserts a row for the user and the job profile when there is none", async () => {
-    h.respond = (call) => (has(call, "select", "user_id") ? { data: [] } : {});
+  it("upserts one educate-only signal on the deployed composite key", async () => {
     await recordEducateInterest("u1", "p1");
-    expect(h.calls).toHaveLength(2);
-    const insert = h.calls[1].ops.find(([m]) => m === "insert")!;
-    expect(insert[1][0]).toMatchObject({ user_id: "u1", job_profile_id: "p1" });
-    expect((insert[1][0] as { educate_requested_at: string }).educate_requested_at).toMatch(/^\d{4}-\d\d-\d\dT/);
-  });
-
-  it("updates the existing row of that user and profile instead of adding another", async () => {
-    h.respond = (call) => (has(call, "select", "user_id") ? { data: [{ user_id: "u1" }] } : {});
-    await recordEducateInterest("u1", "p1");
-    const write = h.calls[1];
-    expect(write.ops.some(([m]) => m === "update")).toBe(true);
-    expect(has(write, "eq", "user_id", "u1")).toBe(true);
-    expect(has(write, "eq", "job_profile_id", "p1")).toBe(true);
-  });
-
-  it("never writes liked_at, whether it adds a row or updates one: only the careers area likes a career (a pasted job is a 'role' profile)", async () => {
-    h.respond = (call) => (has(call, "select", "user_id") ? { data: [] } : {});
-    await recordEducateInterest("u1", "p1");
-    const inserted = h.calls[1].ops.find(([m]) => m === "insert")![1][0] as Record<string, unknown>;
-    expect(Object.keys(inserted).sort()).toEqual(["educate_requested_at", "job_profile_id", "user_id"]);
-
-    h.calls.length = 0;
-    h.respond = (call) => (has(call, "select", "user_id") ? { data: [{ user_id: "u1" }] } : {});
-    await recordEducateInterest("u1", "p1");
-    const patch = h.calls[1].ops.find(([m]) => m === "update")![1][0] as Record<string, unknown>;
-    expect(Object.keys(patch)).toEqual(["educate_requested_at"]);
-    // nothing in what was sent, in either call, mentions liked_at
-    expect(JSON.stringify(h.calls)).not.toContain("liked_at");
+    expect(h.calls).toHaveLength(1);
+    expect(h.calls[0].table).toBe("job_interests");
+    expect(h.calls[0].ops).toEqual([["upsert", [
+      { user_id: "u1", job_profile_id: "p1", educate_requested_at: expect.stringMatching(/^\d{4}-\d\d-\d\dT/) },
+      { onConflict: "user_id,job_profile_id" },
+    ]]]);
   });
 
   it("never throws and never logs when the table is missing (the click is only a signal)", async () => {

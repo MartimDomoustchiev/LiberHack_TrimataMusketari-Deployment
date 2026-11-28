@@ -8,6 +8,8 @@ import { readSharedParams } from "@/lib/jobs/share";
  * must not change in any other way, and the share target stays behind the v3 flag like the page itself.
  */
 
+vi.mock("server-only", () => ({}));
+
 afterEach(() => vi.unstubAllEnvs());
 
 describe("manifest share_target", () => {

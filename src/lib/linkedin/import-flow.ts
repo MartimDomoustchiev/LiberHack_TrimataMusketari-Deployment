@@ -1,5 +1,6 @@
 import { ApifyError } from "@/lib/apify/client";
-import type { ProfileFacts, SkillEvidence } from "@/lib/compat/contracts-shim";
+import type { ProfileFacts } from "@/lib/linkedin/facts-types";
+import type { SkillEvidence } from "@/lib/contracts";
 import { factsToEvidence } from "@/lib/linkedin/facts-to-evidence";
 import { cooldownHoursLeft, isMuchThinner } from "@/lib/linkedin/limits";
 import { compareNames, type AccountName } from "@/lib/linkedin/name-match";

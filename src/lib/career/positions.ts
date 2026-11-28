@@ -1,9 +1,7 @@
 /**
  * Recommended positions and "you can probably apply now" (PARALLEL_PLAN.md DEN-4, F10).
  *
- * Pure logic plus database loaders that take the Supabase client as an argument. There is NO "server-only"
- * and no Next.js import here, so the tests can import it. The server wiring (who is signed in, the AI helpers
- * and `saveJobProfile`) lives in `src/components/career/positions-section.tsx`.
+ * Ranking logic and server-side loaders for the signed-in user.
  *
  * Everything that reads a v3 table (path_chapters, path_steps.chapter_id, chapter_interviews, job_profiles)
  * treats "table or column missing" as "not ready yet" and returns an empty result (execution.md §4), because the
@@ -19,7 +17,9 @@ import {
   defaultMinLevel,
   sanitizeRequirements as sanitizeCoreRequirements,
 } from "@/lib/compat/requirements-core";
-import { JOB_LEVELS, type Compat, type JobLevel, type JobProfile, type Requirement, type SkillKey } from "@/lib/compat/contracts-shim";
+import { JOB_PROFILE_COLUMNS, isJobLevel } from "@/lib/compat/job-profiles-core";
+import { chapterStatus } from "@/lib/contracts/coach";
+import type { Compat, JobLevel, JobProfile, Requirement, SkillKey } from "@/lib/contracts";
 import { toSkillKey } from "@/lib/compat/skill-key";
 import { todayInSofia } from "@/lib/dates";
 import { LISTING_COLUMNS, isLive, type Listing } from "@/lib/listings";
@@ -60,10 +60,6 @@ export const MAX_SAVES_PER_VIEW = 12;
 
 const LEVEL_RANK: Record<JobLevel, number> = { intern: 0, junior: 1, mid: 2, senior: 3 };
 
-export function isJobLevel(value: unknown): value is JobLevel {
-  return typeof value === "string" && (JOB_LEVELS as readonly string[]).includes(value);
-}
-
 /** An internship asks for the first chapter (intern or above), an entry-level job for one tagged junior or above. */
 export function listingLevel(kind: string): JobLevel {
   return kind === "job" ? "junior" : "intern";
@@ -85,81 +81,43 @@ export function canApplyNow(input: { level: JobLevel; percent: number; hasRequir
   return input.chapters.some((c) => c.done && isJobLevel(c.level) && LEVEL_RANK[c.level] >= need);
 }
 
-// ---------------------------------------------------------------- chapters from database rows (pure)
-
-export type ChapterRow = { id?: unknown; position?: unknown; level?: unknown; title?: unknown };
-export type StepRow = { chapter_id?: unknown; done?: unknown };
-
-/**
- * Turns the raw rows into ChapterProgress. A chapter with an unknown level is dropped.
- *
- * The rule follows the plan (PARALLEL_PLAN.md journey step 5 and MAR-3): finishing the steps only OPENS the chapter's
- * interview, and a PASS is what marks the chapter done (a test-out chapter is finished by the interview alone).
- * - `passedInterviews` is the set of chapter ids whose interview was passed. When it is given (the
- *   `chapter_interviews` table exists), a chapter is done ONLY if it is in that set, however many steps are done.
- * - `passedInterviews` is null only while that table does not exist yet (the Day 0 migration is not applied, so
- *   there is no interview to pass): then and only then all steps done count as done.
- * When Martin's `chapterStatus()` lands, use its `done` instead.
- */
-export function chapterProgressFromRows(chapters: readonly ChapterRow[], steps: readonly StepRow[], passedInterviews: ReadonlySet<string> | null): ChapterProgress[] {
-  const counts = new Map<string, { total: number; done: number }>();
-  for (const s of steps) {
-    if (typeof s.chapter_id !== "string") continue;
-    const c = counts.get(s.chapter_id) ?? { total: 0, done: 0 };
-    c.total += 1;
-    if (s.done === true) c.done += 1;
-    counts.set(s.chapter_id, c);
-  }
-  const out: ChapterProgress[] = [];
-  chapters.forEach((row, index) => {
-    if (typeof row.id !== "string" || !row.id || !isJobLevel(row.level)) return;
-    const c = counts.get(row.id) ?? { total: 0, done: 0 };
-    const done = passedInterviews ? passedInterviews.has(row.id) : c.total > 0 && c.done === c.total;
-    out.push({
-      id: row.id,
-      level: row.level,
-      done,
-      position: typeof row.position === "number" && Number.isFinite(row.position) ? row.position : index,
-      title: typeof row.title === "string" ? row.title.trim().slice(0, 120) : "",
-    });
-  });
-  return out.sort((a, b) => a.position - b.position);
-}
-
-/**
- * The user's chapters and which are finished. Reads only THIS user's path through the given client (row level
- * security applies; `paths_select` also lets people see other discoverable users' paths, so the user_id filter is
- * required). Returns [] when the v3 tables do not exist yet, so the "apply now" row just does not appear.
- */
+/** The signed-in user's current chapters, with completion from the interview contract. */
 export async function loadChapterProgress(supabase: SupabaseClient, userId: string): Promise<ChapterProgress[]> {
   try {
-    const { data: path, error: pathError } = await supabase.from("paths").select("id").eq("user_id", userId).maybeSingle();
+    const { data: path, error: pathError } = await supabase.from("paths")
+      .select("id").eq("user_id", userId).maybeSingle();
     if (pathError || !path) return [];
     const { data: chapters, error: chaptersError } = await supabase
       .from("path_chapters")
-      .select("id, position, level, title")
+      .select("id, sort_order, job_level, title")
+      .eq("user_id", userId)
       .eq("path_id", path.id)
-      .order("position", { ascending: true });
+      .order("sort_order", { ascending: true });
     if (chaptersError) {
       if (!isNotReady(chaptersError)) console.error("[positions] chapters failed:", chaptersError.code);
       return [];
     }
-    if (!chapters || chapters.length === 0) return [];
-    const ids = chapters.map((c) => c.id as string);
-    const [stepsRes, interviewsRes] = await Promise.all([
-      supabase.from("path_steps").select("chapter_id, done").eq("path_id", path.id).in("chapter_id", ids),
-      supabase.from("chapter_interviews").select("chapter_id").eq("user_id", userId).eq("passed", true).in("chapter_id", ids),
-    ]);
-    // null = the interview table does not exist yet (steps alone decide); a set = it exists and only a pass counts
-    let passed: Set<string> | null = null;
-    if (!interviewsRes.error) {
-      passed = new Set((interviewsRes.data ?? []).map((r) => r.chapter_id as string));
-    } else if (!isNotReady(interviewsRes.error)) {
-      // an unexpected error: "you can probably apply now" is a positive claim, so without a readable answer nothing counts as passed
-      console.error("[positions] interviews failed:", interviewsRes.error.code);
-      passed = new Set();
-    }
-    return chapterProgressFromRows(chapters, stepsRes.error ? [] : (stepsRes.data ?? []), passed);
+
+    const progress = (chapters ?? []).flatMap((row, index): ChapterProgress[] => {
+      if (typeof row.id !== "string" || !row.id || !isJobLevel(row.job_level)) return [];
+      return [{
+        id: row.id,
+        level: row.job_level,
+        done: false,
+        position: Number.isFinite(row.sort_order) ? row.sort_order : index,
+        title: typeof row.title === "string" ? row.title.trim().slice(0, 120) : "",
+      }];
+    });
+
+    return await Promise.all(progress.map(async (chapter) => {
+      try {
+        const { done } = await chapterStatus(chapter.id);
+        return { ...chapter, done };
+      } catch (err) {
+        console.error("[positions] chapter status failed:", err instanceof Error ? err.name : "error");
+        return chapter;
+      }
+    }));
   } catch (err) {
     console.error("[positions] chapters failed:", err instanceof Error ? err.name : "error");
     return [];
@@ -183,8 +141,6 @@ export function skillsToRequirements(skills: readonly string[], level: JobLevel)
   const seen = new Set<string>();
   const out: Requirement[] = [];
   for (const raw of skills) {
-    // toSkillKey accepts only a real string key: employer text such as "constructor" or "__proto__" makes the stand-in
-    // normalizeSkill return a function or an object, which would crash the ranking later
     const skill = toSkillKey(cleanText(raw, 120), MAX_SKILL_CHARS);
     if (!skill || !/[\p{L}\p{N}]/u.test(skill) || seen.has(skill)) continue;
     seen.add(skill);
@@ -219,8 +175,9 @@ export function listingToJobProfile(listing: Pick<Listing, "id" | "title" | "com
 export function parseCachedProfile(row: unknown): JobProfile | null {
   if (!row || typeof row !== "object") return null;
   const o = row as Record<string, unknown>;
-  if (typeof o.id !== "string" || !o.id || typeof o.url !== "string" || typeof o.title !== "string" || !isJobLevel(o.level)) return null;
-  if (o.source !== "listing") return null;
+  if (typeof o.id !== "string" || !o.id || typeof o.url !== "string") return null;
+  if (typeof o.title !== "string") return null;
+  if (o.job_source !== "listing" || !isJobLevel(o.job_level)) return null;
   return {
     id: o.id,
     source: "listing",
@@ -228,8 +185,8 @@ export function parseCachedProfile(row: unknown): JobProfile | null {
     company: typeof o.company === "string" ? o.company : null,
     city: typeof o.city === "string" ? o.city : null,
     url: o.url,
-    level: o.level,
-    requirements: sanitizeRequirements(o.requirements, o.level),
+    level: o.job_level,
+    requirements: sanitizeRequirements(o.requirements, o.job_level),
   };
 }
 
@@ -301,7 +258,7 @@ export async function loadCachedProfiles(supabase: SupabaseClient, listings: rea
   const byKey = new Map(listings.map((l) => [listingUrlKey(l.id), l.id]));
   const { data, error } = await supabase
     .from("job_profiles")
-    .select("id, source, title, company, city, url, level, requirements")
+    .select(JOB_PROFILE_COLUMNS)
     .in("url", [...byKey.keys()]);
   if (error) {
     if (!isNotReady(error)) console.error("[positions] job_profiles failed:", error.code);

@@ -15,7 +15,7 @@ import {
   userMaySearch,
 } from "@/lib/jobs/limits";
 import { errorKind, runView } from "@/lib/jobs/runs";
-import { NotReadyError } from "@/lib/jobs/store";
+import { NotReadyError, rethrowNotReady } from "@/lib/jobs/store";
 import type { RunDeps, RunRow, RunView } from "@/lib/jobs/types";
 
 /**
@@ -68,8 +68,9 @@ export async function startSearch(deps: RunDeps, input: { userId: string; keywor
     const plans = planSearch({ sources, reusable, usedRuns: countDistinctRuns(apifyRunIds), cap: deps.maxRunsPerDay });
     if (plans.every((p) => p.action === "skip")) return { ok: false, reason: "busy" };
 
-    // housekeeping, at most once per search: ads older than 30 days go. It never blocks or fails a search.
-    await deps.store.deleteJobsFetchedBefore(new Date(nowMs - JOB_RETENTION_DAYS * DAY_MS).toISOString()).catch(() => undefined);
+    // Cleanup also checks that ads can be saved before starting any paid runs.
+    const expiredBefore = new Date(nowMs - JOB_RETENTION_DAYS * DAY_MS).toISOString();
+    await deps.store.deleteJobsFetchedBefore(expiredBefore).catch(rethrowNotReady);
 
     // 1. every row first (a row that stays "running" without a run id is given up by the poll)
     const rows = await Promise.all(
@@ -90,7 +91,7 @@ export async function startSearch(deps: RunDeps, input: { userId: string; keywor
 
     // 1b. look again, now that our own rows count: parallel requests must not all get through the checks above
     const [timesNow, commitments] = await Promise.all([deps.store.searchStartTimes(userId, dayAgo), deps.store.runCommitments(dayAgo)]);
-    const giveBack = () => deps.store.deleteRuns(userId, rows.map((r) => r.id)).catch(() => undefined);
+    const giveBack = () => deps.store.deleteRuns(userId, rows.map((r) => r.id)).catch(rethrowNotReady);
     if (!searchWithinLimit(timesNow, nowIso)) {
       await giveBack();
       return { ok: false, reason: "limit" };
@@ -100,7 +101,7 @@ export async function startSearch(deps: RunDeps, input: { userId: string; keywor
     for (let i = 0; i < plans.length; i++) {
       if (plans[i].action !== "start" || allowed.has(rows[i].id)) continue;
       const patch = { status: "failed" as const, error: "capped", finishedAt: nowIso };
-      await deps.store.updateRun(rows[i].id, patch, true).catch(() => undefined);
+      await deps.store.updateRun(rows[i].id, patch, true).catch(rethrowNotReady);
       rows[i] = { ...rows[i], ...patch };
       plans[i] = { source: plans[i].source, action: "skip" };
     }
@@ -122,9 +123,10 @@ export async function startSearch(deps: RunDeps, input: { userId: string; keywor
           await deps.store.updateRun(row.id, { apifyRunId: run.id }, true);
           rows[i] = { ...row, apifyRunId: run.id };
         } catch (err) {
+          if (err instanceof NotReadyError) throw err;
           console.error("job search: could not start a run:", plan.source.id, errorKind(err));
           const patch = { status: "failed" as const, error: "start-failed", finishedAt: nowIso };
-          await deps.store.updateRun(row.id, patch, true).catch(() => undefined);
+          await deps.store.updateRun(row.id, patch, true).catch(rethrowNotReady);
           rows[i] = { ...row, ...patch };
         }
       }),

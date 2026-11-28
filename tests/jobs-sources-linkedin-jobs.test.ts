@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { ExternalJob } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
 import { linkedinJobViewUrl, linkedinJobs } from "@/lib/jobs/sources/linkedin-jobs";
 import fixture from "./fixtures/v3/jobs-linkedin_jobs.json";
 
 const job = (o: Partial<ExternalJob> & Pick<ExternalJob, "sourceJobId" | "url" | "title">): ExternalJob => ({
-  source: "linkedin_jobs",
+  source: "linkedin.com",
   company: null,
   city: null,
   salaryText: null,

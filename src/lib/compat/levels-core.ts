@@ -1,4 +1,11 @@
-import { EVIDENCE_LEVEL, skillLevels, type EvidenceSource, type SkillEvidence, type SkillKey } from "@/lib/compat/contracts-shim";
+import {
+  EVIDENCE_LEVEL,
+  clampEvidenceLevel,
+  skillLevels,
+  type EvidenceSource,
+  type SkillEvidence,
+  type SkillKey,
+} from "@/lib/contracts";
 import { toSkillKey } from "@/lib/compat/skill-key";
 
 /**
@@ -42,10 +49,16 @@ export function evidenceFromRows(rows: unknown): SkillEvidence[] {
     if (!row || typeof row !== "object") continue;
     const r = row as Record<string, unknown>;
     const skill = toSkill(r.skill);
-    const level = typeof r.level === "number" ? r.level : Number(r.level);
+    if (typeof r.skill_level !== "number" && typeof r.skill_level !== "string") continue;
+    const level = Number(r.skill_level);
     if (!skill || !Number.isFinite(level)) continue;
-    if (typeof r.source !== "string" || !KNOWN_SOURCES.has(r.source)) continue;
-    out.push({ skill, level, source: r.source as EvidenceSource, refId: typeof r.ref_id === "string" ? r.ref_id : null });
+    if (typeof r.evidence_source !== "string" || !KNOWN_SOURCES.has(r.evidence_source)) continue;
+    out.push({
+      skill,
+      level,
+      source: r.evidence_source as EvidenceSource,
+      refId: typeof r.ref_id === "string" ? r.ref_id : null,
+    });
   }
   return out;
 }
@@ -58,7 +71,12 @@ export function evidenceFromRows(rows: unknown): SkillEvidence[] {
  * The last two are the fallback that makes the % meaningful before the skill_evidence table exists.
  */
 export function buildSkillProfile(input: { evidence: SkillEvidence[]; achievementSkills: string[]; declaredSkills: string[] }): SkillProfile {
-  const tagged: { item: SkillEvidence; origin: SkillOrigin }[] = input.evidence.map((item) => ({ item, origin: item.source }));
+  const tagged: { item: SkillEvidence; origin: SkillOrigin }[] = input.evidence
+    .map((item) => ({
+      item: { ...item, level: clampEvidenceLevel(Math.round(item.level)) },
+      origin: item.source,
+    }))
+    .filter(({ item }) => item.skill && item.level > 0);
   for (const raw of input.achievementSkills) {
     const skill = toSkill(raw);
     if (skill) tagged.push({ item: { skill, level: EVIDENCE_LEVEL.achievement, source: "achievement", refId: null }, origin: "achievement" });
@@ -74,7 +92,7 @@ export function buildSkillProfile(input: { evidence: SkillEvidence[]; achievemen
   for (const { item, origin } of tagged) {
     const best = levels.get(item.skill);
     if (best === undefined || origins.has(item.skill)) continue;
-    if (Math.max(0, Math.min(100, Math.round(item.level))) === best) origins.set(item.skill, origin);
+    if (item.level === best) origins.set(item.skill, origin);
   }
   return { levels, origins };
 }

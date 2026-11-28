@@ -1,4 +1,4 @@
-import { JOB_LEVELS, type JobLevel, type JobProfile, type JobSourceId } from "@/lib/compat/contracts-shim";
+import type { JobLevel, JobProfile, JobSourceId } from "@/lib/contracts";
 import { cleanText, sanitizeRequirements } from "@/lib/compat/requirements-core";
 
 /**
@@ -6,7 +6,8 @@ import { cleanText, sanitizeRequirements } from "@/lib/compat/requirements-core"
  * and no Next.js, so it is unit-tested directly; `job-profiles.ts` does the reading and writing.
  */
 
-export const JOB_PROFILE_SOURCES: readonly JobSourceId[] = ["role", "listing", "jobs_bg", "dev_bg", "jobtiger_bg", "zaplata_bg", "linkedin_jobs"];
+export const JOB_LEVELS: readonly JobLevel[] = ["intern", "junior", "mid", "senior"];
+export const JOB_PROFILE_SOURCES: readonly JobSourceId[] = ["role", "listing", "external"];
 
 export const MAX_TITLE = 120;
 export const MAX_COMPANY = 120;
@@ -70,11 +71,11 @@ export function jobProfileFromRow(row: unknown): JobProfile | null {
   if (!row || typeof row !== "object") return null;
   const r = row as Record<string, unknown>;
   const title = cleanText(r.title, MAX_TITLE);
-  if (!isUuid(r.id) || !title || !isJobSource(r.source)) return null;
-  const level: JobLevel = isJobLevel(r.level) ? r.level : "junior";
+  if (!isUuid(r.id) || !title || !isJobSource(r.job_source)) return null;
+  const level: JobLevel = isJobLevel(r.job_level) ? r.job_level : "junior";
   return {
     id: r.id,
-    source: r.source,
+    source: r.job_source,
     title,
     company: cleanText(r.company, MAX_COMPANY) || null,
     city: cleanText(r.city, MAX_CITY) || null,
@@ -84,5 +85,11 @@ export function jobProfileFromRow(row: unknown): JobProfile | null {
   };
 }
 
+/** Map a validated profile to the columns used by job profile writes. */
+export function jobProfileToRow(profile: Omit<JobProfile, "id">) {
+  const { source, level, ...fields } = profile;
+  return { ...fields, job_source: source, job_level: level };
+}
+
 /** Columns read from `job_profiles`. */
-export const JOB_PROFILE_COLUMNS = "id, source, title, company, city, url, level, requirements";
+export const JOB_PROFILE_COLUMNS = "id, job_source, title, company, city, url, job_level, requirements";

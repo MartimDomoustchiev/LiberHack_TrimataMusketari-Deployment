@@ -5,14 +5,15 @@ import { loadChapterProgress, loadPositionItems, topGaps } from "@/lib/career/po
 import { CATALOG } from "@/lib/certificates/catalog";
 import type { GapInput, RankContext } from "@/lib/certificates/rank";
 import { compatibility, hasRequirements } from "@/lib/compat/engine";
-import type { SkillKey } from "@/lib/compat/contracts-shim";
+import type { SkillKey } from "@/lib/contracts";
 import { loadJobProfile } from "@/lib/compat/job-profiles";
 
 export type CertificateContext = { gaps: GapInput[]; context: RankContext; ownedIds: Set<string> };
 
 /** Certificates this user already added with "I have it": the catalog ids kept in `skill_evidence.ref_id`. */
 async function loadOwnedIds(supabase: SupabaseClient, userId: string): Promise<Set<string>> {
-  const { data, error } = await supabase.from("skill_evidence").select("ref_id").eq("user_id", userId).eq("source", "certificate");
+  const { data, error } = await supabase.from("skill_evidence")
+    .select("ref_id").eq("user_id", userId).eq("evidence_source", "certificate");
   if (error) {
     if (!isNotReady(error)) console.error("[certificates] owned failed:", error.code);
     return new Set();

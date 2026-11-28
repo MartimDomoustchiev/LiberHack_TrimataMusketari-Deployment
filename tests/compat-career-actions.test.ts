@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { JobProfile } from "@/lib/compat/contracts-shim";
-import { normalizeSkill } from "@/lib/compat/contracts-shim";
+import { normalizeSkill, type JobProfile } from "@/lib/contracts";
 import { careerEn } from "@/lib/i18n/career";
 
 vi.mock("server-only", () => ({}));
@@ -25,6 +24,11 @@ const m = vi.hoisted(() => ({
   findRoleProfile: vi.fn(),
 }));
 
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => {
+    throw new Error(`redirect:${path}`);
+  },
+}));
 vi.mock("next/cache", () => ({ revalidatePath: m.revalidatePath }));
 vi.mock("@/lib/session", () => ({ requireUser: m.requireUser }));
 vi.mock("@/lib/career/t", () => ({ getCareerT: async () => ({ lang: "en", t: { moderation: { blocked: "blocked" } }, c: careerEn }) }));
@@ -54,7 +58,7 @@ beforeEach(() => {
   m.requireUser.mockImplementation(async () => ({ supabase: {}, user: { id: USER }, profile: { role: m.role } }));
   m.takeAiQuota.mockResolvedValue({ ok: true });
   m.moderationError.mockResolvedValue(null);
-  m.startPathForJob.mockResolvedValue({ ok: true, started: false });
+  m.startPathForJob.mockResolvedValue({ ok: true, started: true });
   m.loadOwnRoles.mockResolvedValue({ roles: [], chosen: null });
   m.markRoleInterest.mockResolvedValue("ok");
   m.extractRequirements.mockResolvedValue([]);
@@ -90,14 +94,14 @@ describe("chooseCareer", () => {
   it("refuses an id that does not exist, and a job profile that is not a role", async () => {
     m.loadJobProfile.mockResolvedValue(null);
     expect(await chooseCareer(undefined, form({ job_profile_id: JOB }))).toEqual({ error: c.careers.errNotFound });
-    m.loadJobProfile.mockResolvedValue(jobProfile({ source: "linkedin_jobs" }));
+    m.loadJobProfile.mockResolvedValue(jobProfile({ source: "external" }));
     expect(await chooseCareer(undefined, form({ job_profile_id: JOB }))).toEqual({ error: c.careers.errNotFound });
     expect(m.startPathForJob).not.toHaveBeenCalled();
   });
 
   it("records the choice for the job id only (a user id in the form is ignored) and refreshes the page", async () => {
-    const result = await chooseCareer(undefined, form({ job_profile_id: JOB, user_id: OTHER }));
-    expect(result).toEqual({ ok: true, message: c.careers.chosenSaved });
+    await expect(chooseCareer(undefined, form({ job_profile_id: JOB, user_id: OTHER })))
+      .rejects.toThrow("redirect:/path");
     expect(m.startPathForJob).toHaveBeenCalledTimes(1);
     expect(m.startPathForJob).toHaveBeenCalledWith(JOB);
     expect(m.revalidatePath).toHaveBeenCalledWith("/career");

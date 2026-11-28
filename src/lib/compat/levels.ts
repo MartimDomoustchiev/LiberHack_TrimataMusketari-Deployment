@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { SkillKey } from "@/lib/compat/contracts-shim";
+import type { SkillKey } from "@/lib/contracts";
 import { isNotReady } from "@/lib/career/db";
 import { buildSkillProfile, evidenceFromRows, type SkillProfile } from "@/lib/compat/levels-core";
 
@@ -32,7 +32,11 @@ async function read<T>(run: () => PromiseLike<Result<T>>, what: string): Promise
  */
 export async function loadSkillProfile(supabase: SupabaseClient, userId: string): Promise<SkillProfile> {
   const [evidenceRows, profileRow, achievementRows] = await Promise.all([
-    read<unknown[]>(() => supabase.from("skill_evidence").select("skill, level, source, ref_id").eq("user_id", userId).order("level", { ascending: false }).limit(2000), "skill_evidence"),
+    read<unknown[]>(
+      () => supabase.from("skill_evidence").select("skill, skill_level, evidence_source, ref_id")
+        .eq("user_id", userId).order("skill_level", { ascending: false }).limit(2000),
+      "skill_evidence",
+    ),
     read<{ declared_skills?: unknown; skills?: unknown }>(
       () => supabase.from("profiles").select("declared_skills, skills").eq("id", userId).maybeSingle(),
       "profile",

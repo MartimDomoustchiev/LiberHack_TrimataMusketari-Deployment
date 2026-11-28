@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { normalizeSkill } from "@/lib/compat/contracts-shim";
+import { normalizeSkill } from "@/lib/contracts";
 import { isAllowedIssuerUrl } from "@/lib/certificates/url";
 
 export const CERT_LEVELS = ["beginner", "intermediate", "advanced"] as const;

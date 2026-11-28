@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSkill, type ExternalJob, type SkillKey } from "@/lib/compat/contracts-shim";
+import { normalizeSkill, type ExternalJob, type SkillKey } from "@/lib/contracts";
 import { toExternalCard, toListingCard, type JobCardData } from "@/lib/jobs/cards";
 import { canonicalJobUrl, jobToRow, mapItems, patchToRow, rowToJob, rowToRun, runToRow, sanitizeExternalJob, uniqueByUrl } from "@/lib/jobs/external";
 import { fakeSource } from "@/lib/jobs/fakes";
@@ -8,14 +8,14 @@ import { dedupeKey, mergeAndRank } from "@/lib/jobs/merge";
 import type { ExternalJobRow } from "@/lib/jobs/types";
 import { extractFirstHttpsUrl, isUuid, safeHttpsUrl } from "@/lib/jobs/urls";
 
-const dev = fakeSource({ id: "dev_bg", name: "dev.bg", host: "dev.bg" });
-const tiger = fakeSource({ id: "jobtiger_bg", name: "jobtiger.bg", host: "jobtiger.bg" });
+const dev = fakeSource({ id: "dev.bg", name: "dev.bg", host: "dev.bg" });
+const tiger = fakeSource({ id: "jobtiger.bg", name: "jobtiger.bg", host: "jobtiger.bg" });
 
 function card(over: Partial<JobCardData> & { key: string }): JobCardData {
   return {
     origin: "external",
     id: over.key,
-    source: "dev_bg",
+    source: "dev.bg",
     siteName: "dev.bg",
     title: "Junior Developer",
     company: "Example Ltd",
@@ -32,7 +32,7 @@ function card(over: Partial<JobCardData> & { key: string }): JobCardData {
 
 const jobRow = (over: Partial<ExternalJobRow> = {}): ExternalJobRow => ({
   id: "00000000-0000-4000-8000-0000000000aa",
-  source: "dev_bg",
+  source: "dev.bg",
   sourceJobId: "x1",
   url: "https://dev.bg/jobs/x1",
   title: "Junior React Developer",
@@ -80,7 +80,7 @@ describe("canonicalJobUrl", () => {
 });
 
 describe("sanitizeExternalJob", () => {
-  const base = { source: "dev_bg", sourceJobId: "7", url: "https://dev.bg/jobs/7", title: "Junior Developer", company: "Example Ltd", city: "Sofia", salaryText: null, postedAt: null, description: null, techStack: [] };
+  const base = { source: "dev.bg", sourceJobId: "7", url: "https://dev.bg/jobs/7", title: "Junior Developer", company: "Example Ltd", city: "Sofia", salaryText: null, postedAt: null, description: null, techStack: [] };
 
   it("rebuilds the ad from known fields only: recruiter (poster*) and unknown keys never get through", () => {
     const leaky = { ...base, posterName: "Ivan Test", posterProfileUrl: "https://linkedin.com/in/ivan-test", posterTitle: "Recruiter", extra: { a: 1 } };
@@ -92,7 +92,7 @@ describe("sanitizeExternalJob", () => {
   });
 
   it("drops ads from another source, without a title, or without a usable link", () => {
-    expect(sanitizeExternalJob({ ...base, source: "jobtiger_bg" }, dev)).toBeNull();
+    expect(sanitizeExternalJob({ ...base, source: "jobtiger.bg" }, dev)).toBeNull();
     expect(sanitizeExternalJob({ ...base, title: "   " }, dev)).toBeNull();
     expect(sanitizeExternalJob({ ...base, url: "http://dev.bg/jobs/7" }, dev)).toBeNull();
     expect(sanitizeExternalJob({ ...base, url: "javascript:alert(1)" }, dev)).toBeNull();
@@ -154,7 +154,7 @@ describe("mapItems", () => {
 });
 
 describe("database rows", () => {
-  const job: ExternalJob = { source: "dev_bg", sourceJobId: "7", url: "https://dev.bg/jobs/7", title: "T", company: null, city: null, salaryText: null, postedAt: null, description: null, techStack: ["React"] };
+  const job: ExternalJob = { source: "dev.bg", sourceJobId: "7", url: "https://dev.bg/jobs/7", title: "T", company: null, city: null, salaryText: null, postedAt: null, description: null, techStack: ["React"] };
 
   it("builds the upsert payload from known columns and leaves job_profile_id out (a re-fetch must not wipe it)", () => {
     const row = jobToRow({ ...job, posterName: "Ivan Test" } as ExternalJob, "2026-11-28T10:00:00.000Z");
@@ -169,15 +169,15 @@ describe("database rows", () => {
   });
 
   it("reads rows tolerantly: null columns become null or empty, unusable rows become null", () => {
-    expect(rowToJob({ id: "i", source: "dev_bg", url: "https://dev.bg/x", title: "T", tech_stack: null, company: null })).toMatchObject({ id: "i", techStack: [], company: null, jobProfileId: null });
-    expect(rowToJob({ id: "i", source: "dev_bg", url: "https://dev.bg/x" })).toBeNull(); // no title
+    expect(rowToJob({ id: "i", source: "dev.bg", url: "https://dev.bg/x", title: "T", tech_stack: null, company: null })).toMatchObject({ id: "i", techStack: [], company: null, jobProfileId: null });
+    expect(rowToJob({ id: "i", source: "dev.bg", url: "https://dev.bg/x" })).toBeNull(); // no title
     expect(rowToJob(null)).toBeNull();
-    expect(rowToRun({ id: "r", user_id: "u", source: "dev_bg", status: "running", started_at: "2026-11-28T10:00:00Z", result_ids: null })).toMatchObject({ resultIds: [], keyword: null, url: null, apifyRunId: null });
-    expect(rowToRun({ id: "r", user_id: "u", source: "dev_bg", status: "weird", started_at: "x" })).toBeNull();
+    expect(rowToRun({ id: "r", user_id: "u", source: "dev.bg", status: "running", started_at: "2026-11-28T10:00:00Z", result_ids: null })).toMatchObject({ resultIds: [], keyword: null, url: null, apifyRunId: null });
+    expect(rowToRun({ id: "r", user_id: "u", source: "dev.bg", status: "weird", started_at: "x" })).toBeNull();
   });
 
   it("writes runs and patches with the column names of PARALLEL_PLAN.md section 3", () => {
-    const row = runToRow({ userId: "u", source: "dev_bg", keyword: "k", url: null, apifyRunId: null, status: "running", resultIds: [], error: null, startedAt: "t", finishedAt: null });
+    const row = runToRow({ userId: "u", source: "dev.bg", keyword: "k", url: null, apifyRunId: null, status: "running", resultIds: [], error: null, startedAt: "t", finishedAt: null });
     expect(Object.keys(row).sort()).toEqual(["apify_run_id", "error", "finished_at", "keyword", "result_ids", "source", "started_at", "status", "url", "user_id"]);
     expect(patchToRow({ status: "done", resultIds: ["a"], finishedAt: "t" })).toEqual({ status: "done", result_ids: ["a"], finished_at: "t" });
     expect(patchToRow({})).toEqual({});
@@ -283,7 +283,7 @@ describe("dedupeKey", () => {
 });
 
 describe("mergeAndRank", () => {
-  const order = ["listing", "dev_bg", "jobtiger_bg"];
+  const order = ["listing", "dev.bg", "jobtiger.bg"];
 
   it("sorts by compatibility, highest first, with cards that have no percentage last", () => {
     const merged = mergeAndRank(
@@ -303,8 +303,8 @@ describe("mergeAndRank", () => {
       [
         card({ key: "old", title: "Old", company: "A", percent: 50, postedAt: "2026-11-01T00:00:00Z" }),
         card({ key: "new", title: "New", company: "B", percent: 50, postedAt: "2026-11-20T00:00:00Z" }),
-        card({ key: "tiger", title: "Tiger", company: "C", percent: 50, source: "jobtiger_bg", siteName: "jobtiger.bg", postedAt: null }),
-        card({ key: "dev", title: "Dev", company: "D", percent: 50, source: "dev_bg", postedAt: null }),
+        card({ key: "tiger", title: "Tiger", company: "C", percent: 50, source: "jobtiger.bg", siteName: "jobtiger.bg", postedAt: null }),
+        card({ key: "dev", title: "Dev", company: "D", percent: 50, source: "dev.bg", postedAt: null }),
       ],
       order,
     );
@@ -315,7 +315,7 @@ describe("mergeAndRank", () => {
     const merged = mergeAndRank(
       [
         card({ key: "1", originalUrl: "https://dev.bg/jobs/1?utm_source=x", title: "One", company: "A" }),
-        card({ key: "2", source: "jobtiger_bg", siteName: "jobtiger.bg", originalUrl: "https://dev.bg/jobs/1/", title: "Other title", company: "B" }),
+        card({ key: "2", source: "jobtiger.bg", siteName: "jobtiger.bg", originalUrl: "https://dev.bg/jobs/1/", title: "Other title", company: "B" }),
       ],
       order,
     );
@@ -329,7 +329,7 @@ describe("mergeAndRank", () => {
         card({ key: "dev", title: "Junior Developer", company: "Example Ltd", percent: null, originalUrl: "https://dev.bg/jobs/1" }),
         card({
           key: "tiger",
-          source: "jobtiger_bg",
+          source: "jobtiger.bg",
           siteName: "jobtiger.bg",
           title: "JUNIOR DEVELOPER (m/f/d)",
           company: "Example",
@@ -350,7 +350,7 @@ describe("mergeAndRank", () => {
     const merged = mergeAndRank(
       [
         card({ key: "1", title: "Junior Developer", company: null, originalUrl: "https://dev.bg/1" }),
-        card({ key: "2", source: "jobtiger_bg", title: "Junior Developer", company: null, originalUrl: "https://jobtiger.bg/2" }),
+        card({ key: "2", source: "jobtiger.bg", title: "Junior Developer", company: null, originalUrl: "https://jobtiger.bg/2" }),
         card({ key: "3", title: "Senior Developer", company: "Example Ltd", originalUrl: "https://dev.bg/3" }),
       ],
       order,
@@ -373,7 +373,7 @@ describe("mergeAndRank", () => {
 
   it("gives the same list whichever site answered first, and does not change its input", () => {
     const a = card({ key: "a", title: "Junior Developer", company: "Example", percent: 70 });
-    const b = card({ key: "b", source: "jobtiger_bg", siteName: "jobtiger.bg", title: "Junior Developer", company: "Example", percent: 70, originalUrl: "https://jobtiger.bg/b" });
+    const b = card({ key: "b", source: "jobtiger.bg", siteName: "jobtiger.bg", title: "Junior Developer", company: "Example", percent: 70, originalUrl: "https://jobtiger.bg/b" });
     const c = card({ key: "c", title: "Designer", company: "Other", percent: 55 });
     const input = [a, b, c];
     const first = mergeAndRank(input, order);

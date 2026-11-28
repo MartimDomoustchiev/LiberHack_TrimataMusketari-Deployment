@@ -38,6 +38,9 @@ const h = vi.hoisted(() => {
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: h.revalidatePath }));
+vi.mock("@/lib/contracts/coach", () => ({
+  chapterStatus: async (id: string) => ({ done: id === "c1" }),
+}));
 vi.mock("@/lib/career/guard", () => ({ v3Disabled: h.v3Disabled }));
 vi.mock("@/lib/career/t", async () => {
   const { careerEn } = await import("@/lib/i18n/career");
@@ -77,7 +80,7 @@ import {
 import { CertificateSchema, parseCatalog } from "@/lib/certificates/schema";
 import { rankCertificates } from "@/lib/certificates/suggest";
 import { CREDENTIAL_URL_MAX, ISSUER_DOMAINS, hostMatches, isAllowedIssuerUrl, parseCredentialUrl, safeIssuerHref } from "@/lib/certificates/url";
-import { EVIDENCE_LEVEL, normalizeSkill, type JobProfile, type SkillKey } from "@/lib/compat/contracts-shim";
+import { EVIDENCE_LEVEL, normalizeSkill, type JobProfile, type SkillKey } from "@/lib/contracts";
 import { careerBg, careerEn } from "@/lib/i18n/career";
 
 const k = normalizeSkill;
@@ -530,7 +533,7 @@ describe("claimCertificate", () => {
   it("looks only at this user's evidence of this certificate before adding", async () => {
     await claimCertificate(undefined, form(good));
     expect(h.adminCalls).toContainEqual({ method: "eq", args: ["user_id", "user-1"] });
-    expect(h.adminCalls).toContainEqual({ method: "eq", args: ["source", "certificate"] });
+    expect(h.adminCalls).toContainEqual({ method: "eq", args: ["evidence_source", "certificate"] });
     expect(h.adminCalls).toContainEqual({ method: "eq", args: ["ref_id", "aws-cloud-practitioner"] });
   });
 
@@ -610,7 +613,7 @@ describe("unclaimCertificate", () => {
     expect(result).toEqual({ ok: true, message: careerEn.certificates.removed });
     expect(h.adminCalls[0]).toEqual({ method: "delete", args: [] });
     expect(h.adminCalls).toContainEqual({ method: "eq", args: ["user_id", "user-1"] });
-    expect(h.adminCalls).toContainEqual({ method: "eq", args: ["source", "certificate"] });
+    expect(h.adminCalls).toContainEqual({ method: "eq", args: ["evidence_source", "certificate"] });
     expect(h.adminCalls).toContainEqual({ method: "eq", args: ["ref_id", "aws-cloud-practitioner"] });
     expect(h.adminCalls.filter((c) => c.method === "eq")).toHaveLength(3); // nothing broader
     expect(h.revalidatePath).toHaveBeenCalledWith("/career");
@@ -700,7 +703,7 @@ describe("loadCertificateContext", () => {
     expect([...ctx.ownedIds].sort()).toEqual(["aws-cloud-practitioner", "cisco-ccna"]);
     const q = calls.find((c) => c.table === "skill_evidence")!;
     expect(q.filters).toContainEqual(["user_id", "user-1"]);
-    expect(q.filters).toContainEqual(["source", "certificate"]);
+    expect(q.filters).toContainEqual(["evidence_source", "certificate"]);
   });
 
   it("a missing skill_evidence table means nothing is owned, not a crash", async () => {
@@ -762,9 +765,7 @@ describe("loadCertificateContext", () => {
   it("the learning context names the first unfinished chapter", async () => {
     const { client } = scripted((c) => {
       if (c.table === "paths") return { data: { id: "path-1", dream: "d", target_job_id: null } };
-      if (c.table === "path_chapters") return { data: [{ id: "c1", position: 0, level: "intern", title: "Basics" }, { id: "c2", position: 1, level: "junior", title: "To Junior" }] };
-      if (c.table === "path_steps") return { data: [{ chapter_id: "c1", done: true }, { chapter_id: "c2", done: false }] };
-      if (c.table === "chapter_interviews") return { data: [{ chapter_id: "c1" }] };
+      if (c.table === "path_chapters") return { data: [{ id: "c1", sort_order: 0, job_level: "intern", title: "Basics" }, { id: "c2", sort_order: 1, job_level: "junior", title: "To Junior" }] };
       return {};
     });
     expect((await loadCertificateContext(client, "user-1", new Map())).context.chapter).toBe("To Junior");

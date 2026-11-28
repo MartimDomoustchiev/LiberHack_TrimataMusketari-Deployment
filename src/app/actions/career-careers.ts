@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { str, type ActionState } from "@/lib/form";
 import { takeAiQuota } from "@/lib/ai/usage";
@@ -17,14 +18,13 @@ import { isUuid } from "@/lib/compat/job-profiles-core";
 import { findRoleProfile, loadJobProfile, saveJobProfile } from "@/lib/compat/job-profiles";
 
 /**
- * Server actions of the careers page (DEN-3). Both are behind FEATURE_V3, authenticate themselves (/career is not in
- * the proxy's PROTECTED list yet) and only ever write rows for the signed-in user. Only async functions are exported
+ * Server actions of the careers page (DEN-3). Both are behind FEATURE_V3, authenticate themselves
+ * and only write rows for the signed-in user. Only async functions are exported
  * from this file; the logic lives in src/lib/career/**.
  */
 
 /**
- * "Choose this career". Takes only the id of a `job_profiles` role row; the row must exist and be a role. TODAY this only
- * records the choice (see `startPathForJob`): it does not touch the user's path.
+ * "Choose this career". Records the signed-in user's choice and opens their learning path on success.
  */
 export async function chooseCareer(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { c } = await getCareerT();
@@ -38,9 +38,13 @@ export async function chooseCareer(_prev: ActionState, formData: FormData): Prom
   if (!job || job.source !== "role") return { error: c.careers.errNotFound };
 
   const result = await startPathForJob(job.id);
-  if (!result.ok) return { error: result.reason === "not-ready" ? c.common.notReady : result.reason === "not-found" ? c.careers.errNotFound : c.common.errGeneric };
+  if (!result.ok) {
+    if (result.reason === "not-ready") return { error: c.common.notReady };
+    if (result.reason === "not-found") return { error: c.careers.errNotFound };
+    return { error: c.common.errGeneric };
+  }
   revalidatePath("/career");
-  return { ok: true, message: c.careers.chosenSaved };
+  redirect("/path");
 }
 
 /**

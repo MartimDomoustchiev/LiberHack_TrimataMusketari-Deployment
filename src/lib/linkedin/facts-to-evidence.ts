@@ -1,4 +1,5 @@
-import { EVIDENCE_LEVEL, normalizeSkill, type ProfileFacts, type SkillEvidence } from "@/lib/compat/contracts-shim";
+import { EVIDENCE_LEVEL, normalizeSkill, type SkillEvidence } from "@/lib/contracts";
+import type { ProfileFacts } from "@/lib/linkedin/facts-types";
 
 /**
  * Turns imported profile facts into skill evidence (source "linkedin"), the table the compatibility % is computed from.

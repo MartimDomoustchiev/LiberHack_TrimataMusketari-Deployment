@@ -42,7 +42,7 @@ const SPEC = fieldSpec({
 });
 
 export const jobtigerBg: JobSource = {
-  id: "jobtiger_bg",
+  id: "jobtiger.bg",
   name: "jobtiger.bg",
   actor: "unfenced-group/jobtiger-bg-scraper",
   matches,
@@ -71,5 +71,5 @@ export const jobtigerBg: JobSource = {
     return { startUrls: [{ url: canonicalUrl(checked) }], maxResults: 1, fetchDetails: true };
   },
 
-  toExternalJob: (item) => buildExternalJob({ id: "jobtiger_bg", matches }, item, SPEC),
+  toExternalJob: (item) => buildExternalJob({ id: "jobtiger.bg", matches }, item, SPEC),
 };

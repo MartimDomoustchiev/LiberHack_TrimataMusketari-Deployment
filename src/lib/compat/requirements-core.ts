@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { JobLevel, Requirement } from "@/lib/compat/contracts-shim";
+import type { JobLevel, Requirement } from "@/lib/contracts";
 import { toSkillKey } from "@/lib/compat/skill-key";
 
 /**

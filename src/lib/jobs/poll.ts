@@ -34,13 +34,13 @@ function isRunResponse(data: unknown): data is RunResponse {
 
 /**
  * Asks for the run until it is done or failed. A server error or a lost connection is retried; "not signed in" and
- * "not found" stop at once (`onGiveUp`). Nothing is called after `signal` is aborted.
+ * "not found" stop at once (`onGiveUp`), as does an explicit "not-ready" from the jobs API.
  */
 export async function pollRun(
   runId: string,
   signal: AbortSignal,
   onData: (data: RunResponse) => void,
-  onGiveUp: () => void,
+  onGiveUp: (reason?: "not-ready") => void,
   opts: { fetchImpl?: typeof fetch; firstMs?: number; everyMs?: number; giveUpMs?: number } = {},
 ): Promise<void> {
   const doFetch = opts.fetchImpl ?? fetch;
@@ -59,6 +59,13 @@ export async function pollRun(
       } else if (res.status < 500) {
         if (!signal.aborted) onGiveUp();
         return;
+      } else if (res.status === 503) {
+        const data = await res.json().catch(() => null) as { error?: unknown } | null;
+        if (signal.aborted) return;
+        if (data?.error === "not-ready") {
+          onGiveUp("not-ready");
+          return;
+        }
       }
     } catch {
       if (signal.aborted) return;

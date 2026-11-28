@@ -52,11 +52,16 @@ export function JobSearch({ labels, locale }: { labels: JobsLabels; locale: stri
           setSites((prev) => prev.map((s) => (s.id === data.run.id ? { ...s, status: data.run.status, count: data.jobs.length } : s)));
           if (data.run.status === "done") setByRun((prev) => ({ ...prev, [data.run.id]: data.jobs }));
         },
-        () => setSites((prev) => prev.map((s) => (s.id === runId && s.status === "running" ? { ...s, status: "failed" } : s))),
+        (reason) => {
+          if (reason === "not-ready") setError(labels.errNotReady);
+          setSites((prev) => prev.map((site) =>
+            site.id === runId && site.status === "running" ? { ...site, status: "failed" } : site,
+          ));
+        },
       );
     }
     return () => controller.abort();
-  }, [runIds]);
+  }, [runIds, labels.errNotReady]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

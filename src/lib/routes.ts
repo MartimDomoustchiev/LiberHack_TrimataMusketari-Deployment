@@ -23,4 +23,14 @@ export const PROTECTED = [
 export const PROTECTED_PATTERNS = [/^\/internships\/[^/]+\/apply\/?$/];
 
 /** Public pages with nothing to index (forms, API, email links). */
-export const NOT_INDEXED = ["/api", "/auth", "/login", "/signup", "/forgot-password", "/reset-password", "/internships/*/apply"];
+export const NOT_INDEXED = [
+  "/api",
+  "/auth",
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/internships/*/apply",
+  "/career",
+  "/jobs",
+];

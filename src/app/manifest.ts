@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { bg } from "@/lib/i18n/dictionaries";
-import { isV3Enabled } from "@/lib/compat/contracts-shim";
+import { isV3Enabled } from "@/lib/contracts/flags";
 
 /** Lets phones install OneForAll like an app. */
 export default function manifest(): MetadataRoute.Manifest {

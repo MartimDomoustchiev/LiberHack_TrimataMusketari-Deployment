@@ -1,4 +1,5 @@
-import type { ExternalJob, ExternalSourceId } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
+import type { ExternalSourceId } from "@/lib/jobs/types";
 
 /**
  * One job site, read through its Apify actor (PARALLEL_PLAN.md DEN-6). Adding another site later means adding

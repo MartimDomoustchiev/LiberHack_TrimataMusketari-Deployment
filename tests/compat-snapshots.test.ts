@@ -39,16 +39,16 @@ describe("snapshots-core", () => {
   });
 
   it("writes at most one snapshot per job per day, and none when today's is there", () => {
-    const existing = [{ job_profile_id: JOB_A, percent: 30, day: "2026-11-28" }];
+    const existing = [{ job_profile_id: JOB_A, percent: 30, snapshot_day: "2026-11-28" }];
     const plan = planSnapshots(existing, [{ jobProfileId: JOB_A, percent: 45 }, { jobProfileId: JOB_B, percent: 10 }, { jobProfileId: JOB_B, percent: 11 }], "2026-11-28");
-    expect(plan.toInsert).toEqual([{ job_profile_id: JOB_B, percent: 10, day: "2026-11-28" }]);
+    expect(plan.toInsert).toEqual([{ job_profile_id: JOB_B, percent: 10, snapshot_day: "2026-11-28" }]);
   });
 
   it("the delta is the current % minus the FIRST snapshot", () => {
     const existing = [
-      { job_profile_id: JOB_A, percent: 50, day: "2026-11-27" },
-      { job_profile_id: JOB_A, percent: 20, day: "2026-11-25" },
-      { job_profile_id: JOB_A, percent: 35, day: "2026-11-26" },
+      { job_profile_id: JOB_A, percent: 50, snapshot_day: "2026-11-27" },
+      { job_profile_id: JOB_A, percent: 20, snapshot_day: "2026-11-25" },
+      { job_profile_id: JOB_A, percent: 35, snapshot_day: "2026-11-26" },
     ];
     const plan = planSnapshots(existing, [{ jobProfileId: JOB_A, percent: 62 }], "2026-11-28");
     expect(plan.deltas.get(JOB_A)).toBe(42);
@@ -58,12 +58,12 @@ describe("snapshots-core", () => {
   it("a job seen for the first time has no delta", () => {
     const plan = planSnapshots([], [{ jobProfileId: JOB_A, percent: 40 }], "2026-11-28");
     expect(plan.deltas.get(JOB_A)).toBeNull();
-    expect(plan.toInsert).toEqual([{ job_profile_id: JOB_A, percent: 40, day: "2026-11-28" }]);
+    expect(plan.toInsert).toEqual([{ job_profile_id: JOB_A, percent: 40, snapshot_day: "2026-11-28" }]);
   });
 
   it("snapshotRowsFrom drops malformed rows", () => {
-    expect(snapshotRowsFrom([{ job_profile_id: JOB_A, percent: "55", day: "2026-11-28T00:00:00Z" }, { percent: 1 }, null, { job_profile_id: JOB_A, percent: "x", day: "d" }])).toEqual([
-      { job_profile_id: JOB_A, percent: 55, day: "2026-11-28" },
+    expect(snapshotRowsFrom([{ job_profile_id: JOB_A, percent: "55", snapshot_day: "2026-11-28T00:00:00Z" }, { percent: 1 }, null, { job_profile_id: JOB_A, percent: "x", snapshot_day: "d" }])).toEqual([
+      { job_profile_id: JOB_A, percent: 55, snapshot_day: "2026-11-28" },
     ]);
     expect(snapshotRowsFrom("junk")).toEqual([]);
   });
@@ -87,19 +87,21 @@ describe("trackCompat", () => {
     const { client, readLog } = useDb({ data: [] });
     const deltas = await trackCompat(client, USER, [{ jobProfileId: JOB_A, percent: 40 }]);
     expect(deltas.get(JOB_A)).toBeNull();
+    expect(readLog[0].columns).toBe("job_profile_id, percent, snapshot_day");
+    expect(readLog[0].order).toEqual([["snapshot_day", true]]);
     expect(readLog[0].filters).toEqual(expect.arrayContaining([["user_id", USER]]));
     const insert = writes.find((q) => q.op === "insert");
-    expect(insert?.payload).toEqual([{ job_profile_id: JOB_A, percent: 40, day: dayKey(), user_id: USER }]);
+    expect(insert?.payload).toEqual([{ job_profile_id: JOB_A, percent: 40, snapshot_day: dayKey(), user_id: USER }]);
   });
 
   it("does not write a second snapshot on the same day", async () => {
-    const { client } = useDb({ data: [{ job_profile_id: JOB_A, percent: 40, day: dayKey() }] });
+    const { client } = useDb({ data: [{ job_profile_id: JOB_A, percent: 40, snapshot_day: dayKey() }] });
     await trackCompat(client, USER, [{ jobProfileId: JOB_A, percent: 55 }]);
     expect(writes.some((q) => q.op === "insert")).toBe(false);
   });
 
   it("returns the rise since the first snapshot", async () => {
-    const { client } = useDb({ data: [{ job_profile_id: JOB_A, percent: 40, day: "2026-01-01" }] });
+    const { client } = useDb({ data: [{ job_profile_id: JOB_A, percent: 40, snapshot_day: "2026-01-01" }] });
     const deltas = await trackCompat(client, USER, [{ jobProfileId: JOB_A, percent: 55 }]);
     expect(deltas.get(JOB_A)).toBe(15);
   });
@@ -156,7 +158,7 @@ describe("trackCompat", () => {
   });
 
   it("readCompatDeltas writes nothing", async () => {
-    const { client } = useDb({ data: [{ job_profile_id: JOB_A, percent: 10, day: "2026-01-01" }] });
+    const { client } = useDb({ data: [{ job_profile_id: JOB_A, percent: 10, snapshot_day: "2026-01-01" }] });
     const deltas = await readCompatDeltas(client, USER, [{ jobProfileId: JOB_A, percent: 30 }]);
     expect(deltas.get(JOB_A)).toBe(20);
     expect(writes).toHaveLength(0);

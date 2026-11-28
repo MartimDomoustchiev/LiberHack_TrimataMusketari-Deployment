@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeSupabase, type FakeTable, type QueryLog } from "./compat-fake-supabase";
-import type { JobProfile } from "@/lib/compat/contracts-shim";
+import type { JobProfile } from "@/lib/contracts";
 
 vi.mock("server-only", () => ({}));
 
@@ -16,7 +16,9 @@ const m = vi.hoisted(() => ({
   createClient: vi.fn(),
   loadJobProfile: vi.fn(),
   loadJobProfiles: vi.fn(),
+  educate: vi.fn(),
 }));
+vi.mock("@/app/actions/learn", () => ({ educateMeForJob: m.educate }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => m.admin }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: m.createClient }));
 vi.mock("@/lib/compat/job-profiles", () => ({ loadJobProfile: m.loadJobProfile, loadJobProfiles: m.loadJobProfiles }));
@@ -37,6 +39,7 @@ beforeEach(() => {
   m.createClient.mockReset().mockImplementation(async () => ({ auth: { getUser: m.getUser } }));
   m.loadJobProfile.mockReset().mockResolvedValue(profile(JOB));
   m.loadJobProfiles.mockReset().mockResolvedValue([]);
+  m.educate.mockReset().mockResolvedValue({ ok: true, addedSteps: 3 });
   useInterests({ data: null });
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
@@ -45,21 +48,28 @@ describe("startPathForJob (the one handoff to ALE-2)", () => {
   it("takes only the job profile id: a second argument (a user id) is ignored, the user comes from the session", async () => {
     const log = useInterests({ data: [] });
     const withExtra = startPathForJob as unknown as (id: string, userId?: string) => ReturnType<typeof startPathForJob>;
-    expect(await withExtra(JOB, OTHER)).toEqual({ ok: true, started: false });
+    expect(await withExtra(JOB, OTHER)).toEqual({ ok: true, started: true });
     const row = log.find((q) => q.op === "insert")?.payload as Record<string, unknown>;
     expect(row.user_id).toBe(USER);
     expect(JSON.stringify(log)).not.toContain(OTHER);
   });
 
-  it("today it only records the choice and returns { ok: true, started: false }", async () => {
+  it("records the choice and forwards the saved role id to ALE-6", async () => {
     const log = useInterests((q) => (q.op === "select" ? { data: [] } : { data: null }));
-    expect(await startPathForJob(JOB)).toEqual({ ok: true, started: false });
+    expect(await startPathForJob(JOB)).toEqual({ ok: true, started: true });
+    expect(m.educate).toHaveBeenCalledExactlyOnceWith(JOB);
     const insert = log.find((q) => q.op === "insert");
     const row = insert?.payload as Record<string, unknown>;
     expect(row.user_id).toBe(USER);
     expect(row.job_profile_id).toBe(JOB);
     expect(typeof row.educate_requested_at).toBe("string");
     expect(typeof row.liked_at).toBe("string"); // a chosen career is also a goal, so it shows up in loadOwnRoles
+  });
+
+  it("preserves the learning action's confirmation guard for legacy paths", async () => {
+    m.educate.mockResolvedValue({ ok: false, error: "Confirm replacement", confirmReplace: true });
+    expect(await startPathForJob(JOB)).toEqual({ ok: false, reason: "not-ready" });
+    expect(m.educate).toHaveBeenCalledExactlyOnceWith(JOB);
   });
 
   it("refuses a malformed id before any call", async () => {
@@ -156,7 +166,7 @@ describe("loadOwnRoles", () => {
       ],
     });
     // JOB3 is a job ad, not a career: it is not a role, so it can never be "the chosen career"
-    m.loadJobProfiles.mockResolvedValue([profile(JOB), profile(JOB2), profile(JOB3, "linkedin_jobs")]);
+    m.loadJobProfiles.mockResolvedValue([profile(JOB), profile(JOB2), profile(JOB3, "external")]);
     const own = await loadOwnRoles(f.client, USER);
     expect(f.log[0].filters).toEqual(expect.arrayContaining([["user_id", USER], ["liked_at:not.is", null]]));
     expect(m.loadJobProfiles).toHaveBeenCalledWith([JOB, JOB2, JOB3]);

@@ -4,7 +4,7 @@ import { pollRun, type RunResponse } from "@/lib/jobs/poll";
 const FAST = { firstMs: 1, everyMs: 1, giveUpMs: 60 };
 
 const reply = (status: "running" | "done" | "failed", jobs: unknown[] = []) =>
-  new Response(JSON.stringify({ run: { id: "r1", source: "dev_bg", name: "dev.bg", status, error: null }, jobs }), { status: 200 });
+  new Response(JSON.stringify({ run: { id: "r1", source: "dev.bg", name: "dev.bg", status, error: null }, jobs }), { status: 200 });
 
 async function run(fetchImpl: typeof fetch, signal = new AbortController().signal) {
   const data: RunResponse[] = [];
@@ -45,6 +45,14 @@ describe("pollRun", () => {
     const { data, giveUp } = await run(fetchImpl as unknown as typeof fetch);
     expect(data.map((d) => d.run.status)).toEqual(["done"]);
     expect(giveUp).not.toHaveBeenCalled();
+  });
+
+  it("stops immediately and reports a jobs schema outage", async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(Response.json({ error: "not-ready" }, { status: 503 }));
+    const { data, giveUp } = await run(fetchImpl);
+    expect(data).toEqual([]);
+    expect(giveUp).toHaveBeenCalledExactlyOnceWith("not-ready");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
   it("gives up at once on 'not signed in' or 'not found'", async () => {

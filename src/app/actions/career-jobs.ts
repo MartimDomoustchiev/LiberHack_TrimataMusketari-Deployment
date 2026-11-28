@@ -17,7 +17,7 @@ import { requireOnboarded } from "@/lib/session";
 /**
  * Server actions of the job pages (PARALLEL_PLAN.md DEN-6). New actions only: nothing here changes an existing one.
  * Every action answers `{ error: c.common.notReady }`-style when FEATURE_V3 is off, signs the user in itself
- * (`/jobs` is not in PROTECTED yet), and only ever works with the signed-in user's own rows.
+ * and only works with the signed-in user's own rows.
  */
 
 /** "Read the post": a pasted link. A link that is already known goes straight to its job page; otherwise one actor run starts and the page polls it. */
@@ -97,6 +97,5 @@ export async function educateForJob(_prev: EducateState, formData: FormData): Pr
   await recordEducateInterest(user.id, profileId);
   const result = await educateMeForJob(profileId);
   if (result.ok) return { status: "ok", added: result.addedSteps };
-  if (result.error === "not-ready") return { status: "not-ready", message: c.jobs.educateNotReady };
-  return { status: "error", message: c.common.errGeneric };
+  return { status: "not-ready", message: c.jobs.educateNotReady };
 }

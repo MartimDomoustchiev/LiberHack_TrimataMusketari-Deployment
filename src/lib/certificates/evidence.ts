@@ -1,4 +1,4 @@
-import { EVIDENCE_LEVEL, normalizeSkill, type SkillEvidence } from "@/lib/compat/contracts-shim";
+import { EVIDENCE_LEVEL, normalizeSkill, type SkillEvidence } from "@/lib/contracts";
 import type { Certificate } from "@/lib/certificates/schema";
 
 /**

@@ -1,5 +1,12 @@
 import type { ApifyRun } from "@/lib/apify/client";
-import { normalizeSkill, type ExternalJob, type ExternalSourceId, type JobProfile, type Requirement, type SkillKey } from "@/lib/compat/contracts-shim";
+import {
+  normalizeSkill,
+  type ExternalJob,
+  type JobProfile,
+  type Requirement,
+  type SkillKey,
+} from "@/lib/contracts";
+import type { ExternalSourceId } from "@/lib/jobs/types";
 import { MemoryJobsStore } from "@/lib/jobs/memory-store";
 import type { JobSource } from "@/lib/jobs/source";
 import type { ApifyApi, PageDeps, RunDeps } from "@/lib/jobs/types";
@@ -102,11 +109,13 @@ export function fakeSource(opts: { id: ExternalSourceId; name: string; host: str
 /** The five sites of the plan, as fakes (jobs.bg is off until its env var is "1", like the real one). */
 export function fakeSites(): Record<"dev" | "jobsbg" | "tiger" | "zaplata" | "linkedin", JobSource> {
   return {
-    dev: fakeSource({ id: "dev_bg", name: "dev.bg", host: "dev.bg" }),
-    jobsbg: fakeSource({ id: "jobs_bg", name: "jobs.bg", host: "jobs.bg", singleLink: false, optIn: "ENABLE_JOBS_BG" }),
-    tiger: fakeSource({ id: "jobtiger_bg", name: "jobtiger.bg", host: "jobtiger.bg" }),
-    zaplata: fakeSource({ id: "zaplata_bg", name: "zaplata.bg", host: "zaplata.bg", singleLink: false }),
-    linkedin: fakeSource({ id: "linkedin_jobs", name: "LinkedIn", host: "linkedin.com" }),
+    dev: fakeSource({ id: "dev.bg", name: "dev.bg", host: "dev.bg" }),
+    jobsbg: fakeSource({
+      id: "jobs.bg", name: "jobs.bg", host: "jobs.bg", singleLink: false, optIn: "ENABLE_JOBS_BG",
+    }),
+    tiger: fakeSource({ id: "jobtiger.bg", name: "jobtiger.bg", host: "jobtiger.bg" }),
+    zaplata: fakeSource({ id: "zaplata.bg", name: "zaplata.bg", host: "zaplata.bg", singleLink: false }),
+    linkedin: fakeSource({ id: "linkedin.com", name: "LinkedIn", host: "linkedin.com" }),
   };
 }
 

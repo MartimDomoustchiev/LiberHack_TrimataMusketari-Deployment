@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { emptyProfileFacts } from "@/lib/compat/contracts-shim";
+import { emptyProfileFacts } from "@/lib/linkedin/facts-types";
 
 vi.mock("server-only", () => ({}));
 
@@ -103,6 +103,17 @@ describe("save (service role)", () => {
     expect(insert.payload).toEqual({ user_id: "user-1", url: record.url, raw: record.raw, facts: record.facts, fetched_at: record.fetchedAt });
     const [cleanup] = ops("linkedin_imports", "delete");
     expect(cleanup.filters).toEqual([["user_id", "eq", "user-1"], ["fetched_at", "lt", record.fetchedAt]]);
+  });
+
+  it("stores a URL-less PDF import using the nullable linkedin_imports.url column", async () => {
+    expect(await deps().save("user-1", { ...record, url: "" })).toBe("ok");
+    expect(ops("linkedin_imports", "insert")[0].payload).toEqual({
+      user_id: "user-1",
+      url: null,
+      raw: record.raw,
+      facts: record.facts,
+      fetched_at: record.fetchedAt,
+    });
   });
 
   it("answers 'not ready' for a missing table, with no other write", async () => {

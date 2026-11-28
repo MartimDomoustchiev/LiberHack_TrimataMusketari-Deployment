@@ -1,5 +1,6 @@
 import { compatibility, hasRequirements } from "@/lib/compat/engine";
-import type { ExternalSourceId, SkillKey } from "@/lib/compat/contracts-shim";
+import type { ExternalSourceId } from "@/lib/jobs/types";
+import type { SkillKey } from "@/lib/contracts";
 import { requirementsFromTechStack } from "@/lib/compat/requirements-core";
 import { inferLevel } from "@/lib/jobs/level";
 import { safeHttpsUrl } from "@/lib/jobs/urls";

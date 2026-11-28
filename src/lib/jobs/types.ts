@@ -1,14 +1,22 @@
 import type { ApifyRun } from "@/lib/apify/client";
-import type { ExternalJob, ExternalSourceId, JobLevel, JobProfile, Requirement, SkillKey } from "@/lib/compat/contracts-shim";
+import { isExternalJobSource } from "@/lib/contracts";
+import type { ExternalJob, JobLevel, JobProfile, Requirement, SkillKey } from "@/lib/contracts";
 import type { JobSource } from "@/lib/jobs/source";
 import type { JobsStore } from "@/lib/jobs/store";
 
 /**
  * Shared types of the job search and the link import (DEN-6, DEN-7). Pure: no Next.js, no "server-only", no database.
  *
- * Status values and error codes are OUR choice. The Day 0 migration is not applied yet, so whether
- * `job_search_runs.status` has a CHECK constraint is unknown: if it does, it must allow "running", "done" and "failed".
+ * The pending job search schema uses these run status values and error codes.
  */
+
+export const EXTERNAL_SOURCES = ["dev.bg", "jobs.bg", "jobtiger.bg", "zaplata.bg", "linkedin.com"] as const;
+export type ExternalSourceId = (typeof EXTERNAL_SOURCES)[number];
+
+/** Check the shared site-key syntax and the jobs lane's allow-list. */
+export function isExternalSourceId(value: unknown): value is ExternalSourceId {
+  return isExternalJobSource(value) && EXTERNAL_SOURCES.some((site) => site === value);
+}
 
 export type RunStatus = "running" | "done" | "failed";
 
@@ -33,7 +41,12 @@ export type NewRun = Omit<RunRow, "id">;
 export type RunPatch = Partial<Pick<RunRow, "apifyRunId" | "status" | "resultIds" | "error" | "finishedAt">>;
 
 /** One `external_jobs` row. */
-export type ExternalJobRow = ExternalJob & { id: string; fetchedAt: string; jobProfileId: string | null };
+export type ExternalJobRow = ExternalJob & {
+  source: ExternalSourceId;
+  id: string;
+  fetchedAt: string;
+  jobProfileId: string | null;
+};
 
 /** What the page needs to know about a run. Nothing from the actor is ever passed on. */
 export type RunView = { id: string; source: ExternalSourceId; name: string; status: RunStatus; error: string | null };

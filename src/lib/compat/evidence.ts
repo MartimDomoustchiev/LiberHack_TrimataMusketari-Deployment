@@ -1,19 +1,26 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isNotReady } from "@/lib/career/db";
-import type { EvidenceSource, SkillEvidence } from "@/lib/compat/contracts-shim";
+import { clampEvidenceLevel, normalizeSkill, type EvidenceSource, type SkillEvidence } from "@/lib/contracts";
 
 export type EvidenceResult = { ok: true } | { ok: false; notReady: boolean };
 
 const rows = (userId: string, items: SkillEvidence[]) =>
   items
     .filter((i) => i.skill && i.level > 0)
-    .map((i) => ({ user_id: userId, skill: i.skill, level: Math.max(1, Math.min(100, Math.round(i.level))), source: i.source, ref_id: i.refId }));
+    .map((item) => ({
+      user_id: userId,
+      skill: normalizeSkill(item.skill),
+      skill_level: Math.max(1, clampEvidenceLevel(Math.round(item.level))),
+      evidence_source: item.source,
+      ref_id: item.refId,
+    }))
+    .filter((row) => row.skill);
 
 /**
  * Adds skill evidence for a user (the compatibility % is computed from this table). Written with the service
  * role, because users can only read their own rows. Treats a missing table as "not ready yet".
- * Stand-in for `recordSkillEvidence` from Martin's contracts; same name and meaning.
+ * The import and certificate flows need to distinguish a missing table from a successful write.
  */
 export async function recordSkillEvidence(userId: string, items: SkillEvidence[]): Promise<EvidenceResult> {
   const data = rows(userId, items);
@@ -31,7 +38,8 @@ export async function recordSkillEvidence(userId: string, items: SkillEvidence[]
  */
 export async function replaceSkillEvidence(userId: string, source: EvidenceSource, items: SkillEvidence[]): Promise<EvidenceResult> {
   const admin = createAdminClient();
-  const { error: delError } = await admin.from("skill_evidence").delete().eq("user_id", userId).eq("source", source);
+  const { error: delError } = await admin.from("skill_evidence")
+    .delete().eq("user_id", userId).eq("evidence_source", source);
   if (delError) {
     if (!isNotReady(delError)) console.error("replaceSkillEvidence failed:", delError.code);
     return { ok: false, notReady: isNotReady(delError) };

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { ExternalJob } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
 import { devBg, isDevBgAdPath } from "@/lib/jobs/sources/dev-bg";
 import fixture from "./fixtures/v3/jobs-dev_bg.json";
 
 const job = (o: Partial<ExternalJob> & Pick<ExternalJob, "sourceJobId" | "url" | "title">): ExternalJob => ({
-  source: "dev_bg",
+  source: "dev.bg",
   company: null,
   city: null,
   salaryText: null,

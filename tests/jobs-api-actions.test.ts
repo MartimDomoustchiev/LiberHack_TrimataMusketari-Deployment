@@ -37,7 +37,7 @@ vi.mock("@/lib/jobs/server", () => ({
   pageDeps: () => (h.world as { page: unknown }).page,
 }));
 vi.mock("@/lib/jobs/interests", () => ({ recordEducateInterest: (...args: unknown[]) => h.interest(...args) }));
-vi.mock("@/lib/career/educate", () => ({ educateMeForJob: (...args: unknown[]) => h.educate(...args) }));
+vi.mock("@/app/actions/learn", () => ({ educateMeForJob: (...args: unknown[]) => h.educate(...args) }));
 
 const { educateForJob, importJobLink, importJobText } = await import("@/app/actions/career-jobs");
 
@@ -68,7 +68,7 @@ beforeEach(() => {
   h.disabled = false;
   h.userId = "user-aaaa";
   h.educate.mockReset();
-  h.educate.mockResolvedValue({ ok: false, error: "not-ready" });
+  h.educate.mockResolvedValue({ ok: false, error: "V3 learning tables are unavailable" });
   h.interest.mockReset();
   w = makeJobsWorld(ALL, { env: {} });
   h.world = w;
@@ -152,7 +152,7 @@ describe("educateForJob", () => {
     expect(h.interest).not.toHaveBeenCalled();
   });
 
-  it("records the click and shows the calm 'not available yet' message while the real function does not exist", async () => {
+  it("records the click and shows the calm 'not available yet' message when the learning action returns a failure", async () => {
     const jobId = await knownJob();
     const state = await educateForJob(undefined, form({ kind: "external", id: jobId }));
     expect(state).toEqual({ status: "not-ready", message: careerBg.jobs.educateNotReady });
@@ -169,10 +169,14 @@ describe("educateForJob", () => {
     expect(await educateForJob(undefined, form({ kind: "external", id: jobId }))).toEqual({ status: "ok", added: 3 });
   });
 
-  it("any other failure is a generic message, never the raw error", async () => {
+  it("uses the existing unavailable message for a learning failure", async () => {
     const jobId = await knownJob();
-    h.educate.mockResolvedValue({ ok: false, error: "SECRET internal detail" });
-    expect(await educateForJob(undefined, form({ kind: "external", id: jobId }))).toEqual({ status: "error", message: careerBg.common.errGeneric });
+    h.educate.mockResolvedValue({ ok: false, error: "Confirm replacement", confirmReplace: true });
+    expect(await educateForJob(undefined, form({ kind: "external", id: jobId }))).toEqual({
+      status: "not-ready",
+      message: careerBg.jobs.educateNotReady,
+    });
+    expect(h.educate.mock.calls[0]).toHaveLength(1);
   });
 
   it("refuses an ad the person never asked for, and forged or malformed ids", async () => {
@@ -208,13 +212,6 @@ describe("educateForJob", () => {
     const jobId = await knownJob();
     expect(await educateForJob(undefined, form({ kind: "external", id: jobId }))).toEqual({ status: "error", message: careerBg.jobs.educateNoProfile });
     expect(h.interest).not.toHaveBeenCalled();
-  });
-});
-
-describe("the educate adapter", () => {
-  it("answers { ok: false, error: 'not-ready' } until the real function replaces it", async () => {
-    const real = await vi.importActual<typeof import("@/lib/career/educate")>("@/lib/career/educate");
-    expect(await real.educateMeForJob("00000000-0000-4000-8000-000000000001")).toEqual({ ok: false, error: "not-ready" });
   });
 });
 

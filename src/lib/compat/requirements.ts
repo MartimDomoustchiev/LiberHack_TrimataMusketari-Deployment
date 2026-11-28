@@ -1,7 +1,7 @@
 import "server-only";
 import { generateText, Output } from "ai";
 import { withModelFallback } from "@/lib/ai/model";
-import type { JobLevel, Requirement } from "@/lib/compat/contracts-shim";
+import type { JobLevel, Requirement } from "@/lib/contracts";
 import {
   RequirementsSchema,
   buildRequirementsPrompt,

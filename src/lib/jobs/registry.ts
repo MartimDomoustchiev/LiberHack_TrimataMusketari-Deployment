@@ -1,4 +1,4 @@
-import type { ExternalSourceId } from "@/lib/compat/contracts-shim";
+import type { ExternalSourceId } from "@/lib/jobs/types";
 import type { JobSource } from "@/lib/jobs/source";
 import { jobsBg } from "@/lib/jobs/sources/jobs-bg";
 import { devBg } from "@/lib/jobs/sources/dev-bg";

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireOnboarded } from "@/lib/session";
-import { isV3Enabled } from "@/lib/compat/contracts-shim";
+import { isV3Enabled } from "@/lib/contracts/flags";
 
 /**
  * Entry guard for every v3 page of the profile & jobs part (/career, /jobs, the onboarding LinkedIn step).

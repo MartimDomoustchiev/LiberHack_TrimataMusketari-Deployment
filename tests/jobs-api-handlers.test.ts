@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeSkill, type SkillKey } from "@/lib/compat/contracts-shim";
+import { normalizeSkill, type SkillKey } from "@/lib/contracts";
 import { MAX_BODY_LENGTH, handleRunGet, handleSearchPost, originAllowed, requestOriginOf, type ApiDeps } from "@/lib/jobs/api";
 import { fakeSites, makeRunDeps, type FakeItem } from "@/lib/jobs/fakes";
 import { RUN_DEADLINE_MS } from "@/lib/jobs/limits";
@@ -195,7 +195,7 @@ describe("GET /api/jobs/search/[id]", () => {
     const res = await get(w, runs[0].id);
     expect(res.status).toBe(200);
     const body = res.body as RunBody;
-    expect(body.run).toEqual({ id: runs[0].id, source: "dev_bg", name: "dev.bg", status: "done", error: null });
+    expect(body.run).toEqual({ id: runs[0].id, source: "dev.bg", name: "dev.bg", status: "done", error: null });
     expect(body.jobs).toHaveLength(2);
     expect(body.jobs[0]).toMatchObject({ siteName: "dev.bg", title: "Junior a", originalUrl: "https://dev.bg/jobs/a", percent: 100 });
   });
@@ -215,7 +215,7 @@ describe("GET /api/jobs/search/[id]", () => {
     w.apify.plans.set(sites.zaplata.actor, { status: "RUNNING" });
     const runs = await started(w);
     const body = (await get(w, runs[2].id)).body as RunBody;
-    expect(body).toEqual({ run: { id: runs[2].id, source: "zaplata_bg", name: "zaplata.bg", status: "running", error: null }, jobs: [] });
+    expect(body).toEqual({ run: { id: runs[2].id, source: "zaplata.bg", name: "zaplata.bg", status: "running", error: null }, jobs: [] });
   });
 
   it("another person's run is 404, exactly like a run that does not exist, and it is never advanced for them", async () => {

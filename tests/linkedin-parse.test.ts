@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { emptyProfileFacts } from "@/lib/compat/contracts-shim";
+import { emptyProfileFacts } from "@/lib/linkedin/facts-types";
 import {
   ProfileFactsSchema,
   factsCounts,

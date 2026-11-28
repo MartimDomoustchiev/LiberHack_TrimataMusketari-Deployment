@@ -42,7 +42,7 @@ export async function claimCertificate(_prev: ActionState, formData: FormData): 
     .from("skill_evidence")
     .select("skill")
     .eq("user_id", user.id)
-    .eq("source", "certificate")
+    .eq("evidence_source", "certificate")
     .eq("ref_id", entry.id)
     .limit(1);
   if (lookupError) return { error: isNotReady(lookupError) ? c.common.notReady : c.common.errGeneric };
@@ -76,7 +76,7 @@ export async function unclaimCertificate(_prev: ActionState, formData: FormData)
     .from("skill_evidence")
     .delete()
     .eq("user_id", user.id)
-    .eq("source", "certificate")
+    .eq("evidence_source", "certificate")
     .eq("ref_id", entry.id);
   if (error) return { error: isNotReady(error) ? c.common.notReady : c.common.errGeneric };
 

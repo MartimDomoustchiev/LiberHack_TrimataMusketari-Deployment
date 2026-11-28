@@ -66,10 +66,16 @@ async function takeScrapeAttempt(userId: string, now: Date): Promise<ScrapeAttem
  */
 async function saveImport(userId: string, record: ImportRecord): Promise<Outcome> {
   const admin = createAdminClient();
-  const row = { user_id: userId, url: record.url, raw: record.raw, facts: record.facts, fetched_at: record.fetchedAt };
+  const row = {
+    user_id: userId,
+    url: record.url || null,
+    raw: record.raw,
+    facts: record.facts,
+    fetched_at: record.fetchedAt,
+  };
   const { error } = await admin.from("linkedin_imports").insert(row);
   if (!error) {
-    // The unique key on user_id is not known (the migration is Martin's): if there is none, this keeps one row per user.
+    // Keep the latest import for each user.
     await admin.from("linkedin_imports").delete().eq("user_id", userId).lt("fetched_at", record.fetchedAt);
     return "ok";
   }

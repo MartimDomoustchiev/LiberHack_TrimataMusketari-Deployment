@@ -1,7 +1,8 @@
-import type { ExternalJob, ExternalSourceId } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
 import type { Commitment } from "@/lib/jobs/limits";
 import { NotReadyError, type JobsStore } from "@/lib/jobs/store";
-import type { ExternalJobRow, NewRun, RunPatch, RunRow } from "@/lib/jobs/types";
+import { isExternalSourceId, type ExternalJobRow, type NewRun, type RunPatch } from "@/lib/jobs/types";
+import type { ExternalSourceId, RunRow } from "@/lib/jobs/types";
 
 /**
  * An in-memory `JobsStore` with the same rules as the database one. Used by the tests (the search, the link flow and
@@ -108,13 +109,20 @@ export class MemoryJobsStore implements JobsStore {
     this.guard();
     const out: { id: string; url: string }[] = [];
     for (const job of jobs) {
+      if (!isExternalSourceId(job.source)) continue;
       const existing = this.jobs.find((j) => j.url === job.url);
       if (existing) {
         // like the database: every column of the payload is updated, `jobProfileId` is not part of it
         Object.assign(existing, job, { fetchedAt: fetchedAtIso });
         out.push({ id: existing.id, url: existing.url });
       } else {
-        const row: ExternalJobRow = { ...job, id: this.nextId(), fetchedAt: fetchedAtIso, jobProfileId: null };
+        const row: ExternalJobRow = {
+          ...job,
+          source: job.source,
+          id: this.nextId(),
+          fetchedAt: fetchedAtIso,
+          jobProfileId: null,
+        };
         this.jobs.push(row);
         out.push({ id: row.id, url: row.url });
       }

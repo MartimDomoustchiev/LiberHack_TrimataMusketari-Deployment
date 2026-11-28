@@ -6,7 +6,8 @@ import { takeAiQuota } from "@/lib/ai/usage";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
 import { blocklistHit } from "@/lib/moderation";
 import type { Dict } from "@/lib/i18n/server";
-import type { JobLevel, ProfileFacts, Requirement } from "@/lib/compat/contracts-shim";
+import type { JobLevel, Requirement } from "@/lib/contracts";
+import type { ProfileFacts } from "@/lib/linkedin/facts-types";
 import { extractRequirements } from "@/lib/compat/requirements";
 import { loadJobProfiles, saveJobProfile } from "@/lib/compat/job-profiles";
 import {

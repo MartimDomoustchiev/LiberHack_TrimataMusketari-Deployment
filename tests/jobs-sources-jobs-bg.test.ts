@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { ExternalJob } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
 import { JOB_SOURCES, activeSources, isSourceEnabled } from "@/lib/jobs/registry";
 import { jobsBg } from "@/lib/jobs/sources/jobs-bg";
 import fixture from "./fixtures/v3/jobs-jobs_bg.json";
 
 const job = (o: Partial<ExternalJob> & Pick<ExternalJob, "sourceJobId" | "url" | "title">): ExternalJob => ({
-  source: "jobs_bg",
+  source: "jobs.bg",
   company: null,
   city: null,
   salaryText: null,
@@ -47,13 +47,13 @@ describe("jobs.bg source", () => {
 
   it("stays OFF until the team opts in, and says why (do not remove or weaken)", () => {
     expect(jobsBg.optIn).toBe("ENABLE_JOBS_BG");
-    const registered = JOB_SOURCES.find((s) => s.id === "jobs_bg");
+    const registered = JOB_SOURCES.find((s) => s.id === "jobs.bg");
     expect(registered).toBe(jobsBg);
     expect(isSourceEnabled(jobsBg, {})).toBe(false);
     expect(isSourceEnabled(jobsBg, { ENABLE_JOBS_BG: "0" })).toBe(false);
     expect(isSourceEnabled(jobsBg, { ENABLE_JOBS_BG: "true" })).toBe(false);
     expect(isSourceEnabled(jobsBg, { ENABLE_JOBS_BG: "1" })).toBe(true);
-    expect(activeSources({}).map((s) => s.id)).not.toContain("jobs_bg");
+    expect(activeSources({}).map((s) => s.id)).not.toContain("jobs.bg");
   });
 
   it("uses the documented search input", () => {

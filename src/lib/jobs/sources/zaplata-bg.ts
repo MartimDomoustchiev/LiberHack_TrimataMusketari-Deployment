@@ -24,7 +24,7 @@ const SPEC = fieldSpec({
 });
 
 export const zaplataBg: JobSource = {
-  id: "zaplata_bg",
+  id: "zaplata.bg",
   name: "zaplata.bg",
   actor: "unfenced-group/zaplata-bg-scraper",
   matches,
@@ -50,5 +50,5 @@ export const zaplataBg: JobSource = {
    */
   urlInput: () => null,
 
-  toExternalJob: (item) => buildExternalJob({ id: "zaplata_bg", matches }, item, SPEC),
+  toExternalJob: (item) => buildExternalJob({ id: "zaplata.bg", matches }, item, SPEC),
 };

@@ -48,7 +48,8 @@ import {
   strengthNotes,
 } from "@/lib/career/careers-core";
 import { compatibility } from "@/lib/compat/engine";
-import { emptyProfileFacts, normalizeSkill, type Compat, type ProfileFacts, type Requirement, type SkillKey } from "@/lib/compat/contracts-shim";
+import { emptyProfileFacts, type ProfileFacts } from "@/lib/linkedin/facts-types";
+import { normalizeSkill, type Compat, type Requirement, type SkillKey } from "@/lib/contracts";
 import { careerBg, careerEn } from "@/lib/i18n/career";
 import type { SkillOrigin } from "@/lib/compat/levels-core";
 
@@ -493,7 +494,7 @@ describe("recommendCareers", () => {
     );
     mocks.loadJobProfiles.mockResolvedValue([
       { id: good, source: "role", title: "Good", company: null, city: null, url: null, level: "junior", requirements: [] },
-      { id: ad, source: "linkedin_jobs", title: "A job ad", company: "Example Ltd", city: null, url: "https://example.com/j", level: "junior", requirements: [] },
+      { id: ad, source: "external", title: "A job ad", company: "Example Ltd", city: null, url: "https://example.com/j", level: "junior", requirements: [] },
     ]);
     const out = await recommendCareers(args);
     expect(out.roles.map((r) => r.id)).toEqual([good, idFor("Deleted role"), idFor("A job ad")]);

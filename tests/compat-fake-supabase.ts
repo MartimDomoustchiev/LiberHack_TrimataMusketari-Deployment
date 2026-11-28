@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * filters are logged, so tests can check that only the user's own rows are asked for.
  */
 export type FakeTable = { data?: unknown; error?: { code: string; message?: string } | null; throws?: boolean };
-export type QueryLog = { table: string; op: string; filters: [string, unknown][]; payload?: unknown; limit?: number; order?: [string, boolean][] };
+export type QueryLog = { table: string; op: string; filters: [string, unknown][]; payload?: unknown; columns?: string; limit?: number; order?: [string, boolean][] };
 
 export function fakeSupabase(tables: Record<string, FakeTable | ((log: QueryLog) => FakeTable)>) {
   const log: QueryLog[] = [];
@@ -25,7 +25,9 @@ export function fakeSupabase(tables: Record<string, FakeTable | ((log: QueryLog)
         fn?.(...args);
         return b;
       };
-      b.select = chain();
+      b.select = chain((columns) => {
+        entry.columns = columns as string;
+      });
       b.eq = chain((c, v) => entry.filters.push([c as string, v]));
       b.in = chain((c, v) => entry.filters.push([c as string, v]));
       b.is = chain((c, v) => entry.filters.push([c as string, v]));

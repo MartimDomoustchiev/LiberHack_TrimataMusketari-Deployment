@@ -1,4 +1,5 @@
-import type { ExternalJob, ExternalSourceId } from "@/lib/compat/contracts-shim";
+import type { ExternalJob } from "@/lib/contracts";
+import type { ExternalSourceId } from "@/lib/jobs/types";
 import type { Commitment } from "@/lib/jobs/limits";
 import type { ExternalJobRow, NewRun, RunPatch, RunRow } from "@/lib/jobs/types";
 
@@ -11,6 +12,11 @@ export class NotReadyError extends Error {
     super("not-ready");
     this.name = "NotReadyError";
   }
+}
+
+/** Preserve the unavailable state when an optional database operation fails. */
+export function rethrowNotReady(error: unknown): void {
+  if (error instanceof NotReadyError) throw error;
 }
 
 /**

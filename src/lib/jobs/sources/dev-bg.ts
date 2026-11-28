@@ -37,7 +37,7 @@ const SPEC = fieldSpec({
 });
 
 export const devBg: JobSource = {
-  id: "dev_bg",
+  id: "dev.bg",
   name: "dev.bg",
   actor: "unfenced-group/devbg-scraper",
   matches,
@@ -70,5 +70,5 @@ export const devBg: JobSource = {
     return { startUrls: [{ url: ad.href }], maxResults: 1, fetchDetails: true };
   },
 
-  toExternalJob: (item) => buildExternalJob({ id: "dev_bg", matches }, item, SPEC),
+  toExternalJob: (item) => buildExternalJob({ id: "dev.bg", matches }, item, SPEC),
 };

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CompatBar, type CompatBarLabels } from "@/components/career/compat-bar";
 import { compatibility } from "@/lib/compat/engine";
-import { normalizeSkill, type Compat, type JobProfile, type SkillKey } from "@/lib/compat/contracts-shim";
+import { normalizeSkill, type Compat, type JobProfile, type SkillKey } from "@/lib/contracts";
 import { compatEn } from "@/lib/i18n/career/compat";
 
 const labels: CompatBarLabels = compatEn.bar;

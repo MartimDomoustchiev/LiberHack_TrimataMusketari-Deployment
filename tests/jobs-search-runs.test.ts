@@ -8,7 +8,7 @@ import type { RunView } from "@/lib/jobs/types";
 const sites = fakeSites();
 const FIVE = [sites.dev, sites.jobsbg, sites.tiger, sites.zaplata, sites.linkedin];
 const ENV = { ENABLE_JOBS_BG: "1" };
-const HOST: Record<string, string> = { dev_bg: "dev.bg", jobs_bg: "jobs.bg", jobtiger_bg: "jobtiger.bg", zaplata_bg: "zaplata.bg", linkedin_jobs: "linkedin.com" };
+const HOST: Record<string, string> = { "dev.bg": "dev.bg", "jobs.bg": "jobs.bg", "jobtiger.bg": "jobtiger.bg", "zaplata.bg": "zaplata.bg", "linkedin.com": "linkedin.com" };
 const KEYWORD = "junior developer";
 const USER = "user-aaaa";
 
@@ -86,8 +86,8 @@ describe("DEN-7 done when: one site failing and one timing out, the others still
     const runs = await search(w);
     await pollAll(w, runs);
     expect(w.store.runs.map((r) => [r.source, r.status])).toEqual([
-      ["dev_bg", "failed"],
-      ["jobtiger_bg", "done"],
+      ["dev.bg", "failed"],
+      ["jobtiger.bg", "done"],
     ]);
   });
 });
@@ -286,8 +286,8 @@ describe("limits", () => {
   it("removes only ads older than 30 days", async () => {
     const w = world({ sources: [sites.dev] });
     w.store.jobs.push(
-      { id: "old", source: "dev_bg", sourceJobId: "o", url: "https://dev.bg/old", title: "Old", company: null, city: null, salaryText: null, postedAt: null, description: null, techStack: [], fetchedAt: new Date(w.clock.ms - 31 * DAY_MS).toISOString(), jobProfileId: null },
-      { id: "new", source: "dev_bg", sourceJobId: "n", url: "https://dev.bg/new", title: "New", company: null, city: null, salaryText: null, postedAt: null, description: null, techStack: [], fetchedAt: new Date(w.clock.ms - 2 * DAY_MS).toISOString(), jobProfileId: null },
+      { id: "old", source: "dev.bg", sourceJobId: "o", url: "https://dev.bg/old", title: "Old", company: null, city: null, salaryText: null, postedAt: null, description: null, techStack: [], fetchedAt: new Date(w.clock.ms - 31 * DAY_MS).toISOString(), jobProfileId: null },
+      { id: "new", source: "dev.bg", sourceJobId: "n", url: "https://dev.bg/new", title: "New", company: null, city: null, salaryText: null, postedAt: null, description: null, techStack: [], fetchedAt: new Date(w.clock.ms - 2 * DAY_MS).toISOString(), jobProfileId: null },
     );
     await search(w);
     expect(w.store.jobs.map((j) => j.id)).toEqual(["new"]);
@@ -394,7 +394,7 @@ describe("advancing a run", () => {
 
   it("gives up on a row that never got its run id, but only after a grace period", async () => {
     const w = world({ sources: [sites.dev] });
-    const row = await w.store.insertRun({ userId: USER, source: "dev_bg", keyword: KEYWORD, url: null, apifyRunId: null, status: "running", resultIds: [], error: null, startedAt: new Date(w.clock.ms).toISOString(), finishedAt: null });
+    const row = await w.store.insertRun({ userId: USER, source: "dev.bg", keyword: KEYWORD, url: null, apifyRunId: null, status: "running", resultIds: [], error: null, startedAt: new Date(w.clock.ms).toISOString(), finishedAt: null });
     expect(((await advanceRun(w.deps, { runId: row.id, userId: USER })) as { run: RunView }).run.status).toBe("running");
     w.advance(START_GRACE_MS + 1000);
     expect(((await advanceRun(w.deps, { runId: row.id, userId: USER })) as { run: RunView }).run).toMatchObject({ status: "failed", error: "interrupted" });
@@ -422,7 +422,7 @@ describe("advancing a run", () => {
 
   it("a slow poll can't undo a finished run", async () => {
     const w = world({ sources: [sites.dev] });
-    const row = await w.store.insertRun({ userId: USER, source: "dev_bg", keyword: KEYWORD, url: null, apifyRunId: "run1", status: "done", resultIds: ["a"], error: null, startedAt: "2026-11-28T10:00:00.000Z", finishedAt: "2026-11-28T10:01:00.000Z" });
+    const row = await w.store.insertRun({ userId: USER, source: "dev.bg", keyword: KEYWORD, url: null, apifyRunId: "run1", status: "done", resultIds: ["a"], error: null, startedAt: "2026-11-28T10:00:00.000Z", finishedAt: "2026-11-28T10:01:00.000Z" });
     await w.store.updateRun(row.id, { status: "failed", error: "timeout" }, true);
     expect((await w.store.getRun(row.id))?.status).toBe("done");
   });
@@ -434,7 +434,7 @@ describe("advancing a run", () => {
     const runs = await search(w);
     const polled = await pollAll(w, runs);
     expect(polled.map((r) => r.ok && r.jobs.length)).toEqual([2, 3]);
-    expect(polled[0].ok && polled[0].jobs.every((j) => j.source === "dev_bg")).toBe(true);
+    expect(polled[0].ok && polled[0].jobs.every((j) => j.source === "dev.bg")).toBe(true);
   });
 });
 

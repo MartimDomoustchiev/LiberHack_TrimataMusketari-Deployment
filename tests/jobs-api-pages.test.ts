@@ -1,7 +1,7 @@
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { normalizeSkill, type Compat } from "@/lib/compat/contracts-shim";
+import { normalizeSkill, type Compat } from "@/lib/contracts";
 import { careerBg, careerEn } from "@/lib/i18n/career";
 import { fakeSites, makeJobsWorld } from "@/lib/jobs/fakes";
 import { advanceRun } from "@/lib/jobs/runs";
@@ -160,7 +160,7 @@ const card = (patch: Partial<JobCardData> = {}): JobCardData => ({
   key: "ext:1",
   origin: "external",
   id: "00000000-0000-4000-8000-000000000001",
-  source: "dev_bg",
+  source: "dev.bg",
   siteName: "dev.bg",
   title: "Junior React Developer",
   company: "Example Ltd",
@@ -223,7 +223,7 @@ const compat: Compat = {
   strengths: [{ skill: normalizeSkill("react"), label: "React", level: 70 }],
   gaps: [{ skill: normalizeSkill("typescript"), label: "TypeScript", have: 0, need: 50, weight: 2 }],
 };
-const detailJob = { id: "00000000-0000-4000-8000-000000000001", source: "dev_bg" as const, siteName: "dev.bg", title: "Junior React Developer", company: "Example Ltd", city: "Sofia", salaryText: null, postedAt: null, url: "https://dev.bg/x", description: "We build things." };
+const detailJob = { id: "00000000-0000-4000-8000-000000000001", source: "dev.bg" as const, siteName: "dev.bg", title: "Junior React Developer", company: "Example Ltd", city: "Sofia", salaryText: null, postedAt: null, url: "https://dev.bg/x", description: "We build things." };
 
 describe("the job detail body", () => {
   it("shows the bar, the strengths and gaps, the original link and the Educate button", () => {

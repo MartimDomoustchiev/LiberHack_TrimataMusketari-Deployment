@@ -4,7 +4,7 @@ import { ArrowLeft, ExternalLink } from "lucide-react";
 import { CompatBar } from "@/components/career/compat-bar";
 import { EducateButton } from "@/components/career/job-educate-button";
 import { Card, Tag } from "@/components/ui";
-import type { Compat } from "@/lib/compat/contracts-shim";
+import type { Compat } from "@/lib/contracts";
 import { formatDay } from "@/lib/dates";
 import type { CareerDict } from "@/lib/i18n/career";
 import { fill, validDate } from "@/lib/jobs/format";

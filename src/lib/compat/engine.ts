@@ -1,4 +1,4 @@
-import type { Compat, JobProfile, SkillGap, SkillKey } from "@/lib/compat/contracts-shim";
+import type { Compat, JobProfile, SkillGap, SkillKey } from "@/lib/contracts";
 
 /**
  * The compatibility between what a person can do and what a job asks for.

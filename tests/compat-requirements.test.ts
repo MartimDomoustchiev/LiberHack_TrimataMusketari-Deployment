@@ -19,7 +19,7 @@ import {
   requirementsRulesPerRole,
   sanitizeRequirements,
 } from "@/lib/compat/requirements-core";
-import { normalizeSkill } from "@/lib/compat/contracts-shim";
+import { normalizeSkill } from "@/lib/contracts";
 
 const k = normalizeSkill;
 

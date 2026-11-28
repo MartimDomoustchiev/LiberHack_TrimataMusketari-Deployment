@@ -15,10 +15,10 @@ async function readRows(supabase: SupabaseClient, userId: string, jobIds: string
   try {
     const { data, error } = await supabase
       .from("compat_snapshots")
-      .select("job_profile_id, percent, day")
+      .select("job_profile_id, percent, snapshot_day")
       .eq("user_id", userId)
       .in("job_profile_id", jobIds)
-      .order("day", { ascending: true })
+      .order("snapshot_day", { ascending: true })
       .limit(2000);
     if (error) {
       if (!isNotReady(error)) console.error("compat_snapshots read failed:", error.code);

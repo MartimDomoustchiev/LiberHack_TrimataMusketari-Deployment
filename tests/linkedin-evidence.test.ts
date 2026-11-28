@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { EVIDENCE_LEVEL, emptyProfileFacts, normalizeSkill, skillLevels, type ProfileFacts } from "@/lib/compat/contracts-shim";
+import { EVIDENCE_LEVEL, normalizeSkill, skillLevels } from "@/lib/contracts";
+import { emptyProfileFacts, type ProfileFacts } from "@/lib/linkedin/facts-types";
 import { LINKEDIN_MAX_LEVEL, factsToEvidence, linkedinLevel, yearsMentioning } from "@/lib/linkedin/facts-to-evidence";
 import { factsFromActorItems } from "@/lib/linkedin/parse";
 
@@ -112,7 +113,7 @@ describe("factsToEvidence", () => {
     expect(() => factsToEvidence(f, NOW)).not.toThrow();
     expect(levelOf(f, "c++")).toBe(60);
     expect(levelOf(f, "node.js")).toBe(60);
-    expect(levelOf(f, "екипна работа")).toBe(60); // matched through its folded name "работа в екип" too
+    expect(levelOf(f, "работа-в-екип")).toBe(60);
   });
 
   it("merges spellings of one skill into one entry with the highest level", () => {

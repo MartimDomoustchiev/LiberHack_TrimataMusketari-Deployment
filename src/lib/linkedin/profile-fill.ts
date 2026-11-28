@@ -1,4 +1,5 @@
-import type { ProfileFacts } from "@/lib/compat/contracts-shim";
+import { normalizeSkill } from "@/lib/contracts";
+import type { ProfileFacts } from "@/lib/linkedin/facts-types";
 
 /**
  * Which EMPTY profile fields an import may fill (headline, city, declared skills). What the user typed is never
@@ -39,8 +40,8 @@ export function pickDeclaredSkills(skills: ProfileFacts["skills"]): string[] {
   const ranked = skills.map((s, index) => ({ s, index })).sort((a, b) => b.s.endorsements - a.s.endorsements || a.index - b.index);
   for (const { s } of ranked) {
     const name = s.name.replace(/[,;]+/g, " ").replace(/\s+/g, " ").trim();
-    const key = name.toLowerCase();
-    if (!name || name.length > FILL_SKILL_MAX || seen.has(key)) continue;
+    const key = normalizeSkill(name);
+    if (!key || name.length > FILL_SKILL_MAX || seen.has(key)) continue;
     seen.add(key);
     out.push(name);
     if (out.length >= FILL_SKILLS_COUNT) break;

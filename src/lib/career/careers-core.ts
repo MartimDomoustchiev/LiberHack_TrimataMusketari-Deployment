@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { JOB_LEVELS, normalizeSkill, type Compat, type JobLevel, type ProfileFacts, type Requirement, type SkillKey } from "@/lib/compat/contracts-shim";
+import { JOB_LEVELS } from "@/lib/compat/job-profiles-core";
+import { normalizeSkill, type Compat, type JobLevel, type Requirement, type SkillKey } from "@/lib/contracts";
+import type { ProfileFacts } from "@/lib/linkedin/facts-types";
 import { compatibility, hasRequirements } from "@/lib/compat/engine";
 import type { SkillOrigin } from "@/lib/compat/levels-core";
 import { cleanText, requirementsRulesPerRole, sanitizeRequirements } from "@/lib/compat/requirements-core";

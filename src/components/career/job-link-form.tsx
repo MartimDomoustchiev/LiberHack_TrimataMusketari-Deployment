@@ -23,10 +23,10 @@ export function JobLinkForm({ labels, initialLink, initialText }: { labels: Jobs
   const [textState, textAction, textPending] = useActionState(importJobText, undefined);
   const [pasteOpen, setPasteOpen] = useState(Boolean(initialText));
   /** The run that failed or gave up: tied to its id, so the next link starts clean. */
-  const [failedRun, setFailedRun] = useState<string | null>(null);
+  const [failedRun, setFailedRun] = useState<{ id: string; reason?: "not-ready" } | null>(null);
 
   const runId = linkState?.status === "polling" ? linkState.runId : null;
-  const failed = runId !== null && failedRun === runId;
+  const failed = failedRun?.id === runId ? failedRun : null;
   const reading = linkPending || (runId !== null && !failed);
 
   useEffect(() => {
@@ -39,10 +39,10 @@ export function JobLinkForm({ labels, initialLink, initialText }: { labels: Jobs
         if (data.run.status === "done") {
           const jobId = data.jobs[0]?.id;
           if (jobId) router.push(`/jobs/${jobId}`);
-          else setFailedRun(runId);
-        } else if (data.run.status === "failed") setFailedRun(runId);
+          else setFailedRun({ id: runId });
+        } else if (data.run.status === "failed") setFailedRun({ id: runId });
       },
-      () => setFailedRun(runId),
+      (reason) => setFailedRun({ id: runId, reason }),
     );
     return () => controller.abort();
   }, [runId, router]);
@@ -61,7 +61,8 @@ export function JobLinkForm({ labels, initialLink, initialText }: { labels: Jobs
     startTransition(() => textAction(data));
   }
 
-  const linkMessage = failed ? labels.linkFailed : linkState && linkState.status !== "polling" ? linkState.message : null;
+  const pollMessage = failed?.reason === "not-ready" ? labels.errNotReady : labels.linkFailed;
+  const linkMessage = failed ? pollMessage : linkState && linkState.status !== "polling" ? linkState.message : null;
   const showPaste = pasteOpen || failed || linkState?.status === "paste";
 
   return (

@@ -1,4 +1,4 @@
-import type { JobProfile } from "@/lib/compat/contracts-shim";
+import type { JobProfile } from "@/lib/contracts";
 import { isUuid } from "@/lib/compat/job-profiles-core";
 
 /**
@@ -26,7 +26,7 @@ export function selectOwnRoles(rows: unknown, profiles: JobProfile[]): { roles: 
   if (!Array.isArray(rows)) return { roles: [], chosen: null };
   const roleById = new Map(profiles.filter((p) => p.source === "role").map((p) => [p.id, p]));
 
-  // two rows for the same role (job_interests has no unique key, so a race can create one): merge them, keeping the latest stamps
+  // Merge any duplicate inputs, keeping the latest timestamps.
   const merged = new Map<string, { id: string; likedAt: string; chosenAt: string }>();
   for (const row of rows as InterestRow[]) {
     if (!row || typeof row !== "object") continue;

@@ -1,4 +1,4 @@
-import type { ExternalSourceId } from "@/lib/compat/contracts-shim";
+import type { ExternalSourceId } from "@/lib/jobs/types";
 import type { RunRow, RunStatus } from "@/lib/jobs/types";
 
 /**

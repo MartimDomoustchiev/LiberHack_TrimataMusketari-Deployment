@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { compatibility, hasRequirements } from "@/lib/compat/engine";
-import { EVIDENCE_LEVEL, normalizeSkill, skillLevels, type JobProfile, type SkillEvidence, type SkillKey } from "@/lib/compat/contracts-shim";
+import { buildSkillProfile } from "@/lib/compat/levels-core";
+import {
+  EVIDENCE_LEVEL,
+  normalizeSkill,
+  type JobProfile,
+  type SkillEvidence,
+  type SkillKey,
+} from "@/lib/contracts";
 
 const k = normalizeSkill;
 const job = (requirements: JobProfile["requirements"]): Pick<JobProfile, "requirements"> => ({ requirements });
@@ -11,9 +18,10 @@ describe("normalizeSkill", () => {
     expect(k("  ReactJS ")).toBe("react");
     expect(k("React.js")).toBe("react");
     expect(k("JS")).toBe("javascript");
-    expect(k("Node")).toBe("node.js");
-    expect(k("Public   Speaking")).toBe("public speaking");
-    expect(k("Работа в екип")).toBe("екипна работа");
+    expect(k("Node.js")).toBe("node-js");
+    expect(k("UI Design")).toBe("ui-design");
+    expect(k("Public   Speaking")).toBe("public-speaking");
+    expect(k("Работа в екип")).toBe("работа-в-екип");
   });
 
   it("drops zero-width characters and edge punctuation", () => {
@@ -22,7 +30,7 @@ describe("normalizeSkill", () => {
   });
 });
 
-describe("skillLevels", () => {
+describe("compatibility evidence levels", () => {
   it("keeps the highest level per skill and clamps to 0-100", () => {
     const ev: SkillEvidence[] = [
       { skill: k("react"), level: EVIDENCE_LEVEL.lesson, source: "lesson", refId: null },
@@ -31,7 +39,7 @@ describe("skillLevels", () => {
       { skill: k("sql"), level: 0, source: "lesson", refId: null },
       { skill: k("css"), level: -5, source: "lesson", refId: null },
     ];
-    const levels = skillLevels(ev);
+    const { levels } = buildSkillProfile({ evidence: ev, achievementSkills: [], declaredSkills: [] });
     expect(levels.get(k("react"))).toBe(60);
     expect(levels.get(k("figma"))).toBe(100);
     expect(levels.has(k("sql"))).toBe(false);

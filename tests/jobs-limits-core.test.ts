@@ -26,7 +26,7 @@ function doneRun(over: Partial<RunRow> = {}): RunRow {
   return {
     id: "00000000-0000-4000-8000-000000000001",
     userId: "user-a",
-    source: "dev_bg",
+    source: "dev.bg",
     keyword: "junior developer",
     url: null,
     apifyRunId: "run1",
@@ -38,7 +38,7 @@ function doneRun(over: Partial<RunRow> = {}): RunRow {
     ...over,
   };
 }
-const query = { source: "dev_bg" as const, keyword: "junior developer", now: NOW };
+const query = { source: "dev.bg" as const, keyword: "junior developer", now: NOW };
 
 describe("normalizeKeyword", () => {
   it("trims, lower-cases and collapses spaces, so the same search shares one cache key", () => {
@@ -131,7 +131,7 @@ describe("the 6 hour shared cache", () => {
   it("never reuses a run that is running, failed, from another site or keyword, or without a finish time", () => {
     expect(isReusable(doneRun({ status: "running", finishedAt: null }), query)).toBe(false);
     expect(isReusable(doneRun({ status: "failed" }), query)).toBe(false);
-    expect(isReusable(doneRun({ source: "jobtiger_bg" }), query)).toBe(false);
+    expect(isReusable(doneRun({ source: "jobtiger.bg" }), query)).toBe(false);
     expect(isReusable(doneRun({ keyword: "senior developer" }), query)).toBe(false);
     expect(isReusable(doneRun({ keyword: null, url: "https://dev.bg/x" }), query)).toBe(false);
     expect(isReusable(doneRun({ finishedAt: null }), query)).toBe(false);
@@ -163,10 +163,10 @@ describe("the 6 hour shared cache", () => {
 });
 
 describe("planSearch", () => {
-  const sites = [{ id: "dev_bg" as const }, { id: "jobtiger_bg" as const }, { id: "linkedin_jobs" as const }];
+  const sites = [{ id: "dev.bg" as const }, { id: "jobtiger.bg" as const }, { id: "linkedin.com" as const }];
 
   it("reuses where it can and starts the rest", () => {
-    const plans = planSearch({ sources: sites, reusable: new Map([["dev_bg", doneRun()]]), usedRuns: 0, cap: 200 });
+    const plans = planSearch({ sources: sites, reusable: new Map([["dev.bg", doneRun()]]), usedRuns: 0, cap: 200 });
     expect(plans.map((p) => p.action)).toEqual(["reuse", "start", "start"]);
   });
 
@@ -176,7 +176,7 @@ describe("planSearch", () => {
   });
 
   it("serves reusable sites even when the cap is used up (they cost nothing)", () => {
-    const plans = planSearch({ sources: sites, reusable: new Map([["jobtiger_bg", doneRun({ source: "jobtiger_bg" })]]), usedRuns: 200, cap: 200 });
+    const plans = planSearch({ sources: sites, reusable: new Map([["jobtiger.bg", doneRun({ source: "jobtiger.bg" })]]), usedRuns: 200, cap: 200 });
     expect(plans.map((p) => p.action)).toEqual(["skip", "reuse", "skip"]);
   });
 });

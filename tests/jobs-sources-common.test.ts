@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ExternalSourceId } from "@/lib/compat/contracts-shim";
+import type { ExternalSourceId } from "@/lib/jobs/types";
 import { MAX_DESCRIPTION_LENGTH, MAX_TITLE_LENGTH, MAX_KEYWORD_LENGTH } from "@/lib/jobs/map-helpers";
 import { mapDataset } from "@/lib/jobs/map-job";
 import { JOB_SOURCES, sourceForUrl } from "@/lib/jobs/registry";
@@ -14,20 +14,20 @@ import linkedinFixture from "./fixtures/v3/jobs-linkedin_jobs.json";
 // and "no mapper throws on garbage".
 
 const FIXTURES: Record<ExternalSourceId, { _comment: string; items: unknown[] }> = {
-  dev_bg: devFixture,
-  jobs_bg: jobsFixture,
-  jobtiger_bg: tigerFixture,
-  zaplata_bg: zaplataFixture,
-  linkedin_jobs: linkedinFixture,
+  "dev.bg": devFixture,
+  "jobs.bg": jobsFixture,
+  "jobtiger.bg": tigerFixture,
+  "zaplata.bg": zaplataFixture,
+  "linkedin.com": linkedinFixture,
 };
 
 /** A good link on each site, and the registrable domain a look-alike would imitate. */
 const SITE: Record<ExternalSourceId, { link: string; domain: string }> = {
-  dev_bg: { link: "https://dev.bg/company/jobads/example-ltd-a/", domain: "dev.bg" },
-  jobs_bg: { link: "https://www.jobs.bg/job/9000100", domain: "jobs.bg" },
-  jobtiger_bg: { link: "https://www.jobtiger.bg/obiavi-za-rabota/a-9000100-1", domain: "jobtiger.bg" },
-  zaplata_bg: { link: "https://www.zaplata.bg/job/9000100", domain: "zaplata.bg" },
-  linkedin_jobs: { link: "https://www.linkedin.com/jobs/view/4000000100/", domain: "linkedin.com" },
+  "dev.bg": { link: "https://dev.bg/company/jobads/example-ltd-a/", domain: "dev.bg" },
+  "jobs.bg": { link: "https://www.jobs.bg/job/9000100", domain: "jobs.bg" },
+  "jobtiger.bg": { link: "https://www.jobtiger.bg/obiavi-za-rabota/a-9000100-1", domain: "jobtiger.bg" },
+  "zaplata.bg": { link: "https://www.zaplata.bg/job/9000100", domain: "zaplata.bg" },
+  "linkedin.com": { link: "https://www.linkedin.com/jobs/view/4000000100/", domain: "linkedin.com" },
 };
 
 const ALL_DOMAINS = Object.values(SITE).map((s) => s.domain);
