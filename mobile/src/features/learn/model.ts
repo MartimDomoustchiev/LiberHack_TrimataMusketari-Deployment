@@ -184,7 +184,7 @@ export function readExercise(value: unknown): QuizQuestion[] | null {
   return questions;
 }
 
-export type LessonSection = { id: string; heading: string; body: string };
+export type LessonSection = { id: string; heading: string; body: string; speakable: string };
 export type LessonSource = { title: string; year: number | null; url: string };
 export type OpenedLesson = {
   id: string;
@@ -214,7 +214,7 @@ export function readOpenedLesson(data: Data, expectedId?: string): OpenedLesson 
     const sectionId = text(raw.id);
     const body = text(raw.body);
     if (!sectionId || !body || typeof raw.heading !== 'string') return null;
-    sections.push({ id: sectionId, heading: raw.heading, body });
+    sections.push({ id: sectionId, heading: raw.heading, body, speakable: typeof raw.speakable === 'string' ? raw.speakable : '' });
   }
   const questions = readExercise(content.exercise);
   if (sections.length === 0 || !questions) return null;

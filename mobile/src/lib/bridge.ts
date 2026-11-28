@@ -16,6 +16,7 @@ export type MobileAction =
   | 'uploadAvatar' | 'removeAvatar'
   | 'startLesson' | 'finishLesson'
   | 'openLesson' | 'finishExercise' | 'markLessonRead' | 'reviewAttempt' | 'createLearningPath'
+  | 'saveVoicePosition' | 'loadVoicePosition'
   | 'startReviewTest' | 'answerReviewQuestion' | 'startInterview' | 'answerInterview' | 'finishInterview';
 
 /** A file for multipart upload (React Native's FormData accepts this shape). */

@@ -19,6 +19,7 @@ import { paragraphs } from './model';
 import { Notice, PreparingLine, QuitDialog } from './parts';
 import { strings, type LearnStrings } from './strings';
 import { useLearnLesson, type Mentor } from './useLearnLesson';
+import { VoiceBar } from './voice/VoiceBar';
 
 function leave() {
   if (router.canGoBack()) router.back();
@@ -192,6 +193,7 @@ function Lesson({ lessonId }: { lessonId: string }) {
     </View>;
   } else if (phase.name === 'reading' && lesson) {
     body = <>
+      <VoiceBar lesson={lesson} />
       <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 22 }}>
         <View style={{ gap: 6 }}>
           {!!crumbs && <Text style={styles.muted}>{crumbs}</Text>}
@@ -218,9 +220,10 @@ function Lesson({ lessonId }: { lessonId: string }) {
         <BigButton label={s.startExercise} onPress={player.startExercise} />
       </View>
     </>;
-  } else if (phase.name === 'exercise' && question) {
+  } else if (phase.name === 'exercise' && question && lesson) {
     const trueFalse = question.kind === 'truefalse';
     body = <>
+      <VoiceBar lesson={lesson} question={question} questionIndex={index} />
       <ScrollView key={index} contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 18 }}>
         <View style={{ ...styles.row, flexWrap: 'wrap', justifyContent: 'space-between' }}>
           <KindLabel>{q.kind[question.kind]}</KindLabel>

@@ -27,10 +27,20 @@ describe('readOpenedLesson (what openLesson answers)', () => {
     const lesson = readOpenedLesson(opened({ nextLessonId: 'next-id', completed: true }), LESSON_ID);
     expect(lesson).toMatchObject({
       id: LESSON_ID, title: 'Flexbox', stepTitle: 'Layout', chapterTitle: 'CSS', nextLessonId: 'next-id', completed: true,
-      sections: [{ id: 'sec1', heading: 'Intro', body: 'One.\n\nTwo.' }],
+      sections: [{ id: 'sec1', heading: 'Intro', body: 'One.\n\nTwo.', speakable: 'One. Two.' }],
       sources: [{ title: 'A paper', year: 2020, url: 'https://example.org/paper' }],
       questions: [{ kind: 'choice', prompt: 'Which one?', options: ['a', 'b', 'c'], answer: 1, explain: 'Because.' }],
     });
+  });
+
+  it('keeps empty speech text and gives older sections without it an empty value', () => {
+    const sections = [
+      { id: 'old', heading: 'Intro', body: 'One.' },
+      { id: 'empty', heading: '', body: 'Two.', speakable: '' },
+    ];
+    expect(readOpenedLesson(opened({}, { sections }))?.sections).toEqual([
+      { ...sections[0], speakable: '' }, sections[1],
+    ]);
   });
 
   it('only accepts the lesson that was asked for (ignoring letter case), so a stale answer is never shown', () => {
