@@ -63,3 +63,29 @@ export function exerciseXp(
 export function stepIsFinished(lessons: readonly { lesson_attempts: readonly { id: string }[] }[]): boolean {
   return lessons.length > 0 && lessons.every(({ lesson_attempts }) => lesson_attempts.length > 0);
 }
+
+/**
+ * Arguments for finish_v3_exercise() (migration 20261129000052), which saves an exercise in one transaction.
+ * The XP rule stays here: both candidate values are sent (first attempt, replay) and the database picks one under a
+ * per-user lock and applies the daily cap. Evidence goes without a ref id: the database uses the new attempt's id.
+ */
+export function finishRpcArgs(input: {
+  userId: string;
+  lessonId: string;
+  concepts: readonly Concept[];
+  score: { results: AttemptResult[]; correct: number; total: number };
+  dailyCap: number;
+}) {
+  const { correct, total, results } = input.score;
+  return {
+    p_user: input.userId,
+    p_lesson: input.lessonId,
+    p_results: results,
+    p_correct: correct,
+    p_total: total,
+    p_xp_first: lessonXp(correct, total),
+    p_xp_replay: lessonXp(correct, total, { replay: true }),
+    p_daily_cap: input.dailyCap,
+    p_evidence: exerciseSkillEvidence(input.concepts, results, "").map(({ skill, level, source }) => ({ skill, level, source })),
+  };
+}

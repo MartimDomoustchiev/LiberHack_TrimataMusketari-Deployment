@@ -8,6 +8,7 @@ import { compatibility, type JobProfile } from "@/lib/contracts";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { str, type ActionState } from "@/lib/form";
 import { getT } from "@/lib/i18n/server";
+import { englishSearchTitle } from "@/lib/learn/english";
 import { mergeGapChapter } from "@/lib/learn/extend";
 import { generatePathSkeleton, MAX_TARGET_TITLE, skeletonToRows, targetFromDream } from "@/lib/learn/generate";
 import { isNotReady, savePathRows } from "@/lib/learn/save";
@@ -20,10 +21,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-export type EducateMeForJobResult = { ok: true; addedSteps: number } | { ok: false; error: string };
+/** `confirmReplace`: the user still has a v2 path with steps; call again with `{ replace: true }` after they confirm. */
+export type EducateMeForJobResult = { ok: true; addedSteps: number } | { ok: false; error: string; confirmReplace?: true };
 
 /** Start the learner's v3 path for a job, or add a chapter for their current skill gaps. */
-export async function educateMeForJob(jobProfileId: string): Promise<EducateMeForJobResult> {
+export async function educateMeForJob(jobProfileId: string, options?: { replace?: boolean }): Promise<EducateMeForJobResult> {
   const { supabase, user, profile } = await requireUser();
   const { lang, t } = await getT();
   const fail = (error: string): EducateMeForJobResult => ({ ok: false, error });
@@ -48,6 +50,12 @@ export async function educateMeForJob(jobProfileId: string): Promise<EducateMeFo
   const { data: chapters, error: chaptersError } = await (path ? chaptersQuery.eq("path_id", path.id) : chaptersQuery);
   if (chaptersError) return fail(isNotReady(chaptersError.code) ? t.learn.create.notReady : t.learn.voice.job.saveError);
   if (!path || !chapters?.length) {
+    // A v2 path (steps, no chapters) would be replaced with its progress: ask first (FOLLOWUPS.md #16).
+    if (path && options?.replace !== true) {
+      const { count, error: stepsError } = await supabase.from("path_steps").select("id", { count: "exact", head: true }).eq("path_id", path.id);
+      if (stepsError) return fail(isNotReady(stepsError.code) ? t.learn.create.notReady : t.learn.voice.job.saveError);
+      if (count) return { ok: false, error: t.learn.voice.job.confirmReplace, confirmReplace: true };
+    }
     const result = await createPathForTarget({ supabase, user, lang, t }, target, jobProfileId);
     return result.ok ? { ok: true, addedSteps: result.addedSteps } : fail(result.error);
   }
@@ -81,7 +89,7 @@ export async function educateMeForJob(jobProfileId: string): Promise<EducateMeFo
       return minLevel === undefined ? [] : [{ ...requirement, minLevel }];
     }),
   };
-  const { skeleton } = await generatePathSkeleton({ target: gapTarget, levels, lang }, { openAlex: getOpenAlex(), generate: generateStructured });
+  const { skeleton } = await generatePathSkeleton({ target: gapTarget, levels, lang }, { openAlex: getOpenAlex(), generate: generateStructured, englishTitle: englishSearchTitle });
   const rows = skeletonToRows(mergeGapChapter(skeleton, gapTarget, lang), { pathId: path.id, userId: user.id, lang });
   const { error } = await createAdminClient().rpc("append_v3_chapter", {
     p_user: user.id,
@@ -152,7 +160,7 @@ async function createPathForTarget(
     .limit(500);
   const levels = levelsFromEvidence(evidence as EvidenceRow[] | null);
 
-  const result = await generatePathSkeleton({ target, levels, lang }, { openAlex: getOpenAlex(), generate: generateStructured });
+  const result = await generatePathSkeleton({ target, levels, lang }, { openAlex: getOpenAlex(), generate: generateStructured, englishTitle: englishSearchTitle });
   if (result.via === "fallback") {
     // the AI is busy: keep the current path instead of replacing it with the generic one
     const { count } = await supabase.from("paths").select("id", { count: "exact", head: true }).eq("user_id", user.id);

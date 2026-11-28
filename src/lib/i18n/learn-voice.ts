@@ -28,6 +28,7 @@ export const learnVoiceEn = {
     goal: "Practise the skills you still need for this job.",
     practice: "Practise remaining skills",
     saveError: "Couldn’t add learning for this job. Try again.",
+    confirmReplace: "This replaces your current path and its progress with a new path for this job. Confirm to continue.",
   },
 };
 
@@ -61,5 +62,6 @@ export const learnVoiceBg: typeof learnVoiceEn = {
     goal: "Упражни уменията, които още ти трябват за тази позиция.",
     practice: "Упражни останалите умения",
     saveError: "Не успяхме да добавим обучение за тази позиция. Опитай пак.",
+    confirmReplace: "Това ще замени сегашния ти път и напредъка в него с нов път за тази позиция. Потвърди, за да продължиш.",
   },
 };

@@ -7,7 +7,7 @@ import { getT } from "@/lib/i18n/server";
 import type { FinishExerciseResult, MarkReadResult } from "@/lib/learn/api";
 import { LessonContentSchema, parseLessonContent } from "@/lib/learn/content";
 import {
-  exerciseSkillEvidence, exerciseXp, isLessonId, lessonSkillEvidence, MAX_READING_SECONDS, MAX_REPLAYS,
+  exerciseSkillEvidence, exerciseXp, finishRpcArgs, isLessonId, lessonSkillEvidence, MAX_READING_SECONDS, MAX_REPLAYS,
   parseExerciseAnswers, scoreExercise, stepIsFinished,
 } from "@/lib/learn/exercise";
 import { isNotReady } from "@/lib/learn/save";
@@ -53,6 +53,20 @@ export async function finishExercise(lessonId: string, answersJson: string): Pro
     const answers = parseExerciseAnswers(answersJson, lesson.content.exercise);
     if (!answers) return { ok: false, error: copy.invalidAnswers };
     const score = scoreExercise(lesson.content.exercise, answers);
+
+    // One transaction: attempt, progress, evidence, step done, replay check and daily XP cap (migration 052).
+    const atomic = await createAdminClient().rpc("finish_v3_exercise", finishRpcArgs({
+      userId: user.id, lessonId, concepts: lesson.concepts, score, dailyCap: DAILY_QUIZ_XP_CAP,
+    }));
+    if (!atomic.error) {
+      const row = (Array.isArray(atomic.data) ? atomic.data[0] : atomic.data) as { attempt_id?: string; xp?: number } | null;
+      if (!row?.attempt_id) return failure();
+      revalidatePath("/path");
+      revalidatePath("/dashboard");
+      return { ok: true, attemptId: row.attempt_id, ...score, xp: row.xp ?? 0 };
+    }
+    // Before migration 052 runs: the step-by-step save below. Any other error is a real failure.
+    if (!isNotReady(atomic.error.code)) return failure(atomic.error.code);
 
     const now = new Date();
     const [step, previous, recent, progress, evidence] = await Promise.all([

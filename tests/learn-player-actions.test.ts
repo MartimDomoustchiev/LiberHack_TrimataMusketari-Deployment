@@ -40,14 +40,16 @@ function query({ data = null, error = null }: Reply = {}) {
   return builder;
 }
 
-function client(replies: Record<string, Reply[]>) {
+// The rpc defaults to "function missing" (before migration 052), so finishExercise uses its step-by-step save.
+function client(replies: Record<string, Reply[]>, rpcReply: Reply = { error: { code: "PGRST202" } }) {
   const tables = new Map(Object.entries(replies).map(([table, rows]) => [table, rows.map(query)]));
   const from = vi.fn((table: string) => {
     const queries = tables.get(table);
     if (!queries?.length) throw new Error(`Unexpected query to ${table}`);
     return queries.shift()!;
   });
-  return { from };
+  const rpc = vi.fn(async () => ({ data: rpcReply.data ?? null, error: rpcReply.error ?? null }));
+  return { from, rpc };
 }
 
 function useClient(supabase: ReturnType<typeof client>, role = "youth") {
@@ -113,6 +115,35 @@ describe("finishExercise", () => {
     } else {
       expect(admin.from).not.toHaveBeenCalledWith("path_steps");
     }
+  });
+});
+
+describe("finishExercise with finish_v3_exercise (migration 052)", () => {
+  const results = [{ questionId: "q1", chosen: 0, correct: true, concept: "flexbox" }];
+
+  it("saves everything in one database call and returns the database's XP", async () => {
+    useClient(client({ path_lessons: [{ data: lesson }] }));
+    const admin = client({}, { data: [{ attempt_id: "atomic-attempt", xp: 7 }] });
+    useAdmin(admin);
+
+    await expect(finishExercise(lessonId, "[0]")).resolves.toEqual({ ok: true, attemptId: "atomic-attempt", correct: 1, total: 1, xp: 7, results });
+    expect(admin.rpc).toHaveBeenCalledExactlyOnceWith("finish_v3_exercise", {
+      p_user: userId, p_lesson: lessonId, p_results: results, p_correct: 1, p_total: 1,
+      p_xp_first: 15, p_xp_replay: 7, p_daily_cap: 300,
+      p_evidence: [{ skill: "css", level: 60, source: "exercise" }],
+    });
+    expect(admin.from).not.toHaveBeenCalled();
+    expect(recordSkillEvidence).not.toHaveBeenCalled();
+  });
+
+  it("fails without step-by-step writes when the database call fails for another reason", async () => {
+    useClient(client({ path_lessons: [{ data: lesson }] }));
+    const admin = client({}, { error: { code: "23514" } });
+    useAdmin(admin);
+
+    await expect(finishExercise(lessonId, "[0]")).resolves.toEqual({ ok: false, error: DICTS.en.learn.player.saveFailed });
+    expect(admin.from).not.toHaveBeenCalled();
+    expect(recordSkillEvidence).not.toHaveBeenCalled();
   });
 });
 
