@@ -22,6 +22,7 @@ export function failureMessage(text: LinkedInText, failure: ImportFailure, commo
     case "attempts":
       return text.errAttempts;
     case "capped":
+      return text.errCapped;
     case "fetch-failed":
       return text.errFetch;
     case "empty":
