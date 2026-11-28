@@ -25,8 +25,8 @@ function MatchPill({ percent, labels }: { percent: number; labels: JobsLabels })
  * link is https only and opens in a new tab. Usable from client and server components (no hooks).
  */
 export function JobCard({ card, labels, locale }: { card: JobCardData; labels: JobsLabels; locale: string }) {
-  const { salaryPeriods } = /^bg(?:-|$)/i.test(locale) ? cardsBg : cardsEn;
-  const meta = [card.company, card.city, formatSalaryText(card.salaryText, salaryPeriods)].filter(Boolean).join(" · ");
+  const { salaryPeriods, salaryWords } = /^bg(?:-|$)/i.test(locale) ? cardsBg : cardsEn;
+  const meta = [card.company, card.city, formatSalaryText(card.salaryText, salaryPeriods, salaryWords)].filter(Boolean).join(" · ");
   const posted = validDate(card.postedAt);
   // checked again at render time: the card came over the network, and only https links may open another site
   const original = safeHttpsUrl(card.originalUrl);

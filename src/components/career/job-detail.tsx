@@ -41,7 +41,8 @@ function CompatSection({ compat, c }: { compat: Compat | null; c: CareerDict }) 
 
 /** An ad read from another site: its facts, the match, the original link, and the "Educate me" button. */
 export function ExternalJobDetail({ job, compat, profileId, c, locale }: { job: JobDetail; compat: Compat | null; profileId: string | null; c: CareerDict; locale: string }) {
-  const meta = [job.company, job.city, formatSalaryText(job.salaryText, c.cards.salaryPeriods)].filter(Boolean).join(" · ");
+  const { salaryPeriods, salaryWords } = c.cards;
+  const meta = [job.company, job.city, formatSalaryText(job.salaryText, salaryPeriods, salaryWords)].filter(Boolean).join(" · ");
   const posted = validDate(job.postedAt);
   const url = safeHttpsUrl(job.url); // https only, even if a bad value ever got this far
   return (
