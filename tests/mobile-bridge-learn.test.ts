@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   createLearningPath: vi.fn(), openLesson: vi.fn(), finishExercise: vi.fn(), markLessonRead: vi.fn(), reviewAttempt: vi.fn(),
+  saveVoicePosition: vi.fn(), loadVoicePosition: vi.fn(),
   startReviewTest: vi.fn(), answerReviewQuestion: vi.fn(), startInterview: vi.fn(), answerInterview: vi.fn(), finishInterview: vi.fn(),
   getUser: vi.fn(),
 }));
@@ -13,6 +14,7 @@ const m = vi.hoisted(() => ({
 vi.mock("@/app/actions/learn", () => ({ createLearningPath: m.createLearningPath }));
 vi.mock("@/app/actions/learn-lesson", () => ({ openLesson: m.openLesson }));
 vi.mock("@/app/actions/learn-exercise", () => ({ finishExercise: m.finishExercise, markLessonRead: m.markLessonRead }));
+vi.mock("@/app/actions/learn-progress", () => ({ saveVoicePosition: m.saveVoicePosition, loadVoicePosition: m.loadVoicePosition }));
 vi.mock("@/app/actions/coach", () => ({ reviewAttempt: m.reviewAttempt }));
 vi.mock("@/app/actions/review", () => ({ startReviewTest: m.startReviewTest, answerReviewQuestion: m.answerReviewQuestion }));
 vi.mock("@/app/actions/interview", () => ({
@@ -119,6 +121,34 @@ describe("the bridge's v3 learning actions", () => {
     expect(reply.body).toMatchObject({ ok: true, result: { ok: true, review: { summary: "Good." } } });
   });
 
+  it("saves the parsed voice position and loads it by lesson id", async () => {
+    const position = { mode: "exercise", sectionId: "q2", charIndex: 14, questionId: "q2" };
+    m.saveVoicePosition.mockResolvedValue({ ok: true });
+    m.loadVoicePosition.mockResolvedValue({ ok: true, position });
+    expect(await call("saveVoicePosition", { lesson_id: ` ${LESSON} `, position: JSON.stringify(position) }))
+      .toMatchObject({ status: 200, body: { ok: true, result: { ok: true } } });
+    expect(m.saveVoicePosition).toHaveBeenCalledExactlyOnceWith(LESSON, position);
+    expect(await call("loadVoicePosition", { lesson_id: LESSON }))
+      .toMatchObject({ status: 200, body: { ok: true, result: { ok: true, position } } });
+    expect(m.loadVoicePosition).toHaveBeenCalledExactlyOnceWith(LESSON);
+  });
+
+  it("passes invalid JSON to saveVoicePosition as an invalid position without crashing", async () => {
+    m.saveVoicePosition.mockResolvedValue({ ok: false });
+    expect(await call("saveVoicePosition", { lesson_id: LESSON, position: '{"mode":' }))
+      .toMatchObject({ status: 200, body: { ok: true, result: { ok: false } } });
+    expect(m.saveVoicePosition).toHaveBeenCalledExactlyOnceWith(LESSON, null);
+  });
+
+  it("voice position actions require a token", async () => {
+    for (const action of ["saveVoicePosition", "loadVoicePosition"]) {
+      expect(await call(action, { lesson_id: LESSON }, {}))
+        .toMatchObject({ status: 401, body: { error: "unauthorized" } });
+    }
+    expect(m.saveVoicePosition).not.toHaveBeenCalled();
+    expect(m.loadVoicePosition).not.toHaveBeenCalled();
+  });
+
   it("nothing runs without a valid token", async () => {
     expect((await call("openLesson", { lesson_id: LESSON }, {})).status).toBe(401);
     m.getUser.mockResolvedValue({ data: { user: null }, error: { message: "expired" } });
@@ -135,7 +165,7 @@ describe("the bridge's v3 learning actions", () => {
   });
 
   it("only listed actions can be called", async () => {
-    for (const action of ["educateMeForJob", "saveVoicePosition", "loadVoicePosition", "constructor", "__proto__"]) {
+    for (const action of ["educateMeForJob", "constructor", "__proto__"]) {
       expect((await call(action)).status, action).toBe(404);
     }
   });

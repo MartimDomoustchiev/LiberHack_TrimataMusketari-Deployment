@@ -26,6 +26,7 @@ import { answerInterview, finishInterview, startInterview } from "@/app/actions/
 import { createLearningPath } from "@/app/actions/learn";
 import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
 import { openLesson } from "@/app/actions/learn-lesson";
+import { loadVoicePosition, saveVoicePosition } from "@/app/actions/learn-progress";
 import { answerReviewQuestion, startReviewTest } from "@/app/actions/review";
 
 /**
@@ -91,6 +92,16 @@ const ACTIONS: Record<string, Adapter> = {
   finishExercise: (form) => finishExercise(id(form, "lesson_id"), str(form, "answers", MAX_EXERCISE_ANSWERS)),
   markLessonRead: (form) => markLessonRead(id(form, "lesson_id"), Number(str(form, "time_spent_s", 8)), Number(str(form, "replays", 5))),
   reviewAttempt: (form) => reviewAttempt(id(form, "attempt_id")),
+  saveVoicePosition: (form) => {
+    let position: unknown = null;
+    try {
+      position = JSON.parse(raw(form, "position"));
+    } catch {
+      // The action validates the position, including missing or malformed input.
+    }
+    return saveVoicePosition(id(form, "lesson_id"), position as Parameters<typeof saveVoicePosition>[1]);
+  },
+  loadVoicePosition: (form) => loadVoicePosition(id(form, "lesson_id")),
 
   // the review test after an exercise: the server writes the questions (AI), grades each answer and records the evidence
   startReviewTest: (form) => startReviewTest(id(form, "attempt_id")),
