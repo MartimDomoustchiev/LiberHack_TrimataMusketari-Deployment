@@ -1,22 +1,69 @@
-// owner: Aleksandar, ALE-5 (agent "voice-educate" replaces this stub)
 "use client";
 
-import type { Lang } from "@/lib/i18n/dictionaries";
+import { Mic, Pause, Play, RotateCcw } from "lucide-react";
+import { btnGhost } from "@/components/ui";
+import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import type { VoiceCommand, VoiceItem, VoicePosition } from "@/lib/learn/api";
+import { useVoice } from "./use-voice";
+import { useVoiceCommands } from "./use-voice-commands";
 
 export type VoiceControlsProps = {
   lessonId: string;
   lang: Lang;
-  /** What to read now: the current section or question. Changing it (new id) starts reading the new item. */
+  /** The current section or question. When it changes during playback, voice reads the new item. */
   item: VoiceItem;
-  /** A voice command or control button was used; the player moves (next/back), answers, etc. */
+  /** Forward playback, navigation and answer commands to the player. */
   onCommand: (command: VoiceCommand) => void;
-  /** Called once when a saved position is found, so the player can jump to that section or question first. */
+  /** Jump to the saved section or question when the learner chooses Resume. */
   onResume?: (position: VoicePosition) => void;
 };
 
-/** Read-aloud and voice commands for the lesson and exercise player. Placeholder until ALE-5 lands. */
 export function VoiceControls(props: VoiceControlsProps) {
-  void props;
-  return null;
+  return <LessonVoiceControls key={props.lessonId} {...props} />;
+}
+
+function LessonVoiceControls(props: VoiceControlsProps) {
+  const { item, lang } = props;
+  const t = DICTS[lang].learn.voice;
+  const voice = useVoice(props);
+  const mic = useVoiceCommands(lang, voice.command);
+  const PlaybackIcon = voice.playing ? Pause : Play;
+  const unavailable = !voice.canPlay || !item.text.trim();
+  const heard = mic.heard?.type === "answer" ? t.command.answer(mic.heard.index)
+    : mic.heard?.type === "truefalse" ? t.command[mic.heard.value ? "true" : "false"]
+    : mic.heard ? t.command[mic.heard.type] : null;
+
+  return (
+    <div role="group" aria-label={t.controls} className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" className={btnGhost} disabled={unavailable && !voice.playing}
+          onClick={() => voice.command({ type: voice.playing ? "pause" : "continue" })}>
+          <PlaybackIcon size={16} aria-hidden="true" /> {voice.playing ? t.pause : t.play}
+        </button>
+        <button type="button" className={btnGhost} disabled={unavailable} onClick={() => voice.command({ type: "repeat" })}>
+          <RotateCcw size={16} aria-hidden="true" /> {t.repeat}
+        </button>
+        {mic.supported && (
+          <button type="button" className={`${btnGhost} aria-pressed:border-brand aria-pressed:bg-brand-soft`}
+            aria-pressed={mic.listening} onClick={mic.toggleMicrophone}>
+            <Mic size={16} aria-hidden="true" /> {t.microphone}
+          </button>
+        )}
+        {voice.resumeAvailable && (
+          <button type="button" className={btnGhost} onClick={voice.resume}>
+            {t.resume}
+          </button>
+        )}
+      </div>
+      <div role="status" aria-live="polite" aria-atomic="true" className="text-sm text-muted">
+        {voice.availability === "unsupported" && <p>{t.noSpeech}</p>}
+        {(voice.availability === "unavailable" || voice.availability === "english") && (
+          <p>{lang === "bg" ? t.noBulgarianVoice : t.noEnglishVoice} {voice.availability === "english" && t.englishVoice}</p>
+        )}
+        {mic.microphoneError && <p>{t.microphoneError}</p>}
+        {mic.listening && <p>{t.listening}</p>}
+        {heard && <p>{t.heard(heard)}</p>}
+      </div>
+    </div>
+  );
 }
