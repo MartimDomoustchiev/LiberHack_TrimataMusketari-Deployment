@@ -19,10 +19,11 @@ function Row({ item, userId }: { item: Conversation; userId: string }) {
   const unread = isUnread(item.message, userId);
   const preview = unread ? item.message.body : `${s.you}: ${item.message.body}`;
   const time = inboxTime(item.message.created_at, language);
-  const label = [name, company, time, preview, unread && s.latestFromThem].filter(Boolean).join(', ');
+  const about = item.listing ? s.about(item.listing.title) : null;
+  const label = [name, company, about, time, preview, unread && s.latestFromThem].filter(Boolean).join(', ');
   return <Pressable accessibilityRole="link" accessibilityLabel={label}
     style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1 })}
-    onPress={() => router.push({ pathname: '/messages/[id]', params: { id: item.id } })}>
+    onPress={() => router.push({ pathname: '/messages/[id]', params: { id: item.id, listing: item.listing?.id } })}>
     <Card style={local.row}>
       <Avatar name={name} />
       <View style={local.summary}>
@@ -31,6 +32,7 @@ function Row({ item, userId }: { item: Conversation; userId: string }) {
           <Text style={[styles.muted, unread && local.unreadTime]}>{time}</Text>
         </View>
         {company ? <Text numberOfLines={1} style={styles.muted}>{company}</Text> : null}
+        {about ? <Text numberOfLines={1} style={[styles.muted, { color: theme.brand }]}>{about}</Text> : null}
         <View style={local.topLine}>
           <Text numberOfLines={1} style={[styles.muted, local.preview, unread && local.unreadPreview]}>
             {preview}

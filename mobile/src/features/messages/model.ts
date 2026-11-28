@@ -7,6 +7,7 @@ export type Message = {
   recipient_id: string;
   body: string;
   created_at: string;
+  listing_id?: string | null;
 };
 
 /** The profile columns the website selects for the other person in a conversation. */
@@ -38,6 +39,16 @@ export function latestByPartner(messages: Message[], userId: string) {
   for (const message of messages) {
     const id = message.sender_id === userId ? message.recipient_id : message.sender_id;
     if (!latest.has(id)) latest.set(id, message);
+  }
+  return latest;
+}
+
+/** Most recent message with a listing, even if later replies omitted the ID. */
+export function latestListingsByPartner(messages: Message[], userId: string) {
+  const latest = new Map<string, string>();
+  for (const message of messages) {
+    const partner = message.sender_id === userId ? message.recipient_id : message.sender_id;
+    if (message.listing_id && !latest.has(partner)) latest.set(partner, message.listing_id);
   }
   return latest;
 }
@@ -178,8 +189,13 @@ export function withPending(messages: Message[], pending: PendingMessage[]): Thr
 }
 
 /** The fields of the website's reply form (sendMessage): hidden recipient_id and the body textarea. */
-export function messageFields(recipientId: string, body: string) {
-  return { recipient_id: recipientId, body: body.trim().slice(0, bodyLimit) };
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** The website's form fields; `listing_id` says which listing the conversation is about (messages are only about jobs). */
+export function messageFields(recipientId: string, body: string, listingId?: string) {
+  const fields: Record<string, string> = { recipient_id: recipientId, body: body.trim().slice(0, bodyLimit) };
+  if (listingId && UUID.test(listingId)) fields.listing_id = listingId;
+  return fields as { recipient_id: string; body: string; listing_id?: string };
 }
 
 export function canSend(body: string) {

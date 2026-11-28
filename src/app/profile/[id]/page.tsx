@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { Award, BadgeCheck, BriefcaseBusiness, Clock, Crown, ExternalLink, Lock, MapPin, Quote, Send, Star, Target } from "lucide-react";
+import { Award, BadgeCheck, BriefcaseBusiness, Clock, ExternalLink, Lock, MapPin, Quote, Star, Target } from "lucide-react";
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
@@ -8,10 +8,9 @@ import { getOptionalUser, requireOnboarded } from "@/lib/session";
 import { isAnonymousTo, shownAvatar, shownName } from "@/lib/anonymous";
 
 import { ActionForm } from "@/components/action-form";
-import { endorse, removeEndorsement, sendMessage } from "@/app/actions/social";
-import { Avatar, Card, IconTile, ProgressBar, Tag, btn, input, label, type Tone } from "@/components/ui";
-import { FREE_LIMITS, canNetwork, connectionState, isPremium, isVerified, needsVerification, type Achievement, type Connection, type Endorsement, type PathStep, type Profile } from "@/lib/types";
-import { ConnectionControls } from "@/components/connection-controls";
+import { endorse, removeEndorsement } from "@/app/actions/social";
+import { Avatar, Card, IconTile, ProgressBar, Tag, input, type Tone } from "@/components/ui";
+import { isVerified, needsVerification, type Achievement, type Endorsement, type PathStep, type Profile } from "@/lib/types";
 import { ReportButton } from "@/components/report-button";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
@@ -49,31 +48,13 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   const viewerPending = needsVerification(viewer);
   const isExperiencedViewer = viewer.role === "experienced" && !isOwner && p.role !== "employer";
   const canEndorse = isExperiencedViewer && !viewerPending;
-  const isEmployerViewer = viewer.role === "employer" && !isOwner;
-  const canMessage = isEmployerViewer && !viewerPending;
   const title = p.role === "employer" ? p.company_name || p.full_name : shownName(p, user.id, t.common.anonymousProfile);
   const showVerified = p.role !== "youth" && isVerified(p);
-
-  // network: young people and mentors can connect with each other
-  // (mentors take part once an admin verified them)
-  const networkable = !isOwner && canNetwork(viewer) && canNetwork(p);
-
-  // free employers: how many new conversations are left this month (writing to an applicant is free)
-  async function loadContactsLeft(): Promise<number | null> {
-    if (!canMessage || isPremium(viewer)) return null;
-    const [{ count: existing }, { count: applied }] = await Promise.all([
-      supabase.from("messages").select("id", { count: "exact", head: true }).eq("sender_id", user.id).eq("recipient_id", p!.id),
-      supabase.from("applications").select("id", { count: "exact", head: true }).eq("applicant_id", p!.id).neq("status", "withdrawn"),
-    ]);
-    if (existing || applied) return null;
-    const { data: started, error } = await supabase.rpc("contacts_this_month");
-    return error ? null : Math.max(0, FREE_LIMITS.contactsPerMonth - Number(started ?? 0));
-  }
 
   // Everything below depends only on who this profile is, so it all starts at once. The path with its
   // steps, and each achievement with its endorsements and the people who gave them, come back in one
   // query each (PostgREST embedding) instead of one query after another.
-  const [pathRes, achievementsRes, linksRes, contactsLeft, rolesRes] = await Promise.all([
+  const [pathRes, achievementsRes, rolesRes] = await Promise.all([
     supabase.from("paths").select("id, dream, path_steps(id, done)").eq("user_id", p.id).maybeSingle<PathRow>(),
     supabase
       .from("achievements")
@@ -81,14 +62,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
       .eq("user_id", p.id)
       .order("achieved_on", { ascending: false })
       .returns<AchievementRow[]>(),
-    networkable
-      ? supabase
-          .from("connections")
-          .select("*")
-          .or(`and(requester_id.eq.${user.id},addressee_id.eq.${p.id}),and(requester_id.eq.${p.id},addressee_id.eq.${user.id})`)
-          .returns<Connection[]>()
-      : Promise.resolve({ data: [] as Connection[], error: null }),
-    loadContactsLeft(),
     // company page: the employer's open roles
     p.role === "employer"
       ? supabase
@@ -109,7 +82,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   const endorserById = new Map(
     achievements.flatMap((a) => a.endorsements ?? []).flatMap((e) => (e.endorser ? [[e.endorser_id, e.endorser] as const] : [])),
   );
-  const connection = networkable && !linksRes.error ? connectionState(user.id, p.id, linksRes.data ?? []) : null;
   const roles = rolesRes.data ?? [];
 
   return (
@@ -125,11 +97,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               <Avatar name={title} size={96} src={shownAvatar(p, user.id)} />
             </span>
             <div className="flex flex-wrap gap-2">
-              {p.role === "employer" && isPremium(p) && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-0.5 text-xs font-bold text-sun-ink">
-                  <Crown size={13} aria-hidden="true" /> {t.billing.badge}
-                </span>
-              )}
               {showVerified && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-lagoon-soft px-2.5 py-0.5 text-xs font-bold text-lagoon-ink">
                   <BadgeCheck size={13} aria-hidden="true" /> {t.common.verified}
@@ -182,11 +149,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               </div>
             </div>
           )}
-          {connection && (
-            <div className="rounded-2xl border border-border bg-surface-2 p-4">
-              <ConnectionControls state={connection} otherId={p.id} t={t} />
-            </div>
-          )}
           {isOwner && !p.is_discoverable && p.role !== "employer" && (
             <p className="inline-flex items-center gap-2 rounded-2xl bg-surface-2 px-3 py-2 text-sm text-muted">
               <Lock size={14} aria-hidden="true" /> {P.hiddenOwner}
@@ -194,43 +156,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
           )}
         </div>
       </div>
-
-      {canMessage && (
-        <Card>
-          <h2 className="mb-3 flex items-center gap-2 text-xl font-bold">
-            <Send size={18} className="text-brand" aria-hidden="true" /> {P.sendMessage}
-          </h2>
-          {contactsLeft !== null && (
-            <p className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-sun-soft px-3 py-2 text-xs font-semibold text-sun-ink">
-              {t.billing.contactsLeft(contactsLeft)}
-              <a href="/pricing" className="inline-flex items-center gap-1 font-bold text-brand">
-                <Crown size={12} aria-hidden="true" /> {t.billing.seePlans}
-              </a>
-            </p>
-          )}
-          {contactsLeft === 0 ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl border-2 border-dashed border-accent bg-sun-soft p-4">
-              <p className="min-w-0 flex-[1_1_14rem] text-sm font-semibold text-sun-ink">{t.billing.limitReached}</p>
-              <a href="/pricing" className={btn}>
-                <Crown size={16} aria-hidden="true" /> {t.billing.upgrade}
-              </a>
-            </div>
-          ) : (
-            <ActionForm action={sendMessage} submitLabel={P.sendMessage} pendingLabel={t.common.sending} resetOnSuccess>
-              <input type="hidden" name="recipient_id" value={p.id} />
-              <div>
-                <label htmlFor="body" className={label}>{P.message}</label>
-                <textarea id="body" name="body" rows={3} maxLength={2000} required className={input} placeholder={P.messagePh(shownName(p, user.id, t.common.anonymousProfile).split(" ")[0])} />
-              </div>
-            </ActionForm>
-          )}
-        </Card>
-      )}
-      {isEmployerViewer && viewerPending && (
-        <p className="flex items-start gap-2 rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">
-          <Clock size={16} className="mt-0.5 shrink-0" aria-hidden="true" /> {P.lockedMessage}
-        </p>
-      )}
 
       {p.role === "employer" && (
         <section aria-labelledby="roles" className="space-y-3">

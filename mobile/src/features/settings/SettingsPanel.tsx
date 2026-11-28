@@ -205,11 +205,6 @@ export function SettingsPanel({ profile, reload }: PanelProps) {
       </Card>
       <Account profile={profile} reload={reload} />
       <Appearance profile={profile} reload={reload} />
-      <Card>
-        <Heading sub={s.billingBody}>{s.billing}</Heading>
-        {/* /billing is for employers; the website sends everyone else to /pricing */}
-        <WebsiteLink path={profile.role === 'employer' ? '/billing' : '/pricing'} label={s.openBilling} />
-      </Card>
       <Session />
       <Card>
         <Heading sub={s.dangerBody}>{s.danger}</Heading>

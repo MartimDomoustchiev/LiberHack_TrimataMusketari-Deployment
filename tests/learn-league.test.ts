@@ -153,16 +153,17 @@ describe("weekly_league()", () => {
       expect((await league(me)).map((row) => row.first_name)).toEqual(["Anna"]);
 
       await db.query("update public.profiles set is_discoverable = false where id = $1", [employer]);
-      // The API excludes employers from connections, so seed an accepted connection directly.
+      // An old accepted connection (seeded directly; the network was removed in migration 71) changes nothing:
+      // the employer is not ranked, and it no longer lets the employer see the learner.
       const connection = (await db.query<{ id: string }>(
         "insert into public.connections (requester_id, addressee_id) values ($1, $2) returning id", [me, employer])).rows[0].id;
       await db.query("update public.connections set status = 'accepted' where id = $1", [connection]);
       expect((await league(me)).map((row) => row.first_name)).toEqual(["Anna"]);
+      expect(await league(employer)).toEqual([]);
 
       // Employers calling the RPC still see eligible learners they already have permission to see.
-      expect(await league(employer)).toEqual([expect.objectContaining({ first_name: "Anna", is_me: false })]);
       await db.query("update public.profiles set is_discoverable = true where id = $1", [other]);
-      expect((await league(employer)).map((row) => row.first_name).sort()).toEqual(["Anna", "Boris"]);
+      expect(await league(employer)).toEqual([expect.objectContaining({ first_name: "Boris", is_me: false })]);
     });
   });
 });
