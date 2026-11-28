@@ -7,7 +7,7 @@ import { Card, Tag } from "@/components/ui";
 import type { Compat } from "@/lib/contracts";
 import { formatDay } from "@/lib/dates";
 import type { CareerDict } from "@/lib/i18n/career";
-import { fill, validDate } from "@/lib/jobs/format";
+import { fill, formatSalaryText, validDate } from "@/lib/jobs/format";
 import { safeHttpsUrl } from "@/lib/jobs/urls";
 import type { JobDetail } from "@/lib/jobs/job-page";
 
@@ -40,7 +40,7 @@ function CompatSection({ compat, c }: { compat: Compat | null; c: CareerDict }) 
 
 /** An ad read from another site: its facts, the match, the original link, and the "Educate me" button. */
 export function ExternalJobDetail({ job, compat, profileId, c, locale }: { job: JobDetail; compat: Compat | null; profileId: string | null; c: CareerDict; locale: string }) {
-  const meta = [job.company, job.city, job.salaryText].filter(Boolean).join(" · ");
+  const meta = [job.company, job.city, formatSalaryText(job.salaryText, c.cards.salaryPeriods)].filter(Boolean).join(" · ");
   const posted = validDate(job.postedAt);
   const url = safeHttpsUrl(job.url); // https only, even if a bad value ever got this far
   return (

@@ -34,7 +34,7 @@ vi.mock("@/lib/career/t", async () => {
 });
 vi.mock("@/lib/jobs/server", () => ({
   runDeps: () => (h.world as { deps: unknown }).deps,
-  pageDeps: () => (h.world as { page: unknown }).page,
+  pageDeps: () => ({ ...(h.world as World).page, findPastedJobProfile: async () => null }),
 }));
 vi.mock("@/lib/jobs/interests", () => ({ recordEducateInterest: (...args: unknown[]) => h.interest(...args) }));
 vi.mock("@/app/actions/learn", () => ({ educateMeForJob: (...args: unknown[]) => h.educate(...args) }));
