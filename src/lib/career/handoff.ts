@@ -7,13 +7,14 @@ import { markRoleInterest } from "@/lib/career/interests";
 
 export type StartPathResult =
   | { ok: true; started: true }
-  | { ok: false; reason: "invalid" | "signed-out" | "not-found" | "not-ready" | "failed" };
+  | { ok: false; reason: "confirm-replace"; message: string }
+  | { ok: false; reason: "invalid" | "signed-out" | "not-found" | "not-ready" | "failed"; message?: string };
 
 /**
  * Record the signed-in user's career choice and create or extend their learning path through ALE-6.
  * The learning action requires explicit confirmation before replacing an existing legacy path.
  */
-export async function startPathForJob(jobProfileId: string): Promise<StartPathResult> {
+export async function startPathForJob(jobProfileId: string, options?: { replace?: boolean }): Promise<StartPathResult> {
   if (!isUuid(jobProfileId)) return { ok: false, reason: "invalid" };
   const supabase = await createClient();
   const {
@@ -24,9 +25,15 @@ export async function startPathForJob(jobProfileId: string): Promise<StartPathRe
   const job = await loadJobProfile(jobProfileId);
   if (!job || job.source !== "role") return { ok: false, reason: "not-found" };
 
+  const result = await educateMeForJob(job.id, options?.replace ? { replace: true } : undefined);
+  if (!result.ok) {
+    return { ok: false, reason: result.confirmReplace ? "confirm-replace" : "not-ready", message: result.error };
+  }
+
+  // Save the choice after learning succeeds so a dismissed replacement prompt leaves the user's goal alone. The path
+  // exists by now, so a failed marker write must not turn this into an error: the user would press the button again and
+  // get a second gap chapter. They land on the path page either way; only the "chosen" highlight is missing.
   const saved = await markRoleInterest(user.id, job.id, "chosen");
-  if (saved === "not-ready") return { ok: false, reason: "not-ready" };
-  if (saved !== "ok") return { ok: false, reason: "failed" };
-  const result = await educateMeForJob(job.id);
-  return result.ok ? { ok: true, started: true } : { ok: false, reason: "not-ready" };
+  if (saved !== "ok") console.error(`[career] the path was created but the chosen career could not be saved (${saved})`);
+  return { ok: true, started: true };
 }

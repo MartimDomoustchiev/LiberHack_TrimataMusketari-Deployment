@@ -152,14 +152,14 @@ describe("educateForJob", () => {
     expect(h.interest).not.toHaveBeenCalled();
   });
 
-  it("records the click and shows the calm 'not available yet' message when the learning action returns a failure", async () => {
+  it("records the click and shows the learning action's exact error message", async () => {
     const jobId = await knownJob();
     const state = await educateForJob(undefined, form({ kind: "external", id: jobId }));
-    expect(state).toEqual({ status: "not-ready", message: careerBg.jobs.educateNotReady });
+    expect(state).toEqual({ status: "error", message: "V3 learning tables are unavailable" });
     expect(h.interest).toHaveBeenCalledTimes(1);
     const profileId = h.interest.mock.calls[0][1] as string;
     expect(h.interest.mock.calls[0][0]).toBe("user-aaaa");
-    expect(h.educate).toHaveBeenCalledWith(profileId);
+    expect(h.educate).toHaveBeenCalledExactlyOnceWith(profileId, undefined);
     expect(w.store.jobs[0].jobProfileId).toBe(profileId);
   });
 
@@ -169,25 +169,40 @@ describe("educateForJob", () => {
     expect(await educateForJob(undefined, form({ kind: "external", id: jobId }))).toEqual({ status: "ok", added: 3 });
   });
 
-  it("uses the existing unavailable message for a learning failure", async () => {
+  it.each(["true", "0", "yes", " 1"])("asks to confirm when replace is %j", async (replace) => {
     const jobId = await knownJob();
     h.educate.mockResolvedValue({ ok: false, error: "Confirm replacement", confirmReplace: true });
-    expect(await educateForJob(undefined, form({ kind: "external", id: jobId }))).toEqual({
-      status: "not-ready",
-      message: careerBg.jobs.educateNotReady,
-    });
-    expect(h.educate.mock.calls[0]).toHaveLength(1);
+    expect(await educateForJob(undefined, form({ kind: "external", id: jobId, replace }))).toEqual({ status: "confirm-replace", message: "Confirm replacement" });
+    expect(h.educate).toHaveBeenCalledExactlyOnceWith(w.store.jobs[0].jobProfileId, undefined);
+    expect(h.interest).toHaveBeenCalledTimes(1);
+  });
+
+  it("forwards replace=1 on confirmation without recording interest twice", async () => {
+    const jobId = await knownJob();
+    const fields = { kind: "external", id: jobId };
+    h.educate.mockResolvedValueOnce({ ok: false, error: "Confirm replacement", confirmReplace: true });
+    const state = await educateForJob(undefined, form(fields));
+    expect(state).toEqual({ status: "confirm-replace", message: "Confirm replacement" });
+    const profileId = w.store.jobs[0].jobProfileId;
+    expect(h.interest).toHaveBeenCalledExactlyOnceWith(h.userId, profileId);
+    expect(h.educate).toHaveBeenNthCalledWith(1, profileId, undefined);
+
+    h.educate.mockResolvedValueOnce({ ok: true, addedSteps: 3 });
+    expect(await educateForJob(state, form({ ...fields, replace: "1" }))).toEqual({ status: "ok", added: 3 });
+    expect(h.educate).toHaveBeenNthCalledWith(2, profileId, { replace: true });
+    expect(h.interest).toHaveBeenCalledTimes(1);
   });
 
   it("refuses an ad the person never asked for, and forged or malformed ids", async () => {
     const jobId = await knownJob();
     h.userId = "user-bbbb"; // somebody else
-    expect(await educateForJob(undefined, form({ kind: "external", id: jobId }))).toEqual({ status: "error", message: careerBg.common.errGeneric });
+    expect(await educateForJob(undefined, form({ kind: "external", id: jobId, replace: "1" }))).toEqual({ status: "error", message: careerBg.common.errGeneric });
     h.userId = "user-aaaa";
     for (const fields of [
       { kind: "external", id: "not-a-uuid" },
       { kind: "external", id: "00000000-0000-4000-8000-0000000fffff" },
       { kind: "other", id: jobId },
+      { kind: " external", id: jobId },
       { kind: "", id: "" },
       { id: jobId },
     ]) {
@@ -200,11 +215,29 @@ describe("educateForJob", () => {
   it("works for a job built from pasted text, but not for a profile that does not exist", async () => {
     const to = await redirectTarget(() => importJobText(undefined, form({ text: TEXT })));
     const profileId = to!.split("/").at(-1)!;
-    await educateForJob(undefined, form({ kind: "profile", id: profileId }));
-    expect(h.educate).toHaveBeenCalledWith(profileId);
+    h.educate.mockResolvedValueOnce({ ok: false, error: "Confirm replacement", confirmReplace: true });
+    const state = await educateForJob(undefined, form({ kind: "profile", id: profileId }));
+    expect(state).toEqual({ status: "confirm-replace", message: "Confirm replacement" });
+    expect(h.educate).toHaveBeenCalledExactlyOnceWith(profileId, undefined);
+    h.educate.mockResolvedValueOnce({ ok: false, error: "The AI is busy" });
+    expect(await educateForJob(state, form({ kind: "profile", id: profileId, replace: "1" }))).toEqual({ status: "error", message: "The AI is busy" });
+    expect(h.educate).toHaveBeenNthCalledWith(2, profileId, { replace: true });
+    expect(h.interest).toHaveBeenCalledExactlyOnceWith(h.userId, profileId);
     h.educate.mockClear();
     expect(await educateForJob(undefined, form({ kind: "profile", id: "00000000-0000-4000-8000-0000000fffff" }))).toEqual({ status: "error", message: careerBg.jobs.educateNoProfile });
     expect(h.educate).not.toHaveBeenCalled();
+  });
+
+  it("cannot use the pasted-job form to bypass ownership of an external ad", async () => {
+    const jobId = await knownJob();
+    await educateForJob(undefined, form({ kind: "external", id: jobId }));
+    const profileId = w.store.jobs[0].jobProfileId!;
+    h.educate.mockClear();
+    h.interest.mockClear();
+    h.userId = "user-bbbb";
+    expect(await educateForJob(undefined, form({ kind: "profile", id: profileId, replace: "1" }))).toEqual({ status: "error", message: careerBg.jobs.educateNoProfile });
+    expect(h.educate).not.toHaveBeenCalled();
+    expect(h.interest).not.toHaveBeenCalled();
   });
 
   it("has no profile to build a path from yet when profiles can't be saved: a calm message, nothing recorded", async () => {

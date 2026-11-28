@@ -118,6 +118,7 @@ export type TextImportState = { status: "error"; message: string } | undefined;
 /** Result of "Educate me for this job". */
 export type EducateState =
   | { status: "ok"; added: number }
+  | { status: "confirm-replace"; message: string }
   | { status: "not-ready"; message: string }
   | { status: "error"; message: string }
   | undefined;

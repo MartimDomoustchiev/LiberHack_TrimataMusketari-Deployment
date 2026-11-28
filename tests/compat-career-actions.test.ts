@@ -103,15 +103,45 @@ describe("chooseCareer", () => {
     await expect(chooseCareer(undefined, form({ job_profile_id: JOB, user_id: OTHER })))
       .rejects.toThrow("redirect:/path");
     expect(m.startPathForJob).toHaveBeenCalledTimes(1);
-    expect(m.startPathForJob).toHaveBeenCalledWith(JOB);
+    expect(m.startPathForJob).toHaveBeenCalledWith(JOB, undefined);
     expect(m.revalidatePath).toHaveBeenCalledWith("/career");
   });
 
-  it("shows a friendly message when the table is not there yet", async () => {
+  it.each(["true", "0", "yes", " 1"])("asks to confirm when replace is %j", async (replace) => {
+    const message = "Confirm replacement";
+    m.startPathForJob.mockResolvedValue({ ok: false, reason: "confirm-replace", message });
+    expect(await chooseCareer(undefined, form({ job_profile_id: JOB, replace }))).toEqual({ error: message, confirmReplace: true });
+    expect(m.startPathForJob).toHaveBeenCalledExactlyOnceWith(JOB, undefined);
+    expect(m.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("opens the path once the user confirms the replacement with replace=1", async () => {
+    const message = "Confirm replacement";
+    m.startPathForJob.mockResolvedValueOnce({ ok: false, reason: "confirm-replace", message });
+    const state = await chooseCareer(undefined, form({ job_profile_id: JOB }));
+    expect(state).toEqual({ error: message, confirmReplace: true });
+    expect(m.startPathForJob).toHaveBeenNthCalledWith(1, JOB, undefined);
+    expect(m.revalidatePath).not.toHaveBeenCalled();
+
+    await expect(chooseCareer(state, form({ job_profile_id: JOB, replace: "1" }))).rejects.toThrow("redirect:/path");
+    expect(m.startPathForJob).toHaveBeenNthCalledWith(2, JOB, { replace: true });
+    expect(m.revalidatePath).toHaveBeenCalledExactlyOnceWith("/career");
+  });
+
+  it("shows the learning action's exact error message", async () => {
+    const message = "AI quota used up";
+    m.startPathForJob.mockResolvedValue({ ok: false, reason: "not-ready", message });
+    expect(await chooseCareer(undefined, form({ job_profile_id: JOB }))).toEqual({ error: message });
+    expect(m.revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("uses the existing messages for handoff failures without a learning error", async () => {
     m.startPathForJob.mockResolvedValue({ ok: false, reason: "not-ready" });
     expect(await chooseCareer(undefined, form({ job_profile_id: JOB }))).toEqual({ error: c.common.notReady });
     m.startPathForJob.mockResolvedValue({ ok: false, reason: "failed" });
     expect(await chooseCareer(undefined, form({ job_profile_id: JOB }))).toEqual({ error: c.common.errGeneric });
+    m.startPathForJob.mockResolvedValue({ ok: false, reason: "not-found" });
+    expect(await chooseCareer(undefined, form({ job_profile_id: JOB }))).toEqual({ error: c.careers.errNotFound });
   });
 });
 
