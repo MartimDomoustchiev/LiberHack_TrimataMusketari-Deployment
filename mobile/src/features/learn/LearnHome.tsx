@@ -8,6 +8,7 @@ import { InternshipsMapCard } from '@/features/internships/map-card';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
 import { theme } from '@/theme';
+import { strings as interviewStrings } from './interview/strings';
 import { buildLearnView, type ChapterItem, type LessonItem } from './model';
 import { strings, type LearnStrings } from './strings';
 
@@ -29,6 +30,7 @@ function LessonRow({ lesson, s }: { lesson: LessonItem; s: LearnStrings }) {
 }
 
 function Chapter({ chapter, s }: { chapter: ChapterItem; s: LearnStrings }) {
+  const i = useFeatureStrings(interviewStrings);
   const { done, total } = chapter.progress;
   return <Card>
     <View style={{ ...styles.row, flexWrap: 'wrap' }}>
@@ -49,6 +51,7 @@ function Chapter({ chapter, s }: { chapter: ChapterItem; s: LearnStrings }) {
       <Text style={styles.bold}>{step.title}</Text>
       {step.lessons.map(lesson => <LessonRow key={lesson.id} lesson={lesson} s={s} />)}
     </View>)}
+    <Action secondary label={i.chapterInterview} onPress={() => router.push(`/learn/interview/${chapter.id}`)} />
   </Card>;
 }
 
