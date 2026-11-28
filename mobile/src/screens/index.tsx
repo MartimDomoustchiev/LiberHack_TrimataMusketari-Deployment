@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Ionicons } from '@/components/icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Action, Card, MapBackdrop, Mark, StatusPill, styles } from '@/components';
@@ -95,6 +95,18 @@ export default function MapScreen() {
   const { data, t, language, toggleStep, error: refreshFailed, refresh } = useApp();
   const insets = useSafeAreaInsets();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // iOS can't show a new screen while the sheet's modal is still sliding away (the tap did nothing):
+  // close the sheet first and navigate once it is gone
+  const pendingRoute = useRef<string | null>(null);
+  const openFromSheet = (route: string) => {
+    if (Platform.OS === 'ios') {
+      pendingRoute.current = route;
+      setSelectedId(null);
+    } else {
+      setSelectedId(null);
+      router.push(route as never);
+    }
+  };
   const [mapWidth, setMapWidth] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
@@ -143,7 +155,12 @@ export default function MapScreen() {
         </View>}
     </ScrollView>
     </View>
-    <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelectedId(null)}>
+    <Modal visible={!!selected} transparent animationType="slide" onRequestClose={() => setSelectedId(null)}
+      onDismiss={() => {
+        const route = pendingRoute.current;
+        pendingRoute.current = null;
+        if (route) router.push(route as never);
+      }}>
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#0006' }}>
         <Pressable accessible={false} focusable={false} onPress={() => setSelectedId(null)}
           style={{ flex: 1 }} />
@@ -157,17 +174,13 @@ export default function MapScreen() {
             <Text style={styles.text}>{selected?.description}</Text>
             {selected && <MapLessons lessons={lessons?.get(selected.id) ?? null}
               stepLocked={selected.position > currentPosition(data.steps)}
-              onOpen={lessonNo => {
-                setSelectedId(null);
-                router.push(`/lesson/${selected.id}/${lessonNo}`);
-              }} />}
+              onOpen={lessonNo => openFromSheet(`/lesson/${selected.id}/${lessonNo}`)} />}
             {error && <Text accessibilityRole="alert" style={{ ...styles.text, color: theme.danger }}>{t('error')}</Text>}
             <Action label={t(selected?.done ? 'undo' : 'markDone')} disabled={busy} onPress={() => void toggle()} />
             <Action secondary label={language === 'bg' ? 'Запиши постижение' : 'Log an achievement'}
               onPress={() => {
                 const stepId = selected?.id;
-                setSelectedId(null);
-                router.push(stepId ? `/log/new?step=${stepId}` : '/log/new');
+                openFromSheet(stepId ? `/log/new?step=${stepId}` : '/log/new');
               }} />
           </ScrollView>
         </View>
