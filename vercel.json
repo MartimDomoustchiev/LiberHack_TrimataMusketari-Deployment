@@ -1,6 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["dub1"],
+  "schedules": {
+    "jobs-cleanup": {
+      "schedule": "0 3 * * *",
+      "path": "/api/jobs/cleanup",
+      "requestMethod": "GET"
+    }
+  },
   "git": {
     "deploymentEnabled": {
       "**": false,
