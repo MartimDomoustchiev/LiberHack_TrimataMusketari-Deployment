@@ -81,7 +81,7 @@ Only edit your own files. If you need a change in someone else's files, ask in y
 - `src/components/nav.tsx`: new nav entries, behind the flag
 - `src/lib/routes.ts`: `/learn`, `/interview`, `/career`, `/jobs` added to `PROTECTED`
 - `.env.example`: new variable names
-- `package.json`: the two new dependencies below; ask first for anything else
+- `package.json`: Day 0 adds `docx`. ALE-1 supplies `@anthropic-ai/sdk`. Ask first for anything else.
 - `src/app/manifest.ts`: Denislav adds `share_target` in Phase 3
 
 ---

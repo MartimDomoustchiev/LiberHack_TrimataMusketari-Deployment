@@ -15,7 +15,6 @@
     "db:push": "node --env-file=.env scripts/db-push.mjs"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.111",
     "@ai-sdk/google": "^4.0.126",
     "@anthropic-ai/sdk": "^1.14.0",
     "@supabase/ssr": "^0.12.7",
