@@ -24,6 +24,8 @@ const MAX_REQUIREMENTS = 12;
 export type GenerateDeps = {
   openAlex: OpenAlexClient;
   generate: typeof generateStructured;
+  /** English version of a title typed in Cyrillic, for searching OpenAlex (englishSearchTitle in english.ts). Optional. */
+  englishTitle?: (title: string) => Promise<string | null>;
 };
 
 export type GeneratedPath = {
@@ -96,7 +98,8 @@ export async function generatePathSkeleton(
   deps: GenerateDeps,
 ): Promise<GeneratedPath> {
   const target = capTarget(input.target);
-  const pack = await buildSourcePack(target, deps.openAlex).catch((): SourcePack => ({ topics: [], works: [] }));
+  const englishTitle = deps.englishTitle && !/[a-z]/i.test(target.title) ? await deps.englishTitle(target.title).catch(() => null) : null;
+  const pack = await buildSourcePack(target, deps.openAlex, { englishTitle }).catch((): SourcePack => ({ topics: [], works: [] }));
 
   try {
     const { system, prompt } = buildSkeletonPrompt({ target, levels: input.levels, pack, lang: input.lang });

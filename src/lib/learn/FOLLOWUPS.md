@@ -5,7 +5,7 @@ types. MAR-0 (PR #6) was merged while ALE-2 was in progress, so the code now use
 records what was fixed, what is still open, and the live-run findings. Code that depends on an open item points
 here with `FOLLOWUPS.md #<n>`.
 
-Last updated 2026-11-28 (ALE-3 to ALE-6, built by five Codex agents and merged by Claude).
+Last updated 2026-11-28 (follow-ups pass after ALE-3 to ALE-6 were merged).
 
 ## Done
 
@@ -36,6 +36,28 @@ Last updated 2026-11-28 (ALE-3 to ALE-6, built by five Codex agents and merged b
 
 13. ~~**Time limit for the page that runs `createLearningPath`.**~~ **Done (ALE-3).** `/path` sets `maxDuration = 180`,
     `/learn/[lessonId]` 120 (the first open writes the lesson), and `/api/learn/tutor` 60. Still check item 19.
+10. ~~**OpenAlex search terms.**~~ **Done.** `searchTerms()` (`sources.ts`) searches with the English title and the
+    heaviest requirements; ranking uses the same terms. Still re-check quality once real requirements exist (item 7).
+11. ~~**Bulgarian titles find nothing in OpenAlex.**~~ **Done.** Cyrillic requirement labels are searched by their
+    normalized `skill` key, and a Cyrillic job title gets one small Gemini call (`englishSearchTitle`, `english.ts`;
+    Latin titles skip it). Live check: "Медицинска сестра" now finds *Nursing education and management* and
+    *Nursing Roles and Practices*, where it found nothing before.
+14. ~~**AI quota spent when only half the SQL is in.**~~ **Gone:** Martin ran migrations 050 and 051 (checked on the
+    hosted DB on 2026-11-28: `save_v3_path`, `append_v3_chapter` and `path_lessons.source_ids` exist).
+15. **The tutor's "checked" flag: closed, nothing new to fix alone.** The player already receives every question's
+    correct answer (Check shows feedback instantly in the browser), exactly like Martin's quiz game, so the tutor flag
+    reveals nothing the page doesn't. The real fix, checking answers on the server and sending them only after Check,
+    would change both games; that's a team decision.
+16. ~~**"Educate me" replaces an old v2 path.**~~ **Done.** With a v2 path that has steps, `educateMeForJob(id)` now
+    answers `{ ok: false, error, confirmReplace: true }`; after the user confirms, Denislav's button calls
+    `educateMeForJob(id, { replace: true })`. Tested in `tests/learn-educate.test.ts`.
+17. ~~**Finishing an exercise is several writes.**~~ **Done, waiting for SQL.** Migration `20261129000052_v3_finish_exercise.sql`
+    adds `finish_v3_exercise()`: attempt, progress, evidence and step `done` in one transaction, with a per-user lock so
+    the replay check and the daily XP cap hold under parallel requests (the XP rule stays in `lessonXp`). Until Martin
+    runs it, `finishExercise` uses the old step-by-step save. Tested in PGlite (`tests/learn-finish.test.ts`).
+18. ~~**SQL for Martin (050, 051).**~~ **Done:** both are on the hosted DB. New: item 21.
+19. ~~**Vercel time limits.**~~ **Fine:** the Hobby plan allows up to 300 s with Fluid compute (on by default), so
+    180 s / 120 s / 60 s fit (Vercel docs, "Configuring maximum duration", checked 2026-11-28).
 
 ## Still open
 
@@ -47,33 +69,12 @@ Last updated 2026-11-28 (ALE-3 to ALE-6, built by five Codex agents and merged b
    result as `tests/fixtures/v3/path-skeleton.json`, and check quality, time and cost. Opus 5.5's thinking counts toward
    `max_tokens` (16,000 now); if answers get cut off (`max_tokens` stop reason, logged as a fallback), raise it and switch
    the path call to streaming.
-10. **OpenAlex search terms.** Topic search by job title is weak ("graphic designer" finds 1 topic, "web development"
-    ranks *Semantic Web* first). Re-check once real requirements exist (item 7): searching by skill names should be better.
-11. **Bulgarian titles find nothing in OpenAlex** (it's English-only): "Медицинска сестра" gets no matching topics, so the
-    path is written without sources. Fix: search with the requirements' `skill` keys (now normalized, mostly English)
-    instead of their labels, and an English version of the job title (Denislav's `JobProfile` could carry one, or one
-    cheap AI call translates it).
 12. **Gemini fallback quality** (live run on 2026-11-28, `gemini-3.5-flash-lite`, "Frontend developer", 4.6 s): the
     structure was right, but it wrote 1–2 lessons per step instead of the 3–4 asked, cited a mobile-apps paper for a CSS
     lesson, and had one typo in Bulgarian. Compare with Claude (item 9); if Claude is much better, consider asking Gemini
     for fewer, better lessons, or top up thin steps from the fallback lessons.
-14. **AI quota spent when only half the SQL is in.** The action checks that the v3 tables exist before generating, so
-    nothing is spent before `v3_core`. But if `v3_core` is applied and `20261129000050` is not, the path is generated
-    (and the quota taken) and then the save answers "not ready yet". Goes away once Martin runs migration 050.
-15. **The tutor's "checked" flag comes from the browser.** Before Check the tutor never sees the answer, but a direct
-    API caller can send `checked: true` and get the answer and explanation early, then score full XP. The daily XP cap
-    limits the gain. Fix later: remember on the server which questions were checked (e.g. when an answer is shown).
-16. **"Educate me" replaces an old v2 path.** `educateMeForJob()` builds a full v3 path when the user has no v3 chapters,
-    which deletes a v2 path and its progress (same rule as `createLearningPath`). Denislav's button should say so before
-    calling it, or we decide otherwise in Q1 (`PARALLEL_PLAN.md` §10).
-17. **Finishing an exercise is several writes.** `finishExercise` saves the attempt, then progress, evidence and the
-    step's `done` flag separately, so a failure in between leaves a saved attempt without the rest, and the daily XP cap
-    isn't enforced across two requests at the same moment. A database function (like `save_v3_path`) would make it atomic.
-18. **SQL for Martin, in order:** `20261129000050_v3_path_save.sql` (save) and `20261129000051_v3_path_append.sql`
-    (`append_v3_chapter` for "Educate me"). Until then the actions answer "not ready yet". Optional: add both to
-    `scripts/rls-test.mjs`; `tests/learn-save.test.ts` and `tests/learn-extend.test.ts` already run them in PGlite.
-19. **Vercel time limits.** The pages ask for 180 s (`/path`), 120 s (`/learn/[lessonId]`) and 60 s (tutor). Check the
-    plan's maximum; if it is lower, lower the `path` and `lesson` budgets in `src/lib/ai/claude.ts` to fit.
 20. **Not yet checked by hand:** signed-in browser QA at 390 px and 1280 px in BG and EN (path, player, tutor, voice in
-    Chrome/Safari, no mic in Firefox), and a live run with Claude (item 9) and the hosted DB once items 18 is done.
+    Chrome/Safari, no mic in Firefox), and a live run with Claude (item 9) against the hosted DB (its SQL is in).
+21. **SQL for Martin:** run `supabase/migrations/20261129000052_v3_finish_exercise.sql` (after 050 and 051) so finishing
+    an exercise is atomic (item 17). Safe to run again; the app works before and after.
 
