@@ -1,4 +1,4 @@
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
 import { useApp } from '@/lib/app-context';
 import { careerThemes, Theme } from '@/lib/career';
 
@@ -51,10 +51,25 @@ function Headwear({ theme }: { theme: Theme }) {
   </G>;
 }
 
-export function Mascot({ theme, size = 120 }: { theme: Theme; size?: number }) {
+export function Mascot({ theme, size = 120, standing = false }: { theme: Theme; size?: number; standing?: boolean }) {
   const { language, t } = useApp();
-  return <Svg width={size} height={size} viewBox="0 0 120 120" accessible
+  return <Svg width={size} height={standing ? size * 1.3 : size} viewBox={standing ? "0 0 120 156" : "0 0 120 120"} accessible
     accessibilityLabel={`${t('mascot')}: ${careerThemes[theme][language]}`}>
-    <Outfit theme={theme} /><FoxHead /><Headwear theme={theme} />
+    {standing && <G>
+      <Ellipse cx="62" cy="150" rx="48" ry="3" fill="#493a39" opacity="0.14" />
+      <Path d="M32 125 C7 129 3 105 6 88 Q23 96 30 106 L47 116 Z" fill="#cc6021" />
+      <Path d="M6 88 Q17 92 22 99 L16 98 L16 103 L10 100 Z" fill="#f9e8d3" />
+      <Path d="M28 115 H98 L89 144 H70 L63 128 L56 144 H36 Z" fill="#494a55" />
+      <Path d="M35 140 H56 V149 H29 Q27 144 35 140 Z M70 140 H89 Q101 143 100 149 H70 Z"
+        fill="#34313c" />
+    </G>}
+    <Outfit theme={theme} />
+    {standing && <G>
+      <Path d="M32 97 Q26 108 26 117 M91 98 Q99 110 98 117" stroke="#493a39" strokeOpacity="0.30"
+        strokeWidth="1.8" fill="none" strokeLinecap="round" />
+      <Path d="M15 119 Q13 126 21 127 Q28 126 28 120 Z M96 120 Q98 128 106 124 L108 120 Z"
+        fill="#a6572e" />
+    </G>}
+    <FoxHead /><Headwear theme={theme} />
   </Svg>;
 }

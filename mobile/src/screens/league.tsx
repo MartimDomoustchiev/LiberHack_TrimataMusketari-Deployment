@@ -1,8 +1,9 @@
 import { Ionicons } from '@/components/icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { RefreshControl, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { HeroPanel } from '@/components/HeroPanel';
 import { Action, Card, Screen, StatusPill, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { formatDays } from '@/lib/i18n';
@@ -12,27 +13,41 @@ import { theme } from '@/theme';
 
 type Row = { place: number; first_name: string; initials: string; xp: number; is_me: boolean };
 function Shield() {
-  return <Svg width={66} height={76} viewBox="0 0 66 76">
-    <Path d="M33 3 L60 13 V37 C60 52 48 65 33 72 C18 65 6 52 6 37 V13 Z"
-      fill={theme.orange} stroke={theme.brand} strokeWidth={3} />
-    <Path d="M33 19 L37 29 L48 30 L40 37 L42 48 L33 42 L24 48 L26 37 L18 30 L29 29 Z"
-      fill="#fff1d4" />
+  const outline = 'M48 4 Q68 15 86 17 V46 Q86 76 48 97 Q10 76 10 46 V17 Q29 15 48 4 Z';
+  return <Svg accessible={false} width={92} height={102} viewBox="0 0 96 102">
+    <Defs><LinearGradient id="shield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <Stop offset="0" stopColor={theme.goldSoft} /><Stop offset="0.4" stopColor={theme.gold} />
+      <Stop offset="0.8" stopColor={theme.goldSoft} /><Stop offset="1" stopColor={theme.bronze} />
+    </LinearGradient></Defs>
+    <Path d={outline} fill="url(#shield)" stroke={theme.goldInk} strokeWidth="2" />
+    <Path d="M48 12 Q64 21 78 23 V46 Q78 70 48 88 Q18 70 18 46 V23 Q33 21 48 12 Z"
+      fill="none" stroke={theme.goldInk} strokeWidth="1.5" />
+    <Path d="M48 25 L53 39 L68 40 L56 50 L60 65 L48 57 L36 65 L40 50 L28 40 L43 39 Z"
+      fill={theme.goldInk} stroke={theme.goldSoft} strokeWidth="1.3" />
+    <Path d="M39 72 L48 78 L57 72" stroke={theme.goldInk} fill="none" />
   </Svg>;
 }
+
+const podium = [theme.goldSoft, theme.silverSoft, theme.softOrange];
+const rims = [theme.gold, theme.silver, theme.bronze];
 function LeagueRow({ row, language }: { row: Row; language: string }) {
-  const colors = ['#eadcf8', '#dcebf5', '#f8e5d8', '#e2efdf'];
-  const hash = [...row.first_name].reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const badge = ['#e9b23f', '#c5c8d0', '#d9915b'][row.place - 1];
-  return <View style={{ ...styles.row, padding: 10, minHeight: 62, borderRadius: 14,
-    backgroundColor: row.is_me ? theme.lavender : theme.card }}>
-    <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: badge || 'transparent',
-      alignItems: 'center', justifyContent: 'center' }}><Text style={styles.bold}>{row.place}</Text></View>
-    <View style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors[hash % colors.length],
-      alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={styles.bold}>{row.first_name.slice(0, 1)}{row.initials}</Text></View>
-    <Text style={{ ...styles.bold, flex: 1 }} numberOfLines={1}>
-      {row.is_me ? (language === 'bg' ? 'Ти' : 'You') : `${row.first_name} ${row.initials}${row.initials ? '.' : ''}`}
-    </Text><Text style={{ ...styles.bold, color: theme.success }}>{row.xp} XP</Text>
+  const bg = language === 'bg';
+  const name = row.is_me ? bg ? 'Ти' : 'You'
+    : [row.first_name, row.initials && `${row.initials}.`].filter(Boolean).join(' ') || (bg ? 'Участник' : 'Member');
+  const medal = row.place <= 3;
+  return <View accessible accessibilityLabel={`${row.place}. ${name}, ${row.xp} XP`}
+    style={[list.row, row.is_me && list.me]}>
+    <View style={[list.rank, medal && {
+      backgroundColor: podium[row.place - 1], borderWidth: 1, borderColor: rims[row.place - 1],
+    }]}>
+      <Text style={styles.bold}>{row.place}</Text>
+    </View>
+    <View style={[list.avatar, { backgroundColor: row.is_me ? theme.ink : theme.cream }]}>
+      <Text style={[styles.bold, { color: row.is_me ? theme.card : theme.text }]}>
+        {(row.first_name.slice(0, 1) + row.initials) || name.slice(0, 1)}</Text>
+    </View>
+    <Text style={[styles.bold, { flex: 1 }]}>{name}</Text>
+    <Text style={[styles.bold, list.xp]}>{row.xp.toLocaleString(bg ? 'bg-BG' : 'en-US')} XP</Text>
   </View>;
 }
 export default function League() {
@@ -63,33 +78,43 @@ export default function League() {
   // reload whenever the tab is shown, so XP from a lesson just finished appears
   useFocusEffect(useCallback(() => { void load(); }, [load]));
   const weekday = new Date(`${sofiaDate(new Date())}T00:00:00Z`).getUTCDay();
-  const daysLeft = (7 - weekday) % 7;
-  return <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}>
-    <StatusPill /><Text style={styles.heading}>{t('league')}</Text>
-    <Card style={{ backgroundColor: theme.lavender, flexDirection: 'row', alignItems: 'center' }}>
-      <Shield /><View style={{ flex: 1 }}><Text style={styles.title}>
-        {language === 'bg' ? 'Седмична лига' : 'Weekly league'}</Text>
-        <Text style={styles.muted}>{formatDays(language, daysLeft, true)}</Text>
+  const daysLeft = 7 - (weekday + 6) % 7; // Includes today, until the next Monday in Sofia.
+  const bg = language === 'bg';
+  return <Screen tab refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}>
+    <StatusPill />
+    <HeroPanel tone="ink" art={<Shield />}>
+      <Text accessibilityRole="header" style={[styles.heading, { color: theme.card }]}>
+        {bg ? 'Седмична лига' : 'Weekly league'}</Text>
+      <View style={list.deadline}><Ionicons name="clock" size={15} color={theme.onDark} />
+        <Text style={[styles.muted, { color: theme.onDark, flexShrink: 1 }]}>{formatDays(language, daysLeft, true)}</Text>
       </View>
-    </Card>
+    </HeroPanel>
     {state === 'loading' && <Text style={styles.text}>{t('loading')}</Text>}
-    {state === 'soon' && <Card style={{ alignItems: 'center', padding: 32 }}><Shield />
-      <Text style={styles.title}>{t('leagueSoon')}</Text>
-      <Text style={styles.muted}>{language === 'bg' ? 'Скоро ще можеш да следиш напредъка си тук.' :
+    {state === 'soon' && <Card><Text style={styles.title}>{t('leagueSoon')}</Text>
+      <Text style={styles.muted}>{bg ? 'Скоро ще можеш да следиш напредъка си тук.' :
         'You will be able to follow your progress here soon.'}</Text></Card>}
-    {state === 'error' && <Card><Text style={styles.text}>{t('error')}</Text>
+    {state === 'error' && <Card><Text accessibilityRole="alert" style={styles.text}>{t('error')}</Text>
       <Action label={t('retry')} onPress={() => void load(true)} /></Card>}
-    {rows.map((row, index) => <View key={row.place}>
-      {rows.length >= 8 && (index === 0 || index === rows.length - 2) &&
-        <View style={{ ...styles.row, padding: 10, borderRadius: 12,
-          backgroundColor: index === 0 ? theme.successBg : theme.dangerBg }}>
-          <Ionicons name={index === 0 ? 'arrow-up' : 'arrow-down'} size={18}
-            color={index === 0 ? theme.success : theme.danger} />
-          <Text style={{ ...styles.bold, color: index === 0 ? theme.success : theme.danger }}>
-            {index === 0 ? (language === 'bg' ? 'Зона за повишение' : 'Promotion zone') :
-              (language === 'bg' ? 'Зона за понижение' : 'Demotion zone')}</Text>
-        </View>}
-      <LeagueRow row={row} language={language} />
-    </View>)}
+    {rows.length > 0 && <>
+      <Text accessibilityRole="header" style={styles.title}>{bg ? 'Класиране' : 'Standings'}</Text>
+      <Card style={list.card}>
+        {rows.map(row => <LeagueRow key={row.place} row={row} language={language} />)}
+      </Card>
+    </>}
+    {state === 'ready' && !rows.length && <Card><Text style={styles.text}>
+      {bg ? 'Все още няма участници тази седмица.' : 'No participants this week yet.'}</Text></Card>}
   </Screen>;
 }
+
+const list = StyleSheet.create({
+  card: { padding: 8, gap: 4 },
+  row: { ...styles.row, minHeight: 58, paddingVertical: 8, paddingHorizontal: 8, gap: 8, borderRadius: 12,
+    borderWidth: 1, borderColor: 'transparent' },
+  me: { backgroundColor: theme.lavender, borderColor: theme.violet },
+  rank: { minWidth: 30, minHeight: 30, paddingHorizontal: 3, borderRadius: 15,
+    alignItems: 'center', justifyContent: 'center' },
+  avatar: { minWidth: 36, minHeight: 36, paddingHorizontal: 3, borderRadius: 18,
+    alignItems: 'center', justifyContent: 'center' },
+  xp: { fontVariant: ['tabular-nums'], color: theme.ink },
+  deadline: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+});

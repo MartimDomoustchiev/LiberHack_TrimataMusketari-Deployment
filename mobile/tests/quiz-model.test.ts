@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  currentPosition, finalAnswers, finishedCount, heartsNow, isMissingTable, lessonProgress, minutesUntilNextHeart,
+  currentPosition, finalAnswers, heartsNow, isMissingTable, lessonProgress, minutesUntilNextHeart,
   playableQuestions, refusedHeartRow, readLessonResult, readStartedLesson, splitBlank, stepLessons, type QuizData,
 } from '../src/features/quiz/model';
 import { quizBg, quizEn } from '../../src/lib/i18n/quiz';
@@ -33,26 +33,24 @@ describe('quiz lesson states (the rules startLesson enforces)', () => {
   });
 
   it('marks lessons done, perfect (in either language), open or locked', () => {
-    expect(stepLessons(steps[0], steps, quiz)).toEqual(['perfect', 'done', 'open']);
-    expect(stepLessons(steps[1], steps, quiz)).toEqual(['open', 'locked', 'locked']);
+    expect(stepLessons(steps[0], steps, quiz)).toEqual(['perfect', 'done', 'open', 'locked', 'locked', 'locked']);
+    expect(stepLessons(steps[1], steps, quiz)).toEqual(['open', 'locked', 'locked', 'locked', 'locked', 'locked']);
     // after the current step everything is locked, even with an old attempt
-    expect(stepLessons(steps[2], steps, quiz)).toEqual(['locked', 'locked', 'locked']);
+    expect(stepLessons(steps[2], steps, quiz)).toEqual(Array(6).fill('locked'));
     const all = steps.map(step => ({ ...step, done: true }));
-    expect(stepLessons(all[2], all, quiz)).toEqual(['perfect', 'open', 'locked']);
+    expect(stepLessons(all[2], all, quiz)).toEqual(['perfect', 'open', 'locked', 'locked', 'locked', 'locked']);
   });
 
-  it('opens only lesson 1 when nothing was played yet, and counts finished lessons', () => {
+  it('opens only lesson 1 when nothing was played yet, and indexes attempts in either language', () => {
     const empty: QuizData = { lessons: [], attempts: [], hearts: null };
-    expect(stepLessons(steps[1], steps, empty)).toEqual(['open', 'locked', 'locked']);
-    expect(finishedCount(['perfect', 'done', 'open'])).toBe(2);
-    expect(finishedCount(['locked', 'locked', 'locked'])).toBe(0);
-    expect(lessonProgress(quiz).get('s1:1')).toEqual({ finished: true, perfect: true });
+    expect(stepLessons(steps[1], steps, empty)).toEqual(['open', 'locked', 'locked', 'locked', 'locked', 'locked']);
+    expect(lessonProgress(quiz).get('s1:1')).toEqual({ correct: 6, total: 6 });
     expect(lessonProgress(quiz).has('ghost')).toBe(false);
   });
 
   it('requires the previous attempt even if historical data has gaps', () => {
     const partial = { ...quiz, attempts: [attempt('l2', 6)] };
-    expect(stepLessons(steps[0], steps, partial)).toEqual(['open', 'locked', 'open']);
+    expect(stepLessons(steps[0], steps, partial)).toEqual(['open', 'locked', 'open', 'locked', 'locked', 'locked']);
   });
 
   it('treats missing quiz tables as "not set up yet"', () => {

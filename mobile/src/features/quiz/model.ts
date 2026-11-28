@@ -11,7 +11,7 @@ export type QuizData = { lessons: QuizLessonRow[]; attempts: QuizAttemptRow[]; h
 
 export type LessonState = 'locked' | 'open' | 'done' | 'perfect';
 type StepLike = { id: string; position: number; done: boolean };
-type LessonProgress = { finished: boolean; perfect: boolean };
+export type BestScore = Pick<QuizAttemptRow, 'correct' | 'total'>;
 
 /** PostgREST's answer for a table that doesn't exist yet (the quiz migration hasn't run). */
 export function isMissingTable(error: { code?: string } | null | undefined): boolean {
@@ -53,30 +53,33 @@ export function currentPosition(steps: StepLike[]): number {
   return sorted.find(step => !step.done)?.position ?? Number.POSITIVE_INFINITY;
 }
 
-function progressKey(stepId: string, lessonNo: number) {
+export function progressKey(stepId: string, lessonNo: number) {
   return `${stepId}:${lessonNo}`;
 }
 
 /**
- * Finished / perfect per step lesson. A lesson exists once per language; like the server's check,
+ * Best score per step lesson. A lesson exists once per language; like the server's check,
  * an attempt in either language counts.
  */
-export function lessonProgress(quiz: QuizData): Map<string, LessonProgress> {
+export function lessonProgress(quiz: QuizData): Map<string, BestScore> {
   const lessons = new Map(quiz.lessons.map(lesson => [lesson.id, lesson]));
-  const progress = new Map<string, LessonProgress>();
+  const progress = new Map<string, BestScore>();
   for (const attempt of quiz.attempts) {
     const lesson = lessons.get(attempt.lesson_id);
     if (!lesson) continue;
     const key = progressKey(lesson.step_id, lesson.lesson_no);
-    const previous = progress.get(key) ?? { finished: false, perfect: false };
-    const perfect = attempt.total > 0 && attempt.correct === attempt.total;
-    progress.set(key, { finished: true, perfect: previous.perfect || perfect });
+    const previous = progress.get(key);
+    // Compare percentages across both translations, including lessons with different question counts.
+    if (!previous || (attempt.total > 0 &&
+      (previous.total <= 0 || attempt.correct * previous.total > previous.correct * attempt.total))) {
+      progress.set(key, { correct: attempt.correct, total: attempt.total });
+    }
   }
   return progress;
 }
 
 /**
- * The three lessons of a step, by the rules startLesson enforces: a step after the current one is
+ * The lessons of a step, by the rules startLesson enforces: a step after the current one is
  * locked; lesson N opens once lesson N-1 has an attempt. Finished lessons show done, or perfect.
  */
 export function stepLessons(
@@ -87,18 +90,13 @@ export function stepLessons(
   for (let lessonNo = 1; lessonNo <= LESSONS_PER_STEP; lessonNo++) {
     const own = progress.get(progressKey(step.id, lessonNo));
     const previous = progress.get(progressKey(step.id, lessonNo - 1));
-    const previousFinished = lessonNo === 1 || previous?.finished;
+    const previousFinished = lessonNo === 1 || !!previous;
     if (stepLocked || !previousFinished) states.push('locked');
-    else if (own?.perfect) states.push('perfect');
-    else if (own?.finished) states.push('done');
+    else if (own && own.total > 0 && own.correct === own.total) states.push('perfect');
+    else if (own) states.push('done');
     else states.push('open');
   }
   return states;
-}
-
-/** How many of a step's lessons have been finished ("2/3" under a map node). */
-export function finishedCount(states: LessonState[]): number {
-  return states.filter(state => state === 'done' || state === 'perfect').length;
 }
 
 /** A fill-in prompt split around its blank ("___" or a longer run of underscores). */

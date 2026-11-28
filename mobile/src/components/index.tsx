@@ -1,5 +1,6 @@
 import { Ionicons } from '@/components/icons';
-import { ReactNode } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { memo, ReactNode, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { useHeartClock } from '@/features/quiz/useHeartClock';
@@ -19,11 +20,17 @@ export const styles = StyleSheet.create({
   bold: { fontFamily: 'Onest_600SemiBold', fontSize: 15, color: c.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });
-export function Screen({ children, refreshControl }: { children: ReactNode; refreshControl?: React.ReactElement }) {
-  // "automatic": tab screens (no header) start below the status bar / Dynamic Island; screens under a
-  // stack header get no extra space, because the header already covers the safe area
-  return <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.screen}
-    refreshControl={refreshControl}>{children}</ScrollView>;
+export function Screen({ children, refreshControl, tab = false }: {
+  children: ReactNode; refreshControl?: React.ReactElement; tab?: boolean;
+}) {
+  const insets = useSafeAreaInsets();
+  // Headerless tabs own their top inset on both platforms. Stack screens defer to their native header.
+  return <ScrollView style={tab ? { marginTop: insets.top, marginLeft: insets.left, marginRight: insets.right,
+    backgroundColor: c.background } : undefined}
+    automaticallyAdjustContentInsets={!tab} contentInsetAdjustmentBehavior={tab ? 'never' : 'automatic'}
+    contentContainerStyle={[styles.screen, tab && { paddingTop: 8 }]} refreshControl={refreshControl}>
+    {children}
+  </ScrollView>;
 }
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <View style={[{
@@ -48,23 +55,25 @@ export function Action({ label, onPress, secondary = false, disabled = false }: 
     <Text style={[styles.bold, { color: secondary ? c.brand : '#fff', textAlign: 'center' }]}>{label}</Text>
   </Pressable>;
 }
-export function StatusPill() {
+export const StatusPill = memo(function StatusPill() {
   const { data, t, language } = useApp();
   const { hearts } = useHeartClock(data?.quiz?.hearts);
-  if (!data) return null;
-  const p = calculateProgress(data);
-  return <View style={{ ...styles.row, justifyContent: 'space-around', backgroundColor: c.cream,
-    borderWidth: 1, borderColor: c.border, borderRadius: 20, minHeight: 44 }}>
+  const p = useMemo(() => data && calculateProgress(data), [data]);
+  if (!p) return null;
+  return <View style={{ ...styles.row, justifyContent: 'space-around', flexWrap: 'wrap', columnGap: 8, rowGap: 4,
+    paddingHorizontal: 8, paddingVertical: 5, backgroundColor: c.cream,
+    borderWidth: 1, borderColor: c.border, borderRadius: 16, minHeight: 34 }}>
     <View style={styles.row}><Ionicons name="flame" size={19} color={c.orange} />
       <Text style={styles.bold}>{formatDays(language, p.streak)}</Text></View>
-    <Text style={styles.bold}>{p.xp} XP</Text>
+    <View style={{ ...styles.row, gap: 4 }}><Ionicons name="flash" size={15} color={c.brand} />
+      <Text style={styles.bold}>{p.xp} XP</Text></View>
     <Text style={styles.bold}>{t('level')} {p.level}</Text>
     <View accessible accessibilityLabel={quizStrings[language].hearts(hearts)} style={{ ...styles.row, gap: 6 }}>
       <Ionicons name="heart" size={18} color={c.danger} />
       <Text style={styles.bold}>{hearts}</Text>
     </View>
   </View>;
-}
+});
 export function ProgressBar({ value }: { value: number }) {
   return <View style={{ height: 8, backgroundColor: c.softOrange, borderRadius: 8, overflow: 'hidden' }}>
     <View style={{ width: `${Math.max(0, Math.min(value, 1)) * 100}%`, height: 8,

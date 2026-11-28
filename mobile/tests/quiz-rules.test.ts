@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as website from '../../src/lib/quiz';
 import {
-  HEART_REFILL_MS, LESSONS_PER_STEP, MAX_HEARTS, currentHearts, msUntilNextHeart, parseQuestions,
+  HEART_REFILL_MS, LESSONS_PER_STEP, MAX_HEARTS, XP_PER_CORRECT, currentHearts, msUntilNextHeart, parseQuestions,
 } from '../src/features/quiz/rules';
 
 const t0 = new Date('2026-11-28T10:00:00Z');
@@ -36,6 +36,7 @@ describe('quiz rules (copied from the website)', () => {
   });
 
   it('stays in sync with src/lib/quiz.ts', () => {
+    expect(XP_PER_CORRECT).toBe(website.XP_PER_CORRECT);
     expect([LESSONS_PER_STEP, MAX_HEARTS, HEART_REFILL_MS])
       .toEqual([website.LESSONS_PER_STEP, website.MAX_HEARTS, website.HEART_REFILL_MS]);
     for (const stored of [null, 0, 1, 3, 5]) {
