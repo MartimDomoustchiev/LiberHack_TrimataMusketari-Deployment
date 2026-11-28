@@ -5,6 +5,8 @@ import { careersBg, careersEn } from "@/lib/i18n/career/careers";
 import { certificatesBg, certificatesEn } from "@/lib/i18n/career/certificates";
 import { positionsBg, positionsEn } from "@/lib/i18n/career/positions";
 import { jobsBg, jobsEn } from "@/lib/i18n/career/jobs";
+import { handoffBg, handoffEn } from "@/lib/i18n/career/handoff";
+import { cardsBg, cardsEn } from "@/lib/i18n/career/cards";
 
 /**
  * All screen text for the profile & jobs part (Denislav), Bulgarian first with an English twin.
@@ -20,6 +22,8 @@ export const careerEn = {
   certificates: certificatesEn,
   positions: positionsEn,
   jobs: jobsEn,
+  handoff: handoffEn,
+  cards: cardsEn,
 };
 
 export const careerBg: typeof careerEn = {
@@ -30,6 +34,8 @@ export const careerBg: typeof careerEn = {
   certificates: certificatesBg,
   positions: positionsBg,
   jobs: jobsBg,
+  handoff: handoffBg,
+  cards: cardsBg,
 };
 
 export type CareerDict = typeof careerEn;
