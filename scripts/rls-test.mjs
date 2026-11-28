@@ -420,6 +420,7 @@ for (const f of [
   "20261129000050_v3_path_save",
   "20261129000051_v3_path_append",
   "20261129000052_v3_finish_exercise",
+  "20261129000070_v3_apify_caps",
 ]) {
   await db.exec(readFileSync(fileURLToPath(new URL(`../supabase/migrations/${f}.sql`, import.meta.url)), "utf8"));
 }
@@ -592,6 +593,29 @@ for (const fn of [
   check(!p.auth && !p.anon && p.service, `v3: only the server can call ${fn.split("(")[0]}`);
 }
 
+// Apify caps (migration 70): the run log and the function that reserves runs are server-only.
+const capFn = "public.take_apify_run(uuid, text, int, int, int, boolean)";
+r = await db.query(`select has_function_privilege('authenticated', $1, 'EXECUTE') as auth,
+  has_function_privilege('anon', $1, 'EXECUTE') as anon,
+  has_function_privilege('service_role', $1, 'EXECUTE') as service`, [capFn]);
+check(!r.rows[0].auth && !r.rows[0].anon && r.rows[0].service, "caps: only the server can call take_apify_run");
+check(await fails(() => as(v3Owner, `select * from public.take_apify_run('${v3Owner}', 'job-link', 99, 99)`)),
+  "caps: a signed-in user cannot reserve Apify runs");
+r = await asService(`select * from public.take_apify_run('${v3Owner}', 'job-link', 5, 5)`);
+check(r.rows[0]?.allowed === true && r.rows[0]?.starts === 1, "caps: the server can reserve a run");
+check(await fails(() => asAnon("select * from public.apify_run_log")), "caps: anon cannot read the run log");
+check(await fails(() => as(v3Owner, "select * from public.apify_run_log")), "caps: a signed-in user cannot read the run log");
+check(await fails(() => as(v3Owner, `insert into public.apify_run_log (user_id, kind) values ('${v3Owner}', 'job-link')`)),
+  "caps: a signed-in user cannot write the run log");
+r = await db.query(`select relrowsecurity,
+    has_table_privilege('authenticated', oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') as auth_any,
+    has_table_privilege('anon', oid, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') as anon_any
+  from pg_class where oid = 'public.apify_run_log'::regclass`);
+check(r.rows[0].relrowsecurity && !r.rows[0].auth_any && !r.rows[0].anon_any, "caps: run log has RLS and no API access");
+await db.exec(readFileSync(new URL("../supabase/migrations/20261129000070_v3_apify_caps.sql", import.meta.url), "utf8"));
+r = await asService(`select count(*)::int as n from public.apify_run_log where user_id = '${v3Owner}'`);
+check(r.rows[0].n === 1, "caps: migration reapplies and keeps the log");
+
 r = await as(LC, `select p.target_job_id, s.chapter_id from public.paths p join public.path_steps s
   on s.path_id = p.id where s.id = '${qStep}'`);
 check(r.rows[0]?.target_job_id === null && r.rows[0]?.chapter_id === null, "v3: legacy paths need no job or chapter");
@@ -607,6 +631,8 @@ for (const table of v3PrivateTables) {
   r = await asService(`select user_id from public.${table} where user_id = '${v3Owner}'`);
   check(r.rows.length === 0, `v3: deleting the account removes ${table} rows`);
 }
+r = await asService(`select count(*)::int as n from public.apify_run_log where user_id = '${v3Owner}'`);
+check(r.rows[0].n === 0, "caps: deleting the account removes its run log rows");
 await asService(`update public.paths set target_job_id = '${v3Job}' where id = '${qPath}'`);
 await asService(`delete from public.job_profiles where id = '${v3Job}'`);
 r = await as(LC, `select target_job_id from public.paths where id = '${qPath}'`);

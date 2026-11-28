@@ -202,6 +202,7 @@ describe("messages", () => {
     { ok: false, reason: "attempts" },
     { ok: false, reason: "thinner" },
     { ok: false, reason: "name-mismatch" },
+    { ok: false, reason: "capped" },
   ];
 
   it("has a message for every failure, in both languages, with no unfilled placeholder", () => {
@@ -216,6 +217,9 @@ describe("messages", () => {
     expect(failureMessage(linkedinBg, failures[9], common)).toContain("7");
     expect(failureMessage(linkedinEn, failures[2], common)).toBe("NOT READY");
     expect(failureMessage(linkedinEn, failures[10], common)).toBe("QUOTA TEXT");
+    // the shared daily Apify limit has its own text, not "the profile may be private"
+    expect(failureMessage(linkedinEn, failures[14], common)).toBe(linkedinEn.errCapped);
+    expect(failureMessage(linkedinBg, failures[14], common)).toBe(linkedinBg.errCapped);
   });
 
   it("tells the person to try tomorrow or use the PDF after the daily attempts, without the false 'you imported recently'", () => {
