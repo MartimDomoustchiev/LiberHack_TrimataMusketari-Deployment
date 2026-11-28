@@ -382,6 +382,12 @@
 
 /* A level is full screen: the site header is not rendered at all (not just covered), so it can't be tabbed to. */
 body:has([data-game-level]) > header { display: none; }
+body:has([data-game-level]) > [data-section-tabs],
+body:has([data-game-level]) > [data-bottom-tabs] { display: none; }
+/* the phone tab bar (src/components/section-nav.tsx) covers the bottom of the page: keep the content above it */
+@media (width < 64rem) {
+  body:has(> [data-bottom-tabs]) > main { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+}
 body:has([data-game-level]) { overflow: hidden; }
 
 /* chunky, pressable buttons: a darker "lip" under the face that disappears when pressed */

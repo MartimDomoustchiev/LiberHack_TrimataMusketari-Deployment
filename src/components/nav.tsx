@@ -6,7 +6,9 @@ import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
 import { Avatar, LogoMark } from "@/components/ui";
 import { Notifications } from "@/components/notifications";
-import { MobileMenu, NavLinks, PublicLinks, type NavItem } from "@/components/nav-links";
+import { MobileMenu, PublicLinks, type NavItem } from "@/components/nav-links";
+import { BottomTabs, HeaderSections, SectionTabs } from "@/components/section-nav";
+import { buildSections, type SectionLabels } from "@/lib/sections";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
 import { hasCompany } from "@/lib/types";
@@ -15,25 +17,6 @@ const menuLink = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-s
 const pillOutline =
   "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-border bg-surface px-3 text-sm font-semibold text-heading transition hover:border-heading/40 lg:px-4";
 const pillSolid = "inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-brand px-3 text-sm font-bold text-brand-fg transition hover:brightness-110 lg:px-4";
-
-function links(t: Dict): Record<"youth" | "experienced" | "employer", NavItem[]> {
-  return {
-    youth: [
-      { href: "/dashboard", label: t.nav.home, icon: "home" },
-      { href: "/internships", label: t.jobs.nav.internships, icon: "internships" },
-      { href: "/path", label: t.nav.path, icon: "path" },
-      { href: "/log", label: t.nav.log, icon: "log" },
-      { href: "/cv", label: t.nav.cv, icon: "cv" },
-    ],
-    experienced: [
-      { href: "/dashboard", label: t.nav.home, icon: "home" },
-      { href: "/discover", label: t.nav.youth, icon: "youth" },
-      { href: "/log", label: t.nav.log, icon: "log" },
-    ],
-    // no new employer accounts: a company is added in Settings and shows up as "My company" below
-    employer: [{ href: "/dashboard", label: t.nav.home, icon: "home" }],
-  };
-}
 
 function publicLinks(t: Dict): NavItem[] {
   return [
@@ -52,37 +35,29 @@ function BellPlaceholder() {
   );
 }
 
-/** Render the menu for the current account and enabled features. */
+/** Section labels from the dictionaries. */
+function sectionLabels(t: Dict): SectionLabels {
+  return {
+    home: t.nav.home, path: t.nav.path, work: t.nav.work, messages: t.nav.messages, profile: t.nav.profile,
+    map: t.nav.map, interview: t.nav.interview, career: t.nav.career, internships: t.jobs.nav.internships, jobs: t.nav.jobs,
+    applications: t.nav.applications, company: t.nav.company, publicProfile: t.nav.publicProfile, cv: t.nav.cv, log: t.nav.log,
+    settings: t.common.settings, admin: t.nav.admin,
+  };
+}
+
+/** Render the menu: five sections for a signed-in account (header on desktop, tab bar on phones), links for visitors. */
 export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
   const [{ user, profile }, { t }] = await Promise.all([getOptionalUser(), getT()]);
-  const items = profile?.onboarded ? [...links(t)[profile.role]] : [];
-  if (profile?.onboarded) {
-    // a person who added a company (Settings) gets "My company"; messages are about jobs, for everybody
-    if (hasCompany(profile)) items.push({ href: "/company", label: t.nav.company, icon: "company" });
-    items.push({ href: "/messages", label: t.nav.messages, icon: "messages" });
-  }
-  const showV3 = v3Enabled && profile?.onboarded && profile.role === "youth";
-  if (showV3) {
-    // "Моят път" (/path, already in the youth menu) is the learning game, so there is no separate "Уроци" item.
-    items.push(
-      { href: "/interview", label: t.nav.interview, icon: "interview" },
-      { href: "/career", label: t.nav.career, icon: "career" },
-      { href: "/jobs", label: t.nav.jobs, icon: "discover" },
-    );
-  } else if (v3Enabled && profile?.onboarded && profile.role === "experienced") {
-    // Experienced job seekers get the same v3 menu as young people (decided 2026-11-28): lessons, the chapter
-    // interview, careers and jobs. The pages work for anyone who is not an employer.
-    items.push(
-      { href: "/path", label: t.nav.path, icon: "path" },
-      { href: "/interview", label: t.nav.interview, icon: "interview" },
-      { href: "/career", label: t.nav.career, icon: "career" },
-      { href: "/jobs", label: t.nav.jobs, icon: "discover" },
-    );
-  }
-  if (profile?.is_admin) items.push({ href: "/admin", label: t.nav.admin, icon: "admin" });
+  const sections = user && profile?.onboarded
+    ? buildSections({
+      role: profile.role, v3: v3Enabled, hasCompany: hasCompany(profile), isAdmin: Boolean(profile.is_admin),
+      userId: profile.id, labels: sectionLabels(t),
+    })
+    : [];
   const pub = user ? [] : publicLinks(t);
 
   return (
+    <>
     <header className="no-print sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur-lg">
       <nav
         className={`mx-auto flex h-16 max-w-(--nav-max-width) items-center gap-2 px-4 [--nav-max-width:var(--container-6xl)] sm:px-6 md:h-[4.5rem] lg:gap-3 ${
@@ -96,7 +71,7 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
             One<span className="text-accent">ForAll</span>
           </span>
         </Link>
-        {user ? <NavLinks items={items} moreLabel={t.nav.more} /> : <PublicLinks items={pub} />}
+        {user ? <HeaderSections sections={sections} /> : <PublicLinks items={pub} />}
         {user ? (
           <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
             {profile?.onboarded && (
@@ -143,28 +118,34 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
               <Notifications />
             </Suspense>
           )}
-          <MobileMenu items={user ? items : pub} label={t.nav.menu} signedIn={Boolean(user)}>
-            {user ? (
-              <>
-                {profile?.onboarded && (
-                  <Link href="/settings" className={menuLink}>
-                    <Settings size={18} aria-hidden="true" /> {t.common.settings}
-                  </Link>
-                )}
-                <form action={signOut}>
-                  <button className={menuLink}>
-                    <LogOut size={18} aria-hidden="true" /> {t.common.signOut}
-                  </button>
-                </form>
-              </>
-            ) : (
+          {user && profile?.onboarded && (
+            <Link href="/settings" className="flex size-11 items-center justify-center rounded-full" aria-label={t.common.settings}>
+              <Avatar name={profile.full_name || "Me"} size={32} src={avatarUrl(profile.avatar_path)} />
+            </Link>
+          )}
+          {user && !profile?.onboarded && (
+            <form action={signOut}>
+              <button className="inline-flex size-11 items-center justify-center rounded-full text-muted hover:text-danger" aria-label={t.common.signOut}>
+                <LogOut size={18} aria-hidden="true" />
+              </button>
+            </form>
+          )}
+          {!user && (
+            <MobileMenu items={pub} label={t.nav.menu} signedIn={false}>
               <Link href="/signup" className={menuLink}>
                 <UserPlus size={18} aria-hidden="true" /> {t.jobs.nav.signUp}
               </Link>
-            )}
-          </MobileMenu>
+            </MobileMenu>
+          )}
         </div>
       </nav>
     </header>
+    {sections.length > 0 && (
+      <>
+        <SectionTabs sections={sections} label={t.nav.sectionPages} />
+        <BottomTabs sections={sections} label={t.nav.main} />
+      </>
+    )}
+    </>
   );
 }
