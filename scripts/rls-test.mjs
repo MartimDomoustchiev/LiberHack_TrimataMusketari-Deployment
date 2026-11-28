@@ -403,7 +403,7 @@ await db.exec(`
   alter table storage.objects enable row level security;
   create or replace function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
 `);
-for (const f of ["20261127000009_account", "20261128000010_listing_search", "20261128000011_moderation", "20261128000012_reports_hardening", "20261128000013_remove_anonymous", "20261128000014_name_parts", "20261129000015_weekly_league", "20261129000016_quizzes"]) {
+for (const f of ["20261127000009_account", "20261128000010_listing_search", "20261128000011_moderation", "20261128000012_reports_hardening", "20261128000013_remove_anonymous", "20261128000014_name_parts", "20261129000015_weekly_league", "20261129000016_quizzes", "20261129000017_quiz_six_lessons"]) {
   await db.exec(readFileSync(fileURLToPath(new URL(`../supabase/migrations/${f}.sql`, import.meta.url)), "utf8"));
 }
 console.log("✓ migrations applied (9-15)");
