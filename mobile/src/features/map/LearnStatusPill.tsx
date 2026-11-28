@@ -12,8 +12,8 @@ export const LearnStatusPill = memo(function LearnStatusPill() {
   const progress = useMemo(() => data && calculateProgress(data), [data]);
   if (!progress) return null;
   const items = [
-    { icon: 'flame', color: theme.orange, label: formatDays(language, progress.streak) },
-    { icon: 'flash', color: theme.brand, label: `${progress.xp} XP` },
+    { icon: 'flame', color: '#b84e00', label: formatDays(language, progress.streak) },
+    { icon: 'flash', color: theme.goldInk, label: `${progress.xp} XP` },
     { icon: 'ribbon', color: theme.violet, label: `${t('level')} ${progress.level}` },
   ];
   return <View style={pill.root}>

@@ -14,14 +14,14 @@ import { postedLabel, strings } from './strings';
 
 /** Soft background + ink pairs, like the website's tone classes (night, lagoon, sun, success…). */
 export const tones = {
-  night: { bg: '#ecebf2', fg: c.ink },
-  lagoon: { bg: c.lavender, fg: '#4b37c4' },
+  night: { bg: c.cream, fg: c.ink },
+  lagoon: { bg: c.lavender, fg: c.violet },
   sun: { bg: '#fff3d1', fg: '#7a5200' },
   success: { bg: c.successBg, fg: c.success },
   danger: { bg: c.dangerBg, fg: c.danger },
-  quiet: { bg: '#f1f0f5', fg: c.muted },
-  flame: { bg: c.softOrange, fg: c.brand },
-  peach: { bg: '#fcebe2', fg: '#9a4317' },
+  quiet: { bg: c.cream, fg: c.muted },
+  flame: { bg: c.softOrange, fg: c.ember },
+  peach: { bg: c.softOrange, fg: c.ember },
 };
 export type Tone = keyof typeof tones;
 
@@ -105,7 +105,7 @@ export function Segmented<K extends string>({ options, value, onChange, label }:
   options: { key: K; label: string }[]; value: K; onChange: (key: K) => void; label: string;
 }) {
   return <View accessibilityRole="tablist" accessibilityLabel={label} style={{
-    flexDirection: 'row', padding: 4, borderRadius: 16, backgroundColor: '#efedf5', gap: 4,
+    flexDirection: 'row', padding: 4, borderRadius: 16, backgroundColor: c.cream, gap: 4,
   }}>
     {options.map(option => {
       const active = option.key === value;
@@ -166,7 +166,7 @@ export function Sheet({ title, body, onClose, children, footer }: {
   const s = useFeatureStrings(strings);
   const insets = useSafeAreaInsets();
   return <Modal transparent animationType="slide" visible onRequestClose={onClose}>
-    <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#211d3266' }}>
+    <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#2a1a1266' }}>
       <Pressable accessibilityRole="button" accessibilityLabel={s.close} onPress={onClose}
         style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={{
@@ -225,8 +225,8 @@ export function ListingSkeleton() {
         <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: c.cream }} />
         <View style={{ flex: 1, gap: 9 }}>
           <View style={{ width: '78%', height: 15, borderRadius: 6, backgroundColor: c.border }} />
-          <View style={{ width: '42%', height: 12, borderRadius: 6, backgroundColor: '#efedf5' }} />
-          <View style={{ width: '60%', height: 12, borderRadius: 6, backgroundColor: '#efedf5' }} />
+          <View style={{ width: '42%', height: 12, borderRadius: 6, backgroundColor: c.cream }} />
+          <View style={{ width: '60%', height: 12, borderRadius: 6, backgroundColor: c.cream }} />
         </View>
       </View>
     </Card>)}
@@ -258,7 +258,7 @@ export function ListingRow({ listing, match, onPress }: {
       </View>
       <View style={[ui.wrap, { justifyContent: 'space-between' }]}>
         <View style={[styles.row, { gap: 6 }]}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.orange }} />
+          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: c.brand }} />
           <Text style={[ui.small, { color: c.brand }]}>{posted}</Text>
           {fresh && <Text style={[ui.small, { color: c.brand }]}>· {s.isNew}</Text>}
         </View>

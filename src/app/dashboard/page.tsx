@@ -106,24 +106,24 @@ export default async function DashboardPage() {
       {profile.role === "youth" && (
         <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
           <div className="relative overflow-hidden rounded-2xl bg-ink-band p-6 text-white shadow-lift">
-            <span className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#ec7000]/35 blur-3xl" aria-hidden="true" />
-            <span className="absolute -bottom-14 right-24 h-40 w-40 rounded-full bg-[#6d55f0]/30 blur-3xl" aria-hidden="true" />
+            <span className="absolute -right-12 -top-12 h-52 w-52 rounded-full bg-[#dfbfa0]/15 blur-3xl" aria-hidden="true" />
+            <span className="absolute -bottom-14 right-24 h-40 w-40 rounded-full bg-[#a16d54]/20 blur-3xl" aria-hidden="true" />
             <div className="relative flex items-center gap-4">
               <ProgressRing pct={pct} size={76} label={t.progress.ring(pct)} />
               <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#ffb36b]">{d.yourDream}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#f6ece1]">{d.yourDream}</p>
                 <p className="font-heading text-2xl font-bold text-white sm:text-3xl">{path?.dream ?? d.notSet}</p>
-                <p className="text-sm text-[#dcd8ea]">{d.stepsDone(done, total)}</p>
+                <p className="text-sm text-[#f6ece1]">{d.stepsDone(done, total)}</p>
               </div>
             </div>
             {next ? (
               <div className="relative mt-6 rounded-2xl bg-white/10 p-4 backdrop-blur">
-                <p className="text-xs font-bold uppercase tracking-wider text-[#ffb36b]">{d.nextStep}</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#f6ece1]">{d.nextStep}</p>
                 <p className="mt-1 font-heading text-xl font-bold text-white">{next.title}</p>
-                {next.description && <p className="mt-1 text-sm text-[#dcd8ea]">{next.description}</p>}
+                {next.description && <p className="mt-1 text-sm text-[#f6ece1]">{next.description}</p>}
                 <Link
                   href={`/log?step=${next.id}`}
-                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#ec7000] px-5 py-2.5 text-sm font-bold text-[#1a1206] transition hover:brightness-105"
+                  className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#dfbfa0] px-5 py-2.5 text-sm font-bold text-[#2a1a12] transition hover:brightness-105"
                 >
                   <Plus size={16} aria-hidden="true" /> {d.logForStep}
                 </Link>

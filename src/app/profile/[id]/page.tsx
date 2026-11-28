@@ -87,8 +87,8 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   return (
     <div className="space-y-6">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
-        <div className="relative h-28 overflow-hidden bg-linear-to-r from-[#c95800] via-[#ec7000] to-[#ffb36b] sm:h-36" aria-hidden="true">
-          <span className="absolute -bottom-16 right-8 h-44 w-44 rounded-full bg-[#6d55f0]/45 blur-2xl" />
+        <div className="relative h-28 overflow-hidden bg-linear-to-r from-[#5a2c1a] via-[#7a3e26] to-[#a16d54] sm:h-36" aria-hidden="true">
+          <span className="absolute -bottom-16 right-8 h-44 w-44 rounded-full bg-[#dfbfa0]/45 blur-2xl" />
           <span className="absolute -top-10 left-1/3 h-32 w-32 rounded-full bg-white/25 blur-2xl" />
         </div>
         <div className="space-y-4 px-5 pb-6 sm:px-8">

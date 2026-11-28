@@ -168,13 +168,13 @@ export function StatTile({ icon, tone, value, label, href }: { icon: IconType; t
   );
 }
 
-// white initials stay readable (AA for large text) on every one of these
+// White initials meet AA even at the smallest avatar size.
 const AVATAR_GRADIENTS = [
-  "from-[#c95800] to-[#ec7000]",
-  "from-[#5f46e8] to-[#8a75ff]",
-  "from-[#2e2a40] to-[#4f4868]",
-  "from-[#b84e00] to-[#6d55f0]",
-  "from-[#1f7a45] to-[#2f9e62]",
+  "from-[#5a2c1a] to-[#7a3e26]",
+  "from-[#0c3a94] to-[#0c45b0]",
+  "from-[#2a1a12] to-[#5a2c1a]",
+  "from-[#142951] to-[#254e91]",
+  "from-[#145334] to-[#1f7a45]",
 ];
 
 /**
