@@ -2,11 +2,17 @@
 
 import { jobsBg, jobsEn } from "./jobs";
 import { quizBg, quizEn } from "./quiz";
+import { learnBg, learnEn } from "./learn";
+import { coachBg, coachEn } from "./coach";
+import { careerBg, careerEn } from "./career";
 
 export const en = {
   locale: "en-GB",
   jobs: jobsEn,
   quiz: quizEn,
+  learn: learnEn,
+  coach: coachEn,
+  career: careerEn,
   common: {
     appTagline: "From your first internship to your dream job",
     anonymousProfile: "Anonymous profile",
@@ -71,6 +77,10 @@ export const en = {
   nav: {
     home: "Home",
     path: "My path",
+    learn: "Learn",
+    interview: "Interview",
+    career: "Career",
+    jobs: "Jobs",
     log: "Achievements",
     cv: "CV",
     messages: "Messages",
@@ -742,6 +752,9 @@ export const bg: Dict = {
   locale: "bg-BG",
   jobs: jobsBg,
   quiz: quizBg,
+  learn: learnBg,
+  coach: coachBg,
+  career: careerBg,
   common: {
     appTagline: "От първия стаж до мечтаната работа",
     anonymousProfile: "Анонимен профил",
@@ -806,6 +819,10 @@ export const bg: Dict = {
   nav: {
     home: "Начало",
     path: "Моят път",
+    learn: "Уроци",
+    interview: "Интервю",
+    career: "Кариера",
+    jobs: "Позиции",
     log: "Постижения",
     cv: "CV",
     messages: "Съобщения",

@@ -61,9 +61,19 @@ function BellPlaceholder() {
   );
 }
 
-export async function Nav() {
+/** Render the menu for the current account and enabled features. */
+export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
   const [{ user, profile }, { t }] = await Promise.all([getOptionalUser(), getT()]);
   const items = profile?.onboarded ? [...links(t)[profile.role]] : [];
+  const showV3 = v3Enabled && profile?.onboarded && profile.role === "youth";
+  if (showV3) {
+    items.push(
+      { href: "/learn", label: t.nav.learn, icon: "learn" },
+      { href: "/interview", label: t.nav.interview, icon: "interview" },
+      { href: "/career", label: t.nav.career, icon: "career" },
+      { href: "/jobs", label: t.nav.jobs, icon: "discover" },
+    );
+  }
   if (profile?.is_admin) items.push({ href: "/admin", label: t.nav.admin, icon: "admin" });
   const pub = user ? [] : publicLinks(t);
 
@@ -76,7 +86,7 @@ export async function Nav() {
             One<span className="text-accent">ForAll</span>
           </span>
         </Link>
-        {user ? <NavLinks items={items} /> : <PublicLinks items={pub} />}
+        {user ? <NavLinks items={items} compact={showV3} /> : <PublicLinks items={pub} />}
         <div className="ml-auto hidden items-center gap-2 md:flex">
           {user ? (
             <>
