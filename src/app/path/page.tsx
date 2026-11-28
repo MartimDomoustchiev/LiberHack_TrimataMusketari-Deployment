@@ -9,7 +9,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
 import { CertificatesSection } from "@/components/career/certificates-section";
 import { CreatePathForm } from "@/components/learn/path/create-path-form";
-import { PathChapters } from "@/components/learn/path/path-chapters";
+import { PathChaptersWithInterviews } from "@/components/learn/path/path-chapters-with-interviews";
 import { addStep, deleteStep, dismissPathTranslation, moveStep, regeneratePath, translatePathAction, updateStep } from "@/app/actions/path";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { stepsToTranslate } from "@/lib/paths";
@@ -46,7 +46,8 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
       const compat = await loadPathCompatibility(supabase, user.id, path.id);
       return (
         <div className="space-y-6">
-          <PathChapters dream={path.dream} view={view} compat={compat} lang={lang} copy={t.learn.path} />
+          <PathChaptersWithInterviews dream={path.dream} view={view} compat={compat} lang={lang} copy={t.learn.path}
+            supabase={supabase} userId={user.id} pathId={path.id} />
           {/* Ranked for the whole path (DEN-5), so it is shown once instead of under every chapter. */}
           <CertificatesSection userId={user.id} />
           {createForm}

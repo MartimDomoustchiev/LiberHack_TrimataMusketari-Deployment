@@ -1,7 +1,10 @@
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 import { loadPathCompatibility, loadPathView } from "@/app/path/path-data";
-import { buildPathView, type ChapterRow, type LessonRow, type StepRow } from "@/lib/learn/path-view";
+import {
+  buildPathView, currentPathChapterId, isPathStepFinished, pathChapterState,
+  type ChapterRow, type LessonRow, type StepRow,
+} from "@/lib/learn/path-view";
 
 vi.mock("server-only", () => ({}));
 
@@ -92,6 +95,39 @@ describe("learning path view", () => {
 
   it("detects a legacy path by the absence of chapters", () => {
     expect(viewFor({ chapters: [] })).toBeNull();
+  });
+});
+
+describe("path chapter defaults", () => {
+  it("locates Continue by lesson ID even when chapters have the same title", () => {
+    const view = viewFor({
+      chapters: chapters.map((chapter) => ({ ...chapter, title: "Web basics" })),
+      attempts: lessons.filter(({ id }) => id !== "lesson-4").map(({ id }) => ({ lesson_id: id, correct: 1, total: 2 })),
+    })!;
+    const currentId = currentPathChapterId(view);
+    expect(currentId).toBe("chapter-2");
+    expect(view.chapters.map((chapter) => pathChapterState(chapter, currentId))).toEqual(["done", "current"]);
+  });
+
+  it("distinguishes skipped chapters, current work, and upcoming chapters", () => {
+    const view = viewFor({
+      chapters: [...chapters, { ...chapters[0], id: "chapter-3", sort_order: 3 }]
+        .map((chapter) => ({ ...chapter, test_out: chapter.id === "chapter-1" })),
+      passedChapterIds: new Set(["chapter-1"]),
+    })!;
+    const currentId = currentPathChapterId(view);
+    expect(currentId).toBe("chapter-2");
+    expect(view.chapters.map((chapter) => pathChapterState(chapter, currentId))).toEqual(["skipped", "current", "upcoming"]);
+  });
+
+  it("summarizes a step only after all of its lessons are done", () => {
+    const recordedAsDone = viewFor()!.chapters[0].steps[0];
+    expect(isPathStepFinished(recordedAsDone)).toBe(false);
+    const done = viewFor({
+      attempts: lessons.map(({ id }) => ({ lesson_id: id, correct: 1, total: 2 })),
+    })!.chapters[0].steps[1];
+    expect(done.done).toBe(false);
+    expect(isPathStepFinished(done)).toBe(true);
   });
 });
 

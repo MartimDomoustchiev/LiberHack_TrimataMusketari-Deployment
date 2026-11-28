@@ -39,6 +39,24 @@ export type LearningPathView = {
   nextLesson: { id: string; title: string; stepTitle: string; chapterTitle: string } | null;
 };
 
+export function currentPathChapterId({ chapters, nextLesson }: LearningPathView): string | undefined {
+  if (!nextLesson) return chapters.at(-1)?.id;
+  return chapters.find((chapter) => chapter.steps.some((step) =>
+    step.lessons.some((lesson) => lesson.id === nextLesson.id),
+  ))?.id;
+}
+
+export function pathChapterState(chapter: PathChapterView, currentId: string | undefined) {
+  if (chapter.skipped) return "skipped";
+  const { done, total } = chapter.progress;
+  if (total > 0 && done === total) return "done";
+  return chapter.id === currentId ? "current" : "upcoming";
+}
+
+export function isPathStepFinished(step: PathChapterView["steps"][number]): boolean {
+  return step.lessons.length ? step.lessons.every(({ status }) => status === "done") : step.done;
+}
+
 function lessonActivity(attempts: readonly AttemptRow[], progress: readonly ProgressRow[]): Map<string, LessonActivity> {
   const activity = new Map<string, LessonActivity>();
   for (const { lesson_id, status } of progress) {
