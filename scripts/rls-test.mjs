@@ -420,6 +420,7 @@ for (const f of [
   "20261129000050_v3_path_save",
   "20261129000051_v3_path_append",
   "20261129000052_v3_finish_exercise",
+  "20261129000053_v3_league_xp",
   "20261129000070_v3_apify_caps",
 ]) {
   await db.exec(readFileSync(fileURLToPath(new URL(`../supabase/migrations/${f}.sql`, import.meta.url)), "utf8"));
