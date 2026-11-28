@@ -168,8 +168,9 @@ export function OptionButton({ label, marker, look, selected, disabled, compact 
 }
 
 /** Slides up after "Check": right or not, the right answer, why, and Continue. */
-export function FeedbackPanel({ right, answer, explain, bottomInset, s, onContinue }: {
+export function FeedbackPanel({ right, answer, explain, bottomInset, s, onContinue, children }: {
   right: boolean; answer: string; explain: string; bottomInset: number; s: QuizStrings; onContinue: () => void;
+  children?: ReactNode;
 }) {
   const slide = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -200,6 +201,7 @@ export function FeedbackPanel({ right, answer, explain, bottomInset, s, onContin
         <Text style={{ fontFamily: 'Onest_700Bold' }}>{answer}</Text>
       </Text>}
       {!!explain && <Text style={{ ...styles.text, color: theme.ink, lineHeight: 21 }}>{explain}</Text>}
+      {children}
     </ScrollView>
     <BigButton label={s.continue} tone={right ? 'success' : 'danger'} onPress={onContinue} />
   </Animated.View>;

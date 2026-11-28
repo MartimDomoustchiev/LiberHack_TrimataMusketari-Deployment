@@ -160,8 +160,18 @@ const sameId = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
 const KINDS: readonly QuestionKind[] = ['choice', 'truefalse', 'fill'];
 
-/** A question with the id the server gave it: the AI tutor names the question it is asked about by this id. */
-export type LessonQuestion = QuizQuestion & { id: string };
+/** A question with the server's id for the AI tutor and optional explanations in option order. */
+export type LessonQuestion = QuizQuestion & { id: string; why?: string[] };
+
+function lessonNotes(value: unknown, min: number, max: number, maxCharacters: number): string[] | undefined {
+  if (!Array.isArray(value) || value.length < min || value.length > max) return undefined;
+  const notes: string[] = [];
+  for (const item of value) {
+    if (typeof item !== 'string' || !item.trim() || item.length > maxCharacters) return undefined;
+    notes.push(item);
+  }
+  return notes;
+}
 
 /**
  * The exercise exactly as the server stored it, or null if any question is unusable. All or nothing: the server scores
@@ -173,7 +183,7 @@ export function readExercise(value: unknown): LessonQuestion[] | null {
   const questions: LessonQuestion[] = [];
   for (const raw of value) {
     if (!record(raw)) return null;
-    const { id, kind, prompt, options, answer, explain } = raw;
+    const { id, kind, prompt, options, answer, explain, why } = raw;
     // the server guarantees a unique id of 1 to 20 characters; without it the tutor cannot be told which question
     if (typeof id !== 'string' || id.length === 0 || id.length > 20) return null;
     if (typeof kind !== 'string' || !KINDS.includes(kind as QuestionKind) || !text(prompt)) return null;
@@ -184,6 +194,7 @@ export function readExercise(value: unknown): LessonQuestion[] | null {
     questions.push({
       id, kind: kind as QuestionKind, prompt: prompt as string, options: options as string[], answer,
       explain: typeof explain === 'string' ? explain : '',
+      why: lessonNotes(why, options.length, options.length, 300),
     });
   }
   return questions;
@@ -199,6 +210,7 @@ export type OpenedLesson = {
   sections: LessonSection[];
   sources: LessonSource[];
   questions: LessonQuestion[];
+  recap?: string[];
   nextLessonId: string | null;
   completed: boolean;
 };
@@ -235,6 +247,7 @@ export function readOpenedLesson(data: Data, expectedId?: string): OpenedLesson 
   const next = text(lesson.nextLessonId);
   return {
     id, title, sections, sources, questions,
+    recap: lessonNotes(content.recap, 1, 5, 200),
     stepTitle: typeof lesson.stepTitle === 'string' ? lesson.stepTitle : '',
     chapterTitle: text(lesson.chapterTitle),
     nextLessonId: next,
