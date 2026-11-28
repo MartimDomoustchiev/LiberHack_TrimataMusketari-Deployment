@@ -420,6 +420,8 @@ for (const f of [
   "20261129000050_v3_path_save",
   "20261129000051_v3_path_append",
   "20261129000052_v3_finish_exercise",
+  "20261129000053_v3_league_xp",
+  "20261129000054_v3_league_learners",
   "20261129000070_v3_apify_caps",
 ]) {
   await db.exec(readFileSync(fileURLToPath(new URL(`../supabase/migrations/${f}.sql`, import.meta.url)), "utf8"));
@@ -441,7 +443,14 @@ r = await as(LC, `select * from public.weekly_league()`);
 const dan = r.rows.find((x) => x.first_name === "Dan");
 const cara = r.rows.find((x) => x.is_me);
 check(dan?.initials === "D" && dan?.xp === 40 && dan.place < cara?.place, `league: a visible classmate shows as "Dan D" with 40 XP this week, ranked above you (got ${JSON.stringify(dan)})`);
-check(!r.rows.some((x) => x.first_name === "Emp" || x.first_name === "Senior"), "league lists only young people");
+await asService(`update public.profiles set is_discoverable = true where id in ('${S}', '${E}')`);
+// Give both accounts points so they would rank in the top 30 if eligible.
+await asService(`insert into public.achievements (user_id, title, achieved_on)
+  select id, 'League test', (now() at time zone 'Europe/Sofia')::date
+  from public.profiles where id in ('${S}', '${E}')`);
+r = await as(LC, `select * from public.weekly_league()`);
+check(r.rows.some((x) => x.first_name === "Senior" && x.xp === 40) && !r.rows.some((x) => x.first_name === "Emp"),
+  "league includes a discoverable experienced learner and excludes a discoverable employer");
 await asService(`insert into public.achievements (user_id, title, achieved_on) values ('${LD}', 'Old', (now() at time zone 'Europe/Sofia')::date - 14)`);
 r = await as(LC, `select xp from public.weekly_league() where first_name = 'Dan'`);
 check(r.rows[0]?.xp === 40, "league counts only this week");

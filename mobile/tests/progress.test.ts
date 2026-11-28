@@ -43,6 +43,8 @@ describe('progress', () => {
     // two different perfect lessons; replaying "a" doesn't count twice
     expect(badges.fivePerfect.current).toBe(2);
     expect(badges.fivePerfect.unlocked).toBe(false);
+    expect(calculateProgress({ ...empty, quiz, learn: null }, new Date('2026-11-25T12:00:00Z'))).toEqual(p);
+    expect(calculateProgress({ ...empty, quiz, learn: { attempts: [] } }, new Date('2026-11-25T12:00:00Z'))).toEqual(p);
   });
   it('keeps the Sofia week boundary, counts each award once and groups translated lessons for the badge', () => {
     const quiz = {
@@ -74,5 +76,74 @@ describe('progress', () => {
     const p = calculateProgress({ ...empty, quiz: many }, new Date('2026-11-25T12:00:00Z'));
     expect(p.quests.map(q => q.current)).toEqual([2, 0, 60, 0]);
     expect(calculateProgress({ ...empty, quiz: null }).xp).toBe(0);
+  });
+});
+
+describe('v3 exercise progress', () => {
+  it('awards XP on the Sofia day and week an exercise finishes, and starts a streak', () => {
+    const beforeMidnight = { lesson_id: 'a', correct: 4, total: 4, xp: 40, created_at: '2026-03-29T20:59:59Z' };
+    const afterMidnight = { lesson_id: 'b', correct: 3, total: 4, xp: 30, created_at: '2026-03-29T21:00:01Z' };
+    const now = new Date('2026-03-30T09:00:00Z');
+    const first = calculateProgress({ ...empty, learn: { attempts: [afterMidnight] } }, now);
+    expect([first.xp, first.dailyXp, first.weeklyXp, first.streak]).toEqual([30, 30, 30, 1]);
+    expect(first.activity).toEqual([true, false, false, false, false, false, false]);
+    expect(first.quests.map(q => q.current)).toEqual([1, 0, 30, 0]);
+    expect(first.badges.find(b => b.key === 'firstLesson')).toMatchObject({ current: 1, unlocked: true });
+
+    const both = calculateProgress({ ...empty, learn: { attempts: [beforeMidnight, afterMidnight] } }, now);
+    expect([both.xp, both.dailyXp, both.weeklyXp, both.streak]).toEqual([70, 30, 30, 2]);
+    expect(both.quests.map(q => q.current)).toEqual([1, 0, 30, 0]);
+  });
+
+  it('combines quiz and v3 XP for levels and caps the combined lessons quest at two', () => {
+    const now = new Date('2026-11-25T12:00:00Z');
+    const quiz = { attempts: [
+      { lesson_id: 'quiz-today', correct: 3, total: 6, xp: 30, created_at: '2026-11-25T10:00:00Z' },
+      { lesson_id: 'quiz-yesterday', correct: 6, total: 6, xp: 40, created_at: '2026-11-24T10:00:00Z' },
+    ] };
+    const exercise = { lesson_id: 'v3', correct: 4, total: 4, xp: 30, created_at: '2026-11-25T11:00:00Z' };
+    const mixed = calculateProgress({ ...empty, quiz, learn: { attempts: [exercise] } }, now);
+    expect([mixed.xp, mixed.level, mixed.dailyXp, mixed.weeklyXp]).toEqual([100, 2, 60, 100]);
+    expect(mixed.quests.map(q => q.current)).toEqual([2, 1, 60, 0]);
+    expect(mixed.badges.find(b => b.key === 'firstLesson')?.current).toBe(3);
+
+    const three = calculateProgress({ ...empty, quiz, learn: { attempts: [exercise, { ...exercise, xp: 0 }] } }, now);
+    expect(three.quests.find(q => q.key === 'lessonsToday')?.current).toBe(2);
+  });
+
+  it('keeps the streak alive and counts a lesson when a replay earns zero XP', () => {
+    const original = { lesson_id: 'v3', correct: 4, total: 4, xp: 30, created_at: '2026-11-22T12:00:00Z' };
+    const replay = { ...original, xp: 0, created_at: '2026-11-24T12:00:00Z' };
+    const quiz = { attempts: [{ lesson_id: 'quiz', correct: 2, total: 6, xp: 10, created_at: '2026-11-23T12:00:00Z' }] };
+    const p = calculateProgress({ ...empty, quiz, learn: { attempts: [original, replay] } }, new Date('2026-11-24T13:00:00Z'));
+    expect([p.xp, p.dailyXp, p.weeklyXp, p.streak]).toEqual([40, 0, 10, 3]);
+    expect(p.activity).toEqual([true, true, false, false, false, false, false]);
+    expect(p.quests.map(q => q.current)).toEqual([1, 1, 0, 0]);
+  });
+
+  it('counts each perfect lesson once across replays and quiz translations', () => {
+    const now = new Date('2026-11-25T12:00:00Z');
+    const created_at = '2026-11-25T09:00:00Z';
+    const quiz = {
+      lessons: [
+        { id: 'bg', step_id: 's', lesson_no: 1 }, { id: 'en', step_id: 's', lesson_no: 1 },
+        { id: 'quiz-2', step_id: 's', lesson_no: 2 },
+      ],
+      attempts: ['bg', 'en', 'quiz-2'].map(lesson_id => ({ lesson_id, correct: 6, total: 6, xp: 40, created_at })),
+    };
+    const exercise = { lesson_id: 'v3', correct: 4, total: 4, xp: 30, created_at };
+    const attempts = [exercise, ...Array.from({ length: 4 }, () => ({ ...exercise, xp: 0 }))];
+    const replayed = calculateProgress({ ...empty, learn: { attempts } }, now);
+    expect(replayed.badges.find(b => b.key === 'fivePerfect')).toMatchObject({ current: 1, unlocked: false });
+    expect(replayed.quests.find(q => q.key === 'lessonsToday')?.current).toBe(2);
+
+    const mixedAttempts = [...attempts, { ...exercise, lesson_id: 'v3-2' }];
+    const mixed = calculateProgress({ ...empty, quiz, learn: { attempts: mixedAttempts } }, now);
+    expect(mixed.badges.find(b => b.key === 'fivePerfect')).toMatchObject({ current: 4, unlocked: false });
+
+    const five = calculateProgress({ ...empty, quiz, learn: { attempts: [
+      ...mixedAttempts, { ...exercise, lesson_id: 'v3-3' }, { ...exercise, lesson_id: 'v3-4', correct: 3 },
+    ] } }, now);
+    expect(five.badges.find(b => b.key === 'fivePerfect')).toMatchObject({ current: 5, unlocked: true });
   });
 });

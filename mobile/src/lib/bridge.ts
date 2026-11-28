@@ -14,7 +14,8 @@ export type MobileAction =
   | 'sendConnectionRequest' | 'respondToRequest' | 'removeConnection' | 'sendMessage' | 'submitReport'
   | 'completeOnboarding' | 'changeName' | 'updateSettings' | 'updateDiscoverable'
   | 'uploadAvatar' | 'removeAvatar'
-  | 'startLesson' | 'finishLesson';
+  | 'startLesson' | 'finishLesson'
+  | 'openLesson' | 'finishExercise' | 'markLessonRead' | 'reviewAttempt' | 'createLearningPath';
 
 /** A file for multipart upload (React Native's FormData accepts this shape). */
 export type BridgeFile = { uri: string; name: string; type: string };
@@ -23,7 +24,8 @@ export type BridgeResponse =
   | { kind: 'ok'; message?: string; text?: string; added?: number; data?: Record<string, unknown> }
   | { kind: 'redirect'; path: string }
   | { kind: 'unauthorized' }
-  | { kind: 'error'; message: string };
+  /** `reason` is the action's own code when it sends one (v3 lessons: off, not_found, locked, not_ready, quota, ...). */
+  | { kind: 'error'; message: string; reason?: string };
 
 const MESSAGES = {
   bg: {
@@ -52,7 +54,10 @@ export async function parseResponse(response: Response, language: Language): Pro
   if (body.result === null || body.result === undefined) return { kind: 'ok' };
   const result = body.result;
   if (!record(result)) return failure;
-  if (typeof result.error === 'string') return { kind: 'error', message: result.error };
+  if (typeof result.error === 'string') {
+    return typeof result.reason === 'string' ? { kind: 'error', message: result.error, reason: result.reason }
+      : { kind: 'error', message: result.error };
+  }
   if (result.ok === false) return failure;
   return {
     kind: 'ok',
@@ -63,13 +68,17 @@ export async function parseResponse(response: Response, language: Language): Pro
   };
 }
 
+/** Every call gives up after this long, unless the caller needs more (an AI that writes a whole lesson). */
+export const DEFAULT_TIMEOUT_MS = 30_000;
+
 export async function callAction(
   name: MobileAction,
   fields: Record<string, string | BridgeFile> = {},
   language: Language = 'bg',
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
 ): Promise<BridgeResponse> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30_000);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const base = process.env.EXPO_PUBLIC_WEB_URL;
     if (!base) return { kind: 'error', message: MESSAGES[language].unreachable };

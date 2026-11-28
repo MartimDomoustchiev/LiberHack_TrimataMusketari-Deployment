@@ -6,6 +6,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Action, Card, Mark, StatusPill, styles } from '@/components';
 import { NotificationBell } from '@/features/hub/NotificationBell';
+import LearnHome from '@/features/learn/LearnHome';
 import { InternshipsMapCard } from '@/features/internships/map-card';
 import { endSpace } from '@/features/map/layout';
 import { buildPath, type Stop } from '@/features/map/model';
@@ -29,7 +30,7 @@ function useMotion() {
   return motion;
 }
 
-export default function MapScreen() {
+function MapScreen() {
   const { data, language, t, refresh, error } = useApp();
   const s = strings[language];
   const insets = useSafeAreaInsets();
@@ -121,3 +122,9 @@ const map = StyleSheet.create({
   name: { flex: 1, gap: 1 },
   empty: { padding: 20 },
 });
+
+/** Home tab: the v3 learning path (chapters and lessons) for a user who has one, otherwise the quiz map as before. */
+export default function HomeScreen() {
+  const { data } = useApp();
+  return data?.learn ? <LearnHome /> : <MapScreen />;
+}

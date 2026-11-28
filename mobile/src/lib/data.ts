@@ -1,3 +1,5 @@
+import { loadLearn } from '@/features/learn/data';
+import type { LearnData } from '@/features/learn/model';
 import { loadQuiz } from '@/features/quiz/data';
 import type { QuizData } from '@/features/quiz/model';
 import { supabase } from '@/lib/supabase';
@@ -11,6 +13,8 @@ export type AppData = {
   applications: { id: string; status: string; created_at: string; updated_at: string }[];
   /** Quiz lessons, attempts and hearts; null until the quiz tables exist on the database. */
   quiz: QuizData | null;
+  /** The v3 learning path (chapters, lessons); null for a v2 path, or while the v3 tables don't exist on the database. */
+  learn: LearnData | null;
 };
 export async function loadData(userId: string): Promise<AppData> {
   const [profile, path, achievements, applications, quiz] = await Promise.all([
@@ -25,13 +29,16 @@ export async function loadData(userId: string): Promise<AppData> {
   if (achievements.error) throw achievements.error;
   if (applications.error) throw applications.error;
   const ids = achievements.data.map(a => a.id);
-  const steps = path.data ? await supabase.from('path_steps').select('id, position, title, description, done').eq('path_id', path.data.id).order('position') : null;
+  const [steps, learn] = await Promise.all([
+    path.data ? supabase.from('path_steps').select('id, position, title, description, done').eq('path_id', path.data.id).order('position') : null,
+    loadLearn(userId, path.data),
+  ]);
   if (steps?.error) throw steps.error;
   const endorsements = ids.length ? await supabase.from('endorsements').select('id, achievement_id, created_at').in('achievement_id', ids) : null;
   if (endorsements?.error) throw endorsements.error;
   return {
     profile: profile.data as Profile, path: path.data, steps: steps?.data ?? [], achievements: achievements.data,
-    endorsements: endorsements?.data ?? [], applications: applications.data, quiz,
+    endorsements: endorsements?.data ?? [], applications: applications.data, quiz, learn,
   };
 }
 export async function setStepDone(stepId: string, done: boolean): Promise<void> {

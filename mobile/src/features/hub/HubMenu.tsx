@@ -6,6 +6,7 @@ import { useApp } from '@/lib/app-context';
 import { theme } from '@/theme';
 import { entries as cvEntries } from '@/features/cv/entry';
 import { entries as progressEntries } from '@/features/progress/entry';
+import { entries as learnEntries } from '@/features/learn/entry';
 import { entries as messageEntries } from '@/features/messages/entry';
 import { entries as networkEntries } from '@/features/network/entry';
 import { entries as settingsEntries } from '@/features/settings/entry';
@@ -17,6 +18,7 @@ type Entry = { route: string; icon: string; label: { bg: string; en: string } };
 /** Order of the rows in the Profile hub. Features register their screens in their own entry.ts. */
 const ENTRIES: readonly Entry[] = [
   ...progressEntries,
+  ...learnEntries,
   ...messageEntries,
   ...networkEntries,
   ...cvEntries,

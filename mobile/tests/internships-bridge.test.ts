@@ -40,6 +40,14 @@ describe('internship actions through the bridge', () => {
       .toMatchObject({ kind: 'ok', added: 0 });
   });
 
+  it('keeps the action\'s own reason code next to its message (v3 lessons: locked, ai_busy, quota ...)', async () => {
+    const reply = { ok: true, result: { ok: false, reason: 'locked', error: 'Finish the lesson before.' } };
+    expect(await parseResponse(Response.json(reply), 'en')).toEqual({ kind: 'error', message: 'Finish the lesson before.', reason: 'locked' });
+    // a reason that is not text is ignored
+    const odd = { ok: true, result: { ok: false, reason: 5, error: 'Nope.' } };
+    expect(await parseResponse(Response.json(odd), 'en')).toEqual({ kind: 'error', message: 'Nope.' });
+  });
+
   it('a bot-check HTML page or a server error never crashes the screen', async () => {
     const html = new Response('<html>Blocked</html>', { status: 403, headers: { 'content-type': 'text/html' } });
     expect(await parseResponse(html, 'en')).toEqual({ kind: 'error', message: "Couldn't reach OneForAll. Please try again." });

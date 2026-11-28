@@ -455,10 +455,16 @@ Martin adds the keys to Vercel; each person keeps their own `.env.local`. Never 
 **Decided later on 2026-11-28** (Aleksandar, answering the questions that were still open):
 - **Q2:** unchanged. The model picks the chapters and tags each with the nearest `JobLevel`.
 - **Q5:** v3 goes into the phone app too, not only the website. The first version covers chapters, lessons, exercises and the mentor; the tutor and voice come later. It is built as its own PR.
-- **Interviews** (and the mentor and the review test, which belong to the same loop) are open to experienced job seekers, not only young people. Employers stay excluded. Experienced users get Learn and Interview in their menu.
+- **Interviews** (and the mentor and the review test, which belong to the same loop) are open to experienced job seekers, not only young people. Employers stay excluded. Experienced users get the same v3 menu as young people: Learn, Interview, Career and Jobs.
 - **Apify cap:** left as it is (8 runs a day).
 - **Moderation:** when Gemini gives no answer, the text is checked by Claude Haiku 5.5 (`CLAUDE_MODERATION_MODEL` changes the model). A Haiku refusal counts as blocked. Only when Haiku is unavailable too does the text go through, because the blocklist already ran.
-- Still open: what to do with the leftover anonymous-mode code (see `problems.md`).
+- The leftover anonymous-mode code was decided in the third round below.
+
+**Decided on 2026-11-28, third round** (Aleksandar):
+- **Anonymous mode:** stays as it is (off for everyone, code left in place). Nothing to do.
+- **Privacy policy:** names Anthropic (Claude) and Apify as providers, says which kinds of data go to the AI providers, and says that an uploaded LinkedIn PDF is read by Google Gemini. Only the provider lines and one sentence each were added; the drafts still need a lawyer.
+- **Weekly league:** experienced learners take part like young people (migration 054). Employers never. The separate daily point caps of the quiz and of v3 exercises are unchanged.
+- **Phone app, second version, started:** creating a learning path from the phone, and v3 exercises counting in the XP bar. The tutor, voice, the review test and the interview come after.
 
 **Q0 (decide first): scraping and the rule in `execution.md` §4.** This plan uses six Apify actors (one for LinkedIn profiles, five for job sites), but `execution.md` says no scraping of other job sites. Martin's side wrote that rule, so all three agree on this first, and then Martin updates `execution.md`.
 
