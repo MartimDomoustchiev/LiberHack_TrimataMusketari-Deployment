@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { isMissingTable } from '../quiz/model';
-import type { AttemptRow, ChapterRow, LearnData, LessonRow, ProgressRow, StepRow } from './model';
+import type { ChapterRow, LearnData, LessonRow, LoadedAttemptRow, ProgressRow, StepRow } from './model';
 
 // Reads mirror the website: src/app/path/path-data.ts (row-level security applies to all of them).
 
@@ -43,8 +43,8 @@ export async function loadLearn(userId: string, path: { id: string; dream: strin
       .eq('path_id', path.id).order('id').range(first, last).returns<StepRow[]>()),
     allPages((first, last) => supabase.from('path_lessons').select('id, step_id, sort_order, title')
       .eq('user_id', userId).order('id').range(first, last).returns<LessonRow[]>()),
-    allPages((first, last) => supabase.from('lesson_attempts').select('lesson_id, correct, total')
-      .eq('user_id', userId).order('id').range(first, last).returns<AttemptRow[]>()),
+    allPages((first, last) => supabase.from('lesson_attempts').select('lesson_id, correct, total, xp, created_at')
+      .eq('user_id', userId).order('id').range(first, last).returns<LoadedAttemptRow[]>()),
     allPages((first, last) => supabase.from('lesson_progress').select('lesson_id, status')
       .eq('user_id', userId).order('lesson_id').range(first, last).returns<ProgressRow[]>()),
     allPages((first, last) => supabase.from('chapter_interviews').select('chapter_id')
