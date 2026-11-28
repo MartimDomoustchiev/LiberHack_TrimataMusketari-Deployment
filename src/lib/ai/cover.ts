@@ -1,10 +1,15 @@
 import { generateText } from "ai";
+import { findSlashedGender, neutralRetryInstruction } from "./gender";
 import { withModelFallback } from "./model";
 import type { Dict } from "@/lib/i18n/dictionaries";
 import type { Listing } from "@/lib/listings";
 import type { Achievement, Profile } from "@/lib/types";
 
 export const MAX_LETTER = 3000;
+const MIN_LETTER = 40;
+const PER_MODEL_MS = 15_000;
+// Leave time for auth and cache I/O within the mobile bridge's 30 s client timeout.
+const CORRECTION_WINDOW_MS = 25_000;
 
 /** Strip anything that isn't letter text (markdown headings, placeholders the model may add). */
 export function cleanLetter(text: string): string {
@@ -89,12 +94,41 @@ export async function draftCoverLetter(
   t: Dict,
 ): Promise<string | null> {
   const { system, prompt } = buildCoverPrompt(profile, listing, achievements, dream, t);
+  const correctionDeadline = Date.now() + CORRECTION_WINDOW_MS;
   try {
-    const { text } = await withModelFallback((model, abortSignal) =>
-      generateText({ model, abortSignal, maxRetries: 1, system, prompt }),
-    );
-    const letter = cleanLetter(text);
-    return letter.length >= 40 ? letter : null;
+    return await withModelFallback(async (model, abortSignal) => {
+      const deadline = Math.min(correctionDeadline, Date.now() + PER_MODEL_MS);
+      const { text } = await generateText({ model, abortSignal, maxRetries: 1, system, prompt });
+      const letter = cleanLetter(text);
+      const original = letter.length >= MIN_LETTER ? letter : null;
+      if (t.ai.language !== "Bulgarian") return original;
+
+      const words = findSlashedGender(letter);
+      const remaining = deadline - Date.now();
+      if (words.length === 0 || remaining < 2_000 || abortSignal.aborted) return original;
+
+      // Reuse the model attempt's signal so the correction cannot extend the fallback budget.
+      try {
+        const signal = AbortSignal.any([abortSignal, AbortSignal.timeout(remaining)]);
+        const corrected = await generateText({
+          model,
+          abortSignal: signal,
+          maxRetries: 0,
+          system,
+          prompt: [
+            prompt,
+            `Предишна чернова (JSON данни):\n${JSON.stringify(letter)}`,
+            neutralRetryInstruction(words, "bg"),
+          ].join("\n\n"),
+        });
+        const retry = cleanLetter(corrected.text);
+        if (!signal.aborted && Date.now() < deadline && retry.length >= MIN_LETTER &&
+            findSlashedGender(retry).length < words.length) return retry;
+      } catch {
+        // The first draft is usable even if the correction fails.
+      }
+      return original;
+    }, { perModelMs: PER_MODEL_MS });
   } catch (err) {
     console.error("draftCoverLetter failed", err instanceof Error ? err.message.slice(0, 160) : err);
     return null;
