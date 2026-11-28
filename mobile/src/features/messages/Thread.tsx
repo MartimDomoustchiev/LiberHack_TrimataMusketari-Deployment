@@ -73,15 +73,15 @@ function HeaderTitle({ name, company, photo }: {
   </View>;
 }
 
-function Conversation({ userId, partnerId }: { userId: string; partnerId: string }) {
+function Conversation({ userId, partnerId, listingId }: { userId: string; partnerId: string; listingId?: string }) {
   const { language } = useApp();
   const s = useFeatureStrings(strings);
   const headerHeight = useHeaderHeight();
   const list = useRef<FlatList<ThreadRow>>(null);
   const paused = useRef(false);
   const read = useCallback(
-    (signal: AbortSignal) => loadThread(userId, partnerId, signal),
-    [userId, partnerId],
+    (signal: AbortSignal) => loadThread(userId, partnerId, signal, listingId),
+    [userId, partnerId, listingId],
   );
   const { data, setData, failed, refresh, cancel } = useFocusedRead<Thread | null>(read, paused);
   const [pending, setPending] = useState<PendingMessage[]>([]);
@@ -106,7 +106,7 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
 
   async function send() {
     if (sending || !data || !canSend(draft)) return;
-    const fields = messageFields(partnerId, draft);
+    const fields = messageFields(partnerId, draft, listingId);
     const temp = pendingMessage(userId, partnerId, fields.body);
     // hold polling so an older read can't land on top of the optimistic bubble
     paused.current = true;
@@ -120,7 +120,7 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
     const drop = (items: PendingMessage[]) => items.filter(message => message.id !== temp.id);
     if (result.kind === 'ok') {
       try {
-        const fresh = await loadThread(userId, partnerId, new AbortController().signal);
+        const fresh = await loadThread(userId, partnerId, new AbortController().signal, listingId);
         if (fresh) setData(fresh);
       } catch {
         // it was sent; show it as sent until the next poll brings the server's copy
@@ -179,8 +179,9 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
             const mine = item.message.sender_id === userId;
             return <Bubble row={item} mine={mine} author={mine ? s.you : identity.name} />;
           }} />}
-    <Composer value={draft} onChange={setDraft} onSend={() => void send()} sending={sending}
-      error={error} s={s} />
+    {data.partner.role === 'employer' && userId !== partnerId &&
+      <Composer value={draft} onChange={setDraft} onSend={() => void send()} sending={sending}
+        error={error} s={s} />}
 
     <Sheet visible={sheet === 'menu'} onClose={() => setSheet('none')}>
       <Text accessibilityRole="header" style={styles.title}>{identity.title}</Text>
@@ -196,12 +197,14 @@ function Conversation({ userId, partnerId }: { userId: string; partnerId: string
 }
 
 export default function ThreadScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, listing } = useLocalSearchParams<{ id: string; listing?: string }>();
   const { session } = useApp();
   const partnerId = typeof id === 'string' ? id : '';
+  // opened from a listing ("Write to the employer"): the message says which listing it is about
+  const listingId = typeof listing === 'string' ? listing : undefined;
   return <View style={local.screen}>
     {session && <Conversation key={`${session.user.id}:${partnerId}`} userId={session.user.id}
-      partnerId={partnerId} />}
+      partnerId={partnerId} listingId={listingId} />}
   </View>;
 }
 

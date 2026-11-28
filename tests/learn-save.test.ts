@@ -4,6 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { normalizeSkill as k } from "@/lib/contracts";
 import { fallbackSkeleton, skeletonToRows } from "@/lib/learn/generate";
 import { isNotReady, savePathRows, type RpcClient } from "@/lib/learn/save";
+import { sanitizeSkeleton, type RawSkeleton } from "@/lib/learn/skeleton";
 import { levelsFromEvidence, targetFromJobRow } from "@/lib/learn/target";
 import type { PathTarget } from "@/lib/learn/types";
 
@@ -12,6 +13,18 @@ const target: PathTarget = {
   level: "junior",
   requirements: [{ skill: k("CSS"), label: "CSS", weight: 2, minLevel: 40 }, { skill: k("React"), label: "React", weight: 3, minLevel: 60 }],
 };
+
+function rawPath(chapters: number, steps: number, lessons: number): RawSkeleton {
+  return { chapters: Array.from({ length: chapters }, (_, ci) => ({
+    title: `Chapter ${ci + 1}`, goal: "Practise real work", level: ci < 4 ? "intern" : "junior",
+    steps: Array.from({ length: steps }, (_, si) => ({
+      title: `Step ${si + 1}`, description: "Practise a skill",
+      lessons: Array.from({ length: lessons }, (_, li) => ({
+        title: `Task ${ci + 1}.${si + 1}.${li + 1}`, concepts: [], skills: ["CSS"], sourceIds: [],
+      })),
+    })),
+  })) };
+}
 
 describe("targetFromJobRow", () => {
   it("normalizes, dedupes and clamps requirements, and skips malformed ones", () => {
@@ -146,6 +159,38 @@ describe("save_v3_path() in Postgres", () => {
     expect(lesson.concepts[0].skill).toBe(rows.lessons[0].concepts[0].skill);
     expect(lesson.lang).toBe("bg");
     expect(lesson.lesson_content).toBeNull();
+  });
+
+  it("saves 300 lessons across chapters that share levels, with intact ordering and links", async () => {
+    const pathId = crypto.randomUUID();
+    const skeleton = sanitizeSkeleton(rawPath(10, 5, 6), { topics: [], works: [] }, target);
+    const rows = skeletonToRows(skeleton, { pathId, userId: userA, lang: "en" });
+    expect(rows.lessons).toHaveLength(300);
+    await save(userA, pathId, rows);
+
+    expect(await count("from public.path_chapters where path_id = $1 and job_level = 'intern'", [pathId])).toBe(4);
+    expect(await count("from public.path_chapters where path_id = $1 and job_level = 'junior'", [pathId])).toBe(6);
+    expect(await count("from public.path_steps where path_id = $1", [pathId])).toBe(50);
+    expect(await count("from public.path_lessons l join public.path_steps s on s.id = l.step_id where s.path_id = $1", [pathId])).toBe(300);
+    const { rows: last } = await db.query(
+      `select c.sort_order as chapter, s.position, l.sort_order as lesson, l.title
+       from public.path_lessons l join public.path_steps s on s.id = l.step_id
+       join public.path_chapters c on c.id = s.chapter_id where s.path_id = $1
+       order by s.position desc, l.sort_order desc limit 1`, [pathId],
+    );
+    expect(last).toEqual([{ chapter: 10, position: 50, lesson: 6, title: "Task 10.5.6" }]);
+  });
+
+  it("lets only 300 lessons reach the save RPC when the raw model path exceeds the ceiling", async () => {
+    const pathId = crypto.randomUUID();
+    const raw = rawPath(13, 9, 5);
+    raw.chapters[0].steps[0].lessons.pop(); // Make the ceiling land inside a step.
+    const skeleton = sanitizeSkeleton(raw, { topics: [], works: [] }, target);
+    const rows = skeletonToRows(skeleton, { pathId, userId: userA, lang: "bg" });
+    expect(rows.lessons).toHaveLength(300);
+    expect(rows.lessons.at(-1)?.title).toBe("Task 7.7.1");
+    await save(userA, pathId, rows);
+    expect(await count("from public.path_lessons where user_id = $1", [userA])).toBe(300);
   });
 
   it("replaces the previous path, and v2 steps go with it", async () => {

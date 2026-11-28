@@ -23,22 +23,16 @@ function links(t: Dict): Record<"youth" | "experienced" | "employer", NavItem[]>
       { href: "/path", label: t.nav.path, icon: "path" },
       { href: "/log", label: t.nav.log, icon: "log" },
       { href: "/cv", label: t.nav.cv, icon: "cv" },
-      { href: "/network", label: t.network.navLabel, icon: "network" },
-      { href: "/messages", label: t.nav.messages, icon: "messages" },
     ],
     experienced: [
       { href: "/dashboard", label: t.nav.home, icon: "home" },
       { href: "/discover", label: t.nav.youth, icon: "youth" },
-      { href: "/network", label: t.network.navLabel, icon: "network" },
       { href: "/log", label: t.nav.log, icon: "log" },
-      { href: "/messages", label: t.nav.messages, icon: "messages" },
     ],
     employer: [
       { href: "/dashboard", label: t.nav.home, icon: "home" },
       { href: "/listings", label: t.jobs.nav.listings, icon: "listings" },
       { href: "/discover", label: t.nav.findTalent, icon: "discover" },
-      { href: "/messages", label: t.nav.messages, icon: "messages" },
-      { href: "/billing", label: t.billing.navLabel, icon: "premium" },
     ],
   };
 }
@@ -47,7 +41,6 @@ function publicLinks(t: Dict): NavItem[] {
   return [
     { href: "/internships", label: t.jobs.nav.internships, icon: "internships" },
     { href: "/#how", label: t.jobs.nav.howItWorks, icon: "info" },
-    { href: "/pricing", label: t.jobs.nav.pricing, icon: "pricing" },
     { href: "/employers", label: t.jobs.nav.employers, icon: "employers" },
   ];
 }
@@ -67,8 +60,8 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
   const items = profile?.onboarded ? [...links(t)[profile.role]] : [];
   const showV3 = v3Enabled && profile?.onboarded && profile.role === "youth";
   if (showV3) {
+    // "Моят път" (/path, already in the youth menu) is the learning game, so there is no separate "Уроци" item.
     items.push(
-      { href: "/learn", label: t.nav.learn, icon: "learn" },
       { href: "/interview", label: t.nav.interview, icon: "interview" },
       { href: "/career", label: t.nav.career, icon: "career" },
       { href: "/jobs", label: t.nav.jobs, icon: "discover" },
@@ -77,7 +70,7 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
     // Experienced job seekers get the same v3 menu as young people (decided 2026-11-28): lessons, the chapter
     // interview, careers and jobs. The pages work for anyone who is not an employer.
     items.push(
-      { href: "/learn", label: t.nav.learn, icon: "learn" },
+      { href: "/path", label: t.nav.path, icon: "path" },
       { href: "/interview", label: t.nav.interview, icon: "interview" },
       { href: "/career", label: t.nav.career, icon: "career" },
       { href: "/jobs", label: t.nav.jobs, icon: "discover" },

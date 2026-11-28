@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Bookmark, Check, ClipboardList } from "lucide-react";
-import { CompanyLogo, StatusBadge, listingMeta } from "@/components/listing-ui";
+import { Bookmark, Check, ClipboardList, MessageCircle } from "lucide-react";
+import { CompanyLogo, StatusBadge, listingAction, listingMeta } from "@/components/listing-ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
+import { JobMessageLink } from "@/components/job-message-link";
 import { EmptyState, PageHeader } from "@/components/ui";
 import { toggleSaved, withdrawApplication } from "@/app/actions/listings";
 import { SubmitButton } from "@/components/action-form";
@@ -21,11 +22,11 @@ type Row = {
   id: string;
   status: ApplicationStatus;
   created_at: string;
-  listing: Pick<Listing, "id" | "title" | "company" | "city" | "workplace" | "paid" | "pay_text" | "status" | "closes_at"> | null;
+  listing: Pick<Listing, "id" | "employer_id" | "title" | "company" | "city" | "workplace" | "paid" | "pay_text" | "status" | "closes_at"> | null;
 };
 type SavedRow = { created_at: string; listing: Row["listing"] };
 
-const LISTING_EMBED = "listing:listings(id, title, company, city, workplace, paid, pay_text, status, closes_at)";
+const LISTING_EMBED = "listing:listings(id, employer_id, title, company, city, workplace, paid, pay_text, status, closes_at)";
 const PIPELINE: ApplicationStatus[] = ["applied", "viewed", "interview", "offer"];
 
 function Pipeline({ status, labels }: { status: ApplicationStatus; labels: Record<string, string> }) {
@@ -87,6 +88,8 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
         <Link href="/applications?tab=saved" aria-current={tab === "saved" ? "page" : undefined} className={tabClass(tab === "saved")}>
           {J.tabSaved} <span className="rounded-full bg-surface-2 px-2 text-xs">{savedRows.length}</span>
         </Link>
+        {/* messages are only about jobs, so they live here, next to the applications */}
+        <JobMessageLink supabase={supabase} userId={user.id} className={tabClass(false)} label={t.messages.title} unreadLabel={t.notifications.messages} />
       </nav>
 
       {notReady ? (
@@ -120,7 +123,14 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                   </div>
                   <div className="sm:ml-15">
                     <Pipeline status={a.status} labels={J.status} />
-                    <p className="mt-2 text-xs text-muted">{J.appliedOn(formatDay(t.locale, a.created_at))}</p>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-muted">{J.appliedOn(formatDay(t.locale, a.created_at))}</p>
+                      {a.status !== "withdrawn" && (
+                        <Link href={`/messages/${l.employer_id}?listing=${l.id}`} className={`${listingAction} relative z-10`}>
+                          <MessageCircle size={14} aria-hidden="true" /> {t.messages.writeEmployer}
+                        </Link>
+                      )}
+                    </div>
                   </div>
                 </li>
               );

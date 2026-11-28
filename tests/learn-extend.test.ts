@@ -58,6 +58,15 @@ describe("mergeGapChapter", () => {
     expect(result.chapters[0].steps.every((s) => s.lessons.length <= 6)).toBe(true);
     expect(new Set(result.chapters[0].steps.flatMap((s) => s.lessons.flatMap((l) => l.skills)))).toEqual(new Set(requirements.map(({ skill }) => skill)));
   });
+
+  it("keeps the six-step and six-lesson append limits when generation supplies a much bigger path", () => {
+    const groups = Array.from({ length: 10 }, (_, ci) => Array.from({ length: 20 }, (_, si) => {
+      const candidate = step(`Practice ${ci}.${si}`, "CSS", "Git", "React");
+      return { ...candidate, lessons: Array(8).fill(candidate.lessons[0]) };
+    }));
+    const result = mergeGapChapter(skeleton(...groups), target, "en");
+    expect(result.chapters[0].steps.map(({ lessons }) => lessons.length)).toEqual([6, 6, 6, 6, 6, 6]);
+  });
 });
 
 describe("append_v3_chapter() in Postgres", () => {

@@ -59,6 +59,8 @@ type ResultRow = {
 
 const sessionFields = "id, chapter_id, lang, transcript, question_count, revision, status";
 const resultFields = "id, scores, improvements, verdict, passed, created_at";
+const INTERVIEW_LESSON_LIMIT = 36;
+const INTERVIEW_SKILL_LIMIT = 12;
 
 class InterviewDataError extends Error {}
 
@@ -191,8 +193,21 @@ export async function loadInterviewMaterials(
   }
 
   const chosenLessons = [...byPosition.values()];
-  const skills = [...new Set(chosenLessons.flatMap((lesson) => lesson.skills))];
+  const coverage = new Map<InterviewLesson["skills"][number], number>();
+  for (const lesson of chosenLessons) {
+    for (const skill of new Set(lesson.skills)) coverage.set(skill, (coverage.get(skill) ?? 0) + 1);
+  }
+  let skills = [...coverage.keys()];
   if (!skills.length) return null;
+  // Focus the interview on the most practised skills and keep a valid improvement link for each.
+  if (skills.length > INTERVIEW_SKILL_LIMIT) {
+    skills = skills.sort((a, b) => coverage.get(b)! - coverage.get(a)!).slice(0, INTERVIEW_SKILL_LIMIT);
+  }
+  const allowed = new Set(skills);
+  const representativeLessons = skills.flatMap((skill) => chosenLessons.find((lesson) => lesson.skills.includes(skill)) ?? []);
+  const selected = chosenLessons.length > INTERVIEW_LESSON_LIMIT
+    ? [...new Set([...representativeLessons, ...chosenLessons])].slice(0, INTERVIEW_LESSON_LIMIT)
+    : chosenLessons;
 
   const targetJobId = chapter.paths.target_job_id;
   const job = targetJobId
@@ -207,7 +222,7 @@ export async function loadInterviewMaterials(
     level: chapter.job_level,
     targetJob: job?.data?.title || chapter.paths.dream,
     skills,
-    lessons: chosenLessons,
+    lessons: selected.map((lesson) => ({ ...lesson, skills: [...new Set(lesson.skills)].filter((skill) => allowed.has(skill)) })),
   };
 }
 

@@ -3,7 +3,7 @@
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 export const jobsEn = {
-  nav: { internships: "Internships", listings: "My listings", applications: "Applications", howItWorks: "How it works", employers: "For employers", pricing: "Pricing", signUp: "Sign up" },
+  nav: { internships: "Internships", listings: "My listings", applications: "Applications", howItWorks: "How it works", employers: "For employers", signUp: "Sign up" },
   categories: {
     engineering: "Engineering & IT",
     data: "Data & AI",
@@ -203,13 +203,11 @@ export const jobsEn = {
     category: "Pick a field.",
     description: "Describe the role in at least 30 characters.",
     closes: "The closing date can't be in the past.",
-    limit: "You already have 2 open listings, the most on the free plan. Close one, or go Premium for unlimited listings.",
+    limit: "You can have 2 open listings for now. Close one to open another.",
     daily: "You've posted 20 listings today. Try again tomorrow.",
     verify: "Your company needs to be verified before you can post listings.",
     generic: "We couldn't save the listing. Try again.",
   },
-  freeLimit: (n: number) => `Free plan: up to 2 open listings at a time (you have ${n} open).`,
-  goPremium: "Go Premium",
   needVerification: "Your company needs to be verified before you can post listings. We usually check new employers within a day.",
   applicantsCount: (n: number) => `${n} ${plural(n, "applicant", "applicants")}`,
   newCount: (n: number) => `${n} new`,
@@ -258,7 +256,7 @@ export const jobsEn = {
     title: "For employers",
     sub: "Reach motivated young people across Bulgaria. See real progress, not just a CV.",
     cardTitle: "List your internships with us",
-    cardBody: "Create a free employer account. After a quick check, post up to 2 listings for free, or go Premium for unlimited listings and contacts.",
+    cardBody: "Create a free employer account. After a quick check, post as many listings as you need. Everything on OneForAll is free.",
     cardCta: "Post an internship",
     cardCtaSignedIn: "Go to my listings",
     howTitle: "How it works for employers",
@@ -266,12 +264,11 @@ export const jobsEn = {
       { title: "Get verified", body: "Tell us who you are. We check every company before it can contact young people." },
       { title: "Post a role", body: "Internship or first job, paid or not, on-site or remote. It goes live on the board right away." },
       { title: "See real progress", body: "Every applicant comes with a path, logged achievements and endorsements from mentors." },
-      { title: "Talk directly", body: "Message applicants and move them through a simple pipeline: viewed, interview, offer." },
+      { title: "Talk about the job", body: "Candidates can write to you about a listing, and you can message your applicants and move them through a simple pipeline: viewed, interview, offer." },
     ],
     alsoTitle: "Prefer to search yourself?",
     alsoBody: "Describe who you need in plain words. AI finds young people whose logged work matches, and explains why.",
     alsoCta: "Find talent",
-    seePlans: "See plans",
   },
 
   // footer
@@ -287,7 +284,7 @@ export const jobsEn = {
 export type JobsDict = typeof jobsEn;
 
 export const jobsBg: JobsDict = {
-  nav: { internships: "Стажове", listings: "Моите обяви", applications: "Кандидатури", howItWorks: "Как работи", employers: "За работодатели", pricing: "Цени", signUp: "Регистрация" },
+  nav: { internships: "Стажове", listings: "Моите обяви", applications: "Кандидатури", howItWorks: "Как работи", employers: "За работодатели", signUp: "Регистрация" },
   categories: {
     engineering: "Инженерство и ИТ",
     data: "Данни и AI",
@@ -482,13 +479,11 @@ export const jobsBg: JobsDict = {
     category: "Избери област.",
     description: "Опиши позицията с поне 30 знака.",
     closes: "Крайната дата не може да е в миналото.",
-    limit: "Вече имаш 2 отворени обяви, колкото позволява безплатният план. Затвори една или вземи Премиум за неограничени обяви.",
+    limit: "Засега можеш да имаш до 2 отворени обяви. Затвори една, за да отвориш нова.",
     daily: "Днес публикува 20 обяви. Опитай пак утре.",
     verify: "Компанията ти трябва да бъде проверена, преди да публикуваш обяви.",
     generic: "Не успяхме да запазим обявата. Опитай отново.",
   },
-  freeLimit: (n) => `Безплатен план: до 2 отворени обяви едновременно (имаш ${n}).`,
-  goPremium: "Вземи Премиум",
   needVerification: "Компанията ти трябва да бъде проверена, преди да публикуваш обяви. Обикновено проверяваме новите работодатели до един ден.",
   applicantsCount: (n) => `${n} ${n === 1 ? "кандидат" : "кандидати"}`,
   newCount: (n) => `${n} ${n === 1 ? "нова" : "нови"}`,
@@ -534,7 +529,7 @@ export const jobsBg: JobsDict = {
     title: "За работодатели",
     sub: "Достигни до мотивирани млади хора в цяла България. Виж реален напредък, не само CV.",
     cardTitle: "Публикувай стажовете си при нас",
-    cardBody: "Създай безплатен профил на работодател. След кратка проверка публикувай до 2 обяви безплатно или вземи Премиум за неограничени обяви и контакти.",
+    cardBody: "Създай безплатен профил на работодател. След кратка проверка публикувай колкото обяви ти трябват. Всичко в OneForAll е безплатно.",
     cardCta: "Публикувай стаж",
     cardCtaSignedIn: "Към моите обяви",
     howTitle: "Как работи за работодатели",
@@ -542,12 +537,11 @@ export const jobsBg: JobsDict = {
       { title: "Мини проверка", body: "Кажи ни коя е компанията. Проверяваме всяка, преди да може да пише на млади хора." },
       { title: "Публикувай позиция", body: "Стаж или първа работа, платена или не, на място или дистанционно. Появява се в стажовете веднага." },
       { title: "Виж реален напредък", body: "Всеки кандидат идва с път, записани постижения и препоръки от ментори." },
-      { title: "Говори директно", body: "Пиши на кандидатите и ги води през прост процес: прегледана, интервю, предложение." },
+      { title: "Говори за работата", body: "Кандидатите могат да ти пишат по обява, а ти пишеш на кандидатите си и ги водиш през прост процес: прегледана, интервю, предложение." },
     ],
     alsoTitle: "Искаш да търсиш и директно?",
     alsoBody: "Опиши с обикновени думи кого търсиш. AI намира млади хора, чиито записани постижения пасват, и обяснява защо.",
     alsoCta: "Намери таланти",
-    seePlans: "Виж плановете",
   },
 
   footer: {

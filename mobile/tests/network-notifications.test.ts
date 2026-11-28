@@ -7,10 +7,8 @@ import { strings } from '@/features/network/strings';
 const NOW = Date.parse('2026-11-27T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
 const SEEN = NOW - 24 * 3_600_000;
-const labels = (language: 'bg' | 'en') => ({
-  ...strings[language].notifications, anonymous: strings[language].anonymous, someone: strings[language].someone,
-});
-const empty = { viewer: 'me', seenAt: SEEN, messages: [], requests: [], people: [], applications: [] };
+const labels = (language: 'bg' | 'en') => ({ ...strings[language].notifications });
+const empty = { seenAt: SEEN, messages: [], applications: [] };
 
 describe('seen time', () => {
   it('reads the stored time, or counts the last 3 days as new on the first visit', () => {
@@ -22,43 +20,24 @@ describe('seen time', () => {
 });
 
 describe('buildNotifications', () => {
-  it('folds new messages into one item that counts each message', () => {
+  it('groups new messages by sender and links to each thread', () => {
     const result = buildNotifications({
-      ...empty, messages: [{ created_at: hoursAgo(1) }, { created_at: hoursAgo(2) }, { created_at: hoursAgo(30) }],
+      ...empty, messages: [
+        { sender_id: 'first', created_at: hoursAgo(1) },
+        { sender_id: 'second', created_at: hoursAgo(1.5) },
+        { sender_id: 'first', created_at: hoursAgo(2) },
+        { sender_id: 'first', created_at: hoursAgo(30) },
+      ],
     });
-    expect(result.items).toHaveLength(1);
-    expect(result.items[0])
-      .toMatchObject({ kind: 'messages', count: 2, at: hoursAgo(1), target: { app: '/messages' } });
-    expect(result.unread).toBe(2);
+    expect(result.items).toMatchObject([
+      { kind: 'messages', count: 2, at: hoursAgo(1), target: { app: '/messages/first' } },
+      { kind: 'messages', count: 1, at: hoursAgo(1.5), target: { app: '/messages/second' } },
+    ]);
+    expect(result.unread).toBe(3);
   });
 
   it('shows no messages item when every message was seen', () => {
-    expect(buildNotifications({ ...empty, messages: [{ created_at: hoursAgo(30) }] }).items).toEqual([]);
-  });
-
-  it('lists every pending request, unread only when newer than seen, and opens the requests tab', () => {
-    const result = buildNotifications({
-      ...empty,
-      requests: [
-        { id: 'r1', requester_id: 'a', created_at: hoursAgo(3) },
-        { id: 'r2', requester_id: 'b', created_at: hoursAgo(48) },
-        { id: 'r3', requester_id: 'gone', created_at: hoursAgo(5) },
-      ],
-      people: [
-        { id: 'a', role: 'youth', full_name: 'Ana Petrova' },
-        { id: 'b', role: 'experienced', full_name: 'Hidden', is_anonymous: true },
-      ],
-    });
-    expect(result.items.map(i => [i.id, i.unread])).toEqual([['c-r1', true], ['c-r3', true], ['c-r2', false]]);
-    expect(result.items[0].target).toEqual({ app: '/network?tab=incoming' });
-    expect(result.unread).toBe(2);
-    const texts = result.items.map(item => notificationText(item, labels('en')));
-    expect(texts).toEqual([
-      'Ana Petrova wants to connect with you',
-      'Someone wants to connect with you',
-      'Anonymous profile wants to connect with you',
-    ]);
-    expect(notificationText(result.items[0], labels('bg'))).toBe('Ana Petrova иска да се свърже с теб');
+    expect(buildNotifications({ ...empty, messages: [{ sender_id: 'first', created_at: hoursAgo(30) }] }).items).toEqual([]);
   });
 
   it('turns application updates into website links with the translated status', () => {
@@ -79,12 +58,10 @@ describe('buildNotifications', () => {
   });
 
   it('sorts newest first and keeps at most 8 items, but counts all unread', () => {
-    const requests = Array.from({ length: 5 }, (_, i) =>
-      ({ id: `r${i}`, requester_id: 'x', created_at: hoursAgo(i + 1) }));
-    const applications = Array.from({ length: 5 }, (_, i) => ({
+    const applications = Array.from({ length: 10 }, (_, i) => ({
       id: `p${i}`, status: 'viewed', updated_at: hoursAgo(i + 1.5), listing: { id: 'l', title: 'T', company: 'C' },
     }));
-    const result = buildNotifications({ ...empty, messages: [{ created_at: hoursAgo(0.5) }], requests, applications });
+    const result = buildNotifications({ ...empty, messages: [{ sender_id: 'first', created_at: hoursAgo(0.5) }], applications });
     expect(result.items).toHaveLength(MAX_ITEMS);
     expect(result.items[0].kind).toBe('messages');
     const times = result.items.map(item => Date.parse(item.at));

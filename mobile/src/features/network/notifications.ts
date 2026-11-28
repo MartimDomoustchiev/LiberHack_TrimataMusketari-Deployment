@@ -3,10 +3,9 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { useApp } from '@/lib/app-context';
 import { supabase } from '@/lib/supabase';
-import type { Identity } from './model';
 import {
   buildNotifications, seenAtFrom, windowStart,
-  type ApplicationRow, type MessageRow, type RequestRow,
+  type ApplicationRow, type MessageRow,
 } from './notification-items';
 
 /** The website keeps "seen" in a browser cookie; the app keeps it on the phone. */
@@ -31,19 +30,16 @@ export async function markNotificationsSeen(time: number) {
 }
 
 /**
- * Mirrors loadNotifications in src/lib/notifications.ts for a young person: new messages, connection
- * requests waiting for an answer and updates on their applications, read with their own session.
+ * Mirrors loadNotifications in src/lib/notifications.ts for a young person: new messages and updates on their
+ * applications, read with their own session.
  */
 export async function loadNotifications(viewer: string, now = Date.now()) {
   const since = windowStart(now);
-  const [seenAt, messages, requests, applications] = await Promise.all([
+  const [seenAt, messages, applications] = await Promise.all([
     readSeenAt(now),
-    supabase.from('messages').select('created_at')
+    supabase.from('messages').select('sender_id, created_at')
       .eq('recipient_id', viewer).gte('created_at', since)
       .order('created_at', { ascending: false }).limit(50),
-    supabase.from('connections').select('id, requester_id, created_at')
-      .eq('addressee_id', viewer).eq('status', 'pending')
-      .order('created_at', { ascending: false }).limit(5),
     supabase.from('applications').select('id, status, updated_at, listing:listings(id, title, company)')
       .eq('applicant_id', viewer)
       .in('status', ['viewed', 'interview', 'offer', 'rejected'])
@@ -52,19 +48,11 @@ export async function loadNotifications(viewer: string, now = Date.now()) {
       .returns<ApplicationRow[]>(),
   ]);
   // the website shows whatever loaded; when nothing could load at all, say so instead of "nothing new"
-  if (messages.error && requests.error && applications.error) throw messages.error;
+  if (messages.error && applications.error) throw messages.error;
 
-  const requestRows = (requests.data ?? []) as RequestRow[];
-  const people = requestRows.length
-    ? await supabase.from('profiles').select('id, role, full_name, is_anonymous')
-      .in('id', requestRows.map(row => row.requester_id))
-    : { data: [] };
   return buildNotifications({
-    viewer,
     seenAt,
     messages: (messages.data ?? []) as MessageRow[],
-    requests: requestRows,
-    people: (people.data ?? []) as Identity[],
     applications: applications.data ?? [],
   });
 }

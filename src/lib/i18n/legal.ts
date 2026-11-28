@@ -31,7 +31,7 @@ const bgPrivacy: LegalDoc = {
       heading: "Кой може да ползва OneForAll",
       body: [
         "Сайтът е за хора на 14 или повече години. Ако си под 18, препоръчваме родител или настойник да знае, че ползваш сайта.",
-        "Работодателите и менторите трябва да бъдат проверени от нас, преди да могат да пишат на млади хора.",
+        "Съобщенията са само за работа: можеш да пишеш на работодателя по обява, а проверен работодател пише само на хората, кандидатствали по неговите обяви.",
       ],
     },
     {
@@ -39,7 +39,7 @@ const bgPrivacy: LegalDoc = {
       body: [
         "Акаунт: имейл и парола (паролата се пази само като защитен хеш).",
         "Профил: име, град, заглавие, описание, умения, снимка (по желание) и за работодатели: име на фирмата.",
-        "Какво правиш в сайта: кариерен път, постижения, CV, кандидатури, съобщения, покани за връзка, запазени обяви и подадени доклади.",
+        "Какво правиш в сайта: кариерен път, постижения, CV, кандидатури, съобщения, запазени обяви и подадени доклади.",
         "Технически данни: бисквитки за вход, език и тема. Не използваме реклами и не следим поведението ти в други сайтове.",
       ],
     },
@@ -62,7 +62,7 @@ const bgPrivacy: LegalDoc = {
     {
       heading: "Доставчици, които ни помагат",
       body: [
-        "Supabase (база данни, вход, снимки; сървър в Ирландия, ЕС), Vercel (хостинг), Google Gemini (изкуствен интелект, включително като резервен вариант за кариерния път и уроците), Anthropic (Claude за кариерния път и уроците, както и за проверка на текст, когато Gemini не даде отговор), Apify (чете публични обяви от български сайтове за работа и LinkedIn Jobs по ключови думи или по линк към обява), Resend (имейли) и Stripe (плащания на работодатели). Apify чете един публичен профил в LinkedIn само ако поискаш да го импортираме и дадеш линк към него.",
+        "Supabase (база данни, вход, снимки; сървър в Ирландия, ЕС), Vercel (хостинг), Google Gemini (изкуствен интелект, включително като резервен вариант за кариерния път и уроците), Anthropic (Claude за кариерния път и уроците, както и за проверка на текст, когато Gemini не даде отговор), Apify (чете публични обяви от български сайтове за работа и LinkedIn Jobs по ключови думи или по линк към обява), Resend (имейли). Apify чете един публичен профил в LinkedIn само ако поискаш да го импортираме и дадеш линк към него.",
         "Някои доставчици могат да обработват данни извън ЕС със защитни мерки по закон, например стандартни договорни клаузи.",
       ],
     },
@@ -111,7 +111,7 @@ const enPrivacy: LegalDoc = {
       heading: "Who can use OneForAll",
       body: [
         "The site is for people aged 14 or older. If you are under 18, we recommend that a parent or guardian knows you use the site.",
-        "Employers and mentors must be verified by us before they can message young people.",
+        "Messages are only about jobs: you can write to the employer of a listing, and a verified employer writes only to people who applied to their listings.",
       ],
     },
     {
@@ -119,7 +119,7 @@ const enPrivacy: LegalDoc = {
       body: [
         "Account: email and password (the password is stored only as a protected hash).",
         "Profile: name, city, headline, about text, skills, photo (optional) and, for employers, the company name.",
-        "What you do on the site: career path, achievements, CV, applications, messages, connection requests, saved listings and reports you send.",
+        "What you do on the site: career path, achievements, CV, applications, messages, saved listings and reports you send.",
         "Technical: cookies for sign-in, language and theme. We do not use ads and do not track you on other sites.",
       ],
     },
@@ -142,7 +142,7 @@ const enPrivacy: LegalDoc = {
     {
       heading: "Providers that help us",
       body: [
-        "Supabase (database, sign-in, photos; server in Ireland, EU), Vercel (hosting), Google Gemini (artificial intelligence, including as a fallback for career paths and lessons), Anthropic (Claude for career paths and lessons, and for checking text when Gemini gives no answer), Apify (reads public job ads from Bulgarian job sites and LinkedIn Jobs using search terms or a link to an ad), Resend (emails) and Stripe (payments for employers). Apify reads one public LinkedIn profile only if you ask us to import it and provide the link.",
+        "Supabase (database, sign-in, photos; server in Ireland, EU), Vercel (hosting), Google Gemini (artificial intelligence, including as a fallback for career paths and lessons), Anthropic (Claude for career paths and lessons, and for checking text when Gemini gives no answer), Apify (reads public job ads from Bulgarian job sites and LinkedIn Jobs using search terms or a link to an ad), Resend (emails). Apify reads one public LinkedIn profile only if you ask us to import it and provide the link.",
         "Some providers may process data outside the EU with safeguards required by law, such as standard contractual clauses.",
       ],
     },
@@ -179,7 +179,7 @@ const enPrivacy: LegalDoc = {
 const bgTerms: LegalDoc = {
   title: "Условия за ползване",
   updatedLabel: "Последна актуализация",
-  updated: "27 ноември 2026 г.",
+  updated: "28 ноември 2026 г.",
   intro: "С регистрацията си приемаш тези условия. Те са кратки и целят да пазят всички, които ползват OneForAll.",
   sections: [
     {
@@ -205,8 +205,8 @@ const bgTerms: LegalDoc = {
       body: ["Кариерният път, CV-то и писмата от изкуствен интелект са чернови и може да съдържат грешки. Ти отговаряш за това, което запазваш и изпращаш."],
     },
     {
-      heading: "Премиум за работодатели",
-      body: ["Премиумът се плаща през Stripe, месечно или годишно, и може да се отмени по всяко време от страницата за абонамента. Младите хора ползват OneForAll безплатно."],
+      heading: "Безплатно за всички",
+      body: ["OneForAll е безплатен за всички: за млади хора, търсещи работа, ментори и работодатели."],
     },
     {
       heading: "Край на ползването",
@@ -230,7 +230,7 @@ const bgTerms: LegalDoc = {
 const enTerms: LegalDoc = {
   title: "Terms of use",
   updatedLabel: "Last updated",
-  updated: "27 November 2026",
+  updated: "28 November 2026",
   intro: "By signing up you accept these terms. They are short and meant to protect everyone who uses OneForAll.",
   sections: [
     {
@@ -256,8 +256,8 @@ const enTerms: LegalDoc = {
       body: ["The career path, CV and letters from AI are drafts and may contain mistakes. You are responsible for what you save and send."],
     },
     {
-      heading: "Premium for employers",
-      body: ["Premium is paid through Stripe, monthly or yearly, and can be cancelled at any time on the billing page. Young people use OneForAll for free."],
+      heading: "Free for everyone",
+      body: ["OneForAll is free for everyone: young people, job seekers, mentors and employers."],
     },
     {
       heading: "Ending use",

@@ -160,7 +160,10 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
             <span className="text-sm font-normal text-muted">{J.outOf(total)}</span>
           </h2>
           {profile && profile.role !== "employer" && (
-            <Link href="/applications" className={`${textLink} text-sm font-bold text-brand hover:underline`}>{J.myApplications} →</Link>
+            <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <Link href="/applications" className={`${textLink} text-sm font-bold text-brand hover:underline`}>{J.myApplications} →</Link>
+              <Link href="/messages" className={`${textLink} text-sm font-bold text-brand hover:underline`}>{t.nav.messages} →</Link>
+            </span>
           )}
         </div>
 

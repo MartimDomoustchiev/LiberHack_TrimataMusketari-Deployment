@@ -10,8 +10,6 @@ export const PROTECTED = [
   "/discover",
   "/messages",
   "/settings",
-  "/network",
-  "/billing",
   "/admin",
   "/profile",
   "/applications",

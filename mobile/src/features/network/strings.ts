@@ -65,7 +65,6 @@ const bg = {
   profileTitle: 'Профил',
   notFound: 'Този профил не е достъпен.',
   back: 'Назад',
-  premium: 'Премиум работодател',
   openTo: 'Интерес към:',
   openToOptions: {
     'full-time': 'пълен работен ден', 'part-time': 'непълен работен ден',
@@ -102,7 +101,6 @@ const bg = {
     none: 'Засега няма нищо ново.',
     newLabel: 'Ново',
     messages: (n: number) => (n === 1 ? 'Имаш 1 ново съобщение' : `Имаш ${n} нови съобщения`),
-    connection: (name: string) => `${name} иска да се свърже с теб`,
     application: (company: string, title: string, status: string) => `${company}: ${title}, сега „${status}“`,
     status: {
       applied: 'Изпратена', viewed: 'Прегледана', interview: 'Интервю', offer: 'Предложение',
@@ -178,7 +176,6 @@ const en: Labels = {
   profileTitle: 'Profile',
   notFound: 'This profile is not available.',
   back: 'Back',
-  premium: 'Premium employer',
   openTo: 'Open to:',
   openToOptions: {
     'full-time': 'full-time', 'part-time': 'part-time', advisory: 'advisory', mentoring: 'mentoring',
@@ -213,7 +210,6 @@ const en: Labels = {
     none: 'Nothing new right now.',
     newLabel: 'New',
     messages: (n: number) => (n === 1 ? 'You have 1 new message' : `You have ${n} new messages`),
-    connection: (name: string) => `${name} wants to connect with you`,
     application: (company: string, title: string, status: string) => `${company}: ${title}, now “${status}”`,
     status: {
       applied: 'Applied', viewed: 'Viewed', interview: 'Interview', offer: 'Offer',

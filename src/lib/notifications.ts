@@ -2,15 +2,14 @@ import "server-only";
 import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Dict } from "@/lib/i18n/dictionaries";
-import { shownName } from "@/lib/anonymous";
-import { canNetwork, type Profile } from "@/lib/types";
+import type { Profile } from "@/lib/types";
 
 /** When the person last opened the bell, kept in a cookie (no read-state table is needed). */
 export const SEEN_COOKIE = "notif_seen";
 const WINDOW_DAYS = 14;
 const FIRST_VISIT_DAYS = 3;
 
-export type NotificationKind = "messages" | "connection" | "application" | "applicant";
+export type NotificationKind = "messages" | "application" | "applicant";
 export type NotificationItem = { id: string; kind: NotificationKind; text: string; href: string; at: string; unread: boolean };
 
 export async function getSeenAt(now = Date.now()): Promise<number> {
@@ -19,12 +18,19 @@ export async function getSeenAt(now = Date.now()): Promise<number> {
   return Number.isFinite(t) ? t : now - FIRST_VISIT_DAYS * 86_400_000;
 }
 
+export async function countUnreadMessages(supabase: SupabaseClient, userId: string, senderId?: string): Promise<number> {
+  const seenAt = new Date(await getSeenAt()).toISOString();
+  const query = supabase.from("messages").select("id", { count: "exact", head: true })
+    .eq("recipient_id", userId).gt("created_at", seenAt);
+  if (senderId) query.eq("sender_id", senderId);
+  return (await query).count ?? 0;
+}
+
 type AppUpdate = { id: string; status: string; updated_at: string; listing: { id: string; title: string; company: string } | null };
 type NewApplicant = { id: string; created_at: string; listing: { id: string; title: string } | null };
 
 /**
- * What is new for this person: messages they received, connection requests waiting for an answer,
- * updates on their applications (young people and mentors), and new applicants (employers).
+ * What is new for this person: messages they received, updates on their applications (young people and mentors), and new applicants (employers).
  * Everything is read through the person's own session, so the usual access rules apply.
  */
 export async function loadNotifications(
@@ -38,11 +44,8 @@ export async function loadNotifications(
   const N = t.notifications;
   const isEmployer = profile.role === "employer";
 
-  const [msgs, requests, apps] = await Promise.all([
-    supabase.from("messages").select("created_at").eq("recipient_id", userId).gte("created_at", since).order("created_at", { ascending: false }).limit(50),
-    canNetwork(profile)
-      ? supabase.from("connections").select("id, requester_id, created_at").eq("addressee_id", userId).eq("status", "pending").order("created_at", { ascending: false }).limit(5)
-      : Promise.resolve({ data: [] as { id: string; requester_id: string; created_at: string }[] }),
+  const [msgs, apps] = await Promise.all([
+    supabase.from("messages").select("sender_id, created_at").eq("recipient_id", userId).gte("created_at", since).order("created_at", { ascending: false }).limit(50),
     isEmployer
       ? supabase
           .from("applications")
@@ -67,19 +70,14 @@ export async function loadNotifications(
   const items: NotificationItem[] = [];
 
   const newMessages = (msgs.data ?? []).filter((m) => Date.parse(m.created_at as string) > seenAt);
-  if (newMessages.length > 0) {
-    items.push({ id: "messages", kind: "messages", text: N.messages(newMessages.length), href: "/messages", at: newMessages[0].created_at as string, unread: true });
+  const threads = new Map<string, { count: number; at: string }>();
+  for (const message of newMessages) {
+    const thread = threads.get(message.sender_id);
+    if (thread) thread.count++;
+    else threads.set(message.sender_id, { count: 1, at: message.created_at });
   }
-
-  const reqRows = requests.data ?? [];
-  if (reqRows.length > 0) {
-    const { data: people } = await supabase.from("profiles").select("id, role, full_name, is_anonymous").in("id", reqRows.map((r) => r.requester_id));
-    const byId = new Map((people ?? []).map((p) => [p.id as string, p]));
-    for (const r of reqRows) {
-      const p = byId.get(r.requester_id);
-      const name = p ? shownName(p as { id: string; role: string; full_name: string; is_anonymous?: boolean }, userId, t.common.anonymousProfile) : t.messages.someone;
-      items.push({ id: `c-${r.id}`, kind: "connection", text: N.connection(name), href: "/network", at: r.created_at, unread: Date.parse(r.created_at) > seenAt });
-    }
+  for (const [sender, thread] of threads) {
+    items.push({ id: `messages-${sender}`, kind: "messages", text: N.messages(thread.count), href: `/messages/${sender}`, at: thread.at, unread: true });
   }
 
   if (isEmployer) {
@@ -96,7 +94,6 @@ export async function loadNotifications(
   }
 
   items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  // the messages item stands for several messages, so it counts for all of them
-  const unread = items.reduce((sum, i) => sum + (i.unread ? (i.kind === "messages" ? newMessages.length : 1) : 0), 0);
+  const unread = newMessages.length + items.filter((item) => item.kind !== "messages" && item.unread).length;
   return { items: items.slice(0, 8), unread };
 }

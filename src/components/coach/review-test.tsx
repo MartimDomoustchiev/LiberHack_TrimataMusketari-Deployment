@@ -31,6 +31,7 @@ function ReviewSession({
   const headingId = useId();
   const target = useRef<HTMLDivElement>(null);
   const interacted = useRef(false);
+  const mounted = useRef(false);
   const [state, setState] = useState<ReviewState>();
   const [error, setError] = useState<ReviewFailure>();
   const [choice, setChoice] = useState<number>();
@@ -41,16 +42,19 @@ function ReviewSession({
     transition(async () => {
       try {
         const result = await startAction(attemptId);
+        if (!mounted.current) return;
         if (result.ok) setState(result.state);
         else setError(result);
       } catch {
-        setError({ ok: false, reason: "retry", error: copy.retry });
+        if (mounted.current) setError({ ok: false, reason: "retry", error: copy.retry });
       }
     });
   }, [attemptId, copy.retry, startAction]);
 
   useEffect(() => {
+    mounted.current = true;
     start();
+    return () => { mounted.current = false; };
   }, [start]);
 
   useEffect(() => {
@@ -64,10 +68,11 @@ function ReviewSession({
     transition(async () => {
       try {
         const result = await answerAction(state.reviewTestId, state.question.id, choice);
+        if (!mounted.current) return;
         if (result.ok) setChecked({ feedback: result.feedback, next: result.state });
         else setError(result);
       } catch {
-        setError({ ok: false, reason: "retry", error: copy.retry });
+        if (mounted.current) setError({ ok: false, reason: "retry", error: copy.retry });
       }
     });
   }

@@ -4,8 +4,6 @@ import {
   BadgeCheck,
   ChevronDown,
   Clock,
-  Crown,
-  Lock,
   MapPin,
   Search,
   SlidersHorizontal,
@@ -35,11 +33,9 @@ import {
   btnGhost,
   input,
   label,
-  textLink,
 } from "@/components/ui";
 import {
   OPEN_TO_OPTIONS,
-  isPremium,
   isVerified,
   needsVerification,
   type Profile,
@@ -71,8 +67,7 @@ export default async function DiscoverPage({
   // experienced members browse young talent (to endorse and mentor); employers can search everyone
   const level = isEmployer ? get("level") : "youth";
   const openTo = isEmployer ? get("open_to") : "";
-  const premium = isEmployer && isPremium(profile);
-  const endorsedOnly = premium && get("endorsed") === "1";
+  const endorsedOnly = isEmployer && get("endorsed") === "1";
 
   // 1) SQL filters: only discoverable people
   let query = supabase
@@ -137,7 +132,6 @@ export default async function DiscoverPage({
   // 2) With a description: keyword pre-filter (max 20), then AI ranks and explains
   let ranked: RankedCandidate[] = [];
   let note = "";
-  let limitHit = false;
   let list = candidates;
   if (q) {
     const scored = candidates
@@ -160,8 +154,7 @@ export default async function DiscoverPage({
       const quota = await takeAiQuota(supabase, user.id, "match", t);
       if (!quota.ok) {
         ranked = keywordRanking(q, list, D.keywordReason);
-        limitHit = isEmployer && !premium;
-        note = limitHit ? t.billing.searchLimit : D.keywordNote(quota.message);
+        note = D.keywordNote(quota.message);
       } else {
         const result = await rankCandidates(q, list, t);
         ranked = result.ranked;
@@ -309,30 +302,18 @@ export default async function DiscoverPage({
                   </>
                 )}
               </div>
-              {isEmployer &&
-                (premium ? (
-                  <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
-                    <input
-                      type="checkbox"
-                      name="endorsed"
-                      value="1"
-                      defaultChecked={endorsedOnly}
-                    />
-                    <Star size={14} aria-hidden="true" />{" "}
-                    {t.billing.endorsedOnly}
-                  </label>
-                ) : (
-                  <a
-                    href="/pricing"
-                    className="flex min-h-11 w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-dashed border-border px-3 py-1.5 text-sm font-semibold text-muted hover:text-heading"
-                  >
-                    <Lock size={14} aria-hidden="true" />{" "}
-                    {t.billing.endorsedOnly}
-                    <span className="rounded-full bg-sun-soft px-2 py-0.5 text-xs font-bold text-sun-ink">
-                      {t.billing.premiumOnly}
-                    </span>
-                  </a>
-                ))}
+              {isEmployer && (
+                <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
+                  <input
+                    type="checkbox"
+                    name="endorsed"
+                    value="1"
+                    defaultChecked={endorsedOnly}
+                  />
+                  <Star size={14} aria-hidden="true" />{" "}
+                  {D.endorsedOnly}
+                </label>
+              )}
             </div>
           </details>
           <button className={`${btn} w-full sm:w-auto`}>
@@ -347,14 +328,6 @@ export default async function DiscoverPage({
           className="flex flex-wrap items-center gap-2 rounded-xl bg-sand-soft px-3 py-2 text-sm"
         >
           {note}
-          {limitHit && (
-            <a
-              href="/pricing"
-              className={`${textLink} gap-1 font-bold text-brand`}
-            >
-              <Crown size={14} aria-hidden="true" /> {t.billing.seePlans}
-            </a>
-          )}
         </p>
       )}
 

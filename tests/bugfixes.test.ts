@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { formatDay, pastOrToday, todayInSofia } from "@/lib/dates";
-import { canNetwork, connectionState, isPremium, type Connection } from "@/lib/types";
 import { keywordEvidence, keywordRanking, type Candidate } from "@/lib/ai/match";
 import { cooldownMs } from "@/lib/ai/model";
 
@@ -19,35 +18,6 @@ describe("dates in Sofia time", () => {
     expect(pastOrToday("2026-11-01", now)).toBe("2026-11-01");
     expect(pastOrToday("2026-13-45", now)).toBeNull();
     expect(pastOrToday("yesterday", now)).toBeNull();
-  });
-});
-
-describe("premium", () => {
-  const now = Date.parse("2026-11-25T12:00:00Z");
-  it("is active until 3 days after the paid period", () => {
-    expect(isPremium({ plan: "premium", plan_renews_at: "2026-11-24T00:00:00Z" }, now)).toBe(true);
-    expect(isPremium({ plan: "premium", plan_renews_at: "2026-11-20T00:00:00Z" }, now)).toBe(false);
-    expect(isPremium({ plan: "free", plan_renews_at: "2026-12-24T00:00:00Z" }, now)).toBe(false);
-  });
-});
-
-describe("network", () => {
-  const row = (over: Partial<Connection>): Connection => ({
-    id: "c1", requester_id: "me", addressee_id: "them", status: "pending", note: "", created_at: "", ...over,
-  });
-  it("only a pending request can be withdrawn; a decline is not announced", () => {
-    expect(connectionState("me", "them", [row({})])).toEqual({ kind: "sent", id: "c1", cancellable: true });
-    expect(connectionState("me", "them", [row({ status: "declined" })])).toEqual({ kind: "sent", id: "c1", cancellable: false });
-  });
-  it("the receiver can still accept a request they declined", () => {
-    const s = connectionState("them", "me", [row({ status: "declined" })]);
-    expect(s).toMatchObject({ kind: "incoming", declinedBefore: true });
-  });
-  it("mentors join the network only once verified", () => {
-    expect(canNetwork({ role: "youth" })).toBe(true);
-    expect(canNetwork({ role: "experienced", is_verified: false })).toBe(false);
-    expect(canNetwork({ role: "experienced", is_verified: true })).toBe(true);
-    expect(canNetwork({ role: "employer", is_verified: true })).toBe(false);
   });
 });
 
