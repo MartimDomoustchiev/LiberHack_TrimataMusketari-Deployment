@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Onest } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/nav";
-import { isV3Enabled } from "@/lib/contracts/flags";
 import { getT } from "@/lib/i18n/server";
 import { getTheme } from "@/lib/theme";
 import { siteUrl } from "@/lib/site-url";
@@ -41,7 +40,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         >
           {t.nav.skip}
         </a>
-        <Nav v3Enabled={isV3Enabled()} />
+        <Nav />
         <main id="main" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 scroll-mt-20 px-4 pb-12 pt-8 outline-none sm:px-6 sm:pb-16">
           {children}
         </main>

@@ -11,14 +11,16 @@ import type { learnPathEn } from "@/lib/i18n/learn-path";
  * Create the v3 learning path, or replace it (then folded under "change my dream job", with a warning).
  * `bare`: only the form, for the empty "Моят път" screen, where it sits in the fox's card.
  */
-export function CreatePathForm({ copy, existingDream, bare = false, submitLabel }: {
+export function CreatePathForm({ copy, existingDream, initialDream, bare = false, submitLabel }: {
   copy: typeof learnPathEn.create;
   existingDream: string | null;
+  /** Fills the box without the "replace my path" warning (an old path without lessons). */
+  initialDream?: string;
   bare?: boolean;
   submitLabel?: string;
 }) {
   const [state, formAction, pending] = useActionState(createLearningPath, undefined);
-  const [dream, setDream] = useState(existingDream ?? "");
+  const [dream, setDream] = useState(existingDream ?? initialDream ?? "");
   const replacing = existingDream !== null;
 
   const form = (

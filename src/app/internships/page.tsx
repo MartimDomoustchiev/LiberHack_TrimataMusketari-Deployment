@@ -55,6 +55,9 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const mySkills = profile && profile.role !== "employer" ? profile.skills : null;
   const anyFilter = Boolean(f.q || f.category || f.city || f.remote || f.paid || f.summer || f.part || f.full);
+  // Работа is one page: our listings and the posts from other job sites (signed-in learners only)
+  const others = profile && profile.role !== "employer" ? <OtherSitesSection supabase={supabase} userId={profile.id} /> : null;
+  const otherSitesFirst = listings.length === 0 && !anyFilter;
   const toggles = [
     { key: "remote", label: J.workplace.remote },
     { key: "paid", label: J.paid },
@@ -152,6 +155,9 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
         )}
       </div>
 
+      {/* while our own board is empty, the posts from other job sites come first */}
+      {otherSitesFirst && others}
+
       {/* results */}
       <section aria-labelledby="results" className="mt-10">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
@@ -200,7 +206,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
           </nav>
         )}
       </section>
-      {profile && profile.role !== "employer" && <OtherSitesSection supabase={supabase} userId={profile.id} />}
+      {!otherSitesFirst && others}
       {profile && <PositionsSection userId={profile.id} variant="internships" />}
     </div>
   );
