@@ -1,3 +1,4 @@
+import type { LoadedAttemptRow } from '@/features/learn/model';
 import type { QuizAttemptRow, QuizLessonRow } from '@/features/quiz/model';
 
 export type ProgressData = {
@@ -7,6 +8,7 @@ export type ProgressData = {
   applications: { status: string; created_at: string }[];
   /** Finished quiz lessons; missing or null while the quiz isn't set up. */
   quiz?: { attempts: QuizAttemptRow[]; lessons?: QuizLessonRow[] } | null;
+  learn?: { attempts: LoadedAttemptRow[] } | null;
 };
 
 const sofia = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Sofia', year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -28,7 +30,9 @@ export function calculateProgress(data: ProgressData, now: Date = new Date()) {
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
   const monday = shift(today, -((weekday + 6) % 7));
   const apps = data.applications.filter(a => a.status !== 'withdrawn');
-  const attempts = data.quiz?.attempts ?? [];
+  const quizAttempts = data.quiz?.attempts ?? [];
+  const learnAttempts = data.learn?.attempts ?? [];
+  const attempts = [...quizAttempts, ...learnAttempts];
   const lessonsToday = attempts.filter(a => sofiaDate(a.created_at) === today);
   const events = [
     ...data.achievements.map(a => ({ day: a.achieved_on, xp: 40, active: true })),
@@ -49,9 +53,12 @@ export function calculateProgress(data: ProgressData, now: Date = new Date()) {
   const sunday = shift(monday, 6);
   const weeklyXp = events.filter(e => e.day >= monday && e.day <= sunday).reduce((sum, e) => sum + e.xp, 0);
   const done = data.steps.filter(s => s.done).length;
-  // different lessons, so replaying one perfect lesson five times doesn't count as five
+  // Keep quiz keys and v3 lesson IDs separate so each kind counts its own distinct lessons.
   const lessonKeys = new Map(data.quiz?.lessons?.map(l => [l.id, `${l.step_id}:${l.lesson_no}`]));
-  const perfectLessons = new Set(attempts.filter(isPerfect).map(a => lessonKeys.get(a.lesson_id) ?? a.lesson_id)).size;
+  const perfectLessons = new Set([
+    ...quizAttempts.filter(isPerfect).map(a => `quiz:${lessonKeys.get(a.lesson_id) ?? a.lesson_id}`),
+    ...learnAttempts.filter(isPerfect).map(a => `learn:${a.lesson_id}`),
+  ]).size;
   const badges = [
     { key: 'firstStep', current: done, target: 1 },
     { key: 'halfPath', current: done, target: Math.max(1, Math.ceil(data.steps.length / 2)) },

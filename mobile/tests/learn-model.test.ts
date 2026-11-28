@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildLearnView, exerciseAnswers, paragraphs, readExercise, readFinishedExercise, readMentorNote, readOpenedLesson,
-  type LearnData,
 } from '../src/features/learn/model';
 
 const LESSON_ID = '0f8b3c2e-1111-4222-8333-444455556666';
@@ -161,7 +160,9 @@ describe('buildLearnView', () => {
     id, chapter_id, position, title: `Step ${id}`, description: '', done: false,
   });
   const lesson = (id: string, step_id: string, sort_order: number) => ({ id, step_id, sort_order, title: `Lesson ${id}` });
-  const data = (over: Partial<LearnData> = {}): Omit<LearnData, 'path'> => ({
+  // the chapter view only needs lesson_id, correct and total of an attempt (like the website's), not the XP columns
+  type ViewInput = Parameters<typeof buildLearnView>[0];
+  const data = (over: Partial<ViewInput> = {}): ViewInput => ({
     chapters: [chapter('c1', 1), chapter('c2', 2)],
     steps: [step('s1', 'c1', 1), step('s2', 'c2', 2)],
     lessons: [lesson('l1', 's1', 1), lesson('l2', 's1', 2), lesson('l3', 's2', 1)],

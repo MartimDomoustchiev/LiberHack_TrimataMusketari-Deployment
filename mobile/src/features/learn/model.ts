@@ -21,6 +21,7 @@ export type StepRow = {
 };
 export type LessonRow = { id: string; step_id: string; sort_order: number; title: string };
 export type AttemptRow = { lesson_id: string; correct: number; total: number };
+export type LoadedAttemptRow = AttemptRow & { xp: number; created_at: string };
 export type ProgressRow = { lesson_id: string; status: string };
 
 /** Everything the home screen needs; `null` in AppData = this user has no v3 path (or v3 isn't set up). */
@@ -29,7 +30,7 @@ export type LearnData = {
   chapters: ChapterRow[];
   steps: StepRow[];
   lessons: LessonRow[];
-  attempts: AttemptRow[];
+  attempts: LoadedAttemptRow[];
   progress: ProgressRow[];
   passedChapterIds: string[];
 };
@@ -76,7 +77,7 @@ function lessonActivity(attempts: readonly AttemptRow[], progress: readonly Prog
 }
 
 /** The chapter view. A path without chapters is a v2 path: the quiz map stays. */
-export function buildLearnView(data: Omit<LearnData, 'path'>): LearnView | null {
+export function buildLearnView(data: Omit<LearnData, 'path' | 'attempts'> & { attempts: AttemptRow[] }): LearnView | null {
   const { chapters, steps, lessons, attempts, progress } = data;
   if (chapters.length === 0) return null;
   const passed = new Set(data.passedChapterIds);
