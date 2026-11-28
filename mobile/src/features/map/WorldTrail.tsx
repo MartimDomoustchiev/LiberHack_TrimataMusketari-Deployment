@@ -24,10 +24,11 @@ const Road = memo(function Road({ solid, dashed, width, height }: {
 });
 
 export const WorldTrail = memo(function WorldTrail({ world, worldIndex, width, row, currentIndex, solidCount,
-  finalWorld, tailSpace, selected, motion, career, s, learnS, onSelect, onClose, onOffset, onDetails }: {
+  finalWorld, tailSpace, selected, motion, career, s, learnS, onSelect, onClose, onOffset, onDetails, mounted = true }: {
   world: World | LearnWorld; worldIndex: number; width: number; row: number; currentIndex: number; solidCount: number;
   finalWorld: boolean; tailSpace: number; selected: number; motion: boolean; career: Theme; s: MapStrings;
   learnS: LearnMapStrings;
+  mounted?: boolean;
   onSelect: (stepId: string, index: number) => void; onClose: () => void;
   onOffset: (id: string, y: number, height: number) => void;
   onDetails: (id: string, localTop: number, height: number) => void;
@@ -44,9 +45,11 @@ export const WorldTrail = memo(function WorldTrail({ world, worldIndex, width, r
     onDetails(world.step.id, TRAIL_LEAD + row * (selected + 1), height);
   }
 
-  return <View style={[worldStyle, { paddingBottom: 16 + tailSpace }]}
+  // Reserve the full trail height so sticky banners and callouts use the same positions offscreen.
+  return <View style={[worldStyle, { paddingBottom: 16 + tailSpace },
+    !mounted && { minHeight: trail.height + tailSpace }]}
     onLayout={({ nativeEvent: { layout } }) => onOffset(world.step.id, layout.y, layout.height)}>
-    {!!width && <>
+    {!!width && mounted && <>
       <MapBackdrop theme={career} width={width} height={trail.height + tailSpace} worldIndex={worldIndex} />
       <Road {...paint} width={width} height={trail.height} />
       <Pressable accessible={false} focusable={false} accessibilityRole="button" accessibilityLabel={s.closeDetails}

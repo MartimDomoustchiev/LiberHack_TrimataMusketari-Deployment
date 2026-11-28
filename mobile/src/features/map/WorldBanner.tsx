@@ -9,15 +9,16 @@ import type { LearnMapStrings } from './learn-strings';
 import type { World } from './model';
 import type { MapStrings } from './strings';
 
-export const WorldBanner = memo(function WorldBanner({ world, active, s, learnS }: {
+export const WorldBanner = memo(function WorldBanner({ world, active, s, learnS, showChapter = true, engraved = true }: {
   world: World | LearnWorld; active: boolean; s: MapStrings; learnS: LearnMapStrings;
+  showChapter?: boolean; engraved?: boolean;
 }) {
   const { step, completed, lessons } = world;
   const text = active ? theme.card : theme.ink;
   const detail = active ? theme.onDark : theme.muted;
   const soon = lessons[0]?.state === 'soon';
   const learn = 'chapter' in world;
-  const chapter = learn && world.chapter.first ? world.chapter : null;
+  const chapter = learn && showChapter && world.chapter.first ? world.chapter : null;
   const flag = learn && step.done ? active ? theme.gold : theme.goldInk : detail;
   return <View style={banner.wrap}>
     {chapter && <View style={banner.chapter}>
@@ -25,12 +26,12 @@ export const WorldBanner = memo(function WorldBanner({ world, active, s, learnS 
       <Text accessibilityRole="header" style={styles.title}>{chapter.title}</Text>
     </View>}
     <View style={[banner.card, { backgroundColor: active ? theme.ink : theme.card }]}>
-      <Svg width={112} height="100%" viewBox="0 0 112 100" preserveAspectRatio="none"
+      {engraved && <Svg width={112} height="100%" viewBox="0 0 112 100" preserveAspectRatio="none"
         style={banner.engraving} accessible={false}>
         {[0, 12, 24, 36, 48].map(i => <Path key={i}
           d={`M${15 + i} -14 C${-21 + i} 32 ${98 + i} 28 ${57 + i} 80 T${77 + i} 120`}
           fill="none" stroke={text} strokeWidth="1" opacity={active ? 0.09 : 0.06} />)}
-      </Svg>
+      </Svg>}
       <View style={banner.meta}>
         <View style={banner.stage}><Ionicons name={step.done ? 'checkmark-circle' : 'flag'} size={15} color={flag} />
           <Text style={[banner.kicker, { color: detail }]}>{s.stage(step.position).toLocaleUpperCase()}</Text>
