@@ -23,7 +23,7 @@ describe('outbound job-site search links', () => {
     const q = 'Графичен дизайнер & Figma?';
     const e = encodeURIComponent(q);
     expect(jobSearchUrl('linkedin', q)).toBe(`https://www.linkedin.com/jobs/search/?keywords=${e}&location=Bulgaria`);
-    expect(jobSearchUrl('zaplata', q)).toBe(`https://www.zaplata.bg/search/?q=${e}`);
+    expect(jobSearchUrl('zaplata', q)).toBe(`https://www.zaplata.bg/search/?q=${e}&go=`);
     expect(jobSearchUrl('jobsbg', q)).toBe(`https://www.jobs.bg/front_job_search.php?keywords%5B%5D=${e}`);
   });
 

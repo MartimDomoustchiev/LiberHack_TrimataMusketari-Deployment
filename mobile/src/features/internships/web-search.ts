@@ -39,7 +39,8 @@ export function searchQuery(
 /**
  * The site's own search page for `query` (its home page when the query is empty).
  * - LinkedIn: public job search, Bulgaria.
- * - zaplata.bg: the search URL its own pages declare for linking (schema.org SearchAction on the home page).
+ * - zaplata.bg: exactly the search URL its home page declares for linking (schema.org SearchAction target
+ *   `https://www.zaplata.bg/search/?q={search_term_string}&go=`).
  * - jobs.bg: its long-standing front_job_search.php; its pages sit behind a bot check, so the format could
  *   not be tested from here. If it ever changes, the link still opens jobs.bg.
  */
@@ -52,6 +53,6 @@ export function jobSearchUrl(site: JobSite, query: string): string {
     case 'jobsbg':
       return q ? `https://www.jobs.bg/front_job_search.php?keywords%5B%5D=${encoded}` : 'https://www.jobs.bg/';
     case 'zaplata':
-      return q ? `https://www.zaplata.bg/search/?q=${encoded}` : 'https://www.zaplata.bg/';
+      return q ? `https://www.zaplata.bg/search/?q=${encoded}&go=` : 'https://www.zaplata.bg/';
   }
 }
