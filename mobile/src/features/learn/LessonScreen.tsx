@@ -17,6 +17,7 @@ import { strings as quizStrings } from '../quiz/strings';
 import type { MentorNote } from './model';
 import { paragraphs } from './model';
 import { Notice, PreparingLine, QuitDialog } from './parts';
+import { ReviewTestButton } from './review/ReviewScreen';
 import { strings, type LearnStrings } from './strings';
 import { useLearnLesson, type Mentor } from './useLearnLesson';
 
@@ -186,6 +187,7 @@ function Lesson({ lessonId }: { lessonId: string }) {
         <MentorCard mentor={mentor} s={s} />
       </ScrollView>
       <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 16) + 4, gap: 8 }}>
+        <ReviewTestButton attemptId={result.attemptId} />
         {!!next && <BigButton label={s.nextLessonButton} onPress={() => router.replace(`/learn/${next}`)} />}
         <BigButton label={s.toPath} tone={next ? 'outline' : 'brand'} onPress={leave} />
       </View>
