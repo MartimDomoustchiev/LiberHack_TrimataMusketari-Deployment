@@ -21,7 +21,7 @@ export function ConnectionControls({ state, otherId, t, compact = false }: { sta
         </span>
         {!compact && (
           <form action={removeConnection.bind(null, state.id)}>
-            <button className="text-xs font-semibold text-muted hover:text-danger">{N.remove}</button>
+            <button className="min-h-11 px-2 text-xs font-semibold text-muted hover:text-danger">{N.remove}</button>
           </form>
         )}
       </div>
@@ -36,7 +36,7 @@ export function ConnectionControls({ state, otherId, t, compact = false }: { sta
         </span>
         {state.cancellable && (
           <form action={removeConnection.bind(null, state.id)}>
-            <button className="text-xs font-semibold text-muted hover:text-danger">{N.cancel}</button>
+            <button className="min-h-11 px-2 text-xs font-semibold text-muted hover:text-danger">{N.cancel}</button>
           </form>
         )}
       </div>
@@ -56,7 +56,7 @@ export function ConnectionControls({ state, otherId, t, compact = false }: { sta
           </form>
           {!state.declinedBefore && (
             <form action={respondToRequest.bind(null, state.id, false)}>
-              <button className={compact ? "inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-muted hover:text-danger" : btnGhost}>
+              <button className={compact ? "inline-flex min-h-11 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold text-muted hover:text-danger" : btnGhost}>
                 <X size={compact ? 13 : 16} aria-hidden="true" /> {N.decline}
               </button>
             </form>

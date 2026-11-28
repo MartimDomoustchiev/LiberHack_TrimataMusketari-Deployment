@@ -5,7 +5,7 @@ import { BadgeCheck, Banknote, Bookmark, BriefcaseBusiness, Check, ChevronRight,
 import { CompanyLogo, StatusBadge, postedLabel } from "@/components/listing-ui";
 import { AddSkillsButton, BarLink, CopyLinkButton, SaveToggle, StickyApplyBar } from "@/components/listing-client";
 import { ClearNotice } from "@/components/clear-notice";
-import { btnLg, roundIcon } from "@/components/ui";
+import { btnLg, roundIcon, textLink } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: PageProps<"/internships/[id]"
   return l ? { title: `${l.title} · ${l.company}`, description: l.description.slice(0, 160) } : { title: t.titles.notFound };
 }
 
-const glanceLabel = "eyebrow text-[0.7rem] text-heading";
+const glanceLabel = "eyebrow text-heading";
 
 export default async function ListingPage({ params, searchParams }: PageProps<"/internships/[id]">) {
   const [{ id }, sp, { t }, { supabase, user, profile }] = await Promise.all([params, searchParams, getT(), getOptionalUser()]);
@@ -88,11 +88,11 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
     <div>
       {notice && <ClearNotice />}
       <nav aria-label={J.breadcrumb} className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
-        <Link href="/" className="hover:text-heading">{J.home}</Link>
+        <Link href="/" className={`${textLink} hover:text-heading`}>{J.home}</Link>
         <ChevronRight size={14} aria-hidden="true" />
-        <Link href={l.kind === "job" ? "/internships?kind=job" : "/internships"} className="hover:text-heading">{J.kinds[l.kind]}</Link>
+        <Link href={l.kind === "job" ? "/internships?kind=job" : "/internships"} className={`${textLink} hover:text-heading`}>{J.kinds[l.kind]}</Link>
         <ChevronRight size={14} aria-hidden="true" />
-        <Link href={`/internships?category=${l.category}${l.kind === "job" ? "&kind=job" : ""}`} className="hover:text-heading">{J.categories[l.category]}</Link>
+        <Link href={`/internships?category=${l.category}${l.kind === "job" ? "&kind=job" : ""}`} className={`${textLink} hover:text-heading`}>{J.categories[l.category]}</Link>
         <ChevronRight size={14} aria-hidden="true" />
         <span aria-current="page" className="text-heading">{l.title}</span>
       </nav>
@@ -123,10 +123,12 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
               ) : null}
               <CopyLinkButton label={J.share} copiedLabel={J.copied} />
             </div>
-            <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-flame-ink">
-              <span className="size-1.5 rounded-full bg-accent" aria-hidden="true" />
-              {postedLabel(l.created_at, t)}
-              {l.closes_at && <span className="font-normal text-muted">· {J.closesOn(formatDay(t.locale, l.closes_at))}</span>}
+            <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-flame-ink">
+              <span className="inline-flex items-center gap-2">
+                <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                {postedLabel(l.created_at, t)}
+              </span>
+              {l.closes_at && <span className="font-normal text-muted">{J.closesOn(formatDay(t.locale, l.closes_at))}</span>}
             </p>
           </header>
 
@@ -185,7 +187,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
               </p>
               <p className="mt-2 text-foreground"><strong className="text-heading">{J.openRoles(openRoles)}</strong></p>
               {user && (
-                <Link href={`/profile/${l.employer_id}`} className="mt-3 inline-block text-sm font-bold text-brand underline-offset-2 hover:underline">
+                <Link href={`/profile/${l.employer_id}`} className={`${textLink} mt-3 text-sm font-bold text-brand underline-offset-2 hover:underline`}>
                   {J.seeCompany}
                 </Link>
               )}
@@ -198,7 +200,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
               {!user ? (
                 <>
                   <p className="mt-3 text-foreground">{J.matchSignedOut}</p>
-                  <Link href="/signup?role=youth" className="mt-4 inline-block font-bold text-brand hover:underline">{J.matchCta}</Link>
+                  <Link href="/signup?role=youth" className={`${textLink} mt-4 font-bold text-brand hover:underline`}>{J.matchCta}</Link>
                 </>
               ) : !match ? (
                 <p className="mt-3 text-sm text-muted">{J.employerCantApply}</p>
@@ -249,7 +251,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
                 </>
               )}
               {candidate && live && !application && (
-                <Link href={applyHref} className="mt-5 flex items-center gap-1.5 text-sm font-bold text-lagoon-ink hover:underline">
+                <Link href={applyHref} className={`${textLink} mt-5 gap-1.5 text-sm font-bold text-lagoon-ink hover:underline`}>
                   <Sparkles size={15} aria-hidden="true" /> {J.aiDraft}
                 </Link>
               )}
@@ -262,8 +264,8 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
         <StickyApplyBar anchorId="apply-anchor">
           <CompanyLogo name={l.company} size={40} />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-bold text-heading">{l.company}</p>
-            <p className="truncate text-sm text-foreground sm:text-base">{l.title}</p>
+            <p className="text-sm font-bold wrap-anywhere text-heading">{l.company}</p>
+            <p className="text-sm wrap-anywhere text-foreground sm:text-base">{l.title}</p>
           </div>
           <BarLink href={applyHref}>{J.apply}</BarLink>
         </StickyApplyBar>

@@ -53,9 +53,9 @@ function Chapter({ chapter, copy, lang }: { chapter: PathChapterView; copy: Copy
         )}
         {chapter.progress.total === 0 && <p className="text-sm text-muted">{copy.noLessons}</p>}
         {chapter.steps.length > 0 && (
-          <ol role="list" className="space-y-4">
+          <ol role="list" className="max-sm:divide-y max-sm:divide-border sm:space-y-4">
             {chapter.steps.map((step) => (
-              <li key={step.id} className="rounded-xl border border-border p-3 sm:p-4">
+              <li key={step.id} className="px-1 py-3 sm:rounded-xl sm:border sm:border-border sm:p-4">
                 <h3 className="flex items-baseline gap-2 text-base font-bold">
                   {step.done && (
                     <>
@@ -83,7 +83,7 @@ function Chapter({ chapter, copy, lang }: { chapter: PathChapterView; copy: Copy
   );
 }
 
-const lessonRow = "flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2 text-sm";
+const lessonRow = "flex min-h-11 items-center gap-2 rounded-lg px-2 py-2 text-sm sm:gap-2.5 sm:px-3";
 
 function Lesson({ lesson, copy }: { lesson: PathLessonView; copy: Copy }) {
   if (lesson.status === "locked") {

@@ -26,11 +26,11 @@ export function NotificationBell({ items, unread, labels }: { items: Notificatio
         popoverTarget={id}
         aria-label={labels.aria}
         title={labels.title}
-        className="relative flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading md:size-9"
+        className="relative flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading"
       >
         <Bell size={19} aria-hidden="true" />
         {count > 0 && (
-          <span className="absolute right-0.5 top-0.5 flex min-w-4.5 items-center justify-center rounded-full bg-brand px-1 text-[0.65rem] font-bold leading-4 text-brand-fg ring-2 ring-surface" aria-hidden="true">
+          <span className="absolute right-0.5 top-0.5 flex min-w-4.5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold leading-4 text-brand-fg ring-2 ring-surface" aria-hidden="true">
             {count > 9 ? "9+" : count}
           </span>
         )}
@@ -49,7 +49,7 @@ export function NotificationBell({ items, unread, labels }: { items: Notificatio
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.hidePopover();
         }}
-        className="menu-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift"
+        className="menu-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:top-18"
       >
         <p className="px-3 pb-1 pt-2 font-heading text-sm font-bold">{labels.title}</p>
         {items.length === 0 ? (

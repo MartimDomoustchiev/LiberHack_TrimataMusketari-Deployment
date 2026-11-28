@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
-import { Tag } from "@/components/ui";
+import { Tag, textLink } from "@/components/ui";
 import { formatDay } from "@/lib/dates";
 import { cardsBg, cardsEn } from "@/lib/i18n/career/cards";
 import type { JobsLabels } from "@/lib/i18n/career/jobs";
@@ -32,14 +32,14 @@ export function JobCard({ card, labels, locale }: { card: JobCardData; labels: J
   const original = safeHttpsUrl(card.originalUrl);
   return (
     <li className="rounded-2xl border border-border bg-surface p-4 shadow-card transition hover:border-heading/30 sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_12rem]">
           <p className="flex flex-wrap items-center gap-2">
             <Tag>{card.siteName}</Tag>
             {posted && <span className="text-xs text-muted">{fill(labels.cardPosted, { date: formatDay(locale, posted) })}</span>}
           </p>
           <h3 className="mt-2 break-words font-heading text-lg font-bold leading-snug text-heading">
-            <Link href={card.href} prefetch={false} className="underline-offset-4 hover:underline focus-visible:underline">
+            <Link href={card.href} prefetch={false} className={`${textLink} underline-offset-4 hover:underline focus-visible:underline`}>
               {card.title}
             </Link>
           </h3>
@@ -55,10 +55,10 @@ export function JobCard({ card, labels, locale }: { card: JobCardData; labels: J
             target="_blank"
             rel="noopener noreferrer"
             aria-label={fill(labels.cardOriginalAria, { site: card.siteName })}
-            className="inline-flex min-h-8 items-center gap-1.5 text-sm font-bold text-heading underline-offset-4 hover:underline focus-visible:underline"
+            className={`${textLink} gap-1.5 text-sm font-bold text-heading underline-offset-4 hover:underline focus-visible:underline`}
           >
             {labels.cardOriginal}
-            <ExternalLink size={14} aria-hidden="true" />
+            <ExternalLink size={14} className="shrink-0" aria-hidden="true" />
           </a>
         </p>
       )}

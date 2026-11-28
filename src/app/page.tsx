@@ -11,7 +11,7 @@ import {
   Target,
   Users,
 } from "lucide-react";
-import { Avatar, btnLg, chip, type IconType } from "@/components/ui";
+import { Avatar, btnLg, chip, textLink, type IconType } from "@/components/ui";
 import { CompanyLogo, ListingTile } from "@/components/listing-ui";
 import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
@@ -209,7 +209,7 @@ export default async function Home() {
             <Link href="/internships" className={btnLg}>
               {L.ctaStart} <ArrowRight size={18} aria-hidden="true" />
             </Link>
-            <Link href="#how" className="inline-flex items-center gap-2 text-lg font-bold text-heading hover:text-brand">
+            <Link href="#how" className={`${textLink} gap-2 text-lg font-bold text-heading hover:text-brand`}>
               {L.ctaHow} <ArrowRight size={18} aria-hidden="true" />
             </Link>
           </div>
@@ -232,11 +232,11 @@ export default async function Home() {
           <h2 id="latest" className="text-3xl font-bold sm:text-5xl">
             {L.postedTitleA} <span className="text-accent-text">{L.postedTitleB}</span>
           </h2>
-          <Link href="/internships" className="inline-flex items-center gap-1.5 font-bold text-brand hover:underline">
+          <Link href="/internships" className={`${textLink} gap-1.5 font-bold text-brand hover:underline`}>
             {L.browseAll} <ArrowRight size={16} aria-hidden="true" />
           </Link>
         </div>
-        <nav aria-label={L.browseByField} className="scroll-row -mx-4 mt-6 flex gap-2 px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+        <nav aria-label={L.browseByField} className="mt-6 flex gap-2 pb-1 max-sm:scroll-row max-sm:-mx-4 max-sm:scroll-px-4 max-sm:px-4 max-sm:pt-1 sm:flex-wrap">
           <Link href="/internships" prefetch={false} className={chip(true)}>{L.all}</Link>
           {TOP_CATEGORIES.map((c) => (
             <Link key={c} href={`/internships?category=${c}`} prefetch={false} className={chip()}>
@@ -245,9 +245,9 @@ export default async function Home() {
           ))}
         </nav>
         {listings.length > 0 ? (
-          <ul className="scroll-row -mx-4 mt-6 flex gap-4 px-4 pb-2 sm:-mx-6 sm:px-6">
+          <ul className="mt-6 gap-4 max-lg:scroll-row max-lg:-mx-4 max-lg:flex max-lg:scroll-px-4 max-lg:px-4 max-lg:pb-2 sm:max-lg:-mx-6 sm:max-lg:scroll-px-6 sm:max-lg:px-6 lg:grid lg:grid-cols-3 xl:grid-cols-4">
             {listings.map((l) => (
-              <li key={l.id} className="flex">
+              <li key={l.id} className="flex max-lg:shrink-0 lg:min-w-0">
                 <ListingTile l={l} t={t} />
               </li>
             ))}
@@ -255,7 +255,7 @@ export default async function Home() {
         ) : (
           <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-dashed border-border bg-surface p-6">
             <p className="text-muted">{L.noListings}</p>
-            <Link href="/employers" className="font-bold text-brand hover:underline">{L.employersCta} →</Link>
+            <Link href="/employers" className={`${textLink} font-bold text-brand hover:underline`}>{L.employersCta} →</Link>
           </div>
         )}
       </section>
@@ -315,7 +315,7 @@ export default async function Home() {
               {J.categories[c]}
             </Link>
           ))}
-          <Link href="/internships" className="text-sm font-bold text-heading hover:text-brand">{L.allFields} →</Link>
+          <Link href="/internships" className={`${textLink} text-sm font-bold text-heading hover:text-brand`}>{L.allFields} →</Link>
         </div>
       </section>
 

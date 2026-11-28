@@ -35,6 +35,7 @@ import {
   btnGhost,
   input,
   label,
+  textLink,
 } from "@/components/ui";
 import {
   OPEN_TO_OPTIONS,
@@ -233,7 +234,7 @@ export default async function DiscoverPage({
                   <a
                     key={sug}
                     href={`/discover?q=${encodeURIComponent(sug)}`}
-                    className="rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-bold text-heading transition hover:border-brand hover:text-brand"
+                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-bold text-heading transition hover:border-brand hover:text-brand"
                   >
                     {sug}
                   </a>
@@ -247,7 +248,7 @@ export default async function DiscoverPage({
               city || (isEmployer && (level || openTo || endorsedOnly)),
             )}
           >
-            <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-full border border-border bg-surface-2 px-3.5 py-2 text-sm font-bold text-heading">
+            <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-full border border-border bg-surface-2 px-3.5 py-2 text-sm font-bold text-heading">
               <SlidersHorizontal size={15} aria-hidden="true" /> {D.filters}
               <ChevronDown
                 size={15}
@@ -310,7 +311,7 @@ export default async function DiscoverPage({
               </div>
               {isEmployer &&
                 (premium ? (
-                  <label className="flex w-fit cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
+                  <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft">
                     <input
                       type="checkbox"
                       name="endorsed"
@@ -323,11 +324,11 @@ export default async function DiscoverPage({
                 ) : (
                   <a
                     href="/pricing"
-                    className="flex w-fit items-center gap-2 rounded-full border border-dashed border-border px-3 py-1.5 text-sm font-semibold text-muted hover:text-heading"
+                    className="flex min-h-11 w-fit flex-wrap items-center gap-x-2 gap-y-1 rounded-full border border-dashed border-border px-3 py-1.5 text-sm font-semibold text-muted hover:text-heading"
                   >
                     <Lock size={14} aria-hidden="true" />{" "}
                     {t.billing.endorsedOnly}
-                    <span className="rounded-full bg-sun-soft px-2 py-0.5 text-[10px] font-bold text-sun-ink">
+                    <span className="rounded-full bg-sun-soft px-2 py-0.5 text-xs font-bold text-sun-ink">
                       {t.billing.premiumOnly}
                     </span>
                   </a>
@@ -349,7 +350,7 @@ export default async function DiscoverPage({
           {limitHit && (
             <a
               href="/pricing"
-              className="inline-flex items-center gap-1 font-bold text-brand"
+              className={`${textLink} gap-1 font-bold text-brand`}
             >
               <Crown size={14} aria-hidden="true" /> {t.billing.seePlans}
             </a>

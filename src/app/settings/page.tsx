@@ -13,7 +13,7 @@ import { InlineEditor } from "@/components/inline-editor";
 import { PasswordInput } from "@/components/password-input";
 import { AvatarEditor } from "@/components/avatar-editor";
 import { DiscoverableSwitch } from "@/components/discoverable-switch";
-import { Card, PageHeader, btnGhost, chip, hint, input, label } from "@/components/ui";
+import { Card, PageHeader, btnGhost, chip, hint, input, label, textLink } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
 import { OPEN_TO_OPTIONS } from "@/lib/types";
 import { requireOnboarded } from "@/lib/session";
@@ -42,7 +42,7 @@ function BubbleRow({ label: text, value, change }: { label: string; value?: stri
         ) : (
           <>
             <span className="block text-xs font-semibold text-muted">{text}</span>
-            <span className="block truncate font-bold text-heading">{value}</span>
+            <span className="block font-bold wrap-anywhere text-heading">{value}</span>
           </>
         )}
       </span>
@@ -336,7 +336,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
           <div>
             <label htmlFor="current_password" className={label}>{S.passwordCurrent}</label>
             <PasswordInput id="current_password" name="current_password" autoComplete="current-password" showLabel={t.common.showPassword} />
-            <Link href="/forgot-password" className="mt-1 inline-block text-xs font-bold text-brand">
+            <Link href="/forgot-password" className={`${textLink} text-xs font-bold text-brand hover:underline`}>
               {S.forgotCurrent}
             </Link>
           </div>

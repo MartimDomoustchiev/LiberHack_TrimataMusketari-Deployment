@@ -12,8 +12,8 @@ import type { Dict } from "@/lib/i18n/dictionaries";
 
 const menuLink = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-bold text-heading hover:bg-surface-2";
 const pillOutline =
-  "inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-4 text-sm font-semibold text-heading transition hover:border-heading/40";
-const pillSolid = "inline-flex min-h-9 items-center rounded-full bg-brand px-4 text-sm font-bold text-brand-fg transition hover:brightness-110";
+  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-border bg-surface px-3 text-sm font-semibold text-heading transition hover:border-heading/40 lg:px-4";
+const pillSolid = "inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-brand px-3 text-sm font-bold text-brand-fg transition hover:brightness-110 lg:px-4";
 
 function links(t: Dict): Record<"youth" | "experienced" | "employer", NavItem[]> {
   return {
@@ -55,7 +55,7 @@ function publicLinks(t: Dict): NavItem[] {
 /** Shown while the bell's data loads, so the header does not jump. */
 function BellPlaceholder() {
   return (
-    <span className="flex size-11 items-center justify-center text-muted md:size-9" aria-hidden="true">
+    <span className="flex size-11 items-center justify-center text-muted" aria-hidden="true">
       <Bell size={19} />
     </span>
   );
@@ -88,54 +88,57 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
 
   return (
     <header className="no-print sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur-lg">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6 md:h-[4.5rem] md:gap-3" aria-label={t.nav.top}>
-        <Link href={user ? "/dashboard" : "/"} className="flex shrink-0 items-center gap-2 font-heading text-xl font-bold text-heading">
+      <nav
+        className={`mx-auto flex h-16 max-w-(--nav-max-width) items-center gap-2 px-4 [--nav-max-width:var(--container-6xl)] sm:px-6 md:h-[4.5rem] lg:gap-3 ${
+          user ? "xl:[--nav-max-width:var(--container-7xl)]" : ""
+        }`}
+        aria-label={t.nav.top}
+      >
+        <Link href={user ? "/dashboard" : "/"} className="flex min-h-11 shrink-0 items-center gap-2 font-heading text-xl font-bold text-heading">
           <LogoMark />
           <span>
             One<span className="text-accent">ForAll</span>
           </span>
         </Link>
-        {user ? <NavLinks items={items} compact={showV3} /> : <PublicLinks items={pub} />}
-        <div className="ml-auto hidden items-center gap-2 md:flex">
-          {user ? (
-            <>
-              {profile?.onboarded && (
-                <>
-                  <Suspense fallback={<BellPlaceholder />}>
-                    <Notifications />
-                  </Suspense>
-                  <Link
-                    href="/settings"
-                    className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
-                  >
-                    <Avatar name={profile.full_name || "Me"} size={30} src={avatarUrl(profile.avatar_path)} />
-                    <Settings size={15} aria-hidden="true" />
-                    <span className="sr-only">{t.common.settings}</span>
-                  </Link>
-                </>
-              )}
-              <form action={signOut}>
-                <button
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-danger"
-                  aria-label={t.common.signOut}
-                  title={t.common.signOut}
+        {user ? <NavLinks items={items} moreLabel={t.nav.more} /> : <PublicLinks items={pub} />}
+        {user ? (
+          <div className="ml-auto hidden shrink-0 items-center gap-2 lg:flex">
+            {profile?.onboarded && (
+              <>
+                <Suspense fallback={<BellPlaceholder />}>
+                  <Notifications />
+                </Suspense>
+                <Link
+                  href="/settings"
+                  className="flex min-h-11 items-center gap-2 rounded-full py-1 pl-1 pr-2 text-sm font-bold text-muted transition hover:bg-surface-2 hover:text-heading"
                 >
-                  <LogOut size={18} aria-hidden="true" />
-                </button>
-              </form>
-            </>
-          ) : (
-            <>
-              <Link href="/login" className={pillOutline}>
-                {t.common.signIn}
-              </Link>
-              <Link href="/signup" className={pillSolid}>
-                {t.jobs.nav.signUp}
-              </Link>
-            </>
-          )}
-        </div>
-        <div className="ml-auto flex items-center gap-2 md:hidden">
+                  <Avatar name={profile.full_name || "Me"} size={30} src={avatarUrl(profile.avatar_path)} />
+                  <Settings size={15} aria-hidden="true" />
+                  <span className="sr-only">{t.common.settings}</span>
+                </Link>
+              </>
+            )}
+            <form action={signOut}>
+              <button
+                className="inline-flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-danger"
+                aria-label={t.common.signOut}
+                title={t.common.signOut}
+              >
+                <LogOut size={18} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
+            <Link href="/login" className={pillOutline}>
+              {t.common.signIn}
+            </Link>
+            <Link href="/signup" className={pillSolid}>
+              {t.jobs.nav.signUp}
+            </Link>
+          </div>
+        )}
+        <div className={`ml-auto flex items-center gap-2 ${user ? "lg:hidden" : "md:hidden"}`}>
           {!user && (
             <Link href="/login" className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-bold text-heading hover:text-brand">{t.common.signIn}</Link>
           )}
@@ -144,7 +147,7 @@ export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
               <Notifications />
             </Suspense>
           )}
-          <MobileMenu items={user ? items : pub} label={t.nav.menu}>
+          <MobileMenu items={user ? items : pub} label={t.nav.menu} signedIn={Boolean(user)}>
             {user ? (
               <>
                 {profile?.onboarded && (

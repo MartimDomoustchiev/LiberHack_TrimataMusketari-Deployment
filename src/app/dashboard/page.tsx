@@ -4,7 +4,7 @@ import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, skillMatch, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
 import { requireOnboarded } from "@/lib/session";
-import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input, type Tone } from "@/components/ui";
+import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, input, textLink, type Tone } from "@/components/ui";
 import { needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
@@ -184,8 +184,8 @@ export default async function DashboardPage() {
               <p className="text-sm text-muted">{t.jobs.dashSub}</p>
             </div>
             <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-bold">
-              <Link href="/applications" className="text-heading hover:text-brand">{t.jobs.dashApplications} ({myApplications ?? 0})</Link>
-              <Link href="/internships" className="inline-flex items-center gap-1 text-brand">
+              <Link href="/applications" className={`${textLink} text-heading hover:text-brand`}>{t.jobs.dashApplications} ({myApplications ?? 0})</Link>
+              <Link href="/internships" className={`${textLink} gap-1 text-brand hover:underline`}>
                 {t.common.seeAll} <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </div>
@@ -214,7 +214,7 @@ export default async function DashboardPage() {
       <Card>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold sm:text-xl">{d.recent}</h2>
-          <Link href="/log" className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm font-bold text-brand">
+          <Link href="/log" className={`${textLink} shrink-0 gap-1 whitespace-nowrap text-sm font-bold text-brand hover:underline`}>
             {t.common.seeAll} <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>

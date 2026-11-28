@@ -50,12 +50,12 @@ export default async function MessagesPage() {
             const m = latest.get(id)!;
             return (
               <li key={id}>
-                <Link href={`/messages/${id}`}>
+                <Link href={`/messages/${id}`} className="block rounded-2xl">
                   <Card className="flex items-center gap-4 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-lift">
                     <Avatar name={nameOf(id)} size={48} />
                     <div className="min-w-0 flex-1">
-                      <div className="flex justify-between gap-3">
-                        <p className="font-bold text-heading">{nameOf(id)}</p>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                        <p className="min-w-0 font-bold wrap-anywhere text-heading">{nameOf(id)}</p>
                         <p className="shrink-0 text-xs text-muted">{formatDate(t, m.created_at)}</p>
                       </div>
                       <p className="mt-0.5 truncate text-sm text-muted">

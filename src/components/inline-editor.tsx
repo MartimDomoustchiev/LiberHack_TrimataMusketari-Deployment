@@ -65,7 +65,7 @@ export function InlineEditor({
           }
         }}
       >
-        <summary className={summaryClassName} aria-label={summaryLabel} title={summaryLabel}>
+        <summary className={`min-h-11 lg:min-h-10 ${summaryClassName}`} aria-label={summaryLabel} title={summaryLabel}>
           {summary}
         </summary>
         <ActionForm

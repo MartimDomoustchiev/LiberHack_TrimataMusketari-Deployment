@@ -15,7 +15,7 @@ function ConfirmButton({ label, block }: { label: string; block?: boolean }) {
       className={
         block
           ? "inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface ring-4 ring-danger/30 disabled:opacity-60"
-          : "inline-flex h-10 items-center rounded-full bg-danger px-3 text-xs font-bold text-white disabled:opacity-60 sm:h-9"
+          : "inline-flex min-h-11 items-center rounded-full bg-danger px-3 text-xs font-bold text-white disabled:opacity-60 lg:min-h-10"
       }
     >
       {label}
@@ -60,7 +60,7 @@ export function ConfirmDelete({
           className={
             block
               ? "inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface transition hover:brightness-110 active:scale-[.98]"
-              : "inline-flex h-10 items-center rounded-full border border-border px-3.5 text-xs font-bold text-muted transition hover:border-danger hover:text-danger sm:h-9"
+              : "inline-flex min-h-11 items-center rounded-full border border-border px-3.5 text-xs font-bold text-muted transition hover:border-danger hover:text-danger lg:min-h-10"
           }
         >
           {text}

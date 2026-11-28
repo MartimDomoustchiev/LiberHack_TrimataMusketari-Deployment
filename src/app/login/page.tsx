@@ -3,7 +3,7 @@ import { ActionForm } from "@/components/action-form";
 import { signIn } from "@/app/actions/auth";
 import { AuthShell } from "@/components/auth-shell";
 import { PasswordInput } from "@/components/password-input";
-import { input, label } from "@/components/ui";
+import { input, label, textLink } from "@/components/ui";
 import { getT } from "@/lib/i18n/server";
 import { safeNext } from "@/lib/safe-next";
 
@@ -28,9 +28,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           <input id="email" name="email" type="email" autoComplete="email" required className={input} />
         </div>
         <div>
-          <div className="flex items-baseline justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3">
             <label htmlFor="password" className={label}>{t.common.password}</label>
-            <Link href="/forgot-password" className="text-xs font-bold text-brand">
+            <Link href="/forgot-password" className={`${textLink} text-xs font-bold text-brand hover:underline`}>
               {t.auth.forgot}
             </Link>
           </div>

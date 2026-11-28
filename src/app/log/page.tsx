@@ -5,7 +5,7 @@ import { InlineEditor } from "@/components/inline-editor";
 import { todayInSofia } from "@/lib/dates";
 import { addAchievement, deleteAchievement, updateAchievement } from "@/app/actions/achievements";
 import { Award, ExternalLink, NotebookPen, Pencil, Sparkles } from "lucide-react";
-import { Card, EmptyState, IconTile, PageHeader, Tag, input, label, hint, type Tone } from "@/components/ui";
+import { Card, EmptyState, IconTile, PageHeader, Tag, input, label, hint, textLink, type Tone } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
 import { formatDate, getT } from "@/lib/i18n/server";
 
@@ -99,7 +99,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                   {a.description && <p className="mt-2 text-sm">{a.description}</p>}
                   {a.skills.length > 0 && <div className="mt-2 flex flex-wrap gap-1">{a.skills.map((s) => <Tag key={s}>{s}</Tag>)}</div>}
                   {a.proof_url && (
-                    <a href={a.proof_url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-brand">
+                    <a href={a.proof_url} target="_blank" rel="noopener noreferrer" className={`${textLink} mt-3 gap-1.5 text-sm font-bold text-brand hover:underline`}>
                       <ExternalLink size={14} aria-hidden="true" /> {L.viewProof}
                     </a>
                   )}

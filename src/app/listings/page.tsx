@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ClipboardList, Crown, ExternalLink, Pencil, Plus, ShieldAlert, Users } from "lucide-react";
-import { CompanyLogo, listingMeta } from "@/components/listing-ui";
+import { CompanyLogo, listingAction, listingMeta } from "@/components/listing-ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
 import { SubmitButton } from "@/components/action-form";
-import { EmptyState, PageHeader, btn } from "@/components/ui";
+import { EmptyState, PageHeader, btn, textLink } from "@/components/ui";
 import { deleteListing, setListingStatus } from "@/app/actions/listings";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
@@ -20,7 +20,6 @@ export async function generateMetadata() {
 
 type Row = Listing & { applications: { status: string }[] };
 
-const small = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-heading transition hover:border-heading/40";
 
 export default async function ListingsPage({ searchParams }: PageProps<"/listings">) {
   const [sp, { t }, { supabase, user, profile }] = await Promise.all([searchParams, getT(), requireOnboarded()]);
@@ -70,7 +69,7 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
       {verified && !premium && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-4 py-3">
           <p className="text-sm text-foreground">{atLimit ? J.formErr.limit : J.freeLimit(liveCount)}</p>
-          <Link href="/pricing" className="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+          <Link href="/pricing" className={`${textLink} gap-1.5 text-sm font-bold text-brand hover:underline`}>
             <Crown size={16} aria-hidden="true" /> {J.goPremium}
           </Link>
         </div>
@@ -100,7 +99,7 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
                       {J.kindOne[l.kind]} · {listingMeta(l, t, false)} · {formatDay(t.locale, l.created_at)}
                     </p>
                     <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-                      <Link href={`/listings/${l.id}`} className="inline-flex items-center gap-1.5 font-bold text-heading hover:text-brand">
+                      <Link href={`/listings/${l.id}`} className={`${textLink} relative gap-1.5 font-bold text-heading hover:text-brand`}>
                         <Users size={16} aria-hidden="true" /> {J.applicantsCount(total)}
                       </Link>
                       {fresh > 0 && <span className="rounded-full bg-flame-soft px-2 py-0.5 text-xs font-bold text-flame-ink">{J.newCount(fresh)}</span>}
@@ -108,10 +107,10 @@ export default async function ListingsPage({ searchParams }: PageProps<"/listing
                   </div>
                 </div>
                 <div className="relative z-10 mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-                  <Link href={`/listings/${l.id}/edit`} className={small}><Pencil size={14} aria-hidden="true" /> {t.common.edit}</Link>
-                  {live && <Link href={`/internships/${l.id}`} className={small}><ExternalLink size={14} aria-hidden="true" /> {J.viewOnBoard}</Link>}
+                  <Link href={`/listings/${l.id}/edit`} className={listingAction}><Pencil size={14} aria-hidden="true" /> {t.common.edit}</Link>
+                  {live && <Link href={`/internships/${l.id}`} className={listingAction}><ExternalLink size={14} aria-hidden="true" /> {J.viewOnBoard}</Link>}
                   <form action={setListingStatus.bind(null, l.id, live ? "closed" : "open")}>
-                    <SubmitButton className={small}>{live ? J.close : J.reopen}</SubmitButton>
+                    <SubmitButton className={listingAction}>{live ? J.close : J.reopen}</SubmitButton>
                   </form>
                   {l.applications.length === 0 && (
                     <span className="ml-auto">

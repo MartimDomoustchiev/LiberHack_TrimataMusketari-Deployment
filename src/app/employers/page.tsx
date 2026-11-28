@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, ClipboardList, MessageCircle, Search, ShieldCheck, TrendingUp } from "lucide-react";
-import { btnLg, type IconType } from "@/components/ui";
+import { btnLg, textLink, type IconType } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 
@@ -28,7 +28,7 @@ export default async function EmployersPage() {
           <Link href={isEmployer ? "/listings/new" : "/signup?role=employer"} className={btnLg}>
             {isEmployer ? E.cardCtaSignedIn : E.cardCta} <ArrowRight size={18} aria-hidden="true" />
           </Link>
-          <Link href="/pricing" className="font-bold text-brand hover:underline">{E.seePlans} →</Link>
+          <Link href="/pricing" className={`${textLink} font-bold text-brand hover:underline`}>{E.seePlans} →</Link>
         </div>
       </section>
 

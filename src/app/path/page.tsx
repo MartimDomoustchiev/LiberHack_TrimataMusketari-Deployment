@@ -100,9 +100,9 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
       )}
 
       {toTranslate > 0 && (
-        <div role="region" aria-label={P.translate.banner} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-lavender px-4 py-3">
-          <p className="min-w-0 flex-1 text-sm font-semibold text-lagoon-ink">{P.translate.banner}</p>
-          <div className="flex items-center gap-2">
+        <div role="region" aria-label={P.translate.banner} className="flex flex-col gap-3 rounded-2xl bg-lavender px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="min-w-0 text-sm font-semibold text-lagoon-ink sm:flex-1">{P.translate.banner}</p>
+          <div className="flex flex-wrap items-center gap-2">
             <ActionForm action={translatePathAction} submitLabel={P.translate.button} pendingLabel={P.translate.translating} className="">
               <span className="sr-only">{P.translate.banner}</span>
             </ActionForm>
