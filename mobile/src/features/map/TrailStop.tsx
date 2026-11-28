@@ -7,6 +7,8 @@ import { Medallion } from '@/components/Medallion';
 import { QuizIcon } from '@/features/quiz/icons';
 import type { Theme } from '@/lib/career';
 import { theme } from '@/theme';
+import type { LearnMapLesson, LearnMilestone } from './learn-map';
+import type { LearnMapStrings } from './learn-strings';
 import { stopLayout } from './layout';
 import { milestoneIcon, type MapLesson } from './model';
 import type { MapStrings } from './strings';
@@ -33,29 +35,40 @@ function Pulse({ motion }: { motion: boolean }) {
   }]} />;
 }
 
-export const TrailStop = memo(function TrailStop({ lesson, index, stepId, stepTitle, stepDone, active, selected,
-  x, width, height, career, s, motion, onSelect }: {
-  lesson?: MapLesson; index: number; stepId: string; stepTitle: string; stepDone: boolean; active: boolean;
+export const TrailStop = memo(function TrailStop({ lesson, milestone, index, count, stepId, stepTitle, stepDone, active, selected,
+  x, width, height, career, s, learnS, motion, onSelect }: {
+  lesson?: MapLesson | LearnMapLesson; milestone?: LearnMilestone; index: number; count: number;
+  stepId: string; stepTitle: string; stepDone: boolean; active: boolean;
   selected: boolean; x: number; width: number; height: number; career: Theme; s: MapStrings; motion: boolean;
+  learnS: LearnMapStrings;
   onSelect: (stepId: string, index: number) => void;
 }) {
   const done = lesson?.state === 'done';
   const open = lesson?.state === 'open';
   const soon = lesson?.state === 'soon';
-  const { size, center, hitWidth, captionWidth, captionLeft } = stopLayout(width, x, height, !lesson, active);
-  const focus = lesson ? s.focuses[index] : s.milestone;
-  const badge = lesson ? s.begin : s.openMilestone;
+  const learnLesson = lesson && 'title' in lesson ? lesson : undefined;
+  const milestoneDone = milestone?.state === 'passed' || milestone?.state === 'done';
+  const { size, center, hitWidth, captionWidth, captionLeft } = stopLayout(width, x, height, index === count, active);
+  const focus = learnLesson?.title ?? (lesson ? s.focuses[index]
+    : milestone?.kind === 'interview' ? learnS.interview
+    : milestone ? milestoneDone ? learnS.stepComplete : learnS.stepMilestone : s.milestone);
+  const badge = learnLesson ? learnLesson.read ? learnS.continue : learnS.start : lesson ? s.begin : s.openMilestone;
+  const milestoneState = milestone?.kind === 'interview'
+    ? milestoneDone ? learnS.interviewPassed : milestone.state === 'ready' ? learnS.interviewReady : learnS.interviewLocked
+    : milestoneDone ? '' : s.state.locked;
   const label = lesson
     ? [s.lesson(lesson.number), focus, s.state[lesson.state], done && s.starsLabel(lesson.stars)].filter(Boolean).join(', ')
-    : `${s.milestone}. ${stepTitle}`;
+    : milestone ? [focus, stepTitle, milestoneState].filter(Boolean).join('. ') : `${s.milestone}. ${stepTitle}`;
   const warm = done || active;
-  const captionColor = warm || open ? theme.ink : theme.text;
+  const captionColor = milestoneDone ? theme.goldInk : warm || open || milestone?.state === 'ready' ? theme.ink : theme.text;
+  const metal = (milestone ? milestoneDone : stepDone) ? 'gold' : 'silver';
   return <View pointerEvents="box-none" style={{ height, justifyContent: 'center' }}>
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[ui.caption, { left: captionLeft, width: captionWidth, top: 16, bottom: 0 }]}>
       {active && <Mascot theme={career} size={Math.min(70, captionWidth)} standing />}
       {!active && lesson && <Text style={ui.captionNo}>{soon ? s.state.soon : s.lesson(lesson.number)}</Text>}
-      <Text style={[styles.bold, ui.captionText, { color: captionColor }]}>{focus}</Text>
+      <Text numberOfLines={learnLesson ? active ? 2 : 3 : undefined}
+        style={[styles.bold, ui.captionText, { color: captionColor }]}>{focus}</Text>
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: selected }}
       onPress={() => onSelect(stepId, index)} style={({ pressed }) => [ui.hit, {
@@ -73,7 +86,8 @@ export const TrailStop = memo(function TrailStop({ lesson, index, stepId, stepTi
               color={warm ? theme.card : theme.brand} filled={!done} strokeWidth={done ? 3 : 1.6} />
               : <Ionicons name={soon ? 'clock' : 'lock-closed'} size={23} color={theme.muted} />}
           </View>
-        </LinearGradient> : <Medallion icon={milestoneIcon(stepTitle)} metal={stepDone ? 'gold' : 'silver'} size={size} />}
+        </LinearGradient> : <Medallion size={size} metal={metal}
+          icon={milestoneDone ? 'checkmark' : milestone?.kind === 'interview' ? 'people' : milestoneIcon(stepTitle)} />}
       </View>
       {active && <View style={[ui.bubbleAnchor, { bottom: size + 4 }]}>
         <View style={ui.bubble}><Text style={ui.bubbleText}>{badge}</Text></View><View style={ui.pointer} />

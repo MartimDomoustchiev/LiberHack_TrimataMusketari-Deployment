@@ -6,6 +6,8 @@ import { QuizIcon } from '@/features/quiz/icons';
 import { XP_PER_CORRECT } from '@/features/quiz/rules';
 import { useApp } from '@/lib/app-context';
 import { theme } from '@/theme';
+import type { LearnWorld } from './learn-map';
+import type { LearnMapStrings } from './learn-strings';
 import type { World } from './model';
 import type { MapStrings } from './strings';
 import { Stars } from './TrailStop';
@@ -66,6 +68,52 @@ export function LessonDetails({ world, index, ...anchor }: Anchor & { world: Wor
   </Callout>;
 }
 
+export function LearnStopDetails({ world, index, learnS, ...anchor }: Anchor & {
+  world: LearnWorld; index: number; learnS: LearnMapStrings;
+}) {
+  const lesson = world.lessons[index];
+  const { chapter, step, milestone } = world;
+  const context = `${chapter.title} › ${step.title}`;
+  if (lesson) {
+    const locked = lesson.state === 'locked';
+    const done = lesson.state === 'done';
+    return <Callout {...anchor} title={lesson.title}>
+      <Text style={styles.muted}>{context}</Text>
+      {done && <View accessible style={detail.score}
+        accessibilityLabel={[anchor.s.starsLabel(lesson.stars), lesson.perfect && learnS.perfect].filter(Boolean).join(' ')}>
+        <Stars count={lesson.stars} />
+        {lesson.perfect && <Text style={detail.gold}>{learnS.perfect}</Text>}
+      </View>}
+      {locked
+        ? <Text style={styles.text}>{lesson.prerequisiteTitle
+          ? learnS.lockedLesson(lesson.prerequisiteTitle) : learnS.lockedPath}</Text>
+        : <Action label={done ? learnS.replay : lesson.read ? learnS.continue : learnS.start} onPress={() => {
+          anchor.onClose();
+          router.push(`/learn/${lesson.id}`);
+        }} />}
+    </Callout>;
+  }
+
+  if (milestone.kind === 'step') {
+    const done = milestone.state === 'done';
+    return <Callout {...anchor} title={done ? learnS.stepComplete : learnS.stepMilestone}>
+      <Text style={done ? detail.gold : styles.muted}>{context}</Text>
+      {!done && <Text style={styles.text}>{world.lessons.length ? learnS.stepPending : learnS.stepEmpty}</Text>}
+    </Callout>;
+  }
+  return <Callout {...anchor} title={learnS.interview}>
+    <Text style={styles.muted}>{chapter.title}</Text>
+    <Text accessibilityLiveRegion="polite" style={milestone.state === 'passed' ? detail.gold : styles.text}>
+      {milestone.state === 'passed' ? learnS.interviewPassed
+        : milestone.state === 'ready' ? learnS.interviewReady : learnS.interviewLocked}
+    </Text>
+    <Action label={learnS.openInterview} secondary={milestone.state !== 'ready'} onPress={() => {
+      anchor.onClose();
+      router.push(`/learn/interview/${chapter.id}`);
+    }} />
+  </Callout>;
+}
+
 // Stay mounted for this stage while its callout is closed, so reopening during a write shares its pending state.
 export function MilestoneDetails({ world, expanded, ...anchor }: Anchor & { world: World; expanded: boolean }) {
   const { t, toggleStep } = useApp();
@@ -111,4 +159,5 @@ const detail = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -6, marginRight: -8 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   score: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
+  gold: { ...styles.bold, color: theme.goldInk },
 });

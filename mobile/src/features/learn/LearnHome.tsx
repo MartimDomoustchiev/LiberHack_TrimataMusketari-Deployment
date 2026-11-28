@@ -5,6 +5,7 @@ import { Action, Card, Mark, ProgressBar, Screen, StatusPill, styles } from '@/c
 import { Ionicons } from '@/components/icons';
 import { NotificationBell } from '@/features/hub/NotificationBell';
 import { InternshipsMapCard } from '@/features/internships/map-card';
+import { LearnStatusPill } from '@/features/map/LearnStatusPill';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
 import { theme } from '@/theme';
@@ -55,19 +56,16 @@ function Chapter({ chapter, s }: { chapter: ChapterItem; s: LearnStrings }) {
   </Card>;
 }
 
-/**
- * The home tab for a user with a v3 learning path (chapters instead of the quiz map): the next lesson to continue with,
- * then every chapter with its lessons. Mirrors the website's /learn and /path. Users with a v2 path keep the Map.
- */
-export default function LearnHome() {
+/** The list view of the v3 path, with the next lesson and every chapter. */
+export default function LearnHome({ tab = true }: { tab?: boolean }) {
   const { data, refresh, refreshing, error, t } = useApp();
   const s = useFeatureStrings(strings);
   const learn = data?.learn;
   const view = useMemo(() => learn ? buildLearnView(learn) : null, [learn]);
   if (!data || !learn || !view) return null;
   const next = view.nextLesson;
-  return <Screen tab refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
-    <StatusPill />
+  return <Screen tab={tab} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
+    {tab ? <StatusPill /> : <LearnStatusPill />}
     <View style={{ ...styles.row, gap: 12 }}>
       <Mark size={32} />
       <View style={{ flex: 1, gap: 1 }}>
