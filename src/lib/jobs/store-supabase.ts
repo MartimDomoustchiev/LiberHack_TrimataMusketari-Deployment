@@ -1,9 +1,11 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ExternalJob } from "@/lib/contracts";
 import type { ExternalSourceId } from "@/lib/jobs/types";
 import { isNotReady } from "@/lib/career/db";
 import { jobToRow, patchToRow, rowToJob, rowToRun, runToRow, uniqueByUrl } from "@/lib/jobs/external";
-import type { Commitment } from "@/lib/jobs/limits";
+import { maxRunsPerDay, USER_LINKS_PER_DAY, USER_SEARCHES_PER_DAY } from "@/lib/jobs/limits";
+import type { ApifyRunKind, Commitment, DailyStarts, LinkStart, RunCommitments } from "@/lib/jobs/limits";
 import { NotReadyError, type JobsStore } from "@/lib/jobs/store";
 import type { ExternalJobRow, NewRun, RunPatch, RunRow } from "@/lib/jobs/types";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,12 +30,89 @@ function check(error: DbError, what: string): void {
 
 const RUNS = "job_search_runs";
 const JOBS = "external_jobs";
+const MISSING_CAP_SCHEMA = new Set(["PGRST202", "42883", "PGRST205", "42P01"]);
+
+type CapResult = { allowed: true; starts: number } | { allowed: false; reason: "limit" | "busy" };
+
+/** Null means the cap migration is unavailable. A failed or malformed reply must never permit a paid run. */
+export async function takeApifyRun(db: SupabaseClient, input: {
+  userId: string;
+  kind: ApifyRunKind;
+  perUserDay: number;
+  runCount?: number;
+  hasCachedResults?: boolean;
+}): Promise<CapResult | null> {
+  const { userId, kind, perUserDay, runCount = 1, hasCachedResults = false } = input;
+  const { data, error } = await db.rpc("take_apify_run", {
+    p_user: userId,
+    p_kind: kind,
+    p_per_user_day: perUserDay,
+    p_global_day: maxRunsPerDay(),
+    p_run_count: runCount,
+    p_has_cached_results: hasCachedResults,
+  });
+  if (error) {
+    if (MISSING_CAP_SCHEMA.has(error.code)) return null;
+    throw new Error(`jobs store takeApifyRun failed (${error.code ?? "unknown"})`);
+  }
+  const result = Array.isArray(data) && data.length === 1 ? data[0] : null;
+  if (result?.allowed === false && result.starts === 0 && (result.reason === "limit" || result.reason === "busy")) {
+    return { allowed: false, reason: result.reason };
+  }
+  if (result?.allowed === true && result.reason === null && Number.isInteger(result.starts)
+      && result.starts >= (hasCachedResults ? 0 : 1) && result.starts <= runCount) {
+    return { allowed: true, starts: result.starts };
+  }
+  throw new Error("jobs store takeApifyRun returned no usable decision");
+}
+
+type JobReservation = { withinLimit: boolean; reservedStarts: ReadonlySet<string> };
+type PendingBatch = {
+  userId: string;
+  kind: "job-search" | "job-link";
+  rows: Promise<RunRow>[];
+  reservation?: Promise<JobReservation | null>;
+};
 
 export function supabaseJobsStore(): JobsStore {
   const db = createAdminClient();
+  // A store belongs to one request. Its two post-insert limit checks share one atomic reservation for the new rows.
+  let pending: PendingBatch | undefined;
+
+  async function reserveBatch(batch: PendingBatch): Promise<JobReservation | null> {
+    const rows = await Promise.all(batch.rows);
+    const newRuns = rows.filter((row) => row.status === "running" && row.apifyRunId === null);
+    const hasCachedResults = rows.some((row) => row.status === "done" || row.apifyRunId !== null);
+    const result = await takeApifyRun(db, {
+      userId: batch.userId,
+      kind: batch.kind,
+      perUserDay: batch.kind === "job-search" ? USER_SEARCHES_PER_DAY : USER_LINKS_PER_DAY,
+      runCount: newRuns.length,
+      hasCachedResults,
+    });
+    if (!result) return null;
+    if (!result.allowed) return { withinLimit: result.reason !== "limit", reservedStarts: new Set() };
+    return { withinLimit: true, reservedStarts: new Set(newRuns.slice(0, result.starts).map((row) => row.id)) };
+  }
+
+  function reserve(batch: PendingBatch): Promise<JobReservation | null> {
+    return batch.reservation ??= reserveBatch(batch);
+  }
+
+  async function insertRun(run: NewRun): Promise<RunRow> {
+    const { data, error } = await db.from(RUNS).insert(runToRow(run)).select("*").single();
+    check(error, "insertRun");
+    const row = rowToRun(data);
+    if (!row) throw new Error("jobs store insertRun returned no usable row");
+    return row;
+  }
 
   return {
-    async searchStartTimes(userId: string, sinceIso: string): Promise<string[]> {
+    async searchStartTimes(userId: string, sinceIso: string): Promise<DailyStarts<string>> {
+      if (pending?.kind === "job-search" && pending.userId === userId) {
+        const result = await reserve(pending);
+        if (result) return Object.assign([], { withinLimit: result.withinLimit });
+      }
       const { data, error } = await db.from(RUNS).select("started_at").eq("user_id", userId).not("keyword", "is", null).gte("started_at", sinceIso).limit(500);
       check(error, "searchStartTimes");
       return (data ?? []).map((r) => r.started_at).filter((v): v is string => typeof v === "string");
@@ -99,7 +178,11 @@ export function supabaseJobsStore(): JobsStore {
       return rowToRun(data?.[0]);
     },
 
-    async runCommitments(sinceIso: string): Promise<Commitment[]> {
+    async runCommitments(sinceIso: string): Promise<RunCommitments> {
+      if (pending) {
+        const result = await reserve(pending);
+        if (result) return { reservedStarts: result.reservedStarts };
+      }
       const { data, error } = await db
         .from(RUNS)
         .select("id, apify_run_id, started_at, status")
@@ -116,7 +199,11 @@ export function supabaseJobsStore(): JobsStore {
       return out;
     },
 
-    async listLinkRunStarts(userId: string, sinceIso: string): Promise<{ id: string; startedAt: string }[]> {
+    async listLinkRunStarts(userId: string, sinceIso: string): Promise<DailyStarts<LinkStart>> {
+      if (pending?.kind === "job-link" && pending.userId === userId) {
+        const result = await reserve(pending);
+        if (result) return Object.assign([], { withinLimit: result.withinLimit });
+      }
       const { data, error } = await db
         .from(RUNS)
         .select("id, started_at")
@@ -135,11 +222,14 @@ export function supabaseJobsStore(): JobsStore {
       check(error, "deleteRuns");
     },
 
-    async insertRun(run: NewRun): Promise<RunRow> {
-      const { data, error } = await db.from(RUNS).insert(runToRow(run)).select("*").single();
-      check(error, "insertRun");
-      const row = rowToRun(data);
-      if (!row) throw new Error("jobs store insertRun returned no usable row");
+    insertRun(run: NewRun): Promise<RunRow> {
+      const row = insertRun(run);
+      if (run.keyword !== null || (run.status === "running" && run.apifyRunId === null)) {
+        const kind = run.keyword !== null ? "job-search" : "job-link";
+        pending ??= { userId: run.userId, kind, rows: [] };
+        // Keep source priority even if the inserts finish in a different order.
+        pending.rows.push(row);
+      }
       return row;
     },
 
@@ -196,9 +286,10 @@ export function supabaseJobsStore(): JobsStore {
       check(error, "setJobProfileId");
     },
 
-    async deleteJobsFetchedBefore(iso: string): Promise<void> {
-      const { error } = await db.from(JOBS).delete().lt("fetched_at", iso);
+    async deleteJobsFetchedBefore(iso: string): Promise<number> {
+      const { count, error } = await db.from(JOBS).delete({ count: "exact" }).lt("fetched_at", iso);
       check(error, "deleteJobsFetchedBefore");
+      return count ?? 0;
     },
   };
 }

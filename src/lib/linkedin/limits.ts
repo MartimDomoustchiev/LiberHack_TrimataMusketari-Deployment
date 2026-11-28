@@ -13,7 +13,7 @@ const SKEW_MS = 5 * 60 * 1000;
 /**
  * Paid scrape attempts per user in a rolling 24 hours. EVERY call of the actor counts, also one that fails, finds
  * nothing or cannot be saved: the saved row alone cannot limit it, because a bad answer leaves no row and could be
- * retried (and paid for) without end. Counted in `ai_usage` under SCRAPE_ROUTE, which needs no migration.
+ * retried (and paid for) without end. Before the Apify cap migration, the fallback counts `ai_usage` under SCRAPE_ROUTE.
  */
 export const SCRAPE_ATTEMPTS_PER_DAY = 3;
 /** The `ai_usage.route` of an attempt (free text, 20 characters at most). */

@@ -1,6 +1,6 @@
 import type { ExternalJob } from "@/lib/contracts";
 import type { ExternalSourceId } from "@/lib/jobs/types";
-import type { Commitment } from "@/lib/jobs/limits";
+import type { DailyStarts, LinkStart, RunCommitments } from "@/lib/jobs/limits";
 import type { ExternalJobRow, NewRun, RunPatch, RunRow } from "@/lib/jobs/types";
 
 /**
@@ -29,8 +29,8 @@ export function rethrowNotReady(error: unknown): void {
  * Every method throws `NotReadyError` for a missing table, and a plain Error for anything else.
  */
 export interface JobsStore {
-  /** `started_at` of the user's keyword-search rows since `sinceIso` (one search = one shared time). */
-  searchStartTimes(userId: string, sinceIso: string): Promise<string[]>;
+  /** Start times for the initial check, or the database's decision after this request inserts its rows. */
+  searchStartTimes(userId: string, sinceIso: string): Promise<DailyStarts<string>>;
   /** How many link runs the user started since `sinceIso` that really used Apify (cached links don't count). */
   countLinkRuns(userId: string, sinceIso: string): Promise<number>;
   /** `apify_run_id` of every row (all users) since `sinceIso`, non-null only. Duplicates are expected (reused runs). */
@@ -45,10 +45,10 @@ export interface JobsStore {
   findDoneLinkRun(url: string, sinceIso: string): Promise<RunRow | null>;
   /** A run of ANY user for this source and keyword that is still running and already has its Apify run id (a second identical search follows it instead of paying again). */
   findRunningRun(source: ExternalSourceId, keyword: string, sinceIso: string): Promise<RunRow | null>;
-  /** Every row (all users) since `sinceIso` that has an Apify run id or is still being started: the global cap's numbers. */
-  runCommitments(sinceIso: string): Promise<Commitment[]>;
-  /** The user's link rows since `sinceIso` that used, or are about to use, an Apify run. */
-  listLinkRunStarts(userId: string, sinceIso: string): Promise<{ id: string; startedAt: string }[]>;
+  /** The paid runs reserved for this request, or the legacy rows used to estimate the remaining budget. */
+  runCommitments(sinceIso: string): Promise<RunCommitments>;
+  /** Paid and pending links for the initial check, or the database's decision after the new row is inserted. */
+  listLinkRunStarts(userId: string, sinceIso: string): Promise<DailyStarts<LinkStart>>;
   /** Deletes the user's OWN rows (used to give back a reservation that turned out to be over a limit). */
   deleteRuns(userId: string, ids: string[]): Promise<void>;
   insertRun(run: NewRun): Promise<RunRow>;
@@ -64,5 +64,5 @@ export interface JobsStore {
   userCanSeeJob(userId: string, jobId: string): Promise<boolean>;
   setJobProfileId(jobId: string, profileId: string): Promise<void>;
   /** Housekeeping: ads older than 30 days are deleted. */
-  deleteJobsFetchedBefore(iso: string): Promise<void>;
+  deleteJobsFetchedBefore(iso: string): Promise<number>;
 }
