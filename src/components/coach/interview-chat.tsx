@@ -4,6 +4,8 @@ import { Send } from "lucide-react";
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { answerInterview, finishInterview, startInterview } from "@/app/actions/interview";
 import { InterviewResultPanel } from "@/components/coach/interview-result";
+import { InterviewDictation, InterviewReadAloud } from "@/components/coach/interview-voice-controls";
+import { useInterviewVoice } from "@/components/coach/use-interview-voice";
 import { btn, Card, input, label } from "@/components/ui";
 import {
   INTERVIEW_ANSWER_LIMIT,
@@ -11,6 +13,7 @@ import {
   type InterviewSession,
   type SavedInterview,
 } from "@/lib/coach/interview";
+import { latestQuestion } from "@/lib/coach/interview-voice";
 import { coachCopy } from "@/lib/i18n/coach";
 import type { Lang } from "@/lib/i18n/dictionaries";
 
@@ -39,6 +42,9 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
   const history = useRef<HTMLOListElement>(null);
   const sessionSize = session?.transcript.length ?? 0;
   const asking = session?.transcript.at(-1)?.role === "interviewer";
+  const voice = useInterviewVoice({
+    lang, question: latestQuestion(session?.transcript), locked: busy, readOnly: preview, value: draft, onChange: setDraft,
+  });
 
   useEffect(() => {
     const list = history.current;
@@ -75,6 +81,7 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!session || !asking || !draft.trim()) return;
+    voice.stop();
     run("answer", () => answerInterview(session.id, draft, session.questionCount));
   }
 
@@ -113,6 +120,7 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
                 );
               })}
             </ol>
+            {asking && <InterviewReadAloud voice={voice} lang={lang} />}
             {asking ? (
               <form onSubmit={submit} className="border-t border-border pt-4">
                 <label htmlFor={answerId} className={label}>{copy.answer}</label>
@@ -126,6 +134,7 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
                   aria-describedby={counterId}
                   rows={3}
                 />
+                <InterviewDictation voice={voice} lang={lang} />
                 <div className="mt-1.5 flex flex-wrap items-center justify-between gap-3">
                   <span id={counterId} className="text-xs text-muted tabular-nums">
                     {draft.length} / {INTERVIEW_ANSWER_LIMIT}
