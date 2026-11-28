@@ -10,6 +10,8 @@ import { salaryText } from "@/lib/jobs/map-helpers";
 import type { ExternalJobRow } from "@/lib/jobs/types";
 
 vi.mock("@/components/career/job-educate-button", () => ({ EducateButton: () => null }));
+// The detail page imports the server action (and so `server-only` modules); a salary test needs neither.
+vi.mock("@/app/actions/career-jobs", () => ({ educateForJob: vi.fn() }));
 
 const AMOUNT = "1 234,50 - 2 500,25 EUR";
 const bg = careerBg.cards.salaryPeriods;

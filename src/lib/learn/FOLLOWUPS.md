@@ -5,7 +5,7 @@ types. MAR-0 (PR #6) was merged while ALE-2 was in progress, so the code now use
 records what was fixed, what is still open, and the live-run findings. Code that depends on an open item points
 here with `FOLLOWUPS.md #<n>`.
 
-Last updated 2026-11-28 (follow-ups pass after ALE-3 to ALE-6 were merged).
+Last updated 2026-11-28 (second follow-ups pass: confirm-replace, pasted jobs, Apify caps).
 
 ## Done
 
@@ -72,15 +72,58 @@ Last updated 2026-11-28 (follow-ups pass after ALE-3 to ALE-6 were merged).
     Regression test in `tests/learn-lesson-content.test.ts`.
 21. ~~**SQL for Martin (052).**~~ **Done:** `finish_v3_exercise()` exists on the hosted DB (checked 2026-11-28), so finishing
     an exercise is atomic in production.
+7. ~~**Real targets and levels.**~~ **Done (checked 2026-11-28 after PR #17).** Denislav's picker passes a real `job_profiles`
+   row with its requirements to `educateMeForJob` → `createPathForTarget`, which reads the user's real `skill_evidence`.
+   Only a typed dream still uses `targetFromDream()` (no requirements).
 
 ## Still open
 
-7. **Real targets and levels (needs Denislav's DEN-3).** `generatePathSkeleton()` takes a `PathTarget` and a `SkillLevels`
-   map. Today the only source is `targetFromDream()` (no requirements, so OpenAlex is searched by the job title only) and
-   an empty map. Pass Denislav's `JobProfile` and `skillLevels()` of the user's `skill_evidence` instead.
 20. **Not yet checked by hand:** signed-in browser QA at 390 px and 1280 px in BG and EN (path, player, tutor, voice in
     Chrome/Safari, no mic in Firefox), and a live run with Claude (item 9) against the hosted DB (its SQL is in).
 23. **Get a free OpenAlex key.** In the live run OpenAlex answered 429 (too many requests) to four paper searches: without
     a key the limit is low. The client now waits and retries once (`retryDelayMs`), but a free key from openalex.org
     (register with a team address) raises the limits a lot. Put it in `.env` and on Vercel as `OPENALEX_API_KEY`.
+
+24. ~~**"Choose this career" and "Educate me" were a dead end for users with a v2 path.**~~ **Fixed.** Both turned every failure of
+    `educateMeForJob` into "not ready", which hid its confirm-before-replacing answer (#16) and real messages such as "AI busy".
+    They now ask "Replace my path?" and resubmit with `replace=1`, and show the learning action's own error. The career is
+    marked chosen only after the path exists, and a failed marker write no longer turns a created path into an error.
+25. ~~**Pasting the same job text twice spent AI twice.**~~ **Fixed.** The saved profile is looked up by `pastedJobKey` first;
+    one with requirements is reused with no moderation, quota or AI call. (Two simultaneous first pastes can still both extract.)
+26. ~~**Salary periods were English-only (`/wk`, `/yr`).**~~ **Fixed** for periods that appear in the saved salary text.
+    Small open piece (Denislav): the mapper in `src/lib/jobs/map-helpers.ts` omits the period for structured monthly salaries,
+    so those still show no "/месец".
+27. ~~**Apify caps were best effort, and LinkedIn had no global cap.**~~ **Fixed, waiting for SQL.** Migration
+    `20261129000070_v3_apify_caps.sql` adds `apify_run_log` and `take_apify_run()`: one transaction under an advisory lock checks
+    the per-user and global rolling 24 h caps and reserves the runs. Job searches, link imports and the LinkedIn import use it
+    and fall back to the old check while the SQL is missing; a failed or malformed reply never permits a paid run.
+28. ~~**Scraped ads were only deleted during a search or link import.**~~ **Route built, waiting for Martin.** `GET /api/jobs/cleanup`
+    deletes ads older than 30 days; it fails closed without `CRON_SECRET`.
+
+### For Martin (from this pass)
+- Run `supabase/migrations/20261129000070_v3_apify_caps.sql` (after 052 and 020) and add it, with its permission checks, to
+  `scripts/rls-test.mjs`.
+- Set `CRON_SECRET` on Vercel and add `{ "crons": [{ "path": "/api/jobs/cleanup", "schedule": "0 3 * * *" }] }` to `vercel.json`
+  (Hobby allows one run per day).
+- Optional: dedicated BG/EN text in `src/lib/i18n/career/linkedin.ts` for "the shared Apify capacity is used up" (today the
+  LinkedIn import reuses its "temporarily unavailable" message).
+
+## Left on purpose (2026-11-28, second follow-ups pass)
+Looked at and not done, so nobody has to rediscover why:
+- **League XP for v3 exercises (Martin, MAR-5).** `weekly_league()` still counts `quiz_attempts.xp` only, so v3 lesson XP
+  (`lesson_attempts.xp`) doesn't appear in the league. The phone app reads that function (`mobile/src/screens/league.tsx`),
+  so its output shape is a contract: add a term to the existing sums, change no columns.
+- **Phone app parity for chapters, v3 lessons and the mentor (Martin, MAR-5, Q5 still open).**
+- **One shared background job search per chosen career (Denislav, DEN-4 phase 3).** The team capped Apify at
+  `APIFY_MAX_RUNS_PER_DAY=8`; one career pick across the four enabled sources would use half of it. Build it only if it
+  reuses runs that are already cached.
+- **Certificate sign-off.** All 19 entries in `src/data/certificates.json` have `verifiedAt`/`verifiedBy` null. That is a
+  person's check of each issuer's page; nobody (and no AI) should fill it in for them.
+- **Actor mappers and the link check in `runs.ts`.** No `APIFY_TOKEN` on a developer laptop, so nothing can be checked
+  against real actor output. One small real run per actor, with a consenting teammate's profile for LinkedIn, comes first.
+- **New columns in `v3_core` tables** (certificate credential URL, a `job_interests` flag): schema decisions for Martin.
+- **Percentages on cards from sites other than dev.bg.** By design: only dev.bg gives a tech stack, and there is no model
+  call per ad. The job page still extracts requirements once per job.
+- **Interviewer voice (Martin, MAR-3).** The `useVoice()` pieces exist in `src/components/learn/voice/`; wiring them into
+  the interview screen is in his files.
 
