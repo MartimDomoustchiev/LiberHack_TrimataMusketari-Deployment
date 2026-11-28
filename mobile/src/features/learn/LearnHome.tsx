@@ -59,8 +59,9 @@ function Chapter({ chapter, s }: { chapter: ChapterItem; s: LearnStrings }) {
 export default function LearnHome() {
   const { data, refresh, refreshing, error, t } = useApp();
   const s = useFeatureStrings(strings);
-  const view = useMemo(() => data?.learn ? buildLearnView(data.learn) : null, [data?.learn]);
-  if (!data?.learn || !view) return null;
+  const learn = data?.learn;
+  const view = useMemo(() => learn ? buildLearnView(learn) : null, [learn]);
+  if (!data || !learn || !view) return null;
   const next = view.nextLesson;
   return <Screen tab refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
     <StatusPill />
@@ -68,7 +69,7 @@ export default function LearnHome() {
       <Mark size={32} />
       <View style={{ flex: 1, gap: 1 }}>
         <Text accessibilityRole="header" style={styles.heading}>{s.title}</Text>
-        <Text style={styles.muted}>{data.learn.path.dream}</Text>
+        <Text style={styles.muted}>{learn.path.dream}</Text>
       </View>
       <NotificationBell />
     </View>
@@ -89,5 +90,6 @@ export default function LearnHome() {
       </View>
     </Card>
     {view.chapters.map(chapter => <Chapter key={chapter.id} chapter={chapter} s={s} />)}
+    <Action secondary label={s.startNewPath} onPress={() => router.push('/learn/new')} />
   </Screen>;
 }

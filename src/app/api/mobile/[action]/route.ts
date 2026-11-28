@@ -22,6 +22,7 @@ import { changeName, completeOnboarding, updateDiscoverable, updateSettings } fr
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
 import { finishLesson, startLesson } from "@/app/actions/quiz";
 import { reviewAttempt } from "@/app/actions/coach";
+import { createLearningPath } from "@/app/actions/learn";
 import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
 import { openLesson } from "@/app/actions/learn-lesson";
 
@@ -47,6 +48,7 @@ const ACTIONS: Record<string, Adapter> = {
   toggleSaved: (form) => toggleSaved(id(form, "listing_id"), str(form, "save", 1) === "1"),
   addSkillsToPath: (form) => addSkillsToPath(id(form, "listing_id"), undefined, form),
 
+  createLearningPath: (form) => createLearningPath(undefined, form),
   regeneratePath: (form) => regeneratePath(undefined, form),
   translatePath: (form) => translatePathAction(undefined, form),
   updateStep: (form) => updateStep(undefined, form),
@@ -88,10 +90,9 @@ const ACTIONS: Record<string, Adapter> = {
 const MAX_EXERCISE_ANSWERS = 1024;
 
 /**
- * Opening a v3 lesson for the first time has the AI write it (up to two minutes, like the website's lesson page, which
- * allows the same). Every other action is quick; a higher ceiling does not slow them down.
+ * Opening a v3 lesson for the first time needs up to 120 seconds. Creating a learning path needs up to 180 seconds.
  */
-export const maxDuration = 120;
+export const maxDuration = 180;
 
 /** Below Vercel's 4.5 MB request limit; the photo action itself allows 2 MB. */
 const MAX_BODY = 4_000_000;
