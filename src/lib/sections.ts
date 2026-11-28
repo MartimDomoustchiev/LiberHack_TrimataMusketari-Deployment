@@ -1,10 +1,11 @@
 /**
- * The five sections of the signed-in menu (2026-11-29): Начало · Моят път · Работа · Съобщения · Профил.
+ * The five sections of the signed-in menu (2026-11-29): Начало · Моят път · Работа · CV · Профил.
+ * There is no messages section: a conversation is about a job post and is opened from it (it belongs to Работа).
  * Every page belongs to one section; a section with several pages shows them as tabs under the header, and phones get
  * the sections as a bottom tab bar. Pure functions, so the rules are unit-tested (tests/sections.test.ts).
  */
 
-export type SectionId = "home" | "path" | "work" | "messages" | "profile";
+export type SectionId = "home" | "path" | "work" | "cv" | "profile";
 export type SectionPage = { href: string; label: string };
 export type NavSection = {
   id: SectionId;
@@ -18,48 +19,45 @@ export type NavSection = {
 };
 
 export type SectionLabels = {
-  home: string; path: string; work: string; messages: string; profile: string;
-  map: string; interview: string; career: string; internships: string; jobs: string; applications: string;
-  company: string; publicProfile: string; cv: string; log: string; settings: string; admin: string;
+  home: string; path: string; work: string; cv: string; profile: string;
+  allJobs: string; company: string; cvBuilder: string; log: string; publicProfile: string; settings: string; admin: string;
 };
 
 export type SectionInput = {
   role: "youth" | "experienced" | "employer";
-  v3: boolean;
   hasCompany: boolean;
   isAdmin: boolean;
   userId: string;
   labels: SectionLabels;
 };
 
-export function buildSections({ role, v3, hasCompany, isAdmin, userId, labels: l }: SectionInput): NavSection[] {
+export function buildSections({ role, hasCompany, isAdmin, userId, labels: l }: SectionInput): NavSection[] {
   const section = (id: SectionId, label: string, pages: SectionPage[], also: string[] = []): NavSection =>
     ({ id, label, href: pages[0].href, pages, also });
+  const home = section("home", l.home, [{ href: "/dashboard", label: l.home }]);
   const profile = section("profile", l.profile, [
-    ...(role === "employer" ? [] : [{ href: `/profile/${userId}`, label: l.publicProfile }, { href: "/cv", label: l.cv }, { href: "/log", label: l.log }]),
+    ...(role === "employer" ? [] : [{ href: `/profile/${userId}`, label: l.publicProfile }]),
     { href: "/settings", label: l.settings },
     ...(isAdmin ? [{ href: "/admin", label: l.admin }] : []),
   ], ["/billing", "/onboarding"]);
-  const home = section("home", l.home, [{ href: "/dashboard", label: l.home }]);
-  const messages = section("messages", l.messages, [{ href: "/messages", label: l.messages }]);
+  // Работа: our listings and the ads from other job sites on one page; a conversation is about a job post
+  const jobRoutes = ["/jobs", "/listings", "/messages", "/applications"];
 
   if (role === "employer") {
     // employer accounts from before company accounts: their company page holds the listings
-    const work = section("work", l.company, [{ href: "/company", label: l.company }], ["/listings", "/internships"]);
-    return [home, work, messages, profile];
+    const work = section("work", l.company, [{ href: "/company", label: l.company }], ["/internships", ...jobRoutes]);
+    return [home, work, profile];
   }
 
-  const path = section("path", l.path, [
-    { href: "/path", label: l.map },
-    ...(v3 ? [{ href: "/interview", label: l.interview }, { href: "/career", label: l.career }] : []),
-  ], ["/learn"]);
+  // Моят път is the game: the map, its levels (/learn/…), the boss interviews and the careers behind the dream
+  const path = section("path", l.path, [{ href: "/path", label: l.path }], ["/learn", "/interview", "/career"]);
   const work = section("work", l.work, [
-    { href: "/internships", label: l.internships },
-    ...(v3 ? [{ href: "/jobs", label: l.jobs }] : []),
-    { href: "/applications", label: l.applications },
+    { href: "/internships", label: l.allJobs },
     ...(hasCompany ? [{ href: "/company", label: l.company }] : []),
-  ], ["/listings"]);
-  return [home, path, work, messages, profile];
+  ], jobRoutes);
+  // CV: the AI CV builder and the achievements it is written from
+  const cv = section("cv", l.cv, [{ href: "/cv", label: l.cvBuilder }, { href: "/log", label: l.log }]);
+  return [home, path, work, cv, profile];
 }
 
 const matches = (pathname: string, root: string) => pathname === root || pathname.startsWith(root + "/");

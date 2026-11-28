@@ -4,7 +4,8 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { InlineEditor } from "@/components/inline-editor";
 import { todayInSofia } from "@/lib/dates";
 import { addAchievement, deleteAchievement, updateAchievement } from "@/app/actions/achievements";
-import { Award, ExternalLink, NotebookPen, Pencil, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Award, ExternalLink, FileText, NotebookPen, Pencil, Sparkles } from "lucide-react";
 import { Card, EmptyState, IconTile, PageHeader, Tag, input, label, hint, textLink, type Tone } from "@/components/ui";
 import type { Achievement, PathStep } from "@/lib/types";
 import { formatDate, getT } from "@/lib/i18n/server";
@@ -80,6 +81,17 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
 
       <div>
         <PageHeader as="h2" icon={Award} tone="lagoon" title={L.yourLog} subtitle={L.count(achievements?.length ?? 0)} />
+        {(achievements?.length ?? 0) > 0 && (
+          // the CV is written from these achievements (src/app/cv/page.tsx): one step from saving one to using it
+          <Link href="/cv" className="mb-4 flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-card transition hover:border-brand/40">
+            <IconTile icon={FileText} tone="lagoon" size="sm" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold text-heading">{L.toCvTitle}</span>
+              <span className="block text-sm text-muted">{L.toCvBody}</span>
+            </span>
+            <ArrowRight size={18} className="shrink-0 text-brand" aria-hidden="true" />
+          </Link>
+        )}
         {achievements && achievements.length > 0 ? (
           <ul className="space-y-3">
             {achievements.map((a, i) => (

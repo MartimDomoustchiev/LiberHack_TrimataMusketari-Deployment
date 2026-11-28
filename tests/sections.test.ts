@@ -2,41 +2,39 @@ import { describe, expect, it } from "vitest";
 import { activePage, activeSection, buildSections, hidesTabs, type SectionLabels } from "@/lib/sections";
 
 const labels = Object.fromEntries(
-  ["home", "path", "work", "messages", "profile", "map", "interview", "career", "internships", "jobs", "applications",
-    "company", "publicProfile", "cv", "log", "settings", "admin"].map((k) => [k, k]),
+  ["home", "path", "work", "cv", "profile", "allJobs", "company", "cvBuilder", "log", "publicProfile", "settings", "admin"].map((k) => [k, k]),
 ) as SectionLabels;
-const learner = buildSections({ role: "youth", v3: true, hasCompany: false, isAdmin: false, userId: "u1", labels });
+const learner = buildSections({ role: "youth", hasCompany: false, isAdmin: false, userId: "u1", labels });
+const hrefs = (id: string, s = learner) => s.find((x) => x.id === id)?.pages.map((p) => p.href);
 
 describe("the five sections", () => {
-  it("gives a learner Начало, Моят път, Работа, Съобщения and Профил", () => {
-    expect(learner.map((s) => s.id)).toEqual(["home", "path", "work", "messages", "profile"]);
-    expect(learner.find((s) => s.id === "path")?.pages.map((p) => p.href)).toEqual(["/path", "/interview", "/career"]);
-    expect(learner.find((s) => s.id === "work")?.pages.map((p) => p.href)).toEqual(["/internships", "/jobs", "/applications"]);
-    expect(learner.find((s) => s.id === "profile")?.pages.map((p) => p.href)).toEqual(["/profile/u1", "/cv", "/log", "/settings"]);
+  it("gives a learner Начало, Моят път, Работа, CV and Профил, and no messages section", () => {
+    expect(learner.map((s) => s.id)).toEqual(["home", "path", "work", "cv", "profile"]);
+    expect(hrefs("path")).toEqual(["/path"]);
+    expect(hrefs("work")).toEqual(["/internships"]);
+    expect(hrefs("cv")).toEqual(["/cv", "/log"]);
+    expect(hrefs("profile")).toEqual(["/profile/u1", "/settings"]);
   });
 
   it("adds My company under Work and Verify under Profile when they apply", () => {
-    const s = buildSections({ role: "experienced", v3: true, hasCompany: true, isAdmin: true, userId: "u2", labels });
-    expect(s.find((x) => x.id === "work")?.pages.at(-1)?.href).toBe("/company");
-    expect(s.find((x) => x.id === "profile")?.pages.at(-1)?.href).toBe("/admin");
+    const s = buildSections({ role: "youth", hasCompany: true, isAdmin: true, userId: "u2", labels });
+    expect(hrefs("work", s)).toEqual(["/internships", "/company"]);
+    expect(hrefs("profile", s)).toEqual(["/profile/u2", "/settings", "/admin"]);
   });
 
-  it("keeps the v3 pages out when v3 is off, and gives old employer accounts four sections", () => {
-    const off = buildSections({ role: "youth", v3: false, hasCompany: false, isAdmin: false, userId: "u", labels });
-    expect(off.find((s) => s.id === "path")?.pages.map((p) => p.href)).toEqual(["/path"]);
-    const employer = buildSections({ role: "employer", v3: true, hasCompany: true, isAdmin: false, userId: "e", labels });
-    expect(employer.map((s) => s.id)).toEqual(["home", "work", "messages", "profile"]);
+  it("gives old employer accounts their company, without the game or the CV", () => {
+    const employer = buildSections({ role: "employer", hasCompany: true, isAdmin: false, userId: "e", labels });
+    expect(employer.map((s) => s.id)).toEqual(["home", "work", "profile"]);
   });
 
-  it("finds the section and tab of a URL", () => {
-    expect(activeSection("/learn/abc", learner)?.id).toBe("path");
-    expect(activeSection("/interview/ch1", learner)?.id).toBe("path");
-    expect(activeSection("/internships/42", learner)?.id).toBe("work");
-    expect(activeSection("/profile/u1", learner)?.id).toBe("profile");
+  it("puts every page in its section", () => {
+    for (const [url, id] of [
+      ["/path", "path"], ["/learn/abc", "path"], ["/interview/ch1", "path"], ["/career", "path"],
+      ["/internships/42", "work"], ["/jobs", "work"], ["/jobs/7", "work"], ["/messages/x", "work"], ["/applications", "work"],
+      ["/cv", "cv"], ["/log", "cv"], ["/profile/u1", "profile"], ["/settings", "profile"],
+    ] as const) expect(activeSection(url, learner)?.id, url).toBe(id);
     expect(activeSection("/profile/someone-else", learner)).toBeUndefined();
-    expect(activeSection("/messages/x", learner)?.id).toBe("messages");
-    const work = activeSection("/jobs/7", learner);
-    expect(activePage("/jobs/7", work)?.href).toBe("/jobs");
+    expect(activePage("/log", activeSection("/log", learner))?.href).toBe("/log");
   });
 
   it("hides the tabs on full-screen pages only", () => {

@@ -71,10 +71,13 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
   }
 
   // No v3 path yet: the fox invites the learner, with the form to build the world in its card.
-  if (v3Enabled && !path && !pathError) {
+  // An old path without chapters (made before the game) gets the same screen, with its dream filled in: one tap
+  // builds the world of lessons for it. It replaces the old steps, which have no lessons to keep.
+  if (v3Enabled && !pathError) {
+    const dream = typeof path?.dream === "string" ? path.dream : "";
     return (
-      <EmptyWorld lang={lang} theme={careerTheme("")}>
-        <CreatePathForm copy={t.learn.path.create} existingDream={null} bare submitLabel={t.learn.game.emptyCta} />
+      <EmptyWorld lang={lang} theme={careerTheme(dream)}>
+        <CreatePathForm copy={t.learn.path.create} existingDream={null} initialDream={dream} bare submitLabel={t.learn.game.emptyCta} />
       </EmptyWorld>
     );
   }

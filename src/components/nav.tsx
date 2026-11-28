@@ -38,19 +38,18 @@ function BellPlaceholder() {
 /** Section labels from the dictionaries. */
 function sectionLabels(t: Dict): SectionLabels {
   return {
-    home: t.nav.home, path: t.nav.path, work: t.nav.work, messages: t.nav.messages, profile: t.nav.profile,
-    map: t.nav.map, interview: t.nav.interview, career: t.nav.career, internships: t.jobs.nav.internships, jobs: t.nav.jobs,
-    applications: t.nav.applications, company: t.nav.company, publicProfile: t.nav.publicProfile, cv: t.nav.cv, log: t.nav.log,
+    home: t.nav.home, path: t.nav.path, work: t.nav.work, cv: t.nav.cv, profile: t.nav.profile,
+    allJobs: t.nav.allJobs, company: t.nav.company, cvBuilder: t.nav.cvBuilder, log: t.nav.log, publicProfile: t.nav.publicProfile,
     settings: t.common.settings, admin: t.nav.admin,
   };
 }
 
 /** Render the menu: five sections for a signed-in account (header on desktop, tab bar on phones), links for visitors. */
-export async function Nav({ v3Enabled }: { v3Enabled: boolean }) {
+export async function Nav() {
   const [{ user, profile }, { t }] = await Promise.all([getOptionalUser(), getT()]);
   const sections = user && profile?.onboarded
     ? buildSections({
-      role: profile.role, v3: v3Enabled, hasCompany: hasCompany(profile), isAdmin: Boolean(profile.is_admin),
+      role: profile.role, hasCompany: hasCompany(profile), isAdmin: Boolean(profile.is_admin),
       userId: profile.id, labels: sectionLabels(t),
     })
     : [];

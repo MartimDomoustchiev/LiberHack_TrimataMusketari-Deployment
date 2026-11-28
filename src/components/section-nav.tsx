@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BriefcaseBusiness, House, MessageCircle, Route, UserRound } from "lucide-react";
+import { BriefcaseBusiness, FileText, House, Route, UserRound } from "lucide-react";
 import { activePage, activeSection, hidesTabs, type NavSection, type SectionId } from "@/lib/sections";
 
 const ICONS: Record<SectionId, typeof House> = {
-  home: House, path: Route, work: BriefcaseBusiness, messages: MessageCircle, profile: UserRound,
+  home: House, path: Route, work: BriefcaseBusiness, cv: FileText, profile: UserRound,
 };
 
 /** Desktop (lg+): the five sections in the header. */
