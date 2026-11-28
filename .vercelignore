@@ -1,8 +1,8 @@
 # The React Native app (top-level folder only; src/app/api/mobile is part of the website)
 /mobile/
 
-# The parity test imports Expo files excluded from the web deployment.
-/tests/mobile-learn-parity.test.ts
+# Keep preview fixtures in the deployment. Some test suites import files from the Expo app.
+/tests/**/*.test.ts
 
 # local-only folders kept out of iCloud (Vercel installs its own dependencies)
 /node_modules.nosync/
