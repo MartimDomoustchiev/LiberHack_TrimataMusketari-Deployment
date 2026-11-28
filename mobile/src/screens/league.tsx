@@ -1,5 +1,6 @@
 import { Ionicons } from '@/components/icons';
-import { useCallback, useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { RefreshControl, Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Action, Card, Screen, StatusPill, styles } from '@/components';
@@ -39,18 +40,31 @@ export default function League() {
   const [rows, setRows] = useState<Row[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'soon' | 'error'>('loading');
   const [refreshing, setRefreshing] = useState(false);
-  const load = useCallback(async () => {
-    setRefreshing(true);
+  const shown = useRef(false);
+  /** `pull`: the user asked (pull to refresh / retry). Otherwise it is the quiet reload on every focus. */
+  const load = useCallback(async (pull = false) => {
+    if (pull) setRefreshing(true);
     try {
       const { data, error } = await supabase.rpc('weekly_league');
-      if (error) setState(error.code === 'PGRST202' || error.code === '42883' ? 'soon' : 'error');
-      else { setRows((data ?? []) as Row[]); setState('ready'); }
-    } catch { setState('error'); } finally { setRefreshing(false); }
+      if (!error) {
+        setRows((data ?? []) as Row[]);
+        setState('ready');
+        shown.current = true;
+      } else if (pull || !shown.current) {
+        // a failed quiet reload keeps the list already on screen
+        setState(error.code === 'PGRST202' || error.code === '42883' ? 'soon' : 'error');
+      }
+    } catch {
+      if (pull || !shown.current) setState('error');
+    } finally {
+      if (pull) setRefreshing(false);
+    }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  // reload whenever the tab is shown, so XP from a lesson just finished appears
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
   const weekday = new Date(`${sofiaDate(new Date())}T00:00:00Z`).getUTCDay();
   const daysLeft = (7 - weekday) % 7;
-  return <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} />}>
+  return <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}>
     <StatusPill /><Text style={styles.heading}>{t('league')}</Text>
     <Card style={{ backgroundColor: theme.lavender, flexDirection: 'row', alignItems: 'center' }}>
       <Shield /><View style={{ flex: 1 }}><Text style={styles.title}>
@@ -64,7 +78,7 @@ export default function League() {
       <Text style={styles.muted}>{language === 'bg' ? 'Скоро ще можеш да следиш напредъка си тук.' :
         'You will be able to follow your progress here soon.'}</Text></Card>}
     {state === 'error' && <Card><Text style={styles.text}>{t('error')}</Text>
-      <Action label={t('retry')} onPress={() => void load()} /></Card>}
+      <Action label={t('retry')} onPress={() => void load(true)} /></Card>}
     {rows.map((row, index) => <View key={row.place}>
       {rows.length >= 8 && (index === 0 || index === rows.length - 2) &&
         <View style={{ ...styles.row, padding: 10, borderRadius: 12,
