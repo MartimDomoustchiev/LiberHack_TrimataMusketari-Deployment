@@ -1,34 +1,95 @@
-import { EVIDENCE_LEVEL, type AttemptResult, type Concept, type ExerciseQuestion, type SkillEvidence } from "@/lib/contracts";
+import { EVIDENCE_LEVEL, type AttemptResult, type Concept, type ExerciseAnswer, type SkillEvidence } from "@/lib/contracts";
 import { lessonXp, sofiaDay } from "@/lib/quiz";
+import type { StoredExerciseQuestion } from "./content";
+import { distinctIndexes, isClosedQuestion, MAX_ANSWERS_JSON, QUESTION_LIMITS, TASK_PASS_SCORE, typedMatches, validExerciseText } from "./questions";
 
 export const UNANSWERED = -1;
 export const MAX_READING_SECONDS = 7200;
 export const MAX_REPLAYS = 200;
-const MAX_ANSWERS_JSON = 1024;
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function isLessonId(value: unknown): value is string {
   return typeof value === "string" && value.length === 36 && UUID.test(value);
 }
 
-export function parseExerciseAnswers(json: unknown, questions: readonly ExerciseQuestion[]): number[] | null {
+function validAnswer(answer: unknown, question: StoredExerciseQuestion): answer is ExerciseAnswer {
+  if (isClosedQuestion(question)) {
+    return typeof answer === "number" && Number.isInteger(answer) && answer >= UNANSWERED && answer < question.options.length;
+  }
+  switch (question.kind) {
+    case "typed": return validExerciseText(answer, QUESTION_LIMITS.typedAnswer);
+    case "task": return validExerciseText(answer, QUESTION_LIMITS.taskAnswer);
+    case "multi": return Array.isArray(answer) && distinctIndexes(answer, question.options.length);
+    case "order": return Array.isArray(answer) && distinctIndexes(answer, question.items.length);
+    case "match": return Array.isArray(answer) && distinctIndexes(answer, question.right.length);
+  }
+}
+
+export function parseExerciseAnswers(json: unknown, questions: readonly StoredExerciseQuestion[]): ExerciseAnswer[] | null {
   if (typeof json !== "string" || json.length > MAX_ANSWERS_JSON) return null;
-  let value: unknown;
   try {
-    value = JSON.parse(json);
+    const value: unknown = JSON.parse(json);
+    // Older clients can omit trailing, unanswered positions.
+    if (!Array.isArray(value) || value.length > questions.length) return null;
+    return value.every((answer, index) => validAnswer(answer, questions[index])) ? value : null;
   } catch {
     return null;
   }
-  if (!Array.isArray(value) || value.length > questions.length) return null;
-  if (!value.every((answer, i) => Number.isInteger(answer) && answer >= UNANSWERED && answer < questions[i].options.length)) return null;
-  return value;
 }
 
-export function scoreExercise(questions: readonly ExerciseQuestion[], answers: readonly number[]) {
-  const results: AttemptResult[] = questions.map(({ id, answer, concept }, index) => {
-    const chosen = answers[index] ?? UNANSWERED;
-    return { questionId: id, chosen, correct: chosen === answer, concept };
-  });
+export function parseTaskSeals(json: unknown): Map<string, string> {
+  const seals = new Map<string, string>();
+  if (typeof json !== "string" || json.length > MAX_ANSWERS_JSON) return seals;
+  try {
+    const value: unknown = JSON.parse(json);
+    if (!value || typeof value !== "object" || Array.isArray(value)) return seals;
+    for (const [id, seal] of Object.entries(value)) {
+      if (typeof seal === "string") seals.set(id, seal);
+    }
+  } catch {
+    // An unreadable seal is equivalent to an absent one.
+  }
+  return seals;
+}
+
+export function scoreExercise(
+  questions: readonly StoredExerciseQuestion[], answers: readonly ExerciseAnswer[],
+  taskScore?: (questionId: string, answer: string) => number | undefined,
+) {
+  const results: AttemptResult[] = [];
+  for (const [index, question] of questions.entries()) {
+    const answer = answers[index];
+    const base = { questionId: question.id, concept: question.concept };
+    if (isClosedQuestion(question)) {
+      const chosen = typeof answer === "number" ? answer : UNANSWERED;
+      results.push({ ...base, chosen, correct: chosen === question.answer });
+      continue;
+    }
+
+    const result = { ...base, chosen: UNANSWERED };
+    if (question.kind === "typed" || question.kind === "task") {
+      const response = typeof answer === "string" ? answer : "";
+      if (question.kind === "typed") {
+        results.push({ ...result, response, correct: typedMatches(response, question.accepted) });
+      } else {
+        const score = response.trim() ? taskScore?.(question.id, response) : undefined;
+        if (score !== undefined) results.push({ ...result, response, score, correct: score >= TASK_PASS_SCORE });
+      }
+      continue;
+    }
+
+    const response = Array.isArray(answer) ? answer : [];
+    if (question.kind === "multi") {
+      const correct = response.length === question.correct.length && question.correct.every((i) => response.includes(i));
+      results.push({ ...result, response, correct });
+    } else if (question.kind === "order") {
+      const correct = response.length === question.order.length && question.order.every((item, i) => response[i] === item);
+      results.push({ ...result, response, correct });
+    } else {
+      const matched = question.pairs.filter((right, i) => response[i] === right).length;
+      results.push({ ...result, response, score: matched / question.pairs.length, correct: matched === question.pairs.length });
+    }
+  }
   return { results, correct: results.filter((result) => result.correct).length, total: results.length };
 }
 

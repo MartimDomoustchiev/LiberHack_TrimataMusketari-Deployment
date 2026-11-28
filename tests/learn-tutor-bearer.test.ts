@@ -4,6 +4,7 @@ import { POST } from "@/app/api/learn/tutor/route";
 import { normalizeSkill } from "@/lib/contracts";
 import { DICTS } from "@/lib/i18n/dictionaries";
 import type { LessonContent } from "@/lib/learn/api";
+import { typed } from "./fixtures/v3/exercise-kinds";
 import { mobileContext, runAsMobile } from "@/lib/mobile-context";
 
 /**
@@ -55,11 +56,11 @@ const content: LessonContent = {
 };
 const body = { lessonId, mode: "lesson", message: "What is page flow?" };
 
-function post(headers: Record<string, string> = {}) {
+function post(headers: Record<string, string> = {}, payload: unknown = body) {
   return POST(new Request("http://localhost/api/learn/tutor", {
     method: "POST",
     headers: { "Content-Type": "application/json", ...headers },
-    body: JSON.stringify(body),
+    body: JSON.stringify(payload),
   }));
 }
 
@@ -117,7 +118,7 @@ describe("POST /api/learn/tutor with an Authorization header (the phone app)", (
         auth: { getUser },
         from: (table: string) => ({
           profiles: readQuery({ data: { role: "youth" } }),
-          path_lessons: readQuery({ data: { title: "CSS layouts", lang: "en", lesson_content: content } }),
+          path_lessons: readQuery({ data: { title: "CSS layouts", lang: "en", lesson_content: { ...content, exercise: [...content.exercise, typed] } } }),
           tutor_messages: readQuery({ data: [] }),
         })[table],
       };
@@ -136,7 +137,7 @@ describe("POST /api/learn/tutor with an Authorization header (the phone app)", (
   it("runs the handler inside the mobile context with the token, and streams and saves the reply as for the website", async () => {
     const response = await post({ Authorization: "Bearer phone-token-1", "x-lang": "en" });
 
-    expect(runAsMobile).toHaveBeenCalledExactlyOnceWith({ token: "phone-token-1", lang: "en" }, expect.any(Function));
+    expect(runAsMobile).toHaveBeenCalledExactlyOnceWith({ token: "phone-token-1", lang: "en", kinds: "closed" }, expect.any(Function));
     expect(clientTokens).toEqual(["phone-token-1"]);
     expect(quotaTokens).toEqual(["phone-token-1"]);
     expect(response.status).toBe(200);
@@ -155,10 +156,23 @@ describe("POST /api/learn/tutor with an Authorization header (the phone app)", (
       vi.mocked(runAsMobile).mockClear();
       fakes.cookieLang.value = lang === "en" ? "bg" : "en";
       const response = await post({ Authorization: "Bearer t", ...(header === undefined ? {} : { "x-lang": header }) });
-      expect(vi.mocked(runAsMobile).mock.calls[0][0], `x-lang ${JSON.stringify(header)}`).toEqual({ token: "t", lang });
+      expect(vi.mocked(runAsMobile).mock.calls[0][0], `x-lang ${JSON.stringify(header)}`).toEqual({ token: "t", lang, kinds: "closed" });
       // getT() ran inside the context too: the error text has the phone's language
       expect(await response.json()).toEqual({ error: DICTS[lang].learn.tutor.signIn });
     }
+  });
+
+  it("only sends a new kind to the tutor for version 2 of the phone client or the website", async () => {
+    const payload = { lessonId, mode: "exercise", questionId: typed.id, message: "Can you give me a hint?" };
+    const legacy = await post({ Authorization: "Bearer t" }, payload);
+    expect(legacy.status).toBe(400);
+    expect(fakes.getModels).not.toHaveBeenCalled();
+    const recent = await post({ Authorization: "Bearer t", "x-question-kinds": "2" }, payload);
+    expect(recent.status).toBe(200);
+    await recent.text();
+    const website = await post({}, payload);
+    expect(website.status).toBe(200);
+    await website.text();
   });
 
   it("gives a bad or expired token the route's own 401 and reads nothing else", async () => {

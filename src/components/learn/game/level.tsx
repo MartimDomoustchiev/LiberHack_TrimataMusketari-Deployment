@@ -2,21 +2,30 @@
 
 import { BookOpen, Check, CircleHelp, Flame, Lightbulb, Map as MapIcon, Star, Volume2, VolumeX, X } from "lucide-react";
 import Link from "next/link";
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEventHandler, type Ref } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type MouseEventHandler, type Ref } from "react";
 import { reviewAttempt } from "@/app/actions/coach";
 import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
+import { gradeTask } from "@/app/actions/learn-task";
 import { MentorPanel } from "@/components/coach/mentor-panel";
 import { ReviewTest } from "@/components/coach/review-test";
 import { TutorPanel, type TutorPanelHandle } from "@/components/learn/tutor/tutor-panel";
 import { VoiceControls } from "@/components/learn/voice/voice-controls";
-import type { ExerciseQuestion } from "@/lib/contracts";
+import type { ExerciseAnswer, ExerciseQuestion } from "@/lib/contracts";
 import type { MentorReviewResult } from "@/lib/coach/mentor";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
-import type { FinishExerciseResult, LessonView, VoiceCommand, VoiceItem, VoicePosition } from "@/lib/learn/api";
-import { UNANSWERED } from "@/lib/learn/exercise";
-import { buildLevelPlan, careerTheme, fillParts, reasonFor, reminderFor, starsFor, type LevelStep } from "@/lib/learn/game";
+import {
+  buildAnswerPayload, canContinueWithoutCheck, checkAnswer, gradedTask, initialAnswer, isAnswered, numberKeyAnswer, rememberFirstAnswer,
+  summarizeAnswers, type GradedTask, type LevelQuestion, type TaskChecks,
+} from "@/lib/learn/answer-state";
+import type { FinishExerciseResult, GradeTaskResult, LessonView, VoiceCommand, VoiceItem, VoicePosition } from "@/lib/learn/api";
+import { careerTheme, interactiveLevelPlan, reasonFor, reminderFor, starsFor, type LevelStep } from "@/lib/learn/game";
+import { isClosedQuestion } from "@/lib/learn/questions";
+import { questionVoiceItem, voiceAnswerIndex } from "@/lib/learn/voice";
+import { checkTaskOnce } from "./check-task";
 import { Confetti } from "./confetti";
 import { Fox } from "./fox";
+import { QuestionActions } from "./question-actions";
+import { QuestionView } from "./question-view";
 import { buzz, play, setSoundEnabled, soundEnabled, subscribeSound } from "./sound";
 
 /**
@@ -30,6 +39,7 @@ type Saved =
   | { state: "saving" }
   | { state: "done"; result: Extract<FinishExerciseResult, { ok: true }> }
   | { state: "error"; error: string }
+  | { state: "unscored" }
   | { state: "practice"; correct: number; total: number };
 
 /** The same short phrase for the same question, so it doesn't flicker between renders. */
@@ -45,20 +55,26 @@ function clock(ms: number): string {
 }
 
 export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
-  const { sections, exercise, sources } = lesson.content;
+  const { sections, sources } = lesson.content;
+  // The shared lesson view still types the exercise for older clients.
+  const exercise: readonly LevelQuestion[] = lesson.content.exercise;
   const copy = DICTS[lang].learn.game;
   const player = DICTS[lang].learn.player;
   const spoken = DICTS[lesson.lang].learn.player;
   const theme = careerTheme(lesson.pathTitle);
   const practiceOnly = exercise.length > 0 && exercise.every((q) => q.id.startsWith("fallback-"));
 
-  const [steps, setSteps] = useState<LevelStep[]>(() => buildLevelPlan(sections, exercise));
+  const [steps, setSteps] = useState<LevelStep[]>(() => interactiveLevelPlan(sections, exercise));
   const lastLearn = useMemo(() => steps.reduce((last, s, i) => (s.kind === "learn" ? i : last), -1), [steps]);
   const [phase, setPhase] = useState<Phase>("intro");
   const [cursor, setCursor] = useState(0);
-  const [chosen, setChosen] = useState(UNANSWERED);
+  const [draft, setDraft] = useState<ExerciseAnswer>();
   const [checked, setChecked] = useState(false);
   const [mistakes, setMistakes] = useState<number[]>([]);
+  const [mistakeTurn, setMistakeTurn] = useState(0);
+  const [taskPending, startTaskTransition] = useTransition();
+  const [taskError, setTaskError] = useState<Extract<GradeTaskResult, { ok: false }>>();
+  const [task, setTask] = useState<GradedTask>();
   const [combo, setCombo] = useState(0);
   const [bestCombo, setBestCombo] = useState(0);
   const [comboFlash, setComboFlash] = useState(0);
@@ -71,12 +87,16 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const [elapsed, setElapsed] = useState(0);
   const [xpShown, setXpShown] = useState(0);
 
-  const first = useRef<number[]>(exercise.map(() => UNANSWERED));
+  const first = useRef<ExerciseAnswer[]>([]);
+  const taskChecks = useRef<TaskChecks>(new Map());
   const startedAt = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const action = useRef<HTMLButtonElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const feedback = useRef<HTMLDivElement>(null);
   const tutor = useRef<TutorPanelHandle>(null);
   const mounted = useRef(false);
+  const atStart = useRef(true);
   const reading = useRef({ since: null as number | null, ms: 0, replays: 0, sent: false });
 
   useEffect(() => {
@@ -88,20 +108,27 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const step: LevelStep | undefined = phase === "play" ? steps[cursor] : phase === "mistakes" && mistakes.length ? { kind: "question", question: mistakes[0] } : undefined;
   const section = step?.kind === "learn" ? sections[step.section] : undefined;
   const qIndex = step?.kind === "question" ? step.question : -1;
-  const question: ExerciseQuestion | undefined = qIndex >= 0 ? exercise[qIndex] : undefined;
-  const isRight = checked && question !== undefined && chosen === question.answer;
-  // a lesson without per-option reasons explains a mistake with the sentence of the card that teaches the question
-  const reminder = useMemo(() => (question && !question.why ? reminderFor(question, sections) : null), [question, sections]);
+  const question = qIndex >= 0 ? exercise[qIndex] : undefined;
+  const closed = question && isClosedQuestion(question) ? question : undefined;
+  const reminder = useMemo(() => (closed && !closed.why ? reminderFor(closed, sections) : null), [closed, sections]);
+  const answer = task?.answer ?? draft ?? (question ? initialAnswer(question) : -1);
+  const isRight = checked && question !== undefined && checkAnswer(question, answer, task) === true;
+  const continueWithoutCheck = question ? canContinueWithoutCheck(question, practiceOnly) : false;
   const total = steps.length;
   const done = phase === "end" ? total : phase === "mistakes" ? total : cursor;
-  const screenKey = phase === "play" ? `p${cursor}` : phase === "mistakes" ? `m${mistakes.length}-${mistakes[0]}-${checked}` : phase;
+  const screenKey = phase === "play" ? `p${cursor}-${step?.kind === "learn" ? `s${step.section}` : `q${qIndex}`}`
+    : phase === "mistakes" ? `m${mistakeTurn}` : phase;
 
   // focus the new screen's heading (screen readers hear it; keyboard users start from it)
   useEffect(() => {
+    if (stage.current) stage.current.scrollTop = 0;
     heading.current?.focus({ preventScroll: true });
   }, [screenKey]);
   useEffect(() => {
-    if (checked) action.current?.focus({ preventScroll: true });
+    if (checked) {
+      if (feedback.current) feedback.current.focus();
+      else action.current?.focus({ preventScroll: true });
+    }
   }, [checked]);
 
   // time spent on the cards, only while the tab is visible (the reading report the lesson already had)
@@ -122,7 +149,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     };
   }, [onCard]);
 
-  const sendReading = useCallback(() => {
+  function sendReading() {
     const r = reading.current;
     if (r.sent) return;
     r.sent = true;
@@ -135,20 +162,24 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
         if (mounted.current) setReadingError(player.readFailed);
       }
     });
-  }, [lesson.id, player.readFailed]);
+  }
 
-  const submit = useCallback(() => {
-    const answers = exercise.map((_, i) => first.current[i]);
-    if (practiceOnly || exercise.length === 0) {
-      const correct = exercise.filter((q, i) => answers[i] === q.answer).length;
-      setSaved({ state: "practice", correct, total: exercise.length });
+  function submit({ correct, total }: { correct: number; total: number }) {
+    if (total === 0 && exercise.length > 0) {
+      // The finish action requires at least one scored question.
+      setSaved({ state: "unscored" });
       return;
     }
+    if (practiceOnly || exercise.length === 0) {
+      setSaved({ state: "practice", correct, total });
+      return;
+    }
+    const { answers, seals } = buildAnswerPayload(exercise, first.current, taskChecks.current);
     setSaved({ state: "saving" });
     startTransition(async () => {
       let result: FinishExerciseResult;
       try {
-        result = await finishExercise(lesson.id, JSON.stringify(answers));
+        result = await finishExercise(lesson.id, JSON.stringify(answers), JSON.stringify(seals));
       } catch {
         result = { ok: false, error: player.saveFailed };
       }
@@ -165,23 +196,21 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
         if (mounted.current) setReview({ ok: false, error: player.mentorFailed });
       }
     });
-  }, [exercise, lesson.id, player.mentorFailed, player.saveFailed, practiceOnly]);
+  }
 
-  /** Ends the main round (after its last card OR its last question): every question missed first time comes back. */
+  /** Save before any missed questions come back for practice. */
   function finishMainRound() {
-    const missed = exercise.map((_, i) => i).filter((i) => first.current[i] !== exercise[i].answer);
+    const summary = summarizeAnswers(exercise, first.current, taskChecks.current);
     setElapsed(performance.now() - startedAt.current);
     if (!reading.current.sent) sendReading();
-    submit();
-    if (missed.length > 0) {
-      setMistakes(missed);
+    submit(summary);
+    if (summary.mistakes.length > 0) {
+      setMistakes(summary.mistakes);
       setPhase("mistakes");
     } else {
       setPhase("end");
       play("win");
     }
-    setChosen(UNANSWERED);
-    setChecked(false);
   }
 
   function start() {
@@ -199,17 +228,15 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     else setCursor(cursor + 1);
   }
 
-  function choose(option: number) {
-    if (!question || checked || question.options[option] === undefined) return;
-    play("tap");
-    setChosen(option);
+  function updateAnswer(next: ExerciseAnswer) {
+    if (checked) return;
+    if (typeof next !== "string" && next !== -1) play("tap");
+    setDraft(next);
   }
 
-  function check() {
-    if (!question || checked || chosen === UNANSWERED) return;
+  function recordCheck(response: ExerciseAnswer, right: boolean) {
     setChecked(true);
-    const right = chosen === question.answer;
-    if (phase === "play" && first.current[qIndex] === UNANSWERED) first.current[qIndex] = chosen;
+    first.current = rememberFirstAnswer(first.current, qIndex, response, phase === "mistakes");
     if (right) {
       const next = combo + 1;
       setCombo(next);
@@ -226,11 +253,38 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     }
   }
 
+  function check() {
+    if (!question || checked || !isAnswered(question, answer)) return;
+    if (question.kind !== "task") {
+      recordCheck(answer, checkAnswer(question, answer) === true);
+      return;
+    }
+    if (phase !== "play" || practiceOnly || typeof answer !== "string" || taskChecks.current.has(question.id)) return;
+    atStart.current = false;
+    setTaskError(undefined);
+    startTaskTransition(async () => {
+      try {
+        const result = await checkTaskOnce(taskChecks.current, question, answer, (id, text) => gradeTask(lesson.id, id, text));
+        if (!mounted.current) return;
+        if (result?.ok) {
+          const graded = gradedTask(taskChecks.current, question.id);
+          setTask(graded);
+          recordCheck(answer, checkAnswer(question, answer, graded) === true);
+        } else if (result) {
+          setTaskError(result);
+        }
+      } catch {
+        if (mounted.current) setTaskError({ ok: false, reason: "ai_unavailable", error: copy.question.gradeUnavailable });
+      }
+    });
+  }
+
   function proceed() {
-    if (!checked || !question) return;
-    const right = chosen === question.answer;
-    setChosen(UNANSWERED);
+    if (!question || (!checked && !continueWithoutCheck && !taskError) || taskChecks.current.get(question.id) === "pending") return;
+    setDraft(undefined);
     setChecked(false);
+    setTaskError(undefined);
+    setTask(undefined);
     if (phase === "play") {
       if (cursor + 1 >= total) finishMainRound();
       else setCursor(cursor + 1);
@@ -238,8 +292,9 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     }
     // the mistakes round: a wrong answer goes to the back of the line until it is right
     const rest = mistakes.slice(1);
-    const queue = right ? rest : [...rest, qIndex];
+    const queue = isRight ? rest : [...rest, qIndex];
     setMistakes(queue);
+    setMistakeTurn((turn) => turn + 1);
     if (queue.length === 0) {
       setPhase("end");
       play("win");
@@ -252,19 +307,15 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     switch (command.type) {
       case "next":
         if (section) nextCard();
-        else if (checked) proceed();
+        else if (checked || continueWithoutCheck) proceed();
         else check();
         break;
       case "answer":
-        choose(command.index);
+      case "truefalse": {
+        const option = question ? voiceAnswerIndex(question, command, DICTS[lesson.lang].quiz.trueFalse) : null;
+        if (option !== null) updateAnswer(option);
         break;
-      case "truefalse":
-        if (question?.kind === "truefalse") {
-          const label = DICTS[lesson.lang].quiz.trueFalse[command.value ? 0 : 1].toLowerCase();
-          const found = question.options.findIndex((o) => o.trim().replace(/[.!?]$/, "").toLowerCase() === label);
-          choose(found >= 0 ? found : command.value ? 0 : 1);
-        }
-        break;
+      }
       case "repeat":
         if (section) reading.current.replays++;
         break;
@@ -273,42 +324,45 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
 
   // A saved listening position (read aloud earlier): only at the very start of the level, skip ahead to that card or
   // question. Questions that were skipped are asked later in the round, so every question is still answered once.
-  const atStart = useRef(true);
   useEffect(() => {
     atStart.current = phase === "intro" || (phase === "play" && cursor === 0 && !checked);
   }, [phase, cursor, checked]);
-  const resume = useCallback((pos: VoicePosition) => {
+  function resume(pos: VoicePosition) {
     if (!atStart.current) return;
     const id = pos.mode === "exercise" ? pos.questionId ?? pos.sectionId : pos.sectionId;
-    setSteps((current) => {
-      const target = current.findIndex((s) => (s.kind === "learn" ? sections[s.section]?.id === id : exercise[s.question]?.id === id));
-      if (target <= 0) return current;
-      const skippedQuestions = current.slice(0, target).filter((s) => s.kind === "question");
-      return [...current.slice(target), ...skippedQuestions];
-    });
+    const target = steps.findIndex((s) => (s.kind === "learn" ? sections[s.section]?.id === id : exercise[s.question]?.id === id));
+    if (target > 0) {
+      const skippedQuestions = steps.slice(0, target).filter((s) => s.kind === "question");
+      setSteps([...steps.slice(target), ...skippedQuestions]);
+      setDraft(undefined);
+    }
     startedAt.current = performance.now();
     setCursor(0);
     setPhase("play");
-  }, [sections, exercise]);
+  }
 
-  // keyboard: 1-4 pick, Enter checks/continues, Escape asks before leaving
+  // Number keys select tiles. Native controls keep their own keyboard behavior.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
-      if (t?.closest("input, textarea, select, [contenteditable], [data-game-help]") || e.isComposing || e.repeat) return;
+      if (e.defaultPrevented || e.isComposing || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+      const multi = question?.kind === "multi";
+      const checkbox = multi && t?.matches('input[type="checkbox"]');
+      if (!checkbox && t?.closest("input, textarea, select, [contenteditable], [data-game-help]")) return;
       if (e.key === "Escape") {
         setLeaving((v) => !v);
         return;
       }
       if (leaving) return;
-      if (question && !checked && /^[1-4]$/.test(e.key)) {
+      const next = question && !checked ? numberKeyAnswer(question, answer, e.key) : undefined;
+      if (next !== undefined) {
         e.preventDefault();
-        choose(Number(e.key) - 1);
+        updateAnswer(next);
       } else if (e.key === "Enter" && !(t instanceof HTMLButtonElement) && !(t instanceof HTMLAnchorElement)) {
         e.preventDefault();
         if (phase === "intro") start();
         else if (section) nextCard();
-        else if (question) (checked ? proceed : check)();
+        else if (question) (checked || continueWithoutCheck ? proceed : check)();
       }
     }
     window.addEventListener("keydown", onKey);
@@ -332,13 +386,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   }, [phase, xp]);
 
   const voiceItem = useMemo<VoiceItem>(() => {
-    if (question) {
-      return {
-        mode: "exercise",
-        id: question.id,
-        text: [question.prompt.replaceAll("___", spoken.blank), question.options.map((o, i) => `${spoken.letters[i]}) ${o}`).join(", ")].join("\n"),
-      };
-    }
+    if (question) return questionVoiceItem(question, spoken);
     const s = section ?? sections[0];
     return { mode: "lesson", id: s.id, text: s.speakable };
   }, [question, section, sections, spoken]);
@@ -354,13 +402,33 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const score = saved?.state === "done" ? { correct: saved.result.correct, total: saved.result.total } : saved?.state === "practice" ? saved : null;
   const stars = score ? starsFor(score.correct, score.total) : 0;
   const mapHref = `/path?from=${lesson.id}`;
-
   const askMore: MouseEventHandler<HTMLButtonElement> = (event) => {
     const opener = event.currentTarget;
     // The help panel must be visible before its dialog can enter the top layer.
     setHelp(true);
     requestAnimationFrame(() => tutor.current?.open(opener));
   };
+  const answerFeedback = checked && question && (
+    <div className={`flex items-start gap-3 ${closed ? "mb-3" : `rounded-2xl p-4 ${isRight ? "bg-success-soft" : "bg-danger-soft"}`}`}>
+      {closed
+        ? <span className={`g-anim-pop flex size-10 shrink-0 items-center justify-center rounded-full ${isRight ? "bg-success text-background" : "bg-danger text-background"}`}>
+            {isRight ? <Check size={22} strokeWidth={3} aria-hidden="true" /> : <X size={22} strokeWidth={3} aria-hidden="true" />}
+          </span>
+        : <Fox theme={theme} size={45} className="shrink-0" />}
+      <div className="min-w-0">
+        <p className={`text-xl font-extrabold ${isRight ? "text-success" : "text-danger"}`}>
+          {isRight ? pick(copy.right, question.id + combo) : pick(copy.wrong, question.id)}
+        </p>
+        {!isRight && closed && <p className="mt-0.5 font-bold text-heading">{copy.rightAnswer} <span lang={lesson.lang}>{closed.options[closed.answer]}</span></p>}
+        {question.explain && (isRight || !closed) && <p className="mt-1 text-sm text-foreground wrap-anywhere" lang={lesson.lang}>{question.explain}</p>}
+        {!isRight && !closed && (
+          <button type="button" onClick={askMore} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-accent-text underline underline-offset-4">
+            <CircleHelp size={16} aria-hidden="true" /> {copy.askMore}
+          </button>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <div data-game-level className="fixed inset-0 z-40 flex flex-col bg-background">
@@ -399,7 +467,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
       </div>
 
       {/* the stage */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={stage} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col px-4 pt-4 pb-6">
           {readingError && <p role="status" className="mb-3 rounded-xl bg-sun-soft px-4 py-2 text-sm text-sun-ink">{readingError}</p>}
 
@@ -456,10 +524,11 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
                   <p className="text-sm">{copy.mistakesBody}</p>
                 </div>
               )}
-              <p className="mb-2 text-sm font-extrabold uppercase tracking-wide text-accent-text">{copy.ask[fillParts(question) ? "fill" : question.kind === "fill" ? "choice" : question.kind]}</p>
               <QuestionView
-                question={question} contentLang={lesson.lang} chosen={chosen} checked={checked} headingRef={heading}
-                letters={spoken.letters} onChoose={choose} onClear={() => !checked && setChosen(UNANSWERED)} pickLabel={copy.pickWord} blankLabel={spoken.blank}
+                question={question} answer={answer} checked={checked} headingRef={heading} contentLang={lesson.lang} copy={copy}
+                letters={spoken.letters} blankLabel={spoken.blank} onAnswer={updateAnswer} onCheck={check}
+                task={{ graded: task, practiceOnly }}
+                feedback={<div ref={feedback} tabIndex={-1} aria-live="polite" aria-atomic="true" className="empty:mb-0!">{answerFeedback}</div>}
               />
             </section>
           )}
@@ -488,34 +557,21 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
       {/* bottom: the one big action, or the answer sheet */}
       {phase !== "end" && (
         <div className={`relative z-10 shrink-0 border-t-2 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)] ${
-          checked ? (isRight ? "g-anim-sheet border-success bg-success-soft" : "g-anim-sheet border-danger bg-danger-soft") : "border-border bg-surface"
+          checked && closed ? (isRight ? "g-anim-sheet border-success bg-success-soft" : "g-anim-sheet border-danger bg-danger-soft") : "border-border bg-surface"
         }`}>
           <div className="mx-auto w-full max-w-2xl px-4">
             <div aria-live="assertive" aria-atomic="true">
-              {checked && question && (
-                <div className="mb-3 flex items-start gap-3">
-                  <span className={`g-anim-pop flex size-10 shrink-0 items-center justify-center rounded-full ${isRight ? "bg-success text-background" : "bg-danger text-background"}`}>
-                    {isRight ? <Check size={22} strokeWidth={3} aria-hidden="true" /> : <X size={22} strokeWidth={3} aria-hidden="true" />}
-                  </span>
-                  <div className="min-w-0">
-                    <p className={`text-xl font-extrabold ${isRight ? "text-success" : "text-danger"}`}>
-                      {isRight ? pick(copy.right, question.id + combo) : pick(copy.wrong, question.id)}
-                    </p>
-                    {isRight
-                      ? question.explain && <p className="mt-1 text-sm text-foreground" lang={lesson.lang}>{question.explain}</p>
-                      : <p className="mt-0.5 font-bold text-heading">{copy.rightAnswer} <span lang={lesson.lang}>{question.options[question.answer]}</span></p>}
-                  </div>
-                </div>
-              )}
-              {checked && question && !isRight && (
-                <WhyWrong question={question} chosen={chosen} reminder={reminder} lang={lang} contentLang={lesson.lang} onAsk={askMore} />
+              {closed && answerFeedback}
+              {checked && closed && !isRight && typeof answer === "number" && (
+                <WhyWrong question={closed} chosen={answer} reminder={reminder} lang={lang} contentLang={lesson.lang} onAsk={askMore} />
               )}
             </div>
             {phase === "intro" && <button ref={action} type="button" className="g-btn w-full" onClick={start}>{copy.start}</button>}
             {section && <button ref={action} type="button" className="g-btn w-full" onClick={nextCard}>{copy.gotIt}</button>}
-            {question && !checked && <button ref={action} type="button" className="g-btn w-full" disabled={chosen === UNANSWERED} onClick={check}>{copy.check}</button>}
-            {question && checked && (
-              <button ref={action} type="button" className={`g-btn w-full ${isRight ? "g-btn-success" : "g-btn-danger"}`} onClick={proceed}>{copy.continue}</button>
+            {question && (
+              <QuestionActions copy={copy} actionRef={action} checked={checked} right={isRight}
+                ready={isAnswered(question, answer)} continueWithoutCheck={continueWithoutCheck}
+                pending={taskPending} error={taskError} onCheck={check} onContinue={proceed} />
             )}
           </div>
         </div>
@@ -546,7 +602,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
 
 // ------------------------------------------------------------------ after a wrong answer: a tiny lesson on the mistake
 
-function WhyWrong({ question, chosen, reminder, lang, contentLang, onAsk }: {
+export function WhyWrong({ question, chosen, reminder, lang, contentLang, onAsk }: {
   question: ExerciseQuestion;
   chosen: number;
   reminder: string | null;
@@ -586,89 +642,9 @@ function WhyWrong({ question, chosen, reminder, lang, contentLang, onAsk }: {
   );
 }
 
-// ------------------------------------------------------------------ one question
-
-function QuestionView({ question, contentLang, chosen, checked, headingRef, letters, onChoose, onClear, pickLabel, blankLabel }: {
-  question: ExerciseQuestion;
-  contentLang: Lang;
-  chosen: number;
-  checked: boolean;
-  headingRef: Ref<HTMLHeadingElement>;
-  letters: readonly string[];
-  onChoose: (i: number) => void;
-  onClear: () => void;
-  pickLabel: string;
-  blankLabel: string;
-}) {
-  const state = (i: number) => {
-    if (!checked) return chosen === i ? "chosen" : "idle";
-    if (i === question.answer) return "right";
-    if (i === chosen) return "wrong";
-    return "dim";
-  };
-  const gap = fillParts(question);
-
-  if (gap) {
-    return (
-      <div className="space-y-6" lang={contentLang}>
-        <h2 id="game-q" ref={headingRef} tabIndex={-1} className="text-2xl leading-[1.9] font-extrabold text-heading outline-none wrap-anywhere sm:text-3xl">
-          {gap[0]}
-          <button type="button" disabled={checked || chosen < 0} onClick={onClear} data-filled={chosen >= 0}
-            className="g-gap" aria-label={chosen >= 0 ? question.options[chosen] : blankLabel}>
-            {chosen >= 0 ? question.options[chosen] : <span aria-hidden="true">&nbsp;</span>}
-          </button>
-          {gap[1]}
-        </h2>
-        <div role="group" aria-label={pickLabel} className="flex flex-wrap gap-3">
-          {question.options.map((o, i) => (
-            <button key={i} type="button" className="g-tile w-auto! min-w-24 justify-center" data-state={chosen === i && !checked ? "dim" : state(i)}
-              aria-pressed={chosen === i} disabled={checked} onClick={() => onChoose(i)}>
-              {o}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (question.kind === "truefalse" && question.options.length === 2) {
-    return (
-      <div className="space-y-6" lang={contentLang}>
-        <h2 id="game-q" ref={headingRef} tabIndex={-1} className="text-2xl leading-snug font-extrabold text-heading outline-none wrap-anywhere sm:text-3xl">{question.prompt}</h2>
-        <div className="grid grid-cols-2 gap-3">
-          {question.options.map((o, i) => (
-            <button key={i} type="button" className="g-tile min-h-28! flex-col justify-center text-lg" data-state={state(i)} aria-pressed={chosen === i} disabled={checked} onClick={() => onChoose(i)}>
-              <span aria-hidden="true" className={`flex size-11 items-center justify-center rounded-full ${i === 0 ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
-                {i === 0 ? <Check size={24} strokeWidth={3} /> : <X size={24} strokeWidth={3} />}
-              </span>
-              {o}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6" lang={contentLang}>
-      <h2 id="game-q" ref={headingRef} tabIndex={-1} className="text-2xl leading-snug font-extrabold text-heading outline-none wrap-anywhere sm:text-3xl">
-        {question.kind === "fill" ? question.prompt.replaceAll("___", "_____") : question.prompt}
-      </h2>
-      <div className="grid gap-3">
-        {question.options.map((o, i) => (
-          <button key={i} type="button" className="g-tile" data-state={state(i)} aria-pressed={chosen === i} disabled={checked} onClick={() => onChoose(i)}>
-            <span className="g-key" aria-hidden="true">{letters[i] ?? i + 1}</span>
-            <span className="min-w-0 flex-1 wrap-anywhere">{o}</span>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // ------------------------------------------------------------------ the end of the level
 
-function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, bestCombo, nextHref, mapHref, headingRef, review, concepts, recap, contentLang }: {
+export function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, bestCombo, nextHref, mapHref, headingRef, review, concepts, recap, contentLang }: {
   lang: Lang;
   lessonId: string;
   theme: ReturnType<typeof careerTheme>;
@@ -707,10 +683,10 @@ function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, best
   }
 
   const result = saved.state === "done" ? saved.result : null;
-  const correct = saved.state === "done" ? saved.result.correct : saved.correct;
-  const total = saved.state === "done" ? saved.result.total : saved.total;
+  const score = result ?? (saved.state === "practice" ? saved : null);
+  const { correct, total } = score ?? { correct: 0, total: 0 };
   const accuracy = total > 0 ? Math.round((100 * correct) / total) : 0;
-  const title = stars >= 1 ? copy.win[stars as 1 | 2 | 3] : copy.practiceTitle;
+  const title = stars !== 0 ? copy.win[stars] : saved.state === "unscored" ? copy.win[1] : copy.practiceTitle;
 
   return (
     <section className="flex flex-1 flex-col items-center gap-6 text-center">
@@ -730,12 +706,13 @@ function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, best
 
       <div className="grid w-full max-w-md grid-cols-3 gap-3">
         <Stat label={copy.xpEarned} value={result ? `+${xpShown}` : "–"} tone="sun" />
-        <Stat label={copy.accuracy} value={`${accuracy}%`} tone="success" />
+        <Stat label={copy.accuracy} value={saved.state === "unscored" ? "–" : `${accuracy}%`} tone="success" />
         <Stat label={copy.time} value={clock(elapsed)} tone="lagoon" />
       </div>
       {bestCombo >= 3 && <p className="flex items-center gap-1.5 font-bold text-flame-ink"><Flame size={18} aria-hidden="true" /> {copy.bestCombo}: {bestCombo}</p>}
       {result && result.xp === 0 && <p className="max-w-md rounded-xl bg-surface-2 px-4 py-2 text-sm text-muted">{copy.xpNone}</p>}
       {saved.state === "practice" && <p className="max-w-md rounded-xl bg-sun-soft px-4 py-2 text-sm text-sun-ink">{player.practiceNote}</p>}
+      {saved.state === "unscored" && <p className="max-w-md rounded-xl bg-surface-2 px-4 py-2 text-sm text-muted">{copy.question.noScore}</p>}
 
       {recap.length > 0 && (
         <div className="g-anim-up w-full max-w-md rounded-2xl border-2 border-border bg-surface p-4 text-left shadow-[0_4px_0_0_var(--border)]">

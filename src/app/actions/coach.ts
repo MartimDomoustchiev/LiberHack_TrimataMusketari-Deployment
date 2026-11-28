@@ -15,6 +15,9 @@ import { isLearnerRole } from "@/lib/coach/roles";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import type { Dict, Lang } from "@/lib/i18n/dictionaries";
 import { getT } from "@/lib/i18n/server";
+import { ExerciseQuestionSchema, AttemptResultsSchema } from "@/lib/learn/content";
+import { exerciseForClient } from "@/lib/learn/questions";
+import { clientQuestionKinds } from "@/lib/mobile-context";
 import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -25,12 +28,8 @@ const concepts = z.array(z.object({
   skill: z.string().transform(normalizeSkill),
 })).catch([]);
 const sections = z.array(z.object({ heading: z.string(), body: z.string() })).catch([]);
-const results = z.array(z.object({
-  questionId: z.string(),
-  chosen: z.number().int(),
-  correct: z.boolean(),
-  concept: z.string(),
-})).catch([]);
+const exercise = z.array(ExerciseQuestionSchema).catch([]);
+const results = AttemptResultsSchema.catch([]);
 
 type Target = { kind: "attempt" | "lesson"; id: string };
 type Context = { supabase: SupabaseClient; userId: string; lang: Lang; t: Dict };
@@ -100,6 +99,18 @@ async function reviewActivity(context: Context, target: Target): Promise<MentorR
     concepts: storedConcepts.length > 0 ? storedConcepts : concepts.parse(lesson.lesson_content?.concepts),
     sections: sections.parse(lesson.lesson_content?.sections),
   };
+
+  if (attempt && clientQuestionKinds() === "closed") {
+    const all = exercise.parse(lesson.lesson_content?.exercise);
+    const visible = new Set(exerciseForClient(all, "closed").map(({ id }) => id));
+    const hidden = new Set(all.filter(({ id }) => !visible.has(id)).map(({ id }) => id));
+    const filtered = attempt.results.filter(({ questionId, response }) => !hidden.has(questionId) && response === undefined);
+    if (filtered.length !== attempt.results.length) {
+      // A review saved for the full attempt may discuss questions absent from this client's exercise.
+      const input = buildMentorInput({ lesson: lessonData, tutorMessages: [], attempt: { results: filtered } });
+      return { ok: true, source: "fallback", review: fallbackMentorReview(input, lang) };
+    }
+  }
 
   const saved = attemptId ? await readAttemptReview(context, attemptId, lessonId) : null;
   if (saved?.review) {
@@ -177,7 +188,7 @@ async function reviewTarget(target: Target): Promise<MentorReviewResult> {
   const context = { supabase, userId: user.id, lang, t };
   if (target.kind === "lesson") return reviewActivity(context, target);
 
-  const key = `${user.id}:${target.id.toLowerCase()}`;
+  const key = `${user.id}:${target.id.toLowerCase()}:${clientQuestionKinds()}`;
   const pending = pendingAttempts.get(key);
   if (pending) return pending;
 

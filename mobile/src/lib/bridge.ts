@@ -15,7 +15,7 @@ export type MobileAction =
   | 'completeOnboarding' | 'changeName' | 'updateSettings' | 'updateDiscoverable'
   | 'uploadAvatar' | 'removeAvatar'
   | 'startLesson' | 'finishLesson'
-  | 'openLesson' | 'finishExercise' | 'markLessonRead' | 'reviewAttempt' | 'createLearningPath'
+  | 'openLesson' | 'finishExercise' | 'gradeTask' | 'markLessonRead' | 'reviewAttempt' | 'createLearningPath'
   | 'saveVoicePosition' | 'loadVoicePosition'
   | 'startReviewTest' | 'answerReviewQuestion' | 'startInterview' | 'answerInterview' | 'finishInterview';
 

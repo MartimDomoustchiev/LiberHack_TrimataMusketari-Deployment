@@ -1,8 +1,37 @@
 import { z } from "zod";
 import type { Lang } from "@/lib/i18n/dictionaries";
-import type { VoiceCommand, VoicePosition } from "./api";
+import type { learnPlayerEn } from "@/lib/i18n/learn-player";
+import type { LevelQuestion } from "./answer-state";
+import type { VoiceCommand, VoiceItem, VoicePosition } from "./api";
+import { isClosedQuestion } from "./questions";
 
 export const SPEECH_LOCALE: Record<Lang, string> = { bg: "bg-BG", en: "en-US" };
+
+export function questionVoiceItem(question: LevelQuestion, copy: Pick<typeof learnPlayerEn, "blank" | "letters">): VoiceItem {
+  const prompt = typeof question.prompt === "string" ? question.prompt : "";
+  const lines = [prompt];
+  if (isClosedQuestion(question)) {
+    lines[0] = prompt.replaceAll("___", copy.blank);
+    lines.push(question.options.map((option, i) => `${copy.letters[i]}) ${option}`).join(", "));
+  } else {
+    switch (question.kind) {
+      case "multi": lines.push(question.options.join(", ")); break;
+      case "order": lines.push(question.items.join(", ")); break;
+      case "match": lines.push(question.left.join(", "), question.right.join(", ")); break;
+    }
+  }
+  return { mode: "exercise", id: question.id, text: lines.join("\n") };
+}
+
+export function voiceAnswerIndex(question: LevelQuestion, command: VoiceCommand, trueFalse: readonly string[]): number | null {
+  if (!isClosedQuestion(question)) return null;
+  if (command.type === "answer") return question.options[command.index] === undefined ? null : command.index;
+  if (command.type !== "truefalse" || question.kind !== "truefalse") return null;
+  const fallback = command.value ? 0 : 1;
+  const label = trueFalse[fallback]?.toLowerCase();
+  const option = question.options.findIndex((text) => text.trim().replace(/[.!?]$/, "").toLowerCase() === label);
+  return option >= 0 ? option : question.options[fallback] === undefined ? null : fallback;
+}
 
 /** Prefer the exact locale, then any regional voice for the same language. */
 export function pickVoice<T extends { lang: string }>(voices: readonly T[], lang: Lang): T | null {
@@ -35,6 +64,8 @@ export function parseCommand(transcript: string, lang: Lang): VoiceCommand | nul
   if (text === "true" || text === "вярно") return { type: "truefalse", value: true };
   if (text === "false" || text === "невярно") return { type: "truefalse", value: false };
 
+  const numbered = /^(?:answer|отговор) ([1-4])$/.exec(text);
+  if (numbered) return { type: "answer", index: Number(numbered[1]) - 1 };
   const answer = text.replace(/^(?:answer|отговор) /, "");
   // Try the active language first. Some recognizers transcribe single letters in the other alphabet.
   for (const language of [lang, lang === "bg" ? "en" : "bg"] as const) {

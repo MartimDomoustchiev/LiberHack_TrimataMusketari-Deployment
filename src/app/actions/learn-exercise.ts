@@ -8,8 +8,11 @@ import type { FinishExerciseResult, MarkReadResult } from "@/lib/learn/api";
 import { LessonContentSchema, parseLessonContent } from "@/lib/learn/content";
 import {
   exerciseSkillEvidence, exerciseXp, finishRpcArgs, isLessonId, lessonSkillEvidence, MAX_READING_SECONDS, MAX_REPLAYS,
-  parseExerciseAnswers, scoreExercise, stepIsFinished,
+  parseExerciseAnswers, parseTaskSeals, scoreExercise, stepIsFinished,
 } from "@/lib/learn/exercise";
+import { exerciseForClient } from "@/lib/learn/questions";
+import { verifyTaskGrade } from "@/lib/learn/task-seal";
+import { clientQuestionKinds } from "@/lib/mobile-context";
 import { isNotReady } from "@/lib/learn/save";
 import { DAILY_QUIZ_XP_CAP } from "@/lib/quiz";
 import { requireUser } from "@/lib/session";
@@ -40,8 +43,8 @@ async function loadOwnedLesson(lessonId: string, { supabase, user, profile }: Us
   return { ok: true as const, stepId: row.step_id as string, content, concepts: planned.success ? planned.data : content.concepts };
 }
 
-/** Score and save the caller's exercise. The payload supplies option indexes only. */
-export async function finishExercise(lessonId: string, answersJson: string): Promise<FinishExerciseResult> {
+/** Score and save the caller's exercise without calling a model. */
+export async function finishExercise(lessonId: string, answersJson: string, sealsJson?: string): Promise<FinishExerciseResult> {
   const context = await requireUser();
   const { supabase, user } = context;
   const { t: { learn: { player: copy } } } = await getT();
@@ -50,9 +53,14 @@ export async function finishExercise(lessonId: string, answersJson: string): Pro
   try {
     const lesson = await loadOwnedLesson(lessonId, context, copy, copy.saveFailed);
     if (!lesson.ok) return lesson;
-    const answers = parseExerciseAnswers(answersJson, lesson.content.exercise);
+    const questions = exerciseForClient(lesson.content.exercise, clientQuestionKinds());
+    const answers = parseExerciseAnswers(answersJson, questions);
     if (!answers) return { ok: false, error: copy.invalidAnswers };
-    const score = scoreExercise(lesson.content.exercise, answers);
+    const seals = parseTaskSeals(sealsJson);
+    const score = scoreExercise(questions, answers, (questionId, answer) => verifyTaskGrade(seals.get(questionId), {
+      userId: user.id, lessonId, questionId, answer,
+    }, process.env.SUPABASE_SERVICE_ROLE_KEY ?? ""));
+    if (score.total === 0) return { ok: false, error: copy.contentMissing };
 
     // One transaction: attempt, progress, evidence, step done, replay check and daily XP cap (migration 052).
     const atomic = await createAdminClient().rpc("finish_v3_exercise", finishRpcArgs({

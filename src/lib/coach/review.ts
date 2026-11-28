@@ -5,6 +5,8 @@ import { EVIDENCE_LEVEL } from "@/lib/contracts";
 import { coachCopy } from "@/lib/i18n/coach";
 import type { Lang } from "@/lib/i18n/dictionaries";
 import { quizBg, quizEn } from "@/lib/i18n/quiz";
+import type { StoredExerciseQuestion } from "@/lib/learn/content";
+import { isClosedQuestion } from "@/lib/learn/questions";
 import { scoreAnswers } from "@/lib/quiz";
 
 const MIN_QUESTIONS = 3;
@@ -33,7 +35,7 @@ export type ReviewAnswer = AttemptResult & { answeredAt: string };
 export type ReviewTarget = {
   concept: Concept;
   lessonText: string;
-  exercise: readonly ExerciseQuestion[];
+  exercise: readonly StoredExerciseQuestion[];
   exerciseLang?: Lang;
 };
 
@@ -172,6 +174,7 @@ function exerciseQuestion(question: ExerciseQuestion, lang: Lang): ReviewQuestio
 function exercisePair(target: ReviewTarget, lang: Lang, offset = 0): QuestionPair | null {
   const exerciseLang = target.exerciseLang ?? lang;
   const questions = target.exercise
+    .filter(isClosedQuestion)
     .filter(({ concept }) => concept === target.concept.tag)
     .map((question) => exerciseQuestion(question, exerciseLang))
     .filter((question): question is ReviewQuestion => question !== null);
@@ -196,15 +199,17 @@ export function buildReviewPlan(
   generated: ReadonlyMap<string, QuestionPair> = new Map(),
 ): ReviewPlan | null {
   const chosen = [...new Map(targets.map((target) => [target.concept.tag, target])).values()]
-    .slice(0, MAX_QUESTIONS);
+    .slice(0, MAX_QUESTIONS).flatMap((target) => {
+      const ai = generated.get(target.concept.tag);
+      const primary = ai ?? exercisePair(target, lang);
+      return primary ? [{ target, ai, primary }] : [];
+    });
   if (chosen.length === 0) return null;
   const plan: ReviewPlan = [];
   for (let index = 0; index < Math.max(MIN_QUESTIONS, chosen.length); index++) {
-    const target = chosen[index % chosen.length];
+    const { target, ai, primary } = chosen[index % chosen.length];
     const graded = index < chosen.length;
-    const ai = generated.get(target.concept.tag);
-    const fallback = exercisePair(target, lang, Math.floor(index / chosen.length));
-    const pair = (graded ? ai ?? fallback : fallback) ?? (ai && {
+    const pair = graded ? primary : exercisePair(target, lang, Math.floor(index / chosen.length)) ?? (ai && {
       first: rotateOptions(ai.first),
       followUp: rotateOptions(ai.followUp),
     });

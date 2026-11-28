@@ -3,14 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { normalizeSkill, type AttemptResult, type Concept } from "@/lib/contracts";
 import type { Lang } from "@/lib/i18n/dictionaries";
+import { AttemptResultsSchema, ExerciseQuestionSchema } from "@/lib/learn/content";
+import { exerciseForClient } from "@/lib/learn/questions";
+import { clientQuestionKinds } from "@/lib/mobile-context";
 import { selectReviewConcepts, type ReviewAnswer, type ReviewTarget } from "./review";
 
-export const reviewAttemptResults = z.array(z.object({
-  questionId: z.string(),
-  chosen: z.number().int(),
-  correct: z.boolean(),
-  concept: z.string().min(1),
-}));
+export const reviewAttemptResults = AttemptResultsSchema.refine((results) => results.every(({ concept }) => concept.length > 0));
 
 const conceptSchema = z.object({
   tag: z.string().min(1),
@@ -20,15 +18,7 @@ const conceptSchema = z.object({
 const lessonSchema = z.object({
   sections: z.array(z.object({ heading: z.string(), body: z.string() })).catch([]),
   concepts: z.array(conceptSchema).catch([]),
-  exercise: z.array(z.object({
-    id: z.string(),
-    concept: z.string(),
-    kind: z.enum(["choice", "fill", "truefalse"]),
-    prompt: z.string(),
-    options: z.array(z.string()),
-    answer: z.number().int(),
-    explain: z.string(),
-  })).catch([]),
+  exercise: z.array(ExerciseQuestionSchema).catch([]),
 }).catch({ sections: [], concepts: [], exercise: [] });
 
 export type ReviewAttemptRow = { id: string; lesson_id: string; results: unknown; created_at: string };
@@ -39,7 +29,8 @@ type Lesson = {
 
 function parseLesson(row: LessonRow): Lesson {
   const stored = z.array(conceptSchema).catch([]).parse(row.concepts);
-  const content = lessonSchema.parse(row.lesson_content);
+  const storedContent = lessonSchema.parse(row.lesson_content);
+  const content = { ...storedContent, exercise: exerciseForClient(storedContent.exercise, clientQuestionKinds()) };
   const concepts = new Map(content.concepts.map((concept) => [concept.tag, concept]));
   for (const concept of stored) concepts.set(concept.tag, concept);
   return { id: row.id, order: row.sort_order, lang: row.lang, concepts: [...concepts.values()], content };

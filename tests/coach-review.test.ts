@@ -8,12 +8,15 @@ import {
 } from "@/lib/coach/review";
 import { openReviewPlan, sealReviewPlan } from "@/lib/coach/review-storage";
 import { isV3Enabled } from "@/lib/contracts/flags";
+import { isClosedQuestion } from "@/lib/learn/questions";
+import { runAsMobile } from "@/lib/mobile-context";
 import { en } from "@/lib/i18n/dictionaries";
 import { requireUser } from "@/lib/session";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { match, typed } from "./fixtures/v3/exercise-kinds";
 import { reviewDatabase, reviewOwnerId } from "./fixtures/v3/review-database";
 import {
-  cleanAttemptId, reviewAttempt, reviewAttemptId, reviewCreatedAt, reviewTargets, reviewTestId,
+  cleanAttemptId, reviewAttempt, reviewAttemptId, reviewCreatedAt, reviewLesson, reviewTargets, reviewTestId,
 } from "./fixtures/v3/review-lesson";
 
 vi.mock("server-only", () => ({}));
@@ -158,6 +161,23 @@ describe("review actions", () => {
       "concept", "id", "kind", "options", "prompt", "recap",
     ]);
     expect(first.state.question.options).toEqual(stored[0].first.options);
+  });
+
+  it.each(["all", "closed"] as const)("reviews the concept of a missed typed answer with closed questions (%s)", async (kinds) => {
+    const lesson = reviewLesson("en");
+    const existing = db.tables.path_lessons.find(({ id }) => id === "current-lesson")!;
+    const written = { ...typed, concept: "median" };
+    existing.lesson_content = { ...lesson, exercise: [written, ...lesson.exercise, { ...match, concept: "outlier" }] };
+    db.tables.lesson_attempts.find(({ id }) => id === reviewAttemptId)!.results = [
+      { questionId: written.id, concept: "median", chosen: -1, correct: false, response: "wrong answer" },
+    ];
+    const opened = await runAsMobile({ token: "fake", lang: "en", kinds }, () => startReviewTest(reviewAttemptId));
+    expect(opened).toMatchObject({ ok: true, state: { status: "question", question: { kind: "choice", concept: "median" } } });
+    expect(savedPlan().plan.every(({ first, followUp }) => isClosedQuestion(first) && isClosedQuestion(followUp))).toBe(true);
+    const [sources, results] = vi.mocked(generateReviewTest).mock.calls[0];
+    expect(sources.map(({ concept }) => concept.tag)).toContain("median");
+    expect(sources[0].exercise.some(({ kind }) => kind === "typed")).toBe(kinds === "all");
+    expect(results[0]).toMatchObject({ correct: false, response: "wrong answer" });
   });
 
   it("resumes a stale reservation from its saved fallback without charging quota", async () => {
