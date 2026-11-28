@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft, ClipboardList } from "lucide-react";
 import { ListingForm } from "@/components/listing-form";
-import { Card, PageHeader } from "@/components/ui";
+import { Card, PageHeader, textLink } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { isVerified } from "@/lib/types";
@@ -18,7 +18,7 @@ export default async function NewListingPage() {
   if (!isVerified(profile)) redirect("/listings");
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/listings" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-heading">
+      <Link href="/listings" className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
         <ArrowLeft size={16} aria-hidden="true" /> {t.jobs.backToListings}
       </Link>
       <div className="mt-4">

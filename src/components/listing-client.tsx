@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { Bookmark, BookmarkCheck, Check, Link2, Plus } from "lucide-react";
 import { addSkillsToPath, markViewed, toggleSaved } from "@/app/actions/listings";
 import { SubmitButton } from "@/components/action-form";
-import { roundIcon } from "@/components/ui";
+import { roundIcon, textLink } from "@/components/ui";
 import type { AddSkillsState } from "@/lib/listings";
 
 function SaveButton({ on, label }: { on: boolean; label: string }) {
@@ -56,7 +56,7 @@ export function AddSkillsButton({ listingId, labels, alreadyOnPath }: { listingI
         <span className="inline-flex items-center gap-1.5 font-semibold">
           <Check size={15} strokeWidth={3} aria-hidden="true" /> {text}
         </span>
-        <Link href="/path" className="font-bold underline underline-offset-2">
+        <Link href="/path" className={`${textLink} font-bold underline underline-offset-2`}>
           {labels.seePath} →
         </Link>
       </p>
@@ -64,7 +64,7 @@ export function AddSkillsButton({ listingId, labels, alreadyOnPath }: { listingI
   }
   return (
     <form action={formAction} className="mt-4">
-      <SubmitButton className="inline-flex items-center gap-1.5 text-sm font-bold text-brand hover:underline">
+      <SubmitButton className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-brand hover:underline">
         <Plus size={16} aria-hidden="true" /> {labels.button}
       </SubmitButton>
       {state && "error" in state && (
@@ -140,7 +140,7 @@ export function MarkViewed({ listingId, pending }: { listingId: string; pending:
 
 export function BarLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-brand px-5 text-sm font-bold text-brand-fg hover:brightness-110">
+    <Link href={href} className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-brand px-5 text-sm font-bold text-brand-fg hover:brightness-110">
       {children}
     </Link>
   );

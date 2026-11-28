@@ -7,7 +7,7 @@ import { ReportButton } from "@/components/report-button";
 
 import { ActionForm } from "@/components/action-form";
 import { sendMessage } from "@/app/actions/social";
-import { Avatar, Card, input, label } from "@/components/ui";
+import { Avatar, Card, input, label, textLink } from "@/components/ui";
 import type { Message } from "@/lib/types";
 
 import { formatMoment } from "@/lib/dates";
@@ -54,7 +54,7 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
           <div className="flex flex-wrap items-center gap-x-4">
-            <Link href={`/profile/${id}`} className="text-sm font-bold text-brand">
+            <Link href={`/profile/${id}`} className={`${textLink} text-sm font-bold text-brand hover:underline`}>
               {M.viewProfile}
             </Link>
             <ReportButton
@@ -72,7 +72,7 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
             <li key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
               <div className={`max-w-[80%] whitespace-pre-wrap rounded-3xl px-4 py-2.5 text-sm shadow-card ${mine ? "rounded-br-md bg-brand text-brand-fg" : "rounded-bl-md border border-border bg-surface"}`}>
                 {m.body}
-                <p className={`mt-1 text-[10px] ${mine ? "opacity-70" : "text-muted"}`}>{formatMoment(t.locale, m.created_at)}</p>
+                <p className={`mt-1 text-xs ${mine ? "opacity-70" : "text-muted"}`}>{formatMoment(t.locale, m.created_at)}</p>
               </div>
             </li>
           );

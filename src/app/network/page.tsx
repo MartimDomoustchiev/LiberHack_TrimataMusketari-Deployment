@@ -136,11 +136,11 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
       <div className="flex items-center gap-3">
         <Avatar name={shownName(p, user.id, t.common.anonymousProfile)} size={52} src={shownAvatar(p, user.id)} />
         <div className="min-w-0">
-          <Link href={`/profile/${p.id}`} className="flex items-center gap-1.5 font-heading text-lg font-bold text-heading hover:text-brand">
-            <span className="truncate">{shownName(p, user.id, t.common.anonymousProfile)}</span>
+          <Link href={`/profile/${p.id}`} className="flex min-h-10 items-center gap-1.5 font-heading text-lg font-bold text-heading hover:text-brand">
+            <span className="min-w-0 wrap-anywhere">{shownName(p, user.id, t.common.anonymousProfile)}</span>
             {p.role === "experienced" && isVerified(p) && <BadgeCheck size={16} className="shrink-0 text-lagoon" role="img" aria-label={t.common.verified} />}
           </Link>
-          <p className="truncate text-sm text-muted">{p.headline || t.common.roles[p.role]}</p>
+          <p className="text-sm wrap-anywhere text-muted">{p.headline || t.common.roles[p.role]}</p>
           {p.city && (
             <p className="inline-flex items-center gap-1 text-xs font-semibold text-muted">
               <MapPin size={12} aria-hidden="true" /> {p.city}

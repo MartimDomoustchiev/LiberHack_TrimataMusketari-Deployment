@@ -32,11 +32,11 @@ function Pipeline({ status, labels }: { status: ApplicationStatus; labels: Recor
   if (status === "rejected" || status === "withdrawn") return null;
   const at = PIPELINE.indexOf(status);
   return (
-    <ol className="mt-3 grid grid-cols-4 gap-1.5" aria-label={labels[status]}>
+    <ol className="mt-3 grid grid-cols-2 gap-x-1.5 gap-y-2 sm:grid-cols-4" aria-label={labels[status]}>
       {PIPELINE.map((s, i) => (
         <li key={s} className="min-w-0">
           <span className={`block h-1.5 rounded-full ${i <= at ? (status === "offer" ? "bg-success" : "bg-accent") : "bg-border"}`} aria-hidden="true" />
-          <span className={`mt-1 block truncate text-[0.7rem] ${i <= at ? "font-semibold text-heading" : "text-muted"}`}>{labels[s]}</span>
+          <span className={`mt-1 block text-xs wrap-anywhere ${i <= at ? "font-semibold text-heading" : "text-muted"}`}>{labels[s]}</span>
         </li>
       ))}
     </ol>
@@ -111,14 +111,16 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                       </div>
                       <p className="text-sm text-muted">{listingMeta(l, t)}</p>
                       <p className="mt-1 text-sm text-foreground">{J.statusHelp[a.status]}</p>
-                      <Pipeline status={a.status} labels={J.status} />
-                      <p className="mt-2 text-xs text-muted">{J.appliedOn(formatDay(t.locale, a.created_at))}</p>
                     </div>
                     {canWithdraw && (
                       <span className="relative z-10">
                         <ConfirmDelete action={withdrawApplication.bind(null, a.id)} label={J.withdraw} confirmLabel={J.withdrawConfirm} text={J.withdraw} />
                       </span>
                     )}
+                  </div>
+                  <div className="sm:ml-15">
+                    <Pipeline status={a.status} labels={J.status} />
+                    <p className="mt-2 text-xs text-muted">{J.appliedOn(formatDay(t.locale, a.created_at))}</p>
                   </div>
                 </li>
               );
@@ -142,12 +144,12 @@ export default async function ApplicationsPage({ searchParams }: PageProps<"/app
                 {appliedHere ? (
                   <span className="text-sm font-bold text-success">{J.applied}</span>
                 ) : isLive(l) ? (
-                  <Link href={`/internships/${l.id}/apply`} className="relative z-10 hidden min-h-10 items-center rounded-full bg-brand px-4 text-sm font-bold text-brand-fg hover:brightness-110 sm:inline-flex">{J.apply}</Link>
+                  <Link href={`/internships/${l.id}/apply`} className="relative z-10 hidden min-h-11 items-center rounded-full bg-brand px-4 text-sm font-bold text-brand-fg hover:brightness-110 sm:inline-flex">{J.apply}</Link>
                 ) : (
                   <span className="text-sm text-muted">{J.listingClosed}</span>
                 )}
                 <form action={toggleSaved.bind(null, l.id, false)} className="relative z-10">
-                  <SubmitButton className="inline-flex size-10 items-center justify-center rounded-full text-flame-ink hover:bg-surface-2">
+                  <SubmitButton className="inline-flex size-11 items-center justify-center rounded-full text-flame-ink hover:bg-surface-2">
                     <Bookmark size={18} fill="currentColor" aria-hidden="true" />
                     <span className="sr-only">{t.common.delete}: {l.title}</span>
                   </SubmitButton>

@@ -4,7 +4,7 @@ import { ArrowRight, Check, ChevronRight, Search, X } from "lucide-react";
 import { ClearNotice } from "@/components/clear-notice";
 import { ListingRow } from "@/components/listing-ui";
 import { PositionsSection } from "@/components/career/positions-section";
-import { btnLg, chip } from "@/components/ui";
+import { btnLg, chip, textLink } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import {
@@ -28,10 +28,10 @@ export async function generateMetadata() {
   return { title: t.jobs.nav.internships, description: t.jobs.promoBody };
 }
 
-const field = "flex min-w-0 flex-1 flex-col gap-0.5 px-5 py-2.5 text-left";
+const field = "flex min-w-0 flex-1 flex-col px-5 pt-2 text-left";
 const fieldLabel = "text-xs font-semibold text-heading";
 // text-base on phones: iOS zooms the page when a field with smaller text gets focus
-const fieldInput = "w-full min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted sm:text-[0.95rem]";
+const fieldInput = "h-11 min-h-11 w-full min-w-0 rounded-lg bg-transparent text-base text-foreground placeholder:text-muted focus-visible:-outline-offset-2 lg:text-[0.95rem]";
 
 export default async function InternshipsPage({ searchParams }: PageProps<"/internships">) {
   const [sp, { t }, { supabase, profile }] = await Promise.all([searchParams, getT(), getOptionalUser()]);
@@ -71,7 +71,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
         </>
       )}
       <nav aria-label={J.breadcrumb} className="flex items-center gap-1.5 text-sm text-muted">
-        <Link href="/" className="hover:text-heading">{J.home}</Link>
+        <Link href="/" className={`${textLink} hover:text-heading`}>{J.home}</Link>
         <ChevronRight size={14} aria-hidden="true" />
         <span aria-current="page" className="text-heading">{J.kinds[f.kind]}</span>
       </nav>
@@ -91,7 +91,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
               href={boardHref({ ...f, kind: k, page: 1 })}
               prefetch={false}
               aria-current={f.kind === k ? "page" : undefined}
-              className={`rounded-full px-4 py-2 text-sm font-bold transition sm:px-5 sm:text-base ${f.kind === k ? "bg-heading text-surface" : "text-heading hover:bg-surface"}`}
+              className={`inline-flex min-h-11 items-center rounded-full px-4 py-2 text-center text-sm font-bold transition sm:px-5 sm:text-base ${f.kind === k ? "bg-heading text-surface" : "text-heading hover:bg-surface"}`}
             >
               {J.kinds[k]}
             </Link>
@@ -103,14 +103,14 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
       <form action="/internships" className="mx-auto mt-6 flex max-w-4xl flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-card sm:flex-row sm:items-center sm:rounded-full sm:pr-2">
         {f.kind === "job" && <input type="hidden" name="kind" value="job" />}
         {toggles.map(({ key }) => (f[key] ? <input key={key} type="hidden" name={key} value="1" /> : null))}
-        <label className={field}>
+        <label className={`${field} cursor-text`}>
           <span className={fieldLabel}>{J.keywords}</span>
           <input name="q" defaultValue={f.q} maxLength={80} placeholder={J.keywordsPh} className={fieldInput} />
         </label>
         <span className="mx-5 h-px bg-border sm:mx-0 sm:h-10 sm:w-px" aria-hidden="true" />
-        <label className={field}>
+        <label className={`${field} cursor-pointer`}>
           <span className={fieldLabel}>{J.category}</span>
-          <select name="category" defaultValue={f.category} className={`${fieldInput} -ml-1 min-h-11 cursor-pointer sm:min-h-8`}>
+          <select name="category" defaultValue={f.category} className={`${fieldInput} cursor-pointer`}>
             <option value="">{J.allCategories}</option>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>{J.categories[c]}</option>
@@ -118,7 +118,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
           </select>
         </label>
         <span className="mx-5 h-px bg-border sm:mx-0 sm:h-10 sm:w-px" aria-hidden="true" />
-        <label className={field}>
+        <label className={`${field} cursor-text`}>
           <span className={fieldLabel}>{J.location}</span>
           <input name="city" defaultValue={f.city} maxLength={60} list="board-cities" placeholder={J.anywhere} className={fieldInput} />
           <datalist id="board-cities">
@@ -159,7 +159,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
             <span className="text-sm font-normal text-muted">{J.outOf(total)}</span>
           </h2>
           {profile && profile.role !== "employer" && (
-            <Link href="/applications" className="text-sm font-bold text-brand hover:underline">{J.myApplications} →</Link>
+            <Link href="/applications" className={`${textLink} text-sm font-bold text-brand hover:underline`}>{J.myApplications} →</Link>
           )}
         </div>
 
@@ -170,7 +170,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
             <p className="font-heading text-xl font-bold text-heading">{J.emptyTitle}</p>
             <p className="mx-auto mt-1 max-w-md text-muted">{J.emptyBody}</p>
             {anyFilter && (
-              <Link href={boardHref({ ...f, q: "", category: "", city: "", remote: false, paid: false, summer: false, part: false, full: false })} className="mt-4 inline-block font-bold text-brand hover:underline">
+              <Link href={boardHref({ ...f, q: "", category: "", city: "", remote: false, paid: false, summer: false, part: false, full: false })} className={`${textLink} mt-4 font-bold text-brand hover:underline`}>
                 {J.clear}
               </Link>
             )}

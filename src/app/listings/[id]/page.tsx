@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, ExternalLink, MessageCircle, Pencil, UserRound, Users } from "lucide-react";
-import { StatusBadge } from "@/components/listing-ui";
+import { StatusBadge, listingAction } from "@/components/listing-ui";
 import { MarkViewed } from "@/components/listing-client";
 import { SubmitButton } from "@/components/action-form";
 import { ClearNotice } from "@/components/clear-notice";
-import { Avatar, EmptyState, Tag, input } from "@/components/ui";
+import { Avatar, EmptyState, Tag, input, textLink } from "@/components/ui";
 import { setApplicationStatus } from "@/app/actions/listings";
 import { requireOnboarded } from "@/lib/session";
 import { shownAvatar, shownName } from "@/lib/anonymous";
@@ -25,7 +25,6 @@ type Row = Application & {
   applicant: { id: string; full_name: string; headline: string; city: string; skills: string[]; avatar_path?: string | null; is_anonymous?: boolean } | null;
 };
 
-const small = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-heading transition hover:border-heading/40";
 
 export default async function ApplicantsPage({ params, searchParams }: PageProps<"/listings/[id]">) {
   const [{ id }, sp, { t }, { supabase, user, profile }] = await Promise.all([params, searchParams, getT(), requireOnboarded()]);
@@ -48,7 +47,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
     <div className="mx-auto max-w-4xl">
       {notice && <ClearNotice />}
       <MarkViewed listingId={l.id} pending={rows.some((r) => r.status === "applied")} />
-      <Link href="/listings" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-heading">
+      <Link href="/listings" className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
         <ArrowLeft size={16} aria-hidden="true" /> {J.backToListings}
       </Link>
       <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
@@ -58,8 +57,8 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
           <p className="mt-1 text-muted">{isLive(l) ? J.open : J.closed} · {formatDay(t.locale, l.created_at)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link href={`/listings/${l.id}/edit`} className={small}><Pencil size={14} aria-hidden="true" /> {J.editListing}</Link>
-          {isLive(l) && <Link href={`/internships/${l.id}`} className={small}><ExternalLink size={14} aria-hidden="true" /> {J.viewOnBoard}</Link>}
+          <Link href={`/listings/${l.id}/edit`} className={listingAction}><Pencil size={14} aria-hidden="true" /> {J.editListing}</Link>
+          {isLive(l) && <Link href={`/internships/${l.id}`} className={listingAction}><ExternalLink size={14} aria-hidden="true" /> {J.viewOnBoard}</Link>}
         </div>
       </div>
       {notice === "status" && <p role="status" className="mt-5 rounded-2xl bg-success-soft px-4 py-3 font-semibold text-success">{J.statusSaved}</p>}
@@ -87,8 +86,8 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                       <p className="mt-0.5 text-xs text-muted">{J.appliedOn(formatDay(t.locale, a.created_at))}</p>
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {p && <Link href={`/profile/${p.id}`} className={small}><UserRound size={14} aria-hidden="true" /> {J.openProfile}</Link>}
-                      {p && <Link href={`/messages/${p.id}`} className={small}><MessageCircle size={14} aria-hidden="true" /> {J.message}</Link>}
+                      {p && <Link href={`/profile/${p.id}`} className={listingAction}><UserRound size={14} aria-hidden="true" /> {J.openProfile}</Link>}
+                      {p && <Link href={`/messages/${p.id}`} className={listingAction}><MessageCircle size={14} aria-hidden="true" /> {J.message}</Link>}
                     </div>
                   </div>
 
@@ -99,11 +98,11 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                   )}
 
                   <details className="group mt-4 rounded-xl bg-surface-2 p-4" open={rows.length <= 3}>
-                    <summary className="cursor-pointer font-semibold text-heading">{J.coverLetterLabel}</summary>
+                    <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-heading">{J.coverLetterLabel}</summary>
                     <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-foreground">{a.cover_letter || J.noLetter}</p>
                   </details>
                   <details className="mt-2 rounded-xl bg-surface-2 p-4">
-                    <summary className="cursor-pointer font-semibold text-heading">{J.cvLabel}</summary>
+                    <summary className="min-h-11 cursor-pointer py-2.5 font-semibold text-heading">{J.cvLabel}</summary>
                     {cv.summary || cv.bullets?.length ? (
                       <div className="mt-2 text-sm text-foreground">
                         {cv.summary && <p className="leading-relaxed">{cv.summary}</p>}
@@ -126,7 +125,7 @@ export default async function ApplicantsPage({ params, searchParams }: PageProps
                     <select id={`st-${a.id}`} name="status" defaultValue={a.status === "applied" ? "viewed" : a.status} className={`${input} w-auto py-2`}>
                       {EMPLOYER_STATUSES.map((s) => <option key={s} value={s}>{J.status[s]}</option>)}
                     </select>
-                    <SubmitButton className="inline-flex min-h-10 items-center rounded-full bg-heading px-4 text-sm font-bold text-surface hover:brightness-110 disabled:opacity-60">
+                    <SubmitButton className="inline-flex min-h-11 items-center rounded-full bg-heading px-4 text-sm font-bold text-surface hover:brightness-110 disabled:opacity-60">
                       {t.common.save}
                     </SubmitButton>
                   </form>

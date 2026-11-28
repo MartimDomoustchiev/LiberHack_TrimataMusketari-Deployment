@@ -15,6 +15,7 @@ import { PDF_MAX_BYTES } from "@/lib/linkedin/pdf";
 export type ExistingImport = { dateLabel: string; counts: FactsCounts; reimportInHours: number };
 
 const checkbox = "mt-0.5 h-5 w-5 shrink-0 accent-[var(--brand)]";
+const checkboxLabel = "flex min-h-11 cursor-pointer items-start gap-3 py-2.5 text-sm font-semibold text-heading";
 
 /**
  * Submits through onSubmit (not the form `action` prop), like ActionForm, so React does not clear what the person
@@ -129,7 +130,7 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
           <p id={`${ids}-consent`} className="mb-2 text-sm text-muted">
             {text.consentLine}
           </p>
-          <label className="flex cursor-pointer items-start gap-3 text-sm font-semibold text-heading">
+          <label className={checkboxLabel}>
             <input type="checkbox" name="consent" required aria-describedby={`${ids}-consent`} className={checkbox} />
             <span>{text.consentCheck}</span>
           </label>
@@ -137,7 +138,7 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
         <Reading pending={urlPending} label={text.reading} hint={text.readingHint} />
         <FormMessage state={urlState} />
         {urlNeedsNameConfirm && (
-          <label className="flex cursor-pointer items-start gap-3 text-sm font-semibold text-heading">
+          <label className={checkboxLabel}>
             <input type="checkbox" name="confirm_name" className={checkbox} />
             <span>{text.nameConfirmCheck}</span>
           </label>
@@ -149,7 +150,7 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
 
       <div className="border-t border-border pt-4">
         {!pdfVisible ? (
-          <button type="button" onClick={() => setShowPdf(true)} className="text-sm font-bold text-heading underline underline-offset-4 hover:text-brand">
+          <button type="button" onClick={() => setShowPdf(true)} className="min-h-11 text-sm font-bold text-heading underline underline-offset-4 hover:text-brand">
             {text.pdfToggle}
           </button>
         ) : (
@@ -184,14 +185,14 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
                 {text.pdfHint}
               </p>
             </div>
-            <label className="flex cursor-pointer items-start gap-3 text-sm font-semibold text-heading">
+            <label className={checkboxLabel}>
               <input type="checkbox" name="consent" required className={checkbox} />
               <span>{text.pdfConsentCheck}</span>
             </label>
             <Reading pending={pdfPending} label={text.pdfReading} hint={text.readingHint} />
             <FormMessage state={pdfState} />
             {pdfNeedsNameConfirm && (
-              <label className="flex cursor-pointer items-start gap-3 text-sm font-semibold text-heading">
+              <label className={checkboxLabel}>
                 <input type="checkbox" name="confirm_name" className={checkbox} />
                 <span>{text.nameConfirmCheck}</span>
               </label>
@@ -230,7 +231,7 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
 
         {canImport && existing && (
           <details>
-            <summary className="cursor-pointer text-sm font-bold text-heading underline underline-offset-4 hover:text-brand">{text.update}</summary>
+            <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-heading underline underline-offset-4 hover:text-brand">{text.update}</summary>
             <div className="mt-3">{forms}</div>
           </details>
         )}

@@ -61,7 +61,7 @@ export function ApplyForm({ listingId, labels, max }: { listingId: string; label
             onClick={draft}
             disabled={drafting || pending}
             aria-busy={drafting}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-lavender px-4 text-sm font-bold text-lagoon-ink transition hover:brightness-95 disabled:opacity-60"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-lavender px-4 text-sm font-bold text-lagoon-ink transition hover:brightness-95 disabled:opacity-60"
           >
             <Sparkles size={15} aria-hidden="true" />
             {drafting ? labels.aiDrafting : letter.trim() ? labels.aiReplaceHint : labels.aiDraft}

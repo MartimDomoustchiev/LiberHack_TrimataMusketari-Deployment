@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Check, FileText, UserRound } from "lucide-react";
 import { ApplyForm } from "@/components/apply-form";
 import { CompanyLogo, listingMeta } from "@/components/listing-ui";
-import { Card } from "@/components/ui";
+import { Card, textLink } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { LISTING_COLUMNS, isLive, type Listing } from "@/lib/listings";
@@ -34,8 +34,8 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href={`/internships/${id}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-heading">
-        <ArrowLeft size={16} aria-hidden="true" /> {l.title}
+      <Link href={`/internships/${id}`} className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
+        <ArrowLeft size={16} className="shrink-0" aria-hidden="true" /> {l.title}
       </Link>
       <div className="mt-4 flex items-start gap-4">
         <CompanyLogo name={l.company} size={56} />
@@ -50,25 +50,25 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
       <Card className="mt-6">
         <p className="eyebrow text-heading">{J.whatTheySee}</p>
         <ul className="mt-4 space-y-3">
-          <li className="flex items-center gap-3">
+          <li className="flex flex-wrap items-center gap-3">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"><Check size={18} strokeWidth={3} aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-[1_1_7rem]">
               <span className="block font-semibold text-heading">{J.yourProfile}</span>
-              <span className="block truncate text-sm text-muted">{profile.full_name}{profile.headline ? ` · ${profile.headline}` : ""}</span>
+              <span className="block text-sm wrap-anywhere text-muted">{profile.full_name}{profile.headline ? ` · ${profile.headline}` : ""}</span>
             </span>
-            <Link href={`/profile/${user.id}`} className="shrink-0 text-sm font-bold text-brand hover:underline"><UserRound size={16} className="inline" aria-hidden="true" /> {t.common.viewProfile}</Link>
+            <Link href={`/profile/${user.id}`} className={`${textLink} gap-1.5 text-sm font-bold text-brand hover:underline`}><UserRound size={16} className="shrink-0" aria-hidden="true" /> {t.common.viewProfile}</Link>
           </li>
-          <li className="flex items-center gap-3">
+          <li className="flex flex-wrap items-center gap-3">
             {cv ? (
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"><Check size={18} strokeWidth={3} aria-hidden="true" /></span>
             ) : (
               <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-sun-soft text-sun-ink"><FileText size={17} aria-hidden="true" /></span>
             )}
-            <span className="min-w-0 flex-1">
+            <span className="min-w-0 flex-[1_1_7rem]">
               <span className="block font-semibold text-heading">{J.yourCv}</span>
               <span className="block text-sm text-muted">{cv ? `${String(cv.summary).slice(0, 90)}${bullets ? ` · ${bullets} ✓` : ""}` : J.noCv}</span>
             </span>
-            <Link href="/cv" className="shrink-0 text-sm font-bold text-brand hover:underline">{cv ? t.common.edit : J.makeCv}</Link>
+            <Link href="/cv" className={`${textLink} text-sm font-bold text-brand hover:underline`}>{cv ? t.common.edit : J.makeCv}</Link>
           </li>
         </ul>
       </Card>

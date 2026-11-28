@@ -12,7 +12,7 @@ export function ReportButton({ reportedId, target, labels }: { reportedId: strin
   const id = `report-${target}-${reportedId}`;
   return (
     <details className="group">
-      <summary className="inline-flex min-h-9 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-muted transition hover:text-danger [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-muted transition hover:text-danger [&::-webkit-details-marker]:hidden">
         <Flag size={14} aria-hidden="true" /> {labels.button}
       </summary>
       <div className="mt-3 max-w-md rounded-2xl border border-border bg-surface p-4 shadow-card">

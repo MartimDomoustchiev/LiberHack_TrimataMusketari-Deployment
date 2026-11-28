@@ -293,8 +293,8 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                               <Quote size={18} className="shrink-0 text-accent" aria-hidden="true" />
                               <p className="font-semibold text-heading">“{e.comment}”</p>
                             </div>
-                            <footer className="mt-2 flex items-center justify-between gap-2 text-xs text-muted">
-                              <span className="flex items-center gap-2">
+                            <footer className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+                              <span className="flex min-w-0 items-center gap-2 wrap-anywhere">
                                 <Avatar name={who ? shownName(who, user.id, t.common.anonymousProfile) : P.endorsedByMember} size={26} src={who ? shownAvatar(who, user.id) : null} />
                                 <span>
                                   <BadgeCheck size={13} className="mr-1 inline text-lagoon" aria-hidden="true" />
@@ -303,7 +303,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                               </span>
                               {e.endorser_id === user.id && (
                                 <form action={removeEndorsement.bind(null, e.id)}>
-                                  <button className="hover:text-danger">{P.remove}</button>
+                                  <button className="min-h-11 px-2 hover:text-danger">{P.remove}</button>
                                 </form>
                               )}
                             </footer>
@@ -312,7 +312,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                       })}
                       {canEndorse && !alreadyEndorsed && (
                         <details>
-                          <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-full bg-lagoon-soft px-3.5 py-1.5 text-xs font-bold text-lagoon-ink">
+                          <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full bg-lagoon-soft px-3.5 py-1.5 text-xs font-bold text-lagoon-ink">
                             <Star size={13} aria-hidden="true" /> {P.endorse}
                           </summary>
                           <ActionForm action={endorse} submitLabel={P.addEndorsement} pendingLabel={t.common.saving} className="mt-3 space-y-3" resetOnSuccess>

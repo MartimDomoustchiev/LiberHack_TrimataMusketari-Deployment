@@ -3,6 +3,8 @@ import { ArrowRight } from "lucide-react";
 import type { Dict } from "@/lib/i18n/dictionaries";
 import { companyInitials, daysAgo, formatPay, isFresh, type ApplicationStatus, type ListingCard } from "@/lib/listings";
 
+export const listingAction = "inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border px-3 text-sm font-semibold text-heading transition hover:border-heading/40";
+
 const LOGO_TONES = [
   "bg-flame-soft text-flame-ink",
   "bg-lagoon-soft text-lagoon-ink",
@@ -20,7 +22,7 @@ export function CompanyLogo({ name, size = 44 }: { name: string; size?: number }
     <span
       aria-hidden="true"
       className={`inline-flex shrink-0 items-center justify-center rounded-xl border border-border font-heading font-bold ${LOGO_TONES[h % LOGO_TONES.length]}`}
-      style={{ width: size, height: size, fontSize: size * 0.34 }}
+      style={{ width: size, height: size, fontSize: `max(0.75rem, ${size * 0.34}px)` }}
     >
       {companyInitials(name)}
     </span>
@@ -76,24 +78,24 @@ export function ListingRow({ l, t, match }: { l: ListingCard; t: Dict; match?: n
   );
 }
 
-/** Card for the home page row of fresh listings. */
+/** Card for the home page's latest listings. */
 export function ListingTile({ l, t }: { l: ListingCard; t: Dict }) {
   return (
-    <article className="relative flex w-[18.5rem] shrink-0 flex-col rounded-2xl border border-border bg-surface p-4 transition hover:border-heading/30 hover:shadow-card sm:w-[20rem]">
+    <article className="relative flex w-full flex-col rounded-2xl border border-border bg-surface p-4 transition hover:border-heading/30 hover:shadow-card max-lg:w-[18.5rem] sm:max-lg:w-80">
       <div className="flex flex-1 items-start gap-3">
         <CompanyLogo name={l.company} size={40} />
-        <div className="min-w-0">
-          <h3 className="line-clamp-2 font-heading text-base font-bold leading-snug text-heading">
-            <Link href={`/internships/${l.id}`} prefetch={false} className="after:absolute after:inset-0 after:rounded-2xl">
+        <div className="min-w-0 wrap-anywhere">
+          <h3 className="font-heading text-base font-bold leading-snug text-heading">
+            <Link href={`/internships/${l.id}`} prefetch={false} className="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand">
               {l.title}
             </Link>
           </h3>
-          <p className="mt-1 truncate text-sm text-foreground">{l.company}</p>
-          <p className="truncate text-sm text-muted">{listingMeta(l, t, false)}</p>
+          <p className="mt-1 text-sm text-foreground">{l.company}</p>
+          <p className="text-sm text-muted">{listingMeta(l, t, false)}</p>
         </div>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-border pt-3">
-        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-xs font-bold text-flame-ink">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border pt-3">
+        <span className="flex items-center gap-1.5 text-xs font-bold text-flame-ink">
           <span className="size-1.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
           {postedLabel(l.created_at, t)}
         </span>

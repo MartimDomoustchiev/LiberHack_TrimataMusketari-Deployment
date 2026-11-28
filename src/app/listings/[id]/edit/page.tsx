@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { ListingForm } from "@/components/listing-form";
-import { Card, PageHeader } from "@/components/ui";
+import { Card, PageHeader, textLink } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { LISTING_COLUMNS, type Listing } from "@/lib/listings";
@@ -22,7 +22,7 @@ export default async function EditListingPage({ params }: PageProps<"/listings/[
   if (!l) notFound();
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/listings" className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-heading">
+      <Link href="/listings" className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
         <ArrowLeft size={16} aria-hidden="true" /> {t.jobs.backToListings}
       </Link>
       <div className="mt-4">

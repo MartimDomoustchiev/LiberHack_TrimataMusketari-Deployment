@@ -58,15 +58,15 @@ export function ListingForm({ t, listing }: { t: Dict; listing?: Listing }) {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className={box}>
-          <label className="flex items-center gap-2.5 font-semibold text-heading">
-            <input type="checkbox" name="paid" defaultChecked={l ? l.paid : true} className="size-4" /> {F.paid}
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 font-semibold text-heading">
+            <input type="checkbox" name="paid" defaultChecked={l ? l.paid : true} className="size-4 shrink-0" /> {F.paid}
           </label>
           <label htmlFor="pay_text" className={`${label} mt-3`}>{F.payText}</label>
           <input id="pay_text" name="pay_text" maxLength={60} defaultValue={l?.pay_text} placeholder={F.payPh} className={`${input} bg-surface`} />
         </div>
         <div className={box}>
-          <label className="flex items-center gap-2.5 font-semibold text-heading">
-            <input type="checkbox" name="is_summer" defaultChecked={l?.is_summer ?? false} className="size-4" /> {F.summer}
+          <label className="flex min-h-11 cursor-pointer items-center gap-2.5 font-semibold text-heading">
+            <input type="checkbox" name="is_summer" defaultChecked={l?.is_summer ?? false} className="size-4 shrink-0" /> {F.summer}
           </label>
           <label htmlFor="closes_at" className={`${label} mt-3`}>{F.closes}</label>
           <input id="closes_at" name="closes_at" type="date" min={todayInSofia()} defaultValue={l?.closes_at ?? ""} className={`${input} bg-surface`} />
