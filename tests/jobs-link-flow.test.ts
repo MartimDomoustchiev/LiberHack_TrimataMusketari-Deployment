@@ -18,7 +18,10 @@ const react = normalizeSkill("react");
 const typescript = normalizeSkill("typescript");
 
 function world(opts: { env?: Record<string, string | undefined>; maxRunsPerDay?: number } = {}) {
-  return makeJobsWorld(ALL, { env: opts.env ?? {}, maxRunsPerDay: opts.maxRunsPerDay });
+  const w = makeJobsWorld(ALL, { env: opts.env ?? {}, maxRunsPerDay: opts.maxRunsPerDay });
+  const findPastedJobProfile = async (url: string) =>
+    [...w.profiles.values()].find((profile) => profile.source === "role" && profile.url === url) ?? null;
+  return { ...w, page: { ...w.page, findPastedJobProfile } };
 }
 type World = ReturnType<typeof world>;
 
@@ -439,7 +442,7 @@ describe("pasted job text (no scraping)", () => {
     expect(w.profiles.size).toBe(0);
   });
 
-  it("every paste takes one unit of the quota, and the model's guard just says yes", async () => {
+  it("a new paste takes one unit of the quota, and the model's guard just says yes", async () => {
     const w = world();
     await createPastedJob(w.page, { text: TEXT });
     expect(w.calls.quota).toBe(1);

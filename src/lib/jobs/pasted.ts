@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
+import { isNotReady } from "@/lib/career/db";
+import { hasRequirements } from "@/lib/compat/engine";
+import { JOB_PROFILE_COLUMNS, jobProfileFromRow } from "@/lib/compat/job-profiles-core";
 import { sanitizeRequirements } from "@/lib/compat/requirements-core";
+import type { JobProfile } from "@/lib/contracts";
 import { errorKind } from "@/lib/jobs/runs";
 import { inferLevel } from "@/lib/jobs/level";
 import { NotReadyError } from "@/lib/jobs/store";
@@ -12,8 +16,7 @@ import type { PageDeps } from "@/lib/jobs/types";
  * requirements go into a `job_profiles` row (source "role", NEVER a `liked_at`: only the careers area likes a career).
  * That table is readable by every signed-in user, and the title is whatever the person typed, so the title goes through
  * `moderationError` first (like a typed dream career does); the body is not stored and needs no moderation.
- * Every paste takes one unit of the hourly AI quota, even when the model ends up not being called, so the number of
- * rows one person can create is bounded the way saved roles are in the careers area.
+ * A paste that needs extraction takes one unit of the hourly AI quota, which bounds how many rows one person can create.
  */
 
 export const MAX_PASTED_TEXT = 8000;
@@ -54,10 +57,32 @@ export type PastedJobResult =
   | { ok: true; profileId: string }
   | { ok: false; reason: "too-short" | "quota" | "moderated" | "not-ready" | "error"; message?: string };
 
-export async function createPastedJob(deps: PageDeps, input: { text: unknown }): Promise<PastedJobResult> {
+type PastedJobDeps = Pick<PageDeps, "lang" | "moderate" | "takeQuota" | "extractRequirements" | "saveJobProfile"> & {
+  findPastedJobProfile?: (key: string) => Promise<JobProfile | null>;
+};
+
+async function findPastedJobProfile(key: string): Promise<JobProfile | null> {
+  const { createAdminClient } = await import("@/lib/supabase/admin");
+  const { data, error } = await createAdminClient()
+    .from("job_profiles")
+    .select(JOB_PROFILE_COLUMNS)
+    .eq("url", key)
+    .eq("job_source", "role")
+    .maybeSingle();
+  if (isNotReady(error)) throw new NotReadyError();
+  if (error) throw new Error("Could not look up pasted job profile", { cause: error });
+  return jobProfileFromRow(data);
+}
+
+export async function createPastedJob(deps: PastedJobDeps, input: { text: unknown }): Promise<PastedJobResult> {
   const parsed = parsePastedJob(input.text);
   if (!parsed) return { ok: false, reason: "too-short" };
   try {
+    const key = pastedJobKey(parsed);
+    const existing = await (deps.findPastedJobProfile ?? findPastedJobProfile)(key);
+    // A cached title was already moderated, and moderation can also call AI.
+    if (existing && hasRequirements(existing)) return { ok: true, profileId: existing.id };
+
     const blocked = await deps.moderate([parsed.title]);
     if (blocked) return { ok: false, reason: "moderated", message: blocked };
     const quota = await deps.takeQuota("job-text");
@@ -77,7 +102,7 @@ export async function createPastedJob(deps: PageDeps, input: { text: unknown }):
         .catch(() => []),
       { level },
     );
-    const saved = await deps.saveJobProfile({ source: "role", title: parsed.title, company: null, city: null, url: pastedJobKey(parsed), level, requirements });
+    const saved = await deps.saveJobProfile({ source: "role", title: parsed.title, company: null, city: null, url: key, level, requirements });
     if (!saved) return { ok: false, reason: "not-ready" };
     return { ok: true, profileId: saved.id };
   } catch (err) {

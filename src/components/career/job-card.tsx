@@ -2,9 +2,10 @@ import Link from "next/link";
 import { ExternalLink } from "lucide-react";
 import { Tag } from "@/components/ui";
 import { formatDay } from "@/lib/dates";
+import { cardsBg, cardsEn } from "@/lib/i18n/career/cards";
 import type { JobsLabels } from "@/lib/i18n/career/jobs";
 import type { JobCardData } from "@/lib/jobs/cards";
-import { fill, validDate } from "@/lib/jobs/format";
+import { fill, formatSalaryText, validDate } from "@/lib/jobs/format";
 import { safeHttpsUrl } from "@/lib/jobs/urls";
 
 /** Match badge. The colour is never the only signal: the number is always written out. */
@@ -24,7 +25,8 @@ function MatchPill({ percent, labels }: { percent: number; labels: JobsLabels })
  * link is https only and opens in a new tab. Usable from client and server components (no hooks).
  */
 export function JobCard({ card, labels, locale }: { card: JobCardData; labels: JobsLabels; locale: string }) {
-  const meta = [card.company, card.city, card.salaryText].filter(Boolean).join(" · ");
+  const { salaryPeriods } = /^bg(?:-|$)/i.test(locale) ? cardsBg : cardsEn;
+  const meta = [card.company, card.city, formatSalaryText(card.salaryText, salaryPeriods)].filter(Boolean).join(" · ");
   const posted = validDate(card.postedAt);
   // checked again at render time: the card came over the network, and only https links may open another site
   const original = safeHttpsUrl(card.originalUrl);
