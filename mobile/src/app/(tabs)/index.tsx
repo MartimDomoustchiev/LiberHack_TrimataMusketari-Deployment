@@ -1,1 +1,1 @@
-export { default } from '@/screens/index';
+export { default } from '@/features/home/HomeScreen';

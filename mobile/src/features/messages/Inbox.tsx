@@ -1,7 +1,6 @@
-import { router, Stack } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
@@ -54,15 +53,10 @@ function Conversations({ userId }: { userId: string }) {
 
 export default function Inbox() {
   const { session } = useApp();
-  const s = useFeatureStrings(strings);
-  return <SafeAreaView edges={['bottom', 'left', 'right']} style={local.screen}>
-    <Stack.Screen options={{ title: s.title }} />
-    {session && <Conversations key={session.user.id} userId={session.user.id} />}
-  </SafeAreaView>;
+  return session ? <Conversations key={session.user.id} userId={session.user.id} /> : null;
 }
 
 const local = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.background },
   list: { padding: 16, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   summary: { flex: 1, gap: 2 },

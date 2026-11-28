@@ -64,7 +64,8 @@ export function roadPaint(trail: Trail, solidCount: number, finalWorld: boolean)
   return { solid: part(0, split), dashed: part(split, count) };
 }
 
-export function landingOffset(nodeY: number, viewport: number, content: number, bannerHeight: number) {
-  const target = Math.max(viewport * 0.4, bannerHeight + 56);
+export function landingOffset(nodeY: number, viewport: number, content: number, bannerHeight: number, row: number) {
+  // The start bubble sits above the disc, so clear the top of the row as well as the disc.
+  const target = Math.max(viewport * 0.4, bannerHeight + stopCenter(row) + 8);
   return Math.max(0, Math.min(nodeY - target, content - viewport));
 }

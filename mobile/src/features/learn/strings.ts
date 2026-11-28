@@ -6,6 +6,11 @@ export const strings = {
   bg: {
     // home
     title: 'Учебен път',
+    emptyPath: {
+      title: 'Твоят учебен път започва тук',
+      body: 'Избери мечтаната си професия и ще получиш уроци и интервюта, с които да се подготвиш.',
+      action: 'Създай учебния си път',
+    },
     nextLesson: 'Следващ урок',
     continue: 'Продължи',
     nothingNext: 'Всички отворени уроци са завършени.',
@@ -29,7 +34,7 @@ export const strings = {
       pendingNote: 'AI създава учебния ти път. Това може да отнеме минута или повече.',
       progress: ['Четем целта ти…', 'Търсим източници…', 'Планираме главите…', 'Пишем стъпките…', 'Почти готово…'],
       bridgeUnreachable: 'Не успяхме да се свържем с OneForAll. Опитай отново.',
-      unconfirmed: 'Не успяхме да потвърдим създаването на учебния път. Ако е създаден, ще се появи в раздел „Карта“.',
+      unconfirmed: 'Не успяхме да потвърдим създаването на учебния път. Ако е създаден, ще се появи в раздел „Учи“.',
     },
     // lesson
     lessonTitle: 'Урок',
@@ -64,6 +69,11 @@ export const strings = {
   },
   en: {
     title: 'Learning path',
+    emptyPath: {
+      title: 'Your learning path starts here',
+      body: 'Pick your dream career and get lessons and interviews to help you prepare.',
+      action: 'Create your learning path',
+    },
     nextLesson: 'Next lesson',
     continue: 'Continue',
     nothingNext: 'All open lessons are done.',
@@ -87,7 +97,7 @@ export const strings = {
       pendingNote: 'AI is writing your learning path. This can take a minute or longer.',
       progress: ['Reading your goal…', 'Finding sources…', 'Planning chapters…', 'Writing steps…', 'Almost ready…'],
       bridgeUnreachable: "Couldn't reach OneForAll. Please try again.",
-      unconfirmed: 'We couldn’t confirm that your learning path was created. If it was, it will appear in the Map tab.',
+      unconfirmed: 'We couldn’t confirm that your learning path was created. If it was, it will appear in the Learn tab.',
     },
     lessonTitle: 'Lesson',
     preparing: 'Getting your lesson ready…',

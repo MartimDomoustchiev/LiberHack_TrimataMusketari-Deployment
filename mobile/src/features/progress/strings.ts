@@ -3,6 +3,7 @@ export const strings = {
   bg: {
     // achievement log
     log: 'Дневник на постиженията',
+    logMenu: 'Постижения',
     logSub: 'Проект, курс, състезание, доброволчество, работа. И малките неща се броят.',
     count: (n: number) => (n === 1 ? '1 записано постижение' : `${n} записани постижения`),
     addAchievement: 'Запиши постижение',
@@ -101,6 +102,7 @@ export const strings = {
   en: {
     // achievement log
     log: 'Achievement log',
+    logMenu: 'Achievements',
     logSub: 'A project, a course, a competition, a volunteer task, a job. Small things count.',
     count: (n: number) => (n === 1 ? '1 logged so far' : `${n} logged so far`),
     addAchievement: 'Log an achievement',

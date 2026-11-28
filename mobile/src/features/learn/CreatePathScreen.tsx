@@ -63,7 +63,7 @@ export default function CreatePathScreen() {
       // The save can finish after the user leaves the form. Only the shared data should update then.
       if (result.kind === 'ok' || result.message === s.unconfirmed || !isActive()) await refresh();
       if (!isActive()) return;
-      if (result.kind === 'ok') router.replace('/');
+      if (result.kind === 'ok') router.dismissTo('/map');
       else setError(result.message);
     } finally {
       submitting.current = false;

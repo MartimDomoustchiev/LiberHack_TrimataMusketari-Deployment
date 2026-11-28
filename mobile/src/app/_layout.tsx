@@ -5,7 +5,7 @@ import { Action, styles } from '@/components';
 import { AppProvider, useApp } from '@/lib/app-context';
 import { configurationError } from '@/lib/supabase';
 
-// After sign-in (or when a screen becomes unavailable) go to the tabs — the Map — not the first screen found.
+// After sign-in or when a screen becomes unavailable, return to the tabs (Home by default).
 export const unstable_settings = { anchor: '(tabs)' };
 
 function Routes() {

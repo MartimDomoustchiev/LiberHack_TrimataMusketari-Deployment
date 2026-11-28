@@ -1,17 +1,16 @@
 import { Ionicons } from '@/components/icons';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { Stack } from 'expo-router';
 import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { HeroPanel } from '@/components/HeroPanel';
 import { Action, Card, Screen, StatusPill, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
-import { formatDays } from '@/lib/i18n';
+import { formatDays, type Language } from '@/lib/i18n';
 import { sofiaDate } from '@/lib/progress';
-import { supabase } from '@/lib/supabase';
+import { leagueName, type LeagueStanding } from '@/features/league/model';
+import { useWeeklyLeague } from '@/features/league/useWeeklyLeague';
 import { theme } from '@/theme';
 
-type Row = { place: number; first_name: string; initials: string; xp: number; is_me: boolean };
 function Shield() {
   const outline = 'M48 4 Q68 15 86 17 V46 Q86 76 48 97 Q10 76 10 46 V17 Q29 15 48 4 Z';
   return <Svg accessible={false} width={92} height={102} viewBox="0 0 96 102">
@@ -30,10 +29,9 @@ function Shield() {
 
 const podium = [theme.goldSoft, theme.silverSoft, theme.softOrange];
 const rims = [theme.gold, theme.silver, theme.bronze];
-function LeagueRow({ row, language }: { row: Row; language: string }) {
+function LeagueRow({ row, language }: { row: LeagueStanding; language: Language }) {
   const bg = language === 'bg';
-  const name = row.is_me ? bg ? 'Ти' : 'You'
-    : [row.first_name, row.initials && `${row.initials}.`].filter(Boolean).join(' ') || (bg ? 'Участник' : 'Member');
+  const name = leagueName(row, language);
   const medal = row.place <= 3;
   return <View accessible accessibilityLabel={`${row.place}. ${name}, ${row.xp} XP`}
     style={[list.row, row.is_me && list.me]}>
@@ -52,35 +50,12 @@ function LeagueRow({ row, language }: { row: Row; language: string }) {
 }
 export default function League() {
   const { t, language } = useApp();
-  const [rows, setRows] = useState<Row[]>([]);
-  const [state, setState] = useState<'loading' | 'ready' | 'soon' | 'error'>('loading');
-  const [refreshing, setRefreshing] = useState(false);
-  const shown = useRef(false);
-  /** `pull`: the user asked (pull to refresh / retry). Otherwise it is the quiet reload on every focus. */
-  const load = useCallback(async (pull = false) => {
-    if (pull) setRefreshing(true);
-    try {
-      const { data, error } = await supabase.rpc('weekly_league');
-      if (!error) {
-        setRows((data ?? []) as Row[]);
-        setState('ready');
-        shown.current = true;
-      } else if (pull || !shown.current) {
-        // a failed quiet reload keeps the list already on screen
-        setState(error.code === 'PGRST202' || error.code === '42883' ? 'soon' : 'error');
-      }
-    } catch {
-      if (pull || !shown.current) setState('error');
-    } finally {
-      if (pull) setRefreshing(false);
-    }
-  }, []);
-  // reload whenever the tab is shown, so XP from a lesson just finished appears
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  const { rows, state, refreshing, load } = useWeeklyLeague();
   const weekday = new Date(`${sofiaDate(new Date())}T00:00:00Z`).getUTCDay();
   const daysLeft = 7 - (weekday + 6) % 7; // Includes today, until the next Monday in Sofia.
   const bg = language === 'bg';
-  return <Screen tab refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}>
+  return <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} />}>
+    <Stack.Screen options={{ title: t('league') }} />
     <StatusPill />
     <HeroPanel tone="ink" art={<Shield />}>
       <Text accessibilityRole="header" style={[styles.heading, { color: theme.card }]}>

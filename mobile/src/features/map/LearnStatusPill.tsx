@@ -19,14 +19,14 @@ export const LearnStatusPill = memo(function LearnStatusPill() {
   return <View style={pill.root}>
     {items.map(({ icon, color, label }) => <View key={icon} accessible accessibilityLabel={label} style={pill.item}>
       <Ionicons name={icon} size={18} color={color} />
-      <Text numberOfLines={1} style={pill.label}>{label}</Text>
+      <Text style={pill.label}>{label}</Text>
     </View>)}
   </View>;
 });
 
 const pill = StyleSheet.create({
-  root: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 6,
+  root: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 6, paddingVertical: 4,
     backgroundColor: theme.cream, borderWidth: 1, borderColor: theme.border, borderRadius: 22 },
-  item: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  label: { ...styles.bold, fontSize: 14 },
+  item: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  label: { ...styles.bold, fontSize: 14, flexShrink: 1, textAlign: 'center' },
 });

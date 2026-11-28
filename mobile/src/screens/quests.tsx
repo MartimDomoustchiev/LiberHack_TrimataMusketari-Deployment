@@ -1,16 +1,13 @@
+import { Stack } from 'expo-router';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import { Card, GoalRing, Mascot, ProgressBar, Screen, StatusPill, styles } from '@/components';
+import { Card, GoalRing, Mascot, Screen, StatusPill, styles } from '@/components';
 import { HeroPanel } from '@/components/HeroPanel';
 import { Ionicons } from '@/components/icons';
 import { useApp } from '@/lib/app-context';
 import { careerTheme } from '@/lib/career';
-import type { TranslationKey } from '@/lib/i18n';
+import { QuestList } from '@/features/quests/QuestList';
 import { calculateProgress, sofiaDate } from '@/lib/progress';
 import { theme } from '@/theme';
-
-const icons: Record<string, string> = {
-  lessonsToday: 'school', perfectToday: 'star', earnToday: 'flash', logToday: 'book',
-};
 
 export default function Quests() {
   const { data, t, language } = useApp();
@@ -22,7 +19,7 @@ export default function Quests() {
   const days = bg ? ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   const activity = bg ? ['без активност', 'с активност'] : ['inactive', 'active'];
   const streak = bg ? p.streak === 1 ? 'ден поред' : 'дни поред' : 'day streak';
-  return <Screen tab><StatusPill />
+  return <Screen><Stack.Screen options={{ title: t('quests') }} /><StatusPill />
     <Text accessibilityRole="header" style={styles.heading}>{bg ? 'Дневни задачи' : 'Daily quests'}</Text>
     <HeroPanel tone="warm" art={<Mascot theme={careerTheme(data.path?.dream ?? '')} standing size={88} />}>
       <View style={q.numberRow}><Ionicons name="flame" size={32} color={theme.brand} />
@@ -43,19 +40,7 @@ export default function Quests() {
         <Text style={styles.muted}>{bg ? 'Спечели 60 XP' : 'Earn 60 XP'}</Text></View>
       <GoalRing xp={p.dailyXp} />
     </Card>
-    <Card style={q.list}>
-      {p.quests.map((quest, i) => <View key={quest.key} style={[q.quest, i > 0 && q.divider]}>
-        <View style={[q.icon, { backgroundColor: quest.current >= quest.target ? theme.successBg : theme.softOrange }]}>
-          <Ionicons name={quest.current >= quest.target ? 'checkmark' : icons[quest.key]} size={22}
-            color={quest.current >= quest.target ? theme.success : theme.brand} />
-        </View>
-        <View style={{ flex: 1, gap: 8 }}>
-          <View style={q.line}><Text style={[styles.bold, { flex: 1 }]}>{t(quest.key as TranslationKey)}</Text>
-            <Text style={q.count}>{quest.current}/{quest.target}</Text></View>
-          <ProgressBar value={quest.current / quest.target} />
-        </View>
-      </View>)}
-    </Card>
+    <QuestList quests={p.quests} />
   </Screen>;
 }
 
@@ -66,10 +51,4 @@ const q = StyleSheet.create({
   day: { flex: 1, alignItems: 'center', paddingVertical: 8, gap: 6, borderRadius: 10 },
   dayText: { ...styles.muted, fontSize: 12, textAlign: 'center', color: theme.text },
   goal: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 20 },
-  list: { gap: 0, paddingVertical: 0 },
-  quest: { flexDirection: 'row', gap: 12, alignItems: 'center', paddingVertical: 16 },
-  divider: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: theme.border },
-  icon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  count: { ...styles.muted, fontFamily: 'Onest_600SemiBold', fontVariant: ['tabular-nums'] },
 });
