@@ -445,6 +445,14 @@ Martin adds the keys to Vercel; each person keeps their own `.env.local`. Never 
 
 ## 10. Open questions (decide in the Day 0 call)
 
+**Decided on 2026-11-28** (Martin, after the merges; the rest of this section is kept as it was asked):
+- **Q0:** Apify is used, on the free plan ($5 a month), with `APIFY_MAX_RUNS_PER_DAY=8`. jobs.bg stays off because its actor bypasses bot protection. `execution.md` §4 is updated.
+- **Q1:** a gap chapter is added to the current path (as built in ALE-6, `append_v3_chapter`).
+- **Q3:** Europass, as an editable DOCX and a printable page (as built in MAR-4).
+- **Q4:** the interviewer stays on Gemini.
+- **Q6:** Claude runs on the team's own API key (path: Haiku 5.5, lessons: Sonnet 5.5; measured about $0.004 per path and $0.02 per lesson). Apify is capped by the free plan.
+- Still open: Q2 (chapter levels: today the model picks the chapters and tags each with the nearest `JobLevel`) and Q5 (phone app).
+
 **Q0 (decide first): scraping and the rule in `execution.md` §4.** This plan uses six Apify actors (one for LinkedIn profiles, five for job sites), but `execution.md` says no scraping of other job sites. Martin's side wrote that rule, so all three agree on this first, and then Martin updates `execution.md`.
 
 1. **Q1: "Educate me for this job" when a path already exists.** Add a gap chapter to the current path (recommended), or switch to a new path for that job? Today each user has one path (`paths.user_id` is unique).

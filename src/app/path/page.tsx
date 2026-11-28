@@ -7,6 +7,7 @@ import { InlineEditor } from "@/components/inline-editor";
 import { StepToggle } from "@/components/step-toggle";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
+import { CertificatesSection } from "@/components/career/certificates-section";
 import { CreatePathForm } from "@/components/learn/path/create-path-form";
 import { PathChapters } from "@/components/learn/path/path-chapters";
 import { addStep, deleteStep, dismissPathTranslation, moveStep, regeneratePath, translatePathAction, updateStep } from "@/app/actions/path";
@@ -46,6 +47,8 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
       return (
         <div className="space-y-6">
           <PathChapters dream={path.dream} view={view} compat={compat} lang={lang} copy={t.learn.path} />
+          {/* Ranked for the whole path (DEN-5), so it is shown once instead of under every chapter. */}
+          <CertificatesSection userId={user.id} />
           {createForm}
         </div>
       );

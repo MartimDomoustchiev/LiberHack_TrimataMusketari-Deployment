@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight, Check, Lock, Route, Star } from "lucide-react";
-import { CertificateList } from "@/components/career/certificate-list";
 import { CompatBar } from "@/components/career/compat-bar";
 import { InterviewGate } from "@/components/coach/interview-gate";
 import { Card, PageHeader, Tag } from "@/components/ui";
@@ -76,8 +75,7 @@ function Chapter({ chapter, copy, lang }: { chapter: PathChapterView; copy: Copy
             ))}
           </ol>
         )}
-        <div className="space-y-4 border-t border-border pt-4">
-          <CertificateList chapterId={chapter.id} lang={lang} />
+        <div className="border-t border-border pt-4">
           <InterviewGate chapterId={chapter.id} lang={lang} />
         </div>
       </Card>
