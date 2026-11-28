@@ -5,7 +5,6 @@
 
 ## 1. Трябва да го направи човек (не код)
 
-- **Дневно чистене на обявите:** маршрутът `GET /api/jobs/cleanup` е готов (трие обяви по-стари от 30 дни), но още никой не го вика. Трябват `CRON_SECRET` във Vercel и `"crons": [{ "path": "/api/jobs/cleanup", "schedule": "0 3 * * *" }]` във `vercel.json` (Hobby позволява едно пускане на ден). Дотогава старите обяви се трият при всяко търсене или импорт на линк.
 - **Ключове, споделени в чата:** след хакатона смени `ANTHROPIC_API_KEY` и `APIFY_TOKEN` (в `.env.local` и във Vercel).
 - **`SUPABASE_ACCESS_TOKEN` в `.env`** дава достъп до всички проекти. Изтрий го от supabase.com/dashboard/account/tokens, когато не ти трябва.
 - **Сертификати:** и 19-те записа в `src/data/certificates.json` са с `verifiedAt`/`verifiedBy` = null. Човек трябва да провери всеки на сайта на издателя (PMI върна 403; Adobe, нивата на CCNA и A+, името на изпита Microsoft AI Fundamentals). Дотогава всяка карта пише, че данните не са проверени.
