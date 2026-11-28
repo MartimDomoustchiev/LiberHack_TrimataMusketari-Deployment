@@ -30,6 +30,8 @@ describe("salary periods", () => {
     const text = AMOUNT + suffix;
     expect(formatSalaryText(text, bg)).toBe(AMOUNT + bulgarian);
     expect(formatSalaryText(text, en)).toBe(text);
+    expect(formatSalaryText(text, bg, careerBg.cards.salaryWords)).toBe(AMOUNT + bulgarian);
+    expect(formatSalaryText(text, en, careerEn.cards.salaryWords)).toBe(text);
   });
 
   it.each([null, "", AMOUNT, AMOUNT + "/fortnight", AMOUNT + "/wk + bonus", AMOUNT + "/час"])(
@@ -40,7 +42,26 @@ describe("salary periods", () => {
     },
   );
 
-  it("keeps the saved salary string serializable and localizes it on the card and detail page", () => {
+  it.each([
+    {
+      saved: salaryText({ min: 1000.5, max: 1200, currency: "EUR", period: "weekly" }),
+      raw: "1000.5 - 1200 EUR/wk",
+      bulgarian: "1000.5 - 1200 EUR/седмица",
+      english: "1000.5 - 1200 EUR/wk",
+    },
+    {
+      saved: "5лв/ЧАС",
+      raw: "5лв/ЧАС",
+      bulgarian: "5лв/ЧАС",
+      english: "5BGN/HOUR",
+    },
+    {
+      saved: AMOUNT + "/час",
+      raw: AMOUNT + "/час",
+      bulgarian: AMOUNT + "/час",
+      english: AMOUNT + "/hour",
+    },
+  ])("keeps $raw serializable and localizes it on the card and detail page", ({ saved, raw, bulgarian, english }) => {
     const job: ExternalJobRow = {
       id: "00000000-0000-4000-8000-000000000001",
       source: "jobtiger.bg",
@@ -48,7 +69,7 @@ describe("salary periods", () => {
       title: "Junior Developer",
       company: null,
       city: null,
-      salaryText: salaryText({ min: 1000.5, max: 1200, currency: "EUR", period: "weekly" }),
+      salaryText: saved,
       postedAt: null,
       description: null,
       url: "https://www.jobtiger.bg/obiavi-za-rabota/1",
@@ -57,12 +78,12 @@ describe("salary periods", () => {
       jobProfileId: null,
     };
     const card = toExternalCard(job, new Map(), "JobTiger");
-    expect(card.salaryText).toBe("1000.5 - 1200 EUR/wk");
+    expect(card.salaryText).toBe(raw);
     expect(JSON.parse(JSON.stringify(card))).toEqual(card);
 
     const cases = [
-      { c: careerBg, locale: "bg-BG", expected: "1000.5 - 1200 EUR/седмица" },
-      { c: careerEn, locale: "en-GB", expected: "1000.5 - 1200 EUR/wk" },
+      { c: careerBg, locale: "bg-BG", expected: bulgarian },
+      { c: careerEn, locale: "en-GB", expected: english },
     ];
     for (const { c, locale, expected } of cases) {
       const cardMarkup = renderToStaticMarkup(createElement(JobCard, { card, locale, labels: c.jobs }));
