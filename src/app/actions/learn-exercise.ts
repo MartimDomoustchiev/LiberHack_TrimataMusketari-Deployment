@@ -62,6 +62,7 @@ export async function finishExercise(lessonId: string, answersJson: string): Pro
       const row = (Array.isArray(atomic.data) ? atomic.data[0] : atomic.data) as { attempt_id?: string; xp?: number } | null;
       if (!row?.attempt_id) return failure();
       revalidatePath("/path");
+      revalidatePath("/learn");
       revalidatePath("/dashboard");
       return { ok: true, attemptId: row.attempt_id, ...score, xp: row.xp ?? 0 };
     }
@@ -112,6 +113,7 @@ export async function finishExercise(lessonId: string, answersJson: string): Pro
       if (!recordedEvidence) return failure();
     } finally {
       revalidatePath("/path");
+      revalidatePath("/learn");
       revalidatePath("/dashboard");
     }
 
