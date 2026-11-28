@@ -9,7 +9,7 @@ import { careerTheme } from '@/lib/career';
 import { useFeatureStrings } from '@/lib/feature-strings';
 import { theme } from '@/theme';
 import { QuizIcon } from './icons';
-import { heartsNow, stepLessons } from './model';
+import { useHeartClock } from './useHeartClock';
 import {
   BigButton, CloseButton, FeedbackPanel, HeartCounter, IconBadge, KindLabel, OptionButton, ProgressTrack, Prompt,
   Spinner, type OptionLook, type Verdict,
@@ -72,7 +72,7 @@ function optionLook(index: number, selected: number | null, answer: number, chec
 }
 
 function Lesson({ stepId, lessonNo }: { stepId: string; lessonNo: number }) {
-  const { data, language } = useApp();
+  const { data } = useApp();
   const s = useFeatureStrings(strings);
   const insets = useSafeAreaInsets();
   const lesson = useLesson(stepId, lessonNo);
@@ -80,17 +80,14 @@ function Lesson({ stepId, lessonNo }: { stepId: string; lessonNo: number }) {
   const [quitOpen, setQuitOpen] = useState(false);
   const [quitting, setQuitting] = useState(false);
   const pending = useRef<(() => void) | null>(null);
-  // whether this lesson was already finished before (the server then gives half the XP)
-  const [replay] = useState(() => {
-    const step = data?.steps.find(item => item.id === stepId);
-    if (!step || !data?.quiz) return false;
-    const state = stepLessons(step, data.steps, data.quiz)[lessonNo - 1];
-    return state === 'done' || state === 'perfect';
-  });
+  const stored = data?.quiz?.hearts;
+  const row = phase.name === 'done' && stored === phase.previousRow ? phase.heartRow : stored;
+  const clock = useHeartClock(phase.name === 'failed' ? phase.heartRow : row);
 
-  // mid-lesson, leaving (back button, swipe, the close button) asks first
+  const saving = phase.name === 'saving';
   const guarded = phase.name === 'playing' && !quitting;
-  const allowLeave = usePreventRemove(guarded, ({ repeat }) => {
+  const allowLeave = usePreventRemove(saving || guarded, ({ repeat }) => {
+    if (saving) return;
     pending.current = repeat;
     setQuitOpen(true);
   });
@@ -124,59 +121,59 @@ function Lesson({ stepId, lessonNo }: { stepId: string; lessonNo: number }) {
   const progress = total > 0 ? (index + (checked ? 1 : 0)) / total : 0;
   const playing = phase.name === 'playing' && question !== null;
   const verdict: Verdict = !checked ? 'open' : correct ? 'right' : 'wrong';
-  const outOfHearts = (phase.name === 'saving' || phase.name === 'saveFailed' || phase.name === 'done')
-    && phase.outOfHearts;
-
   let body: React.ReactNode;
   if (phase.name === 'loading') {
     body = <Notice icon={<Spinner />} title={s.preparing} body={s.preparingBody} />;
   } else if (phase.name === 'failed') {
-    const noHearts = heartsNow(data?.quiz) <= 0;
-    body = <Notice title={s.unavailable} body={phase.message}
+    const noHearts = phase.heartRow !== null;
+    const title = noHearts ? (clock.hearts ? s.heartReady : s.outTitle) : s.unavailable;
+    const message = noHearts ? (clock.hearts ? undefined : s.noHearts(clock.minutes)) : phase.message;
+    body = <Notice title={title} body={message}
       icon={<IconBadge background={noHearts ? theme.dangerBg : theme.lavender}>
         {noHearts ? <Ionicons name="heart-outline" size={40} color={theme.danger} />
           : <QuizIcon name="lock" size={36} color={theme.violet} />}
       </IconBadge>}>
       <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 8 }}>
-        {!noHearts && <BigButton label={s.retry} onPress={() => void lesson.retryStart()} />}
+        {(!noHearts || clock.hearts > 0) && <BigButton label={s.retry} onPress={() => void lesson.retryStart()} />}
         <BigButton label={s.back} tone={noHearts ? 'brand' : 'outline'} onPress={leave} />
       </View>
     </Notice>;
-  } else if (outOfHearts) {
-    body = <OutOfHearts s={s} bottomInset={insets.bottom}
-      result={phase.name === 'done' ? phase.result : null} saving={phase.name === 'saving'}
-      error={phase.name === 'saveFailed' ? phase.message : null}
-      onRetry={lesson.retrySave} onMap={leave} />;
   } else if (phase.name === 'saving') {
     body = <Notice icon={<Spinner />} title={s.saving} />;
   } else if (phase.name === 'saveFailed') {
-    body = <Notice title={s.saveError} body={phase.message}
+    body = <Notice title={s.saveError} body={phase.message === s.saveError ? undefined : phase.message}
       icon={<IconBadge background={theme.dangerBg}>
         <QuizIcon name="close" size={36} color={theme.danger} />
       </IconBadge>}>
       <View style={{ alignSelf: 'stretch', gap: 8, marginTop: 8 }}>
-        <BigButton label={s.retry} onPress={lesson.retrySave} />
-        <BigButton label={s.toMap} tone="outline" onPress={leave} />
+        <Text style={{ ...styles.muted, textAlign: 'center' }}>{s.checkMap}</Text>
+        <BigButton label={s.toMap} onPress={leave} />
       </View>
     </Notice>;
+  } else if (phase.name === 'done' && phase.result.hearts === 0) {
+    body = <OutOfHearts s={s} bottomInset={insets.bottom} minutes={clock.hearts ? 0 : clock.minutes}
+      result={phase.result} onMap={leave} />;
   } else if (phase.name === 'done') {
-    body = <Results result={phase.result} career={career} replay={replay} hasNext={lessonNo < LESSONS_PER_STEP}
+    body = <Results result={phase.result} career={career} replay={phase.replay} hasNext={lessonNo < LESSONS_PER_STEP}
       subtitle={stepTitle ? `${s.lesson(lessonNo)} · ${stepTitle}` : s.lesson(lessonNo)}
       bottomInset={insets.bottom} s={s} onNext={nextLesson} onMap={leave} />;
   } else if (playing && question) {
     const trueFalse = question.kind === 'truefalse';
     body = <>
-      <ScrollView contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 20 }}>
-        <KindLabel>{s.kind[question.kind]}</KindLabel>
+      <ScrollView key={index} contentContainerStyle={{ padding: 20, paddingTop: 12, gap: 18 }}>
+        <View style={{ ...styles.row, flexWrap: 'wrap', justifyContent: 'space-between' }}>
+          <KindLabel>{s.kind[question.kind]}</KindLabel>
+          <Text style={styles.muted}>{s.question(index + 1, total)}</Text>
+        </View>
         <Prompt question={question} chosen={selected} verdict={verdict} s={s} />
         <View accessibilityRole="radiogroup" style={{ gap: 12, flexDirection: trueFalse ? 'row' : 'column' }}>
           {question.options.map((option, optionIndex) => <OptionButton key={optionIndex} label={option}
             marker={trueFalse ? undefined : s.markers[optionIndex]} compact={trueFalse}
-            look={optionLook(optionIndex, selected, question.answer, checked)} disabled={checked}
-            onPress={() => lesson.choose(optionIndex)} />)}
+            selected={optionIndex === selected} look={optionLook(optionIndex, selected, question.answer, checked)}
+            disabled={checked} onPress={() => lesson.choose(optionIndex)} />)}
         </View>
       </ScrollView>
-      {checked ? <FeedbackPanel key={index} right={correct} answer={question.options[question.answer]}
+      {checked ? <FeedbackPanel right={correct} answer={question.options[question.answer]}
         explain={question.explain} bottomInset={insets.bottom} s={s} onContinue={lesson.proceed} /> :
         <View style={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: Math.max(insets.bottom, 16) + 4,
           borderTopWidth: 1, borderColor: theme.border, backgroundColor: theme.background }}>
@@ -190,7 +187,7 @@ function Lesson({ stepId, lessonNo }: { stepId: string; lessonNo: number }) {
     <Stack.Screen options={{ headerShown: false, gestureEnabled: false, title: s.lesson(lessonNo) }} />
     <View style={{ ...styles.row, gap: 12, paddingHorizontal: 12, paddingTop: insets.top + 8, paddingBottom: 6,
       minHeight: 56 }}>
-      <CloseButton label={s.close} onPress={close} />
+      {saving ? <View style={{ width: 44 }} /> : <CloseButton label={s.close} onPress={close} />}
       {showBar ? <ProgressTrack value={progress} label={s.question(Math.min(index + 1, Math.max(total, 1)),
         Math.max(total, 1))} /> : <View style={{ flex: 1 }} />}
       {phase.name === 'playing' && <HeartCounter hearts={hearts} label={s.hearts(hearts)} />}
@@ -202,11 +199,12 @@ function Lesson({ stepId, lessonNo }: { stepId: string; lessonNo: number }) {
 
 /** Route /lesson/<stepId>/<lessonNo>: one lesson of a path step, full screen. */
 export default function LessonScreen() {
+  const { language, session } = useApp();
   const params = useLocalSearchParams<{ stepId: string; lessonNo: string }>();
   const stepId = String(params.stepId ?? '');
   // anything malformed goes to the server as 0, which refuses it with its "not available" message
   const parsed = Number(params.lessonNo);
   const lessonNo = Number.isInteger(parsed) ? parsed : 0;
   // a new key per lesson, so "Next lesson" starts from a clean state
-  return <Lesson key={`${stepId}/${lessonNo}`} stepId={stepId} lessonNo={lessonNo} />;
+  return <Lesson key={`${session?.user.id}/${language}/${stepId}/${lessonNo}`} stepId={stepId} lessonNo={lessonNo} />;
 }

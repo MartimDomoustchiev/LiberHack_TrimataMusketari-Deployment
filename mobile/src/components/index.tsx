@@ -1,9 +1,8 @@
 import { Ionicons } from '@/components/icons';
-import { ReactNode, useEffect, useState } from 'react';
+import { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import { heartsNow } from '@/features/quiz/model';
-import { MAX_HEARTS } from '@/features/quiz/rules';
+import { useHeartClock } from '@/features/quiz/useHeartClock';
 import { strings as quizStrings } from '@/features/quiz/strings';
 import { useApp } from '@/lib/app-context';
 import { formatDays } from '@/lib/i18n';
@@ -48,14 +47,7 @@ export function Action({ label, onPress, secondary = false, disabled = false }: 
 }
 export function StatusPill() {
   const { data, t, language } = useApp();
-  const [now, setNow] = useState(() => new Date());
-  // quiz hearts (5 until the quiz is set up); one comes back every 30 minutes, so tick while some are missing
-  const hearts = heartsNow(data?.quiz, now);
-  useEffect(() => {
-    if (hearts >= MAX_HEARTS) return;
-    const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
-  }, [hearts]);
+  const { hearts } = useHeartClock(data?.quiz?.hearts);
   if (!data) return null;
   const p = calculateProgress(data);
   return <View style={{ ...styles.row, justifyContent: 'space-around', backgroundColor: c.cream,

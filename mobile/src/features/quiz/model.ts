@@ -1,5 +1,5 @@
 import {
-  LESSONS_PER_STEP, MAX_HEARTS, currentHearts, msUntilNextHeart, parseQuestions, type QuizQuestion,
+  HEART_REFILL_MS, LESSONS_PER_STEP, MAX_HEARTS, currentHearts, msUntilNextHeart, parseQuestions, type QuizQuestion,
 } from './rules';
 
 // Rows the app reads with the user's own session (row-level security: own rows only).
@@ -29,6 +29,19 @@ export function minutesUntilNextHeart(quiz: QuizData | null | undefined, now = n
   if (!row) return 0;
   const ms = msUntilNextHeart(row.hearts, row.updated_at, now);
   return ms > 0 ? Math.max(1, Math.ceil(ms / 60000)) : 0;
+}
+
+/** The bridge currently returns a localized message, with the wait rounded up to whole minutes. */
+export function refusedHeartRow(
+  message: string, noHearts: (n: number) => string, stored?: QuizHeartsRow | null, now = new Date(),
+) {
+  const minutes = Number(/(\d+) (?:min|мин)\.$/.exec(message)?.[1]);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > HEART_REFILL_MS / 60_000) return null;
+  if (message !== noHearts(minutes)) return null;
+  if (stored && currentHearts(stored.hearts, stored.updated_at, now) === 0 &&
+    Math.ceil(msUntilNextHeart(stored.hearts, stored.updated_at, now) / 60_000) === minutes) return stored;
+  const updatedAt = now.getTime() + minutes * 60_000 - HEART_REFILL_MS;
+  return { hearts: 0, updated_at: new Date(updatedAt).toISOString() };
 }
 
 /**
@@ -73,13 +86,12 @@ export function stepLessons(
   const states: LessonState[] = [];
   for (let lessonNo = 1; lessonNo <= LESSONS_PER_STEP; lessonNo++) {
     const own = progress.get(progressKey(step.id, lessonNo));
-    const previous = states[lessonNo - 2];
-    const previousFinished = lessonNo === 1 || previous === 'done' || previous === 'perfect';
-    if (stepLocked) states.push('locked');
+    const previous = progress.get(progressKey(step.id, lessonNo - 1));
+    const previousFinished = lessonNo === 1 || previous?.finished;
+    if (stepLocked || !previousFinished) states.push('locked');
     else if (own?.perfect) states.push('perfect');
     else if (own?.finished) states.push('done');
-    else if (previousFinished) states.push('open');
-    else states.push('locked');
+    else states.push('open');
   }
   return states;
 }
@@ -98,12 +110,16 @@ export function splitBlank(prompt: string): [string, string] | null {
 
 /** Questions as the app shows them: a known kind, a fill-in only when its prompt has a blank. */
 export function playableQuestions(value: unknown): QuizQuestion[] {
-  return parseQuestions(value).map(question => {
+  return parseQuestions(value).filter(question =>
+    question.prompt.trim() && question.options.every(option => typeof option === 'string' && option.trim()) &&
+    (question.kind === 'truefalse' ? question.options.length === 2 :
+      question.options.length >= 3 && question.options.length <= 4)
+  ).map(question => {
     const kind = question.kind === 'truefalse' || question.kind === 'fill' ? question.kind : 'choice';
     return {
       kind: kind === 'fill' && !splitBlank(question.prompt) ? 'choice' : kind,
       prompt: question.prompt,
-      options: question.options.map(option => String(option)),
+      options: question.options,
       answer: question.answer,
       explain: typeof question.explain === 'string' ? question.explain : '',
     };
@@ -126,20 +142,28 @@ function count(value: unknown, max = Number.POSITIVE_INFINITY): number | null {
 }
 
 /** startLesson's `data` → a playable lesson, or null when it's unusable. */
-export function readStartedLesson(data: Record<string, unknown> | undefined): StartedLesson | null {
+export function readStartedLesson(
+  data: Record<string, unknown> | undefined, expectedLessonNo?: number,
+): StartedLesson | null {
+  if (expectedLessonNo !== undefined && data?.lessonNo !== expectedLessonNo) return null;
   const lessonId = typeof data?.lessonId === 'string' ? data.lessonId : '';
   const questions = playableQuestions(data?.questions);
   const hearts = count(data?.hearts, MAX_HEARTS);
-  if (!lessonId || questions.length === 0 || hearts === null) return null;
+  if (!lessonId || !Array.isArray(data?.questions) || questions.length !== data.questions.length ||
+    questions.length === 0 || hearts === null || hearts === 0) return null;
   return { lessonId, questions, hearts };
 }
 
 /** finishLesson's `data` → the server's score, or null when it's unusable. */
-export function readLessonResult(data: Record<string, unknown> | undefined): LessonResult | null {
+export function readLessonResult(
+  data: Record<string, unknown> | undefined, expectedTotal?: number,
+): LessonResult | null {
+  if (expectedTotal !== undefined && data?.total !== expectedTotal) return null;
   const correct = count(data?.correct);
   const total = count(data?.total);
   const xp = count(data?.xp);
   const hearts = count(data?.hearts, MAX_HEARTS);
   if (correct === null || total === null || xp === null || hearts === null || total === 0) return null;
-  return { correct, total, xp, hearts, perfect: data?.perfect === true || correct === total };
+  if (correct > total || data?.perfect !== (correct === total)) return null;
+  return { correct, total, xp, hearts, perfect: correct === total };
 }

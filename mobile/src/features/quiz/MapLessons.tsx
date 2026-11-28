@@ -51,11 +51,11 @@ function LessonButton({ lessonNo, state, hint, s, onPress }: {
         filled={colors.icon === 'star' || colors.icon === 'play'}
         strokeWidth={colors.icon === 'check' ? 2.6 : 1.8} />
     </View>
-    <Text style={{ ...styles.bold, fontSize: 14, color: colors.label }} numberOfLines={1}>
+    <Text style={{ ...styles.bold, fontSize: 14, color: colors.label, textAlign: 'center' }}>
       {s.lesson(lessonNo)}
     </Text>
-    <Text style={{ ...styles.muted, fontSize: 12, color: colors.sub, fontFamily: 'Onest_600SemiBold' }}
-      numberOfLines={1}>{s.lessonState[state]}</Text>
+    <Text style={{ ...styles.muted, fontSize: 12, color: colors.sub, fontFamily: 'Onest_600SemiBold',
+      textAlign: 'center' }}>{s.lessonState[state]}</Text>
   </Pressable>;
 }
 

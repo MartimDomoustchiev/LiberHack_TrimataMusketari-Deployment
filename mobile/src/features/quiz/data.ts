@@ -3,25 +3,26 @@ import {
   isMissingTable, type QuizAttemptRow, type QuizData, type QuizHeartsRow, type QuizLessonRow,
 } from './model';
 
-/**
- * The user's own quiz rows (row-level security: own rows only; all writes happen on the server).
- * Columns mirror what the website's server actions read (src/app/actions/quiz.ts) and nothing more:
- * the questions themselves are fetched only through startLesson.
- * Returns null while the quiz tables don't exist yet (migration 16 not run), so the rest of the app
- * keeps working; any other error is thrown like the app's other reads.
- */
+type Page<T> = { data: T[] | null; error: { code: string } | null };
+
+/** PostgREST limits each response. XP and unlocks need the entire history, including older replays. */
+async function allPages<T>(read: (first: number, last: number) => PromiseLike<Page<T>>): Promise<Page<T>> {
+  const rows: T[] = [];
+  const size = 500;
+  for (;;) {
+    const page = await read(rows.length, rows.length + size - 1);
+    if (page.error) return page;
+    rows.push(...(page.data ?? []));
+    if ((page.data?.length ?? 0) < size) return { data: rows, error: null };
+  }
+}
+
 export async function loadQuiz(userId: string): Promise<QuizData | null> {
   const [lessons, attempts, hearts] = await Promise.all([
-    supabase
-      .from('quiz_lessons')
-      .select('id, step_id, lesson_no')
-      .eq('user_id', userId)
-      .returns<QuizLessonRow[]>(),
-    supabase
-      .from('quiz_attempts')
-      .select('lesson_id, correct, total, xp, created_at')
-      .eq('user_id', userId)
-      .returns<QuizAttemptRow[]>(),
+    allPages((first, last) => supabase.from('quiz_lessons').select('id, step_id, lesson_no').eq('user_id', userId)
+      .order('created_at').order('id').range(first, last).returns<QuizLessonRow[]>()),
+    allPages((first, last) => supabase.from('quiz_attempts').select('lesson_id, correct, total, xp, created_at')
+      .eq('user_id', userId).order('created_at').order('id').range(first, last).returns<QuizAttemptRow[]>()),
     supabase.from('quiz_hearts').select('hearts, updated_at').eq('user_id', userId).maybeSingle<QuizHeartsRow>(),
   ]);
   if (isMissingTable(lessons.error) || isMissingTable(attempts.error) || isMissingTable(hearts.error)) return null;

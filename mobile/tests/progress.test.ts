@@ -44,6 +44,19 @@ describe('progress', () => {
     expect(badges.fivePerfect.current).toBe(2);
     expect(badges.fivePerfect.unlocked).toBe(false);
   });
+  it('keeps the Sofia week boundary, counts each award once and groups translated lessons for the badge', () => {
+    const quiz = {
+      lessons: ['bg', 'en'].map(id => ({ id, step_id: 's', lesson_no: 1 })),
+      attempts: [
+        { lesson_id: 'bg', correct: 6, total: 6, xp: 40, created_at: '2026-03-29T20:59:59Z' },
+        { lesson_id: 'en', correct: 6, total: 6, xp: 40, created_at: '2026-03-29T21:00:00Z' },
+        { lesson_id: 'bg', correct: 6, total: 6, xp: 20, created_at: '2026-03-29T21:01:00Z' },
+      ],
+    };
+    const p = calculateProgress({ ...empty, quiz }, new Date('2026-03-29T22:00:00Z'));
+    expect([p.xp, p.level, p.dailyXp, p.weeklyXp, p.streak]).toEqual([100, 2, 60, 60, 2]);
+    expect(p.badges.find(b => b.key === 'fivePerfect')?.current).toBe(1);
+  });
   it('caps lesson quests and ignores a quiz that is not set up', () => {
     const many = { attempts: Array.from({ length: 4 }, (_, i) =>
       ({ lesson_id: `l${i}`, correct: 3, total: 6, xp: 15, created_at: '2026-11-25T09:00:00Z' })) };

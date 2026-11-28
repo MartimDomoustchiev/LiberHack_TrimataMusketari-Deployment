@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   currentPosition, finalAnswers, finishedCount, heartsNow, isMissingTable, lessonProgress, minutesUntilNextHeart,
-  playableQuestions, readLessonResult, readStartedLesson, splitBlank, stepLessons, type QuizData,
+  playableQuestions, refusedHeartRow, readLessonResult, readStartedLesson, splitBlank, stepLessons, type QuizData,
 } from '../src/features/quiz/model';
+import { quizBg, quizEn } from '../../src/lib/i18n/quiz';
 import { strings } from '../src/features/quiz/strings';
 
 const steps = [
@@ -49,6 +50,11 @@ describe('quiz lesson states (the rules startLesson enforces)', () => {
     expect(lessonProgress(quiz).has('ghost')).toBe(false);
   });
 
+  it('requires the previous attempt even if historical data has gaps', () => {
+    const partial = { ...quiz, attempts: [attempt('l2', 6)] };
+    expect(stepLessons(steps[0], steps, partial)).toEqual(['open', 'locked', 'open']);
+  });
+
   it('treats missing quiz tables as "not set up yet"', () => {
     expect(isMissingTable({ code: 'PGRST205' })).toBe(true);
     expect(isMissingTable({ code: '42P01' })).toBe(true);
@@ -63,6 +69,19 @@ describe('quiz hearts', () => {
     expect(heartsNow(null, now)).toBe(5);
     expect(heartsNow({ ...quiz, hearts: null }, now)).toBe(5);
     expect(minutesUntilNextHeart(null, now)).toBe(0);
+  });
+  it('uses the server wait when the local heart row is stale and preserves a matching refill timestamp', () => {
+    const message = "You're out of hearts. The next one comes back in 7 min.";
+    expect(strings.en.noHearts(7)).toBe(quizEn.noHearts(7));
+    expect(strings.bg.noHearts(7)).toBe(quizBg.noHearts(7));
+    const fallback = refusedHeartRow(message, strings.en.noHearts, null, now);
+    const data = { ...quiz, hearts: fallback };
+    expect(minutesUntilNextHeart(data, now)).toBe(7);
+    expect(heartsNow(data, new Date(+now + 7 * 60_000))).toBe(1);
+    const stored = { hearts: 0, updated_at: '2026-11-28T09:56:35Z' };
+    expect(refusedHeartRow('Свършиха ти сърцата. Следващото се връща след 7 мин.',
+      strings.bg.noHearts, stored, now)).toBe(stored);
+    expect(refusedHeartRow('Finish the previous lesson.', strings.en.noHearts, null, now)).toBeNull();
   });
   it('refills from the stored row', () => {
     const row = { ...quiz, hearts: { hearts: 0, updated_at: '2026-11-28T10:00:00Z' } };
@@ -107,6 +126,14 @@ describe('quiz questions and bridge results', () => {
       .toEqual({ lessonId: 'x', questions: [question], hearts: 4 });
     expect(readStartedLesson({ lessonId: 'x', questions: [], hearts: 4 })).toBeNull();
     expect(readStartedLesson({ lessonId: 'x', questions: [question], hearts: 9 })).toBeNull();
+    expect(readStartedLesson({ lessonId: 'x', questions: [question, null], hearts: 4 })).toBeNull();
+    expect(readStartedLesson({ lessonId: 'x', questions: [{ ...question, options: ['a', {}, 'b'] }], hearts: 4 }))
+      .toBeNull();
+    expect(readStartedLesson({ lessonId: 'x', questions: [question], hearts: 0 })).toBeNull();
+    expect(readLessonResult({ correct: 7, total: 6, xp: 40, perfect: true, hearts: 5 })).toBeNull();
+    expect(readLessonResult({ correct: 5, total: 6, xp: 25, perfect: true, hearts: 4 })).toBeNull();
+    expect(readStartedLesson({ lessonId: 'x', lessonNo: 2, questions: [question], hearts: 4 }, 1)).toBeNull();
+    expect(readLessonResult({ correct: 1, total: 3, xp: 5, hearts: 4, perfect: false }, 6)).toBeNull();
     expect(readStartedLesson(undefined)).toBeNull();
     expect(readLessonResult({ ok: true, correct: 6, total: 6, xp: 40, perfect: true, hearts: 5 }))
       .toEqual({ correct: 6, total: 6, xp: 40, perfect: true, hearts: 5 });
