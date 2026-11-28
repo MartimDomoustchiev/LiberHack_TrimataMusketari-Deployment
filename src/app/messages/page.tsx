@@ -3,6 +3,7 @@ import { requireOnboarded } from "@/lib/session";
 import { shownName } from "@/lib/anonymous";
 
 import { MessageCircle } from "lucide-react";
+import { SectionTabs } from "@/components/section-tabs";
 import { Avatar, Card, EmptyState, PageHeader } from "@/components/ui";
 import type { Message } from "@/lib/types";
 
@@ -14,7 +15,7 @@ export async function generateMetadata() {
 }
 
 export default async function MessagesPage() {
-  const { supabase, user } = await requireOnboarded();
+  const { supabase, user, profile } = await requireOnboarded();
   const { t } = await getT();
   const M = t.messages;
   const { data: messages } = await supabase
@@ -42,6 +43,7 @@ export default async function MessagesPage() {
   return (
     <div>
       <PageHeader icon={MessageCircle} tone="peach" title={M.title} />
+      <SectionTabs page="/messages" profile={profile} t={t} />
       {partnerIds.length === 0 ? (
         <EmptyState icon={MessageCircle} tone="peach" title={M.emptyTitle} />
       ) : (

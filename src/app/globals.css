@@ -319,21 +319,14 @@
   }
 }
 
-.nav-more-panel {
-  /* Keep the popover aligned with the header edge when anchor positioning is unavailable. */
-  inset-inline-end: calc(max(0px, (100% - var(--nav-max-width)) / 2) + --spacing(6));
-}
-
-@supports (anchor-name: --nav-more) and (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-inline) {
-  .nav-more-trigger {
-    anchor-name: --nav-more;
+@media screen and (width < 64rem) {
+  html:has(body > .bottom-tabs) {
+    --bottom-tab-space: calc(4rem + 1px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: var(--bottom-tab-space);
   }
 
-  .nav-more-panel {
-    inset: auto;
-    position-anchor: --nav-more;
-    position-area: block-end span-inline-end;
-    position-try-fallbacks: flip-inline;
+  body:has(> .bottom-tabs) > main {
+    padding-bottom: calc(var(--page-bottom-padding) + var(--bottom-tab-space));
   }
 }
 

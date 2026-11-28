@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight, Check, ChevronRight, Search, X } from "lucide-react";
+import { SectionTabs } from "@/components/section-tabs";
 import { ClearNotice } from "@/components/clear-notice";
 import { ListingRow } from "@/components/listing-ui";
 import { PositionsSection } from "@/components/career/positions-section";
@@ -82,6 +83,8 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
         <p className="mt-3 text-foreground">{J.boardCounts(total, fresh.count ?? 0)}</p>
       </header>
 
+      <SectionTabs page="/internships" profile={profile} t={t} />
+
       {/* internships / entry-level jobs */}
       <div className="mt-6 flex justify-center">
         <div className="inline-flex rounded-full bg-surface-2 p-1" role="group" aria-label={J.type}>
@@ -158,7 +161,7 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
             {f.category ? J.categories[f.category] : J.recent[f.kind]}{" "}
             <span className="text-sm font-normal text-muted">{J.outOf(total)}</span>
           </h2>
-          {profile && profile.role !== "employer" && (
+          {profile && profile.role !== "employer" && !(profile.role === "youth" && profile.onboarded) && (
             <Link href="/applications" className={`${textLink} text-sm font-bold text-brand hover:underline`}>{J.myApplications} →</Link>
           )}
         </div>

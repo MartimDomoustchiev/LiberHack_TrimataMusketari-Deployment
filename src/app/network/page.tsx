@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BadgeCheck, Eye, MapPin, Search, ShieldCheck, Sparkles, UserPlus, Users } from "lucide-react";
+import { SectionTabs } from "@/components/section-tabs";
 import { requireOnboarded } from "@/lib/session";
 import { shownAvatar, shownName } from "@/lib/anonymous";
 
@@ -54,8 +55,19 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
   if (profile.role === "employer") {
     return <EmptyState icon={Users} title={N.title} body={N.employersNote} href="/discover" cta={t.nav.findTalent} />;
   }
+  const header = (
+    <>
+      <PageHeader icon={Users} tone="lagoon" title={N.title} subtitle={N.sub} />
+      <SectionTabs page="/network" profile={profile} t={t} />
+    </>
+  );
   if (!canNetwork(profile)) {
-    return <EmptyState icon={Users} title={N.title} body={N.lockedPending} href="/settings" cta={t.common.settings} />;
+    return (
+      <div>
+        {header}
+        <EmptyState icon={Users} title={N.title} body={N.lockedPending} href="/settings" cta={t.common.settings} />
+      </div>
+    );
   }
 
   const { data: rows, error } = await supabase
@@ -66,7 +78,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
   if (error) {
     return (
       <div className="space-y-6">
-        <PageHeader icon={Users} tone="lagoon" title={N.title} subtitle={N.sub} />
+        {header}
         <p role="status" className="rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">{N.notReady}</p>
       </div>
     );
@@ -173,7 +185,7 @@ export default async function NetworkPage({ searchParams }: PageProps<"/network"
 
   return (
     <div className="space-y-8">
-      <PageHeader icon={Users} tone="lagoon" title={N.title} subtitle={N.sub} />
+      {header}
       <p className="flex items-center gap-2 text-sm font-semibold text-muted">
         <ShieldCheck size={16} className="text-lagoon" aria-hidden="true" /> {N.safety}
       </p>
