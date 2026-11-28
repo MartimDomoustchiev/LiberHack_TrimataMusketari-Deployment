@@ -39,7 +39,7 @@ const REJECTS_EMPTY_URL = /\burl\s*(?:<>|!=)\s*''|\b(?:char_)?length\s*\(\s*url\
 export function migrationProblems(sql: string): string[] {
   const body = tableBody(sql);
   if (body === null) return ["linkedin_imports is not defined"];
-  const column = (name: string) => body.split(/,\s*\n/).find((line) => new RegExp(`^\\s*${name}\\b`, "i").test(line)) ?? "";
+  const column = (name: string) => body.split(/,(?:[ \t]*--[^\r\n]*)?\s*\n/).find((line) => new RegExp(`^\\s*${name}\\b`, "i").test(line)) ?? "";
   const problems: string[] = [];
   if (!/references\s+(?:auth\.users|(?:public\.)?profiles)\s*\(\s*id\s*\)\s+on\s+delete\s+cascade/i.test(column("user_id"))) problems.push("user_id must reference the user ON DELETE CASCADE");
   if (!/\btext\b/i.test(column("url"))) problems.push("url must be text");

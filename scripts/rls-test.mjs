@@ -395,7 +395,7 @@ for (let i = 0; i < 25; i++) { try { await post(EPR, `Bulk ${i}`); } catch { /* 
 r = await asService(`select count(*)::int n from public.listings where employer_id = '${EPR}'`);
 check(r.rows[0].n === 20, `at most 20 new listings a day (got ${r.rows[0].n})`);
 
-// migrations 9-15: account, listing search, moderation, name parts, weekly league
+// migrations 9-19: account, moderation, weekly league, quiz and v3 contracts
 await db.exec(`
   create schema if not exists storage;
   create table if not exists storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
@@ -403,10 +403,23 @@ await db.exec(`
   alter table storage.objects enable row level security;
   create or replace function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
 `);
-for (const f of ["20261127000009_account", "20261128000010_listing_search", "20261128000011_moderation", "20261128000012_reports_hardening", "20261128000013_remove_anonymous", "20261128000014_name_parts", "20261129000015_weekly_league", "20261129000016_quizzes", "20261129000017_quiz_six_lessons"]) {
+const v3Migration = "20261129000018_v3_core";
+for (const f of [
+  "20261127000009_account",
+  "20261128000010_listing_search",
+  "20261128000011_moderation",
+  "20261128000012_reports_hardening",
+  "20261128000013_remove_anonymous",
+  "20261128000014_name_parts",
+  "20261129000015_weekly_league",
+  "20261129000016_quizzes",
+  "20261129000017_quiz_six_lessons",
+  v3Migration,
+  "20261129000019_interview_sessions",
+]) {
   await db.exec(readFileSync(fileURLToPath(new URL(`../supabase/migrations/${f}.sql`, import.meta.url)), "utf8"));
 }
-console.log("✓ migrations applied (9-15)");
+console.log("✓ migrations applied (9-19)");
 
 // weekly league: only people you may see, first name + initial + points, never ids
 // fresh accounts, so earlier sections (which make other people visible) can't affect these checks
@@ -446,6 +459,212 @@ check(r.rows[0].n === 0, "quiz: nobody else can read your attempts");
 r = await as(LC, `select xp from public.weekly_league() where is_me`);
 check(r.rows[0]?.xp === 40, `league counts this week's quiz XP (got ${r.rows[0]?.xp})`);
 check(await fails(() => asAnon(`select * from public.quiz_lessons`)), "quiz: signed-out visitors can't read lessons");
+
+// v3 contracts: seed with the actual service role, then exercise access as fresh API users.
+const v3Owner = await user("youth", "V3 Owner");
+const v3Other = await user("youth", "V3 Reader");
+await db.exec("set role service_role");
+const v3Fixture = await db.query(`
+  with job as (
+    insert into public.job_profiles (job_source, title, job_level)
+    values ('role', 'Designer', 'junior') returning id
+  ), path as (
+    insert into public.paths (user_id, dream, target_job_id)
+    select $1, 'Designer', id from job returning id
+  ), chapter as (
+    insert into public.path_chapters (user_id, path_id, sort_order, job_level, title, goal)
+    select $1, id, 1, 'junior', 'Design', 'Learn Figma' from path returning id, path_id
+  ), step as (
+    insert into public.path_steps (path_id, chapter_id, position, title)
+    select path_id, id, 1, 'Figma' from chapter returning id
+  ), lesson as (
+    insert into public.path_lessons (user_id, step_id, sort_order, title, lang)
+    select $1, id, 1, 'Layout', 'en' from step returning id
+  ), attempt as (
+    insert into public.lesson_attempts (user_id, lesson_id, results, correct, total)
+    select $1, id, '[]', 0, 1 from lesson returning id, lesson_id
+  ), imports as (
+    insert into public.linkedin_imports (user_id, raw, facts) values ($1, '{}', '{}')
+  ), evidence as (
+    insert into public.skill_evidence (user_id, skill, skill_level, evidence_source)
+    values ($1, 'figma', 35, 'lesson')
+  ), progress as (
+    insert into public.lesson_progress (user_id, lesson_id, status) select $1, id, 'in_progress' from lesson
+  ), tutor as (
+    insert into public.tutor_messages (user_id, lesson_id, message_role, message_content)
+    select $1, id, 'user', 'What is a frame?' from lesson
+  ), mentor as (
+    insert into public.mentor_reviews (user_id, lesson_id, attempt_id, summary, next_action)
+    select $1, lesson_id, id, 'Practise frames', 'Review the lesson' from attempt
+  ), review as (
+    insert into public.review_tests (user_id, attempt_id, questions) select $1, id, '[]' from attempt
+  ), interview as (
+    insert into public.chapter_interviews (user_id, chapter_id, transcript, scores, verdict, passed)
+    select $1, id, '[]', '[]', 'not_yet', false from chapter
+  ), interview_session as (
+    insert into public.interview_sessions (user_id, chapter_id, lang, transcript, question_count)
+    select $1, id, 'en', '[{"role":"interviewer","content":"How would you check the layout?"}]', 1
+    from chapter
+  ), snapshot as (
+    insert into public.compat_snapshots (user_id, job_profile_id, percent, snapshot_day)
+    select $1, id, 35, current_date from job
+  ), interest as (
+    insert into public.job_interests (user_id, job_profile_id, liked_at) select $1, id, now() from job
+  ), cache as (
+    insert into public.openalex_cache (cache_key, payload) values ('design', '{}')
+  )
+  select job.id as job_id, chapter.id as chapter_id, step.id as step_id
+  from job cross join chapter cross join step
+`, [v3Owner]);
+await db.exec("reset role");
+const { job_id: v3Job, chapter_id: v3Chapter, step_id: v3Step } = v3Fixture.rows[0];
+
+const v3Sql = readFileSync(new URL(`../supabase/migrations/${v3Migration}.sql`, import.meta.url), "utf8");
+await db.exec(v3Sql);
+check(true, "v3: migration reapplies with existing rows");
+
+const v3PrivateTables = [
+  "linkedin_imports", "skill_evidence", "path_chapters", "path_lessons", "lesson_progress",
+  "lesson_attempts", "tutor_messages", "mentor_reviews", "review_tests", "chapter_interviews",
+  "compat_snapshots", "job_interests", "interview_sessions",
+];
+for (const table of v3PrivateTables) {
+  const rows = `select user_id from public.${table}`;
+  r = await as(v3Owner, rows);
+  check(r.rows.length === 1 && r.rows[0].user_id === v3Owner, `v3: ${table} is readable by its owner`);
+  r = await as(v3Other, rows);
+  check(r.rows.length === 0, `v3: ${table} is private from other users`);
+}
+for (const table of [...v3PrivateTables, "job_profiles", "openalex_cache"]) {
+  check(await fails(() => asAnon(`select * from public.${table}`)), `v3: anon cannot read ${table}`);
+  const insert = `insert into public.${table} select * from public.${table} where false`;
+  check(await fails(() => as(v3Owner, insert)), `v3: authenticated cannot insert into ${table}`);
+  r = await db.query(`
+    select relrowsecurity,
+      has_table_privilege('authenticated', oid, 'UPDATE, DELETE, TRUNCATE') as can_write,
+      has_table_privilege('anon', oid, 'INSERT, UPDATE, DELETE, TRUNCATE') as anon_can_write
+    from pg_class where oid = $1::regclass
+  `, [`public.${table}`]);
+  const access = r.rows[0];
+  check(access.relrowsecurity && !access.can_write && !access.anon_can_write, `v3: ${table} has RLS and no API writes`);
+}
+r = await as(v3Other, `select id from public.job_profiles`);
+check(r.rows.length === 1 && r.rows[0].id === v3Job, "v3: job profiles are shared with signed-in users");
+check(await fails(() => as(v3Owner, "select * from public.openalex_cache")), "v3: OpenAlex cache is server-only");
+
+r = await as(LC, `select p.target_job_id, s.chapter_id from public.paths p join public.path_steps s
+  on s.path_id = p.id where s.id = '${qStep}'`);
+check(r.rows[0]?.target_job_id === null && r.rows[0]?.chapter_id === null, "v3: legacy paths need no job or chapter");
+await db.exec("begin");
+await asService(`delete from public.path_chapters where id = '${v3Chapter}'`);
+r = await as(v3Owner, `select chapter_id from public.path_steps where id = '${v3Step}'`);
+check(r.rows[0]?.chapter_id === null, "v3: deleting a chapter keeps its steps");
+r = await asService(`select id from public.interview_sessions where chapter_id = '${v3Chapter}'`);
+check(r.rows.length === 0, "interview: deleting a chapter removes its sessions");
+await db.exec("rollback");
+await asService(`delete from auth.users where id = '${v3Owner}'`);
+for (const table of v3PrivateTables) {
+  r = await asService(`select user_id from public.${table} where user_id = '${v3Owner}'`);
+  check(r.rows.length === 0, `v3: deleting the account removes ${table} rows`);
+}
+await asService(`update public.paths set target_job_id = '${v3Job}' where id = '${qPath}'`);
+await asService(`delete from public.job_profiles where id = '${v3Job}'`);
+r = await as(LC, `select target_job_id from public.paths where id = '${qPath}'`);
+check(r.rows[0]?.target_job_id === null, "v3: deleting a target job keeps its paths");
+
+// Interview session RPCs are service-only and commit results from the stored transcript.
+const openInterview = "select public.open_interview_session($1, $2, 'en', 'What would you test?') as id";
+const finishInterview = `select public.finish_interview_session(
+  $1, $2, $3, $4, jsonb_build_array(jsonb_build_object('skill', 'figma', 'score', $5::int)),
+  '[{"lessonId":"example","action":"Practise"}]', $6
+) as finished`;
+const interviewChapter = (await db.query(`
+  insert into public.path_chapters (user_id, path_id, sort_order, job_level, title, goal)
+  values ($1, $2, 1, 'junior', 'Layout', 'Practise the grids') returning id
+`, [LC, qPath])).rows[0].id;
+check(await fails(() => as(LC, `select public.open_interview_session(
+  '${LC}', '${interviewChapter}', 'en', 'Forged question'
+)`)), "interview: authenticated users cannot open sessions through the RPC");
+check(await fails(() => as(LC, `select public.finish_interview_session(
+  '${LC}', '${interviewChapter}', '${qStep}', 16, '[]', '[]', 'passed'
+)`)), "interview: authenticated users cannot publish results through the RPC");
+check(await fails(() => asAnon(`select public.open_interview_session(
+  '${LC}', '${interviewChapter}', 'en', 'Forged question'
+)`)), "interview: anonymous users cannot call the session RPC");
+
+await db.exec("set role service_role");
+r = await db.query(openInterview, [LC, interviewChapter]);
+check(r.rows[0].id === null, "interview: a chapter with no completed steps cannot open an interview");
+await db.query("update public.path_steps set chapter_id = $1, done = true where id = $2", [
+  interviewChapter, qStep,
+]);
+r = await db.query(openInterview, [LD, interviewChapter]);
+check(r.rows[0].id === null, "interview: opening verifies the chapter owner");
+const openedInterview = (await db.query(openInterview, [LC, interviewChapter])).rows[0].id;
+check(Boolean(openedInterview), "interview: service role opens an eligible session");
+r = await db.query(openInterview, [LC, interviewChapter]);
+check(r.rows[0].id === openedInterview, "interview: opening twice resumes the same active session");
+check(await fails(() => db.query(`
+  insert into public.interview_sessions (user_id, chapter_id, lang, transcript, question_count)
+  select user_id, chapter_id, lang, transcript, question_count from public.interview_sessions where id = $1
+`, [openedInterview])), "interview: the database enforces one active session per user and chapter");
+
+await db.query(`
+  update public.interview_sessions
+    set question_count = 8, transcript = (
+      select jsonb_agg(jsonb_build_object(
+        'role', case when n % 2 = 1 then 'interviewer' else 'candidate' end,
+        'content', n::text
+      ) order by n)
+      from generate_series(1, 16) as turns(n)
+    )
+  where id = $1
+`, [openedInterview]);
+r = await db.query(finishInterview, [LC, interviewChapter, openedInterview, 15, 45, "not_yet"]);
+check(!r.rows[0].finished, "interview: a stale transcript revision cannot finish");
+r = await db.query(finishInterview, [LC, interviewChapter, openedInterview, 16, 45, "not_yet"]);
+check(r.rows[0].finished, "interview: the current transcript revision can finish");
+r = await db.query(finishInterview, [LC, interviewChapter, openedInterview, 16, 45, "not_yet"]);
+check(!r.rows[0].finished, "interview: repeated finish cannot create a duplicate result");
+r = await db.query(`
+  select s.status, i.transcript = s.transcript as copied, i.passed,
+    jsonb_array_length(i.improvements) as improvements
+  from public.interview_sessions s join public.chapter_interviews i on i.id = s.id where i.id = $1
+`, [openedInterview]);
+check(r.rows.length === 1 && r.rows[0].status === "finished" && r.rows[0].copied && !r.rows[0].passed,
+  "interview: finish atomically closes the session and saves its transcript");
+check(r.rows[0].improvements === 1, "interview: finish persists improvement links");
+
+r = await db.query(openInterview, [LC, interviewChapter]);
+check(r.rows[0].id === null, "interview: finishing starts the twelve-hour cooldown");
+await db.query(`
+  update public.chapter_interviews set created_at = clock_timestamp() - interval '12 hours' where id = $1
+`, [openedInterview]);
+await db.query("update public.path_chapters set test_out = true where id = $1", [interviewChapter]);
+await db.query("update public.path_steps set done = false where id = $1", [qStep]);
+r = await db.query(openInterview, [LC, interviewChapter]);
+const retryInterview = r.rows[0].id;
+check(Boolean(retryInterview) && retryInterview !== openedInterview,
+  "interview: after cooldown, test-out permits a new session with unfinished steps");
+await db.query(`
+  update public.interview_sessions s set transcript = i.transcript, question_count = 8
+    from public.chapter_interviews i where s.id = $1 and i.id = $2
+`, [retryInterview, openedInterview]);
+r = await db.query(finishInterview, [LC, interviewChapter, retryInterview, 16, 85, "passed"]);
+check(r.rows[0].finished, "interview: a passing test-out result can finish with unfinished steps");
+await db.query(`
+  update public.chapter_interviews set created_at = clock_timestamp() - interval '1 day' where id = $1
+`, [retryInterview]);
+r = await db.query(openInterview, [LC, interviewChapter]);
+check(r.rows[0].id === null, "interview: a pass bars new attempts after cooldown");
+
+const awardEvidence = `insert into public.skill_evidence (user_id, ref_id, skill, skill_level, evidence_source)
+  values ($1, $2, 'figma', 85, 'interview')`;
+const evidenceRef = `chapter-interview:${retryInterview}`;
+await db.query(awardEvidence, [LC, evidenceRef]);
+check(await fails(() => db.query(awardEvidence, [LC, evidenceRef])),
+  "interview: retrying a passing result cannot award the same skill twice");
+await db.exec("reset role");
 
 console.log("\nRLS checks finished.");
 const failedChecks = (globalThis.__fails ?? 0);

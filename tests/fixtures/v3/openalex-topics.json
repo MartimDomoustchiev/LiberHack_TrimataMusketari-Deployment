@@ -1,0 +1,158 @@
+{
+ "meta": {
+  "count": 12,
+  "cost_usd": 0.001
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/T10215",
+   "display_name": "Semantic Web and Ontologies",
+   "description": "This cluster of papers focuses on the Semantic Web, ontology development, and related technologies such as Linked Data, RDF, OWL, schema matching, SPARQL, and knowledge representation. It covers topics like data integration, description logics, and the use of ontologies for information retrieval and knowledge management.",
+   "keywords": [
+    {
+     "id": "https://openalex.org/keywords/semantic-web",
+     "display_name": "semantic web",
+     "score": 0.6224
+    },
+    {
+     "id": "https://openalex.org/keywords/ontology-information-science",
+     "display_name": "ontology (information science)",
+     "score": 0.4043
+    },
+    {
+     "id": "https://openalex.org/keywords/knowledge-representation",
+     "display_name": "knowledge representation",
+     "score": 0.2196
+    },
+    {
+     "id": "https://openalex.org/keywords/linked-data",
+     "display_name": "linked data",
+     "score": 0.4947
+    },
+    {
+     "id": "https://openalex.org/keywords/rdf",
+     "display_name": "RDF",
+     "score": 0.6772
+    },
+    {
+     "id": "https://openalex.org/keywords/ontology-mapping",
+     "display_name": "ontology mapping",
+     "score": 0.6928
+    }
+   ],
+   "subfield": {
+    "id": "https://openalex.org/subfields/1702",
+    "display_name": "Artificial Intelligence"
+   },
+   "field": {
+    "id": "https://openalex.org/fields/17",
+    "display_name": "Computer Science"
+   },
+   "domain": {
+    "id": "https://openalex.org/domains/3",
+    "display_name": "Physical Sciences"
+   },
+   "works_count": 140707
+  },
+  {
+   "id": "https://openalex.org/T12799",
+   "display_name": "Mobile and Web Applications",
+   "description": "This cluster of papers focuses on the development of mobile applications, including cross-platform solutions, web technologies, performance evaluation, and responsive design. It also explores the use of Node.js and WebSocket for high-performance network programs, as well as the potential of Progressive Web Apps as a unifying approach for mobile development.",
+   "keywords": [
+    {
+     "id": "https://openalex.org/keywords/mobile-application-development",
+     "display_name": "mobile application development",
+     "score": 0.5557
+    },
+    {
+     "id": "https://openalex.org/keywords/android",
+     "display_name": "Android",
+     "score": 0.2897
+    },
+    {
+     "id": "https://openalex.org/keywords/web-development",
+     "display_name": "web development",
+     "score": 0.2707
+    },
+    {
+     "id": "https://openalex.org/keywords/web-application-development",
+     "display_name": "web application development",
+     "score": 0.2564
+    },
+    {
+     "id": "https://openalex.org/keywords/javascript",
+     "display_name": "JavaScript",
+     "score": 0.3283
+    },
+    {
+     "id": "https://openalex.org/keywords/react",
+     "display_name": "React",
+     "score": 0.5017
+    }
+   ],
+   "subfield": {
+    "id": "https://openalex.org/subfields/1710",
+    "display_name": "Information Systems"
+   },
+   "field": {
+    "id": "https://openalex.org/fields/17",
+    "display_name": "Computer Science"
+   },
+   "domain": {
+    "id": "https://openalex.org/domains/3",
+    "display_name": "Physical Sciences"
+   },
+   "works_count": 141380
+  },
+  {
+   "id": "https://openalex.org/T11710",
+   "display_name": "Biomedical Text Mining and Ontologies",
+   "description": "This cluster of papers focuses on the development and application of biomedical ontologies, text mining, and natural language processing techniques to extract and integrate knowledge from biomedical literature. It encompasses topics such as gene annotation, disease integration, phenotype ontology, data integration, and the use of semantic web technologies in knowledge management.",
+   "keywords": [
+    {
+     "id": "https://openalex.org/keywords/biomedical-text-mining",
+     "display_name": "biomedical text mining",
+     "score": 0.8256
+    },
+    {
+     "id": "https://openalex.org/keywords/clinical-text-mining",
+     "display_name": "clinical text mining",
+     "score": 0.4638
+    },
+    {
+     "id": "https://openalex.org/keywords/biomedical-ontologies",
+     "display_name": "biomedical ontologies",
+     "score": 0.6937
+    },
+    {
+     "id": "https://openalex.org/keywords/snomed-ct",
+     "display_name": "SNOMED CT",
+     "score": 0.4747
+    },
+    {
+     "id": "https://openalex.org/keywords/clinical-narratives",
+     "display_name": "clinical text",
+     "score": 0.247
+    },
+    {
+     "id": "https://openalex.org/keywords/umls",
+     "display_name": "UMLS",
+     "score": 0.627
+    }
+   ],
+   "subfield": {
+    "id": "https://openalex.org/subfields/2718",
+    "display_name": "Health Informatics"
+   },
+   "field": {
+    "id": "https://openalex.org/fields/27",
+    "display_name": "Medicine"
+   },
+   "domain": {
+    "id": "https://openalex.org/domains/4",
+    "display_name": "Health Sciences"
+   },
+   "works_count": 42348
+  }
+ ]
+}

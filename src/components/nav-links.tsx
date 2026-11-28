@@ -3,9 +3,17 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Award, BriefcaseBusiness, ClipboardList, Crown, FileText, House, Info, Menu, MessageCircle, Route, Search, ShieldCheck, Tag, Telescope, Users, X } from "lucide-react";
+import {
+  Award, BookOpen, BriefcaseBusiness, ClipboardList, Compass, Crown, FileText, House, Info, Menu,
+  MessageCircle, Mic, Route, Search, ShieldCheck, Tag, Telescope, Users, X,
+} from "lucide-react";
 
-const ICONS = { home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search, youth: Telescope, admin: ShieldCheck, premium: Crown, network: Users, internships: BriefcaseBusiness, listings: ClipboardList, info: Info, pricing: Tag, employers: BriefcaseBusiness };
+const ICONS = {
+  home: House, path: Route, log: Award, cv: FileText, messages: MessageCircle, discover: Search,
+  youth: Telescope, admin: ShieldCheck, premium: Crown, network: Users, internships: BriefcaseBusiness,
+  listings: ClipboardList, info: Info, pricing: Tag, employers: BriefcaseBusiness,
+  learn: BookOpen, interview: Mic, career: Compass,
+};
 export type NavIcon = keyof typeof ICONS;
 export type NavItem = { href: string; label: string; icon: NavIcon };
 
@@ -14,7 +22,7 @@ function isActive(pathname: string, href: string) {
 }
 
 /** Desktop: pill links in the header. */
-export function NavLinks({ items }: { items: NavItem[] }) {
+export function NavLinks({ items, compact = false }: { items: NavItem[]; compact?: boolean }) {
   const pathname = usePathname();
   if (items.length === 0) return null;
 
@@ -34,8 +42,7 @@ export function NavLinks({ items }: { items: NavItem[] }) {
               }`}
             >
               <Icon size={16} strokeWidth={2.3} aria-hidden="true" />
-              {/* icons only below 1280px (title shows the name), labels from xl up */}
-              <span className="sr-only xl:not-sr-only">{label}</span>
+              <span className={compact ? "sr-only" : "sr-only xl:not-sr-only"}>{label}</span>
             </Link>
           );
       })}

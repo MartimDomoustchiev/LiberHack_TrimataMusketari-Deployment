@@ -1,0 +1,154 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { generateText, Output } from "ai";
+import type { z } from "zod";
+import { cooldownMs, withModelFallback } from "./model";
+
+/**
+ * Claude for the learning path (ALE-1). Two jobs, two models:
+ * - "path": the whole path skeleton, once per path, where quality matters -> Claude Opus 5.5
+ * - "lesson": lesson text and exercises, once per lesson and language, where speed matters -> Claude Sonnet 5.5
+ *
+ * Calls go through the official Anthropic SDK with native structured output (`output_config.format`).
+ * These models reject forced tool calls and sampling parameters (temperature etc.), so neither is sent,
+ * and `thinking` is left out (it is always on; `effort` sets how much).
+ * If Claude is not configured, refuses, or fails, the same request goes to the existing Gemini chain.
+ */
+
+export type ClaudeTask = "path" | "lesson";
+export type Effort = "low" | "medium" | "high";
+
+export const CLAUDE_DEFAULT_MODEL: Record<ClaudeTask, string> = {
+  path: "claude-opus-5-5",
+  lesson: "claude-sonnet-5-5",
+};
+
+const DEFAULT_EFFORT: Record<ClaudeTask, Effort> = { path: "high", lesson: "medium" };
+const DEFAULT_BUDGET_MS: Record<ClaudeTask, { claudeMs: number; totalMs: number }> = {
+  path: { claudeMs: 120_000, totalMs: 150_000 },
+  lesson: { claudeMs: 45_000, totalMs: 70_000 },
+};
+
+type Env = Record<string, string | undefined>;
+
+/** The Claude model for a task, or null when no Anthropic key is set (then only Gemini is used). */
+export function claudeModelFor(task: ClaudeTask, env: Env = process.env): string | null {
+  if (!env.ANTHROPIC_API_KEY?.trim()) return null;
+  const override = task === "path" ? env.CLAUDE_PATH_MODEL : env.CLAUDE_LESSON_MODEL;
+  return override?.trim() || CLAUDE_DEFAULT_MODEL[task];
+}
+
+export type StructuredRequest<S extends z.ZodType> = {
+  task: ClaudeTask;
+  system: string;
+  prompt: string;
+  schema: S;
+  effort?: Effort;
+  maxTokens?: number;
+};
+
+export type StructuredResult<T> = { output: T; via: "claude" | "gemini"; model: string };
+
+/** The part of the Anthropic client this module uses, so tests can pass a fake. */
+export type ClaudeClient = { beta: { messages: { parse: Anthropic["beta"]["messages"]["parse"] } } };
+
+export type StructuredOptions = {
+  client?: ClaudeClient;
+  env?: Env;
+  claudeMs?: number;
+  totalMs?: number;
+  /** Replaces the Gemini fallback (tests). */
+  fallback?: <S extends z.ZodType>(req: StructuredRequest<S>, budgetMs: number) => Promise<StructuredResult<z.infer<S>>>;
+};
+
+class ClaudeUnusable extends Error {}
+
+const cooldownUntil = new Map<string, number>();
+
+function claudeCooldownMs(err: unknown): number {
+  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return 10 * 60 * 1000;
+  if (err instanceof Anthropic.RateLimitError) return 60 * 1000;
+  return cooldownMs(err);
+}
+
+let sharedClient: Anthropic | null = null;
+function defaultClient(env: Env): ClaudeClient {
+  sharedClient ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+  return sharedClient;
+}
+
+async function viaClaude<S extends z.ZodType>(
+  client: ClaudeClient, model: string, req: StructuredRequest<S>, timeoutMs: number,
+): Promise<z.infer<S>> {
+  const response = await client.beta.messages.parse(
+    {
+      model,
+      max_tokens: req.maxTokens ?? 16_000,
+      system: req.system,
+      messages: [{ role: "user", content: req.prompt }],
+      output_config: { effort: req.effort ?? DEFAULT_EFFORT[req.task], format: betaZodOutputFormat(req.schema) },
+      // A safety decline is re-run server-side on the model Anthropic recommends for that category.
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+    },
+    { timeout: timeoutMs, maxRetries: 1 },
+  );
+  if (response.stop_reason === "refusal") throw new ClaudeUnusable(`refused (${response.stop_details?.category ?? "no category"})`);
+  if (response.stop_reason === "max_tokens") throw new ClaudeUnusable("ran out of output tokens");
+  if (response.parsed_output === null || response.parsed_output === undefined) throw new ClaudeUnusable("no parsable output");
+  return response.parsed_output as z.infer<S>;
+}
+
+/** The existing Gemini chain (src/lib/ai/model.ts), with the same schema. */
+async function viaGemini<S extends z.ZodType>(req: StructuredRequest<S>, budgetMs: number): Promise<StructuredResult<z.infer<S>>> {
+  let used = "";
+  const { output } = await withModelFallback(
+    (model, abortSignal) => {
+      used = typeof model === "string" ? model : model.modelId;
+      return generateText({
+        model,
+        abortSignal,
+        maxRetries: 1,
+        output: Output.object({ schema: req.schema }),
+        system: req.system,
+        prompt: req.prompt,
+      });
+    },
+    { perModelMs: Math.min(30_000, budgetMs), totalMs: budgetMs },
+  );
+  return { output: output as z.infer<S>, via: "gemini", model: used };
+}
+
+/**
+ * Structured output from Claude, falling back to Gemini. Throws only when every model failed;
+ * callers then use their non-AI fallback, so the user never gets a blank page.
+ * The returned object matches the schema's shape; callers still sanitize it (clamp lengths, drop unknown ids).
+ */
+export async function generateStructured<S extends z.ZodType>(
+  req: StructuredRequest<S>, opts: StructuredOptions = {},
+): Promise<StructuredResult<z.infer<S>>> {
+  const env = opts.env ?? process.env;
+  const budget = DEFAULT_BUDGET_MS[req.task];
+  const totalMs = opts.totalMs ?? budget.totalMs;
+  const started = Date.now();
+  const model = claudeModelFor(req.task, env);
+
+  if (model && (cooldownUntil.get(model) ?? 0) <= Date.now()) {
+    try {
+      const output = await viaClaude(opts.client ?? defaultClient(env), model, req, Math.min(opts.claudeMs ?? budget.claudeMs, totalMs));
+      return { output, via: "claude", model };
+    } catch (err) {
+      const wait = claudeCooldownMs(err);
+      if (wait) cooldownUntil.set(model, Date.now() + wait);
+      console.error(`[claude] ${model} failed for ${req.task}, falling back to Gemini:`, err instanceof Error ? err.message.slice(0, 160) : err);
+    }
+  }
+
+  const remaining = Math.max(10_000, totalMs - (Date.now() - started));
+  return (opts.fallback ?? viaGemini)(req, remaining);
+}
+
+/** Test-only: forget cooldowns between tests. */
+export function resetClaudeCooldowns(): void {
+  cooldownUntil.clear();
+}

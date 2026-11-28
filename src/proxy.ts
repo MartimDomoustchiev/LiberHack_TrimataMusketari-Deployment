@@ -1,8 +1,10 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { PROTECTED, PROTECTED_PATTERNS } from "@/lib/routes";
+import { isV3Enabled } from "@/lib/contracts/flags";
+import { PROTECTED, PROTECTED_PATTERNS, V3_ROUTES } from "@/lib/routes";
 import { afterSignInTarget } from "@/lib/safe-next";
 
+/** Refresh the session and redirect visitors from pages that require an account. */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -31,28 +33,36 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isProtected = PROTECTED.some((p) => path === p || path.startsWith(p + "/")) || PROTECTED_PATTERNS.some((re) => re.test(path));
+  const matchesPath = (root: string) => path === root || path.startsWith(root + "/");
 
-  // a redirect must carry the session cookies refreshed above, or the person is signed out at random
-  const redirectTo = (target: URL) => {
-    const redirect = NextResponse.redirect(target);
-    for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
-    return redirect;
+  // Rewrites and redirects must carry the session cookies refreshed above.
+  const withSessionCookies = (target: NextResponse) => {
+    for (const cookie of response.cookies.getAll()) target.cookies.set(cookie);
+    return target;
   };
 
-  if (!user && isProtected) {
+  const isInterviewPreview = path === "/interview/interview-preview";
+  const hideInterviewPreview = isInterviewPreview && process.env.NODE_ENV === "production";
+  if (hideInterviewPreview || (!isV3Enabled() && V3_ROUTES.some(matchesPath))) {
+    // Use the same localized 404 as an unmatched URL.
+    return withSessionCookies(NextResponse.rewrite(new URL("/404", request.url), { request }));
+  }
+
+  const isProtected = PROTECTED.some(matchesPath) || PROTECTED_PATTERNS.some((re) => re.test(path));
+  if (!user && isProtected && !isInterviewPreview) {
     // come back to this page after signing in
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
     url.searchParams.set("next", path + request.nextUrl.search);
-    return redirectTo(url);
+    return withSessionCookies(NextResponse.redirect(url));
   }
 
   // already signed in: the sign-in and sign-up forms have no use (/forgot-password stays open: it is
   // the only way to recover a forgotten current password from Settings)
   if (user && (path === "/login" || path === "/signup")) {
-    return redirectTo(new URL(afterSignInTarget(request.nextUrl.searchParams.get("next")), request.url));
+    const target = afterSignInTarget(request.nextUrl.searchParams.get("next"));
+    return withSessionCookies(NextResponse.redirect(new URL(target, request.url)));
   }
 
   return response;

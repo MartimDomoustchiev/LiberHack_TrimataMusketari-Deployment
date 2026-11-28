@@ -1,0 +1,636 @@
+{
+ "meta": {
+  "count": 20329,
+  "cost_usd": 0.001
+ },
+ "results": [
+  {
+   "id": "https://openalex.org/W2167293777",
+   "title": "Software engineering issues for mobile application development",
+   "publication_year": 2010,
+   "cited_by_count": 668,
+   "doi": "https://doi.org/10.1145/1882362.1882443",
+   "primary_location": {
+    "id": "doi:10.1145/1882362.1882443",
+    "doi": "https://doi.org/10.1145/1882362.1882443",
+    "is_oa": false,
+    "landing_page_url": "https://doi.org/10.1145/1882362.1882443",
+    "pdf_url": null,
+    "source": {
+     "id": "https://openalex.org/S7407104772",
+     "display_name": "FSE/SDP Workshop on Future of Software Engineering Research (FoSER)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": false,
+     "is_in_doaj": false,
+     "is_core": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/P4310319798",
+     "host_organization_name": "Association for Computing Machinery",
+     "host_organization_lineage": [
+      "https://openalex.org/P4310319798"
+     ],
+     "host_organization_lineage_names": [
+      "Association for Computing Machinery"
+     ],
+     "type": "conference"
+    },
+    "license": null,
+    "license_id": null,
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Proceedings of the FSE/SDP workshop on Future of software engineering research",
+    "raw_type": "proceedings-article"
+   },
+   "abstract_inverted_index": {
+    "This": [
+     0
+    ],
+    "paper": [
+     1
+    ],
+    "provides": [
+     2
+    ],
+    "an": [
+     3
+    ],
+    "overview": [
+     4
+    ],
+    "of": [
+     5,
+     15
+    ],
+    "important": [
+     6
+    ],
+    "software": [
+     7
+    ],
+    "engineering": [
+     8
+    ],
+    "research": [
+     9
+    ],
+    "issues": [
+     10
+    ],
+    "related": [
+     11
+    ],
+    "to": [
+     12
+    ],
+    "the": [
+     13,
+     23
+    ],
+    "development": [
+     14,
+     26
+    ],
+    "applications": [
+     16
+    ],
+    "that": [
+     17
+    ],
+    "run": [
+     18
+    ],
+    "on": [
+     19
+    ],
+    "mobile": [
+     20
+    ],
+    "devices.": [
+     21
+    ],
+    "Among": [
+     22
+    ],
+    "topics": [
+     24
+    ],
+    "are": [
+     25
+    ],
+    "processes,": [
+     27
+    ],
+    "tools,": [
+     28
+    ],
+    "user": [
+     29
+    ],
+    "interface": [
+     30
+    ],
+    "design,": [
+     31
+    ],
+    "application": [
+     32
+    ],
+    "portability,": [
+     33
+    ],
+    "quality,": [
+     34
+    ],
+    "and": [
+     35
+    ],
+    "security.": [
+     36
+    ]
+   },
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "green",
+    "oa_url": "https://figshare.com/articles/Software_Engineering_Issues_for_Mobile_Application_Development/6710699",
+    "any_repository_has_fulltext": true
+   },
+   "keywords": [
+    {
+     "id": "https://openalex.org/keywords/mobile-application-development",
+     "display_name": "mobile application development",
+     "score": 0.9860000014305115
+    },
+    {
+     "id": "https://openalex.org/keywords/mobile-devices",
+     "display_name": "mobile devices",
+     "score": 0.6480000019073486
+    },
+    {
+     "id": "https://openalex.org/keywords/development-process",
+     "display_name": "development process",
+     "score": 0.8640000224113464
+    },
+    {
+     "id": "https://openalex.org/keywords/development-tools",
+     "display_name": "development tools",
+     "score": 0.8790000081062317
+    }
+   ]
+  },
+  {
+   "id": "https://openalex.org/W2037272049",
+   "title": "Mobile application development: web vs. native",
+   "publication_year": 2011,
+   "cited_by_count": 603,
+   "doi": "https://doi.org/10.1145/1941487.1941504",
+   "primary_location": {
+    "id": "doi:10.1145/1941487.1941504",
+    "doi": "https://doi.org/10.1145/1941487.1941504",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.1145/1941487.1941504",
+    "pdf_url": "https://dl.acm.org/doi/pdf/10.1145/1941487.1941504",
+    "source": {
+     "id": "https://openalex.org/S103482838",
+     "display_name": "Communications of the ACM",
+     "issn_l": "0001-0782",
+     "issn": [
+      "0001-0782",
+      "1557-7317"
+     ],
+     "is_oa": false,
+     "is_in_doaj": false,
+     "is_core": true,
+     "listed_in": [
+      "anvur-scientific",
+      "cwts-core",
+      "dongbi-b",
+      "fnege-3",
+      "jufo-3",
+      "norway-2",
+      "poland-140",
+      "russia-white-list-1",
+      "vabb-shw"
+     ],
+     "host_organization": "https://openalex.org/P4310319798",
+     "host_organization_name": "Association for Computing Machinery",
+     "host_organization_lineage": [
+      "https://openalex.org/P4310319798"
+     ],
+     "host_organization_lineage_names": [
+      "Association for Computing Machinery"
+     ],
+     "type": "journal"
+    },
+    "license": null,
+    "license_id": null,
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Communications of the ACM",
+    "raw_type": "journal-article"
+   },
+   "abstract_inverted_index": {
+    "Web": [
+     0
+    ],
+    "apps": [
+     1
+    ],
+    "are": [
+     2
+    ],
+    "cheaper": [
+     3
+    ],
+    "to": [
+     4
+    ],
+    "develop": [
+     5
+    ],
+    "and": [
+     6
+    ],
+    "deploy": [
+     7
+    ],
+    "than": [
+     8
+    ],
+    "native": [
+     9,
+     16
+    ],
+    "apps,": [
+     10
+    ],
+    "but": [
+     11
+    ],
+    "can": [
+     12
+    ],
+    "they": [
+     13
+    ],
+    "match": [
+     14
+    ],
+    "the": [
+     15
+    ],
+    "user": [
+     17
+    ],
+    "experience?": [
+     18
+    ]
+   },
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "bronze",
+    "oa_url": "https://dl.acm.org/doi/pdf/10.1145/1941487.1941504",
+    "any_repository_has_fulltext": false
+   },
+   "keywords": [
+    {
+     "id": "https://openalex.org/keywords/mobile-application-development",
+     "display_name": "mobile application development",
+     "score": 0.9850000143051147
+    },
+    {
+     "id": "https://openalex.org/keywords/web-application",
+     "display_name": "web application",
+     "score": 0.8450000286102295
+    },
+    {
+     "id": "https://openalex.org/keywords/native-applications",
+     "display_name": "native applications",
+     "score": 0.9139999747276306
+    },
+    {
+     "id": "https://openalex.org/keywords/cross-platform-development",
+     "display_name": "cross-platform development",
+     "score": 0.6480000019073486
+    }
+   ]
+  },
+  {
+   "id": "https://openalex.org/W2808587657",
+   "title": "Application of Firebase in Android App Development-A Study",
+   "publication_year": 2018,
+   "cited_by_count": 351,
+   "doi": "https://doi.org/10.5120/ijca2018917200",
+   "primary_location": {
+    "id": "doi:10.5120/ijca2018917200",
+    "doi": "https://doi.org/10.5120/ijca2018917200",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.5120/ijca2018917200",
+    "pdf_url": "https://doi.org/10.5120/ijca2018917200",
+    "source": {
+     "id": "https://openalex.org/S4210206007",
+     "display_name": "International Journal of Computer Applications",
+     "issn_l": "0975-8887",
+     "issn": [
+      "0975-8887"
+     ],
+     "is_oa": true,
+     "is_in_doaj": false,
+     "is_core": true,
+     "listed_in": [
+      "anvur-scientific",
+      "cwts-core"
+     ],
+     "host_organization": "https://openalex.org/P4322545532",
+     "host_organization_name": "Foundation of Computer Science",
+     "host_organization_lineage": [
+      "https://openalex.org/P4322545532"
+     ],
+     "host_organization_lineage_names": [
+      "Foundation of Computer Science"
+     ],
+     "type": "journal"
+    },
+    "license": null,
+    "license_id": null,
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "International Journal of Computer Applications",
+    "raw_type": "journal-article"
+   },
+   "abstract_inverted_index": {
+    "The": [
+     0
+    ],
+    "web": [
+     1
+    ],
+    "application": [
+     2,
+     64
+    ],
+    "has": [
+     3
+    ],
+    "become": [
+     4
+    ],
+    "more": [
+     5,
+     7
+    ],
+    "and": [
+     6,
+     14,
+     24,
+     69,
+     78
+    ],
+    "reliant": [
+     8
+    ],
+    "upon": [
+     9
+    ],
+    "large": [
+     10,
+     48
+    ],
+    "amount": [
+     11,
+     49
+    ],
+    "of": [
+     12,
+     50,
+     65,
+     86,
+     89
+    ],
+    "database": [
+     13
+    ],
+    "unorganized": [
+     15
+    ],
+    "data": [
+     16
+    ],
+    "such": [
+     17
+    ],
+    "as": [
+     18,
+     56
+    ],
+    "videos,": [
+     19
+    ],
+    "images,": [
+     20
+    ],
+    "audio,": [
+     21
+    ],
+    "text,": [
+     22
+    ],
+    "files": [
+     23
+    ],
+    "other": [
+     25
+    ],
+    "arbitrary": [
+     26
+    ],
+    "types.It": [
+     27
+    ],
+    "is": [
+     28,
+     41,
+     53
+    ],
+    "difficult": [
+     29
+    ],
+    "for": [
+     30,
+     46
+    ],
+    "Relational": [
+     31
+    ],
+    "Database": [
+     32
+    ],
+    "Management": [
+     33
+    ],
+    "System": [
+     34
+    ],
+    "(RDBMS)": [
+     35
+    ],
+    "to": [
+     36,
+     58,
+     83
+    ],
+    "handle": [
+     37
+    ],
+    "the": [
+     38,
+     63,
+     87
+    ],
+    "unstructured": [
+     39,
+     51
+    ],
+    "data.Firebase": [
+     40
+    ],
+    "a": [
+     42
+    ],
+    "relatively": [
+     43
+    ],
+    "new": [
+     44
+    ],
+    "technology": [
+     45
+    ],
+    "handling": [
+     47
+    ],
+    "data.It": [
+     52
+    ],
+    "very": [
+     54
+    ],
+    "fast": [
+     55
+    ],
+    "compared": [
+     57
+    ],
+    "RDBMS.This": [
+     59
+    ],
+    "paper": [
+     60,
+     80
+    ],
+    "focuses": [
+     61
+    ],
+    "on": [
+     62
+    ],
+    "Firebase": [
+     66,
+     90
+    ],
+    "with": [
+     67
+    ],
+    "Android": [
+     68,
+     94
+    ],
+    "aims": [
+     70
+    ],
+    "at": [
+     71
+    ],
+    "familiarizing": [
+     72
+    ],
+    "its": [
+     73
+    ],
+    "concepts,": [
+     74
+    ],
+    "related": [
+     75
+    ],
+    "terminologies,": [
+     76
+    ],
+    "advantages": [
+     77
+    ],
+    "limitations.The": [
+     79
+    ],
+    "also": [
+     81
+    ],
+    "tries": [
+     82
+    ],
+    "demonstrate": [
+     84
+    ],
+    "some": [
+     85
+    ],
+    "features": [
+     88
+    ],
+    "by": [
+     91
+    ],
+    "developing": [
+     92
+    ],
+    "an": [
+     93
+    ],
+    "app.": [
+     95
+    ]
+   },
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "diamond",
+    "oa_url": "https://doi.org/10.5120/ijca2018917200",
+    "any_repository_has_fulltext": false
+   },
+   "keywords": [
+    {
+     "id": "https://openalex.org/keywords/firebase",
+     "display_name": "Firebase",
+     "score": 1.0
+    },
+    {
+     "id": "https://openalex.org/keywords/android-application-development",
+     "display_name": "Android app development",
+     "score": 0.953000009059906
+    },
+    {
+     "id": "https://openalex.org/keywords/unstructured-data",
+     "display_name": "unstructured data",
+     "score": 0.7730000019073486
+    },
+    {
+     "id": "https://openalex.org/keywords/nosql-databases",
+     "display_name": "NoSQL databases",
+     "score": 0.8100000023841858
+    }
+   ]
+  }
+ ]
+}

@@ -1,7 +1,9 @@
 import { Check } from "lucide-react";
 import type { Compat } from "@/lib/compat/contracts-shim";
+import { compatBg, compatEn } from "@/lib/i18n/career/compat";
+import type { Lang } from "@/lib/i18n/dictionaries";
 
-/** All text comes in as props, from `c.compat.bar` in the strings file. */
+/** The localized text for the compatibility bar. */
 export type CompatBarLabels = {
   title: string;
   strengths: string;
@@ -28,7 +30,8 @@ const clampPercent = (n: number) => (Number.isFinite(n) ? Math.max(0, Math.min(1
  */
 export function CompatBar({
   compat,
-  labels,
+  labels: customLabels,
+  lang,
   sinceStart = null,
   maxGaps = 3,
   maxStrengths = 3,
@@ -36,15 +39,15 @@ export function CompatBar({
   className = "",
 }: {
   compat: Compat | null;
-  labels: CompatBarLabels;
   sinceStart?: number | null;
   maxGaps?: number;
   maxStrengths?: number;
   strengthNotes?: Record<string, string>;
   className?: string;
-}) {
+} & ({ labels: CompatBarLabels; lang?: Lang } | { labels?: never; lang: Lang })) {
   if (!compat || compat.strengths.length + compat.gaps.length === 0) return null;
 
+  const labels = customLabels ?? (lang === "bg" ? compatBg.bar : compatEn.bar);
   const percent = clampPercent(compat.percent);
   const strengths = compat.strengths.slice(0, Math.max(0, maxStrengths));
   const gaps = compat.gaps.slice(0, Math.max(0, maxGaps));
