@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // which arguments, and what the app gets back. The actions themselves are tested in their own files; here they are stubs.
 
 const m = vi.hoisted(() => ({
-  openLesson: vi.fn(), finishExercise: vi.fn(), markLessonRead: vi.fn(), reviewAttempt: vi.fn(),
+  createLearningPath: vi.fn(), openLesson: vi.fn(), finishExercise: vi.fn(), markLessonRead: vi.fn(), reviewAttempt: vi.fn(),
   getUser: vi.fn(),
 }));
 
+vi.mock("@/app/actions/learn", () => ({ createLearningPath: m.createLearningPath }));
 vi.mock("@/app/actions/learn-lesson", () => ({ openLesson: m.openLesson }));
 vi.mock("@/app/actions/learn-exercise", () => ({ finishExercise: m.finishExercise, markLessonRead: m.markLessonRead }));
 vi.mock("@/app/actions/coach", () => ({ reviewAttempt: m.reviewAttempt }));
@@ -48,6 +49,25 @@ beforeEach(() => {
 });
 
 describe("the bridge's v3 learning actions", () => {
+  it.each([
+    { ok: true, message: "Your path is ready." },
+    { error: "The AI is busy. Your current path stays as it is." },
+  ])("createLearningPath forwards the dream field and returns %j", async (result) => {
+    const dream = "графичен дизайнер";
+    m.createLearningPath.mockResolvedValue(result);
+    const reply = await call("createLearningPath", { dream });
+    expect(m.createLearningPath).toHaveBeenCalledExactlyOnceWith(undefined, expect.any(FormData));
+    expect(m.createLearningPath.mock.calls[0][1].get("dream")).toBe(dream);
+    expect(reply.status).toBe(200);
+    expect(reply.body).toEqual({ ok: true, result });
+  });
+
+  it("createLearningPath requires a token before the action runs", async () => {
+    const reply = await call("createLearningPath", { dream: "Designer" }, {});
+    expect(reply).toMatchObject({ status: 401, body: { error: "unauthorized" } });
+    expect(m.createLearningPath).not.toHaveBeenCalled();
+  });
+
   it("openLesson runs the website's action for the lesson id and returns its answer, including the reason", async () => {
     m.openLesson.mockResolvedValue({ ok: false, reason: "locked", error: "Finish the lesson before." });
     const reply = await call("openLesson", { lesson_id: LESSON });
@@ -109,13 +129,13 @@ describe("the bridge's v3 learning actions", () => {
     expect(JSON.stringify(reply.body)).not.toContain("secret detail");
   });
 
-  it("only listed actions can be called: the v3 actions that need a browser (path creation, tutor, voice) are not on the bridge", async () => {
-    for (const action of ["createLearningPath", "educateMeForJob", "saveVoicePosition", "startReviewTest", "constructor", "__proto__"]) {
+  it("only listed actions can be called", async () => {
+    for (const action of ["educateMeForJob", "saveVoicePosition", "startReviewTest", "constructor", "__proto__"]) {
       expect((await call(action)).status, action).toBe(404);
     }
   });
 
-  it("allows the time an AI needs to write a lesson the first time (the website's lesson page allows the same)", () => {
-    expect(route.maxDuration).toBe(120);
+  it("allows up to three minutes to create a learning path", () => {
+    expect(route.maxDuration).toBe(180);
   });
 });

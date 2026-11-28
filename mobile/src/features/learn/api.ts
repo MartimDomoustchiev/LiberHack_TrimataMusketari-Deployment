@@ -1,9 +1,11 @@
 import { callAction, type BridgeResponse } from '@/lib/bridge';
 import type { Language } from '@/lib/i18n';
+import { cleanDream } from './create';
 import {
   exerciseAnswers, readFinishedExercise, readMentorNote, readOpenedLesson,
   type FinishedExercise, type MentorNote, type OpenedLesson,
 } from './model';
+import { strings } from './strings';
 
 export type Outcome<T> =
   | { kind: 'ok'; value: T }
@@ -19,12 +21,25 @@ function outcome<T>(
 }
 
 /**
- * The first time a lesson is opened, the server has the AI write it. The website allows that two minutes (maxDuration of
- * its lesson page and of the bridge route), so the app waits a little longer than that. A retry after a timeout reads the
- * lesson the server saved meanwhile, without another AI call.
+ * The first time a lesson is opened, the server has the AI write it. The app waits a little longer than the website
+ * lesson page's two minutes. A retry after a timeout reads a saved lesson without another AI call.
  */
 export const OPEN_LESSON_TIMEOUT_MS = 125_000;
 const MENTOR_TIMEOUT_MS = 45_000;
+const CREATE_PATH_TIMEOUT_MS = 185_000;
+
+export async function createPath(dream: string, language: Language, fallback: string): Promise<Outcome<string>> {
+  const goal = cleanDream(dream);
+  const s = strings[language].create;
+  if (goal === null) return { kind: 'error', message: s.invalidDream };
+
+  const response = await callAction('createLearningPath', { dream: goal }, language, CREATE_PATH_TIMEOUT_MS);
+  if (response.kind === 'unauthorized') return response;
+  // The bridge uses its unreachable message for transport failures and timeouts. The server may still have saved a path.
+  if (response.kind === 'error' && response.message !== s.bridgeUnreachable) return response;
+  if (response.kind === 'ok' && response.message?.trim()) return { kind: 'ok', value: response.message };
+  return { kind: 'error', message: fallback };
+}
 
 async function requestLesson(lessonId: string, language: Language, fallback: string): Promise<Outcome<OpenedLesson>> {
   const response = await callAction('openLesson', { lesson_id: lessonId }, language, OPEN_LESSON_TIMEOUT_MS);
