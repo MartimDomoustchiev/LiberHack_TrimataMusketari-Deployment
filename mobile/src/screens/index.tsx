@@ -1,12 +1,11 @@
-import { Link, router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import {
-  Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View,
+  RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Action, Card, Mark, StatusPill, styles } from '@/components';
 import { NotificationBell } from '@/features/hub/NotificationBell';
-import { InternshipsMapCard } from '@/features/internships/map-card';
 import { ChapterRow } from '@/features/map/ChapterRow';
 import { endSpace } from '@/features/map/layout';
 import { buildHomeMap, chapterAnchor, foldLearnMap, getCurrentChapter, type ChapterSummary } from '@/features/map/learn-map';
@@ -99,26 +98,13 @@ export default function MapScreen() {
   const scrollHeader = height < (learnMap ? 640 : 580) || fontScale > 1.4;
   // Background taps dismiss the card. The header's links and the card's close button keep their own roles.
   const dismissBackground = { onStartShouldSetResponder: () => !!selected, onResponderRelease: onClose };
+  // Only the game: the player's bar (streak, XP, level) and the bell, then the map. The internships live in their tab,
+  // the dream and the lesson list are on the profile and in the levels themselves.
   const header = <View {...dismissBackground} style={map.header}>
-    {learnMap ? <LearnStatusPill /> : <StatusPill />}
-    {learnMap && <View style={map.learnProgress}>
-      <View style={map.name}>
-        {!!learnMap.chapterTitle && <Text style={styles.bold} numberOfLines={2}>{learnMap.chapterTitle}</Text>}
-        <Text accessibilityLiveRegion="polite" style={styles.muted}>
-          {learnS.progress(learnMap.progress.done, learnMap.progress.total)}
-        </Text>
-      </View>
-      <Link href="/learn" asChild>
-        <Pressable accessibilityRole="link" accessibilityLabel={learnS.listTitle} style={map.listLink}>
-          <Text style={map.listText}>{learnS.list}</Text>
-        </Pressable>
-      </Link>
-    </View>}
-    <View style={map.identity}><Mark size={32} /><View style={map.name}>
-      <Text accessibilityRole="header" style={styles.heading}>OneForAll</Text>
-      {!!(data.path || learnMap) && <Text style={styles.muted}>{dream}</Text>}
-    </View><NotificationBell /></View>
-    <InternshipsMapCard />
+    <View style={map.hud}>
+      <View style={map.name}>{learnMap ? <LearnStatusPill /> : <StatusPill />}</View>
+      <NotificationBell />
+    </View>
     {error && <Card><Text accessibilityRole="alert" style={styles.text}>{t('error')}</Text>
       <Action secondary label={t('retry')} onPress={() => void refresh()} /></Card>}
   </View>;
@@ -191,12 +177,7 @@ const map = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.background },
   scroll: { flex: 1 },
   header: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
-  identity: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 2 },
+  hud: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, gap: 1 },
-  learnProgress: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 12,
-    paddingRight: 4, paddingVertical: 2, borderRadius: 14, borderWidth: 1,
-    backgroundColor: theme.card, borderColor: theme.border },
-  listLink: { minWidth: 44, minHeight: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  listText: { ...styles.bold, color: theme.brand, fontSize: 14, textDecorationLine: 'underline' },
   empty: { padding: 20 },
 });
