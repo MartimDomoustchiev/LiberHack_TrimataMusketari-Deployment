@@ -1,20 +1,6 @@
-import { Redirect, Stack } from 'expo-router';
-import { needsOnboarding } from '@/features/settings/onboarding';
-import { ProfileLoader } from '@/features/settings/ProfileLoader';
-import { SettingsPanel } from '@/features/settings/SettingsPanel';
-import { strings } from '@/features/settings/strings';
-import { useFeatureStrings } from '@/lib/feature-strings';
+import { Redirect } from 'expo-router';
 
-export default function Settings() {
-  const s = useFeatureStrings(strings);
-  return (
-    <>
-      <Stack.Screen options={{ title: s.settings }} />
-      <ProfileLoader>
-        {(profile, reload) => needsOnboarding(profile)
-          ? <Redirect href="/onboarding" />
-          : <SettingsPanel profile={profile} reload={reload} />}
-      </ProfileLoader>
-    </>
-  );
+/** Settings are the Profile tab now; old links land there. */
+export default function SettingsRedirect() {
+  return <Redirect href="/profile" />;
 }
