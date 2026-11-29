@@ -60,7 +60,8 @@ describe("which files are accepted", () => {
   });
 
   it("caps the size and the number of files", () => {
-    expect(CV_UPLOAD_MAX_BYTES).toBe(5 * 1024 * 1024);
+    // below the 3 MB server-action body limit in next.config.ts, with room for the form around the file
+    expect(CV_UPLOAD_MAX_BYTES).toBe(2 * 1024 * 1024);
     expect(CV_UPLOAD_LIMIT).toBe(5);
   });
 });
@@ -75,5 +76,16 @@ describe("reading a Word file", () => {
   it("returns null for an archive without a document body", () => {
     expect(docxText(zipWith("other.xml", "<x/>", false))).toBeNull();
     expect(docxText(enc("not a zip"))).toBeNull();
+  });
+
+  it("returns null instead of throwing for a damaged archive", () => {
+    const good = zipWith("word/document.xml", documentXml(["x"]), true);
+    const badDeflate = new Uint8Array(good);
+    badDeflate.fill(0xff, 30 + "word/document.xml".length, 30 + "word/document.xml".length + 4);
+    expect(() => docxText(badDeflate)).not.toThrow();
+    expect(docxText(badDeflate)).toBeNull();
+    const pastTheEnd = new Uint8Array(good);
+    Buffer.from(pastTheEnd.buffer).writeUInt32LE(0xfffffff0, pastTheEnd.length - 6); // central directory offset past the end
+    expect(() => docxText(pastTheEnd)).not.toThrow();
   });
 });

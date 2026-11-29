@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
-import { str, type ActionState } from "@/lib/form";
+import { csv, str, type ActionState } from "@/lib/form";
 import { syncProfileSkills } from "@/lib/skills";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { fallbackPath, generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
@@ -139,6 +139,10 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
     bio: str(formData, "bio", 1000),
     ...verificationNote(profile, formData),
   };
+  // The website no longer shows city, headline and skills, but the phone app still sends them: only touch them when sent.
+  if (formData.has("city")) update.city = str(formData, "city", 80);
+  if (formData.has("headline")) update.headline = str(formData, "headline", 120);
+  if (formData.has("skills")) update.declared_skills = csv(str(formData, "skills", 600));
   if (profile.role === "employer") {
     const company_name = str(formData, "company_name", 100);
     if (!company_name) return { error: t.profileActions.errCompany };
@@ -152,7 +156,8 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
   const changed = Object.entries(update)
     .filter(([k, v]) => typeof v === "string" && v !== (current[k] ?? ""))
     .map(([, v]) => v as string);
-  if (JSON.stringify(update.declared_skills) !== JSON.stringify(profile.declared_skills)) changed.push((update.declared_skills as string[]).join(", "));
+  const skills = update.declared_skills as string[] | undefined;
+  if (skills && JSON.stringify(skills) !== JSON.stringify(profile.declared_skills ?? [])) changed.push(skills.join(", "));
   const blocked = await moderationError(t, changed);
   if (blocked) return { error: blocked };
 

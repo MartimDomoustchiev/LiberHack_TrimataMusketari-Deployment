@@ -20,7 +20,15 @@ function xmlToText(xml: string): string {
 
 /** The text of a Word file: the paragraphs of word/document.xml (the zip entry Word writes its body to). Null if unreadable. */
 export function docxText(bytes: Uint8Array): string | null {
-  const buf = Buffer.from(bytes);
+  try {
+    return readDocx(Buffer.from(bytes));
+  } catch {
+    // a damaged archive (offsets past the end, bad deflate data, text over the limit) is an unreadable file, not a crash
+    return null;
+  }
+}
+
+function readDocx(buf: Buffer): string | null {
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 22 - 65557); i--) {
     if (buf.readUInt32LE(i) === 0x06054b50) {

@@ -2,7 +2,8 @@
  * The rules for a file the person uploads for the CV: the kind (from the name) must be TXT, DOCX or PDF, the content
  * must look like that kind (not just the name), and the size is capped. Pure: unit-tested (tests/cv-upload.test.ts).
  */
-export const CV_UPLOAD_MAX_BYTES = 5 * 1024 * 1024;
+// server actions accept at most 3 MB per request (next.config.ts), so a file must stay below that with the form around it
+export const CV_UPLOAD_MAX_BYTES = 2 * 1024 * 1024;
 export const CV_UPLOAD_TEXT_MAX = 20_000;
 export const CV_UPLOAD_LIMIT = 5;
 
