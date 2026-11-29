@@ -22,7 +22,7 @@ create or replace function public.new_owner_code()
 returns text
 language plpgsql volatile set search_path = public as $$
 declare
-  alphabet constant text := 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';  -- no 0, O, 1, I, L
+  alphabet constant text := 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';  -- English letters and digits, 8 characters
   code text;
   i integer;
 begin

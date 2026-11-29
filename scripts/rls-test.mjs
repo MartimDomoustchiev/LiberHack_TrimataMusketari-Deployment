@@ -934,7 +934,7 @@ if (existsSync(companyMigration)) {
     const OD = await user("youth", "Candidate");
     await asService(`update public.profiles set onboarded = true where id in ('${OA}', '${OB}', '${OC}', '${OD}')`);
     const code = (await as(OA, `select public.my_owner_code() as c`)).rows[0].c;
-    check(/^[A-HJ-NP-Z2-9]{8}$/.test(code), "companies: every person has an owner code of 8 unambiguous characters");
+    check(/^[A-Z0-9]{8}$/.test(code), "companies: every person has an owner code of 8 English letters or digits");
     check(await fails(() => as(OA, `select owner_code from public.profiles where id = '${OA}'`)), "companies: the owner code is not in the public column grant");
 
     const c1 = (await as(OA, `select public.create_company('Alpha Studio', 'We make things', 'https://alpha.example') as id`)).rows[0].id;
@@ -989,6 +989,45 @@ if (existsSync(companyMigration)) {
   }
 }
 await db.exec("reset role");
+
+// ---------------- several paths per person, one active (migration 76)
+{
+  const multi = readFileSync(new URL("../supabase/migrations/20261129000076_multi_paths.sql", import.meta.url), "utf8");
+  await db.exec(multi);
+  await db.exec(multi); // safe to run again
+  const active = async () => (await asService(`select id from public.paths where user_id = '${LC}' and is_active`)).rows;
+  const all = async () => (await asService(`select id, is_active from public.paths where user_id = '${LC}' order by created_at`)).rows;
+  check((await active()).length === 1, "paths: the earlier paths of a person get exactly one active path");
+  check(await fails(() => asService(`insert into public.paths (user_id, dream, is_active) values ('${LC}', 'second active', true)`)),
+    "paths: a person cannot have two active paths");
+  await asService(`insert into public.paths (user_id, dream) values ('${LC}', 'Kept inactive')`);
+  const [current] = await active();
+  const others = (await all()).filter((p) => p.id !== current.id);
+  check(others.length >= 1 && others.every((p) => p.is_active === false), "paths: the others stay inactive");
+  await as(LC, `select activate_path('${others[0].id}')`);
+  check((await active())[0]?.id === others[0].id && (await active()).length === 1, "paths: activate_path switches the active path");
+  await as(LC, `select activate_path('${current.id}')`);
+  check((await active())[0]?.id === current.id, "paths: activate_path switches back");
+  await as(LC, `select activate_path('${others[0].id}')`);
+  const before = (await all()).length;
+  const savedId = (await asService(`select public.save_v3_path('${LC}', gen_random_uuid(), 'Added path', null, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb) as id`)).rows[0].id;
+  check((await all()).length === before + 1 && (await active())[0]?.id === savedId, "paths: a new path keeps the others and becomes active");
+  await as(LC, `delete from public.paths where id = '${savedId}'`);
+  check((await active()).length === 1 && (await all()).length === before, "paths: deleting the active path makes the newest other path active");
+  const replaced = (await as(LC, `select replace_path('Replaced', '[]'::jsonb) as id`)).rows[0].id;
+  check((await active())[0]?.id === replaced && (await all()).length === before, "paths: replacing deletes only the active path");
+}
+
+// ---------------- LinkedIn link: its columns and tables are server-only (migration 77)
+{
+  await db.exec(readFileSync(new URL("../supabase/migrations/20261129000077_linkedin_link.sql", import.meta.url), "utf8"));
+  check((await as(LC, `select username, verified_at from public.my_linkedin()`)).rows.length === 1, "linkedin: the owner reads their own link state");
+  check(await fails(() => as(LC, `select linkedin_username from public.profiles where id = '${LC}'`)), "linkedin: the username is not in the public column grant");
+  await asService(`insert into public.linkedin_confirmations (token_hash, user_id, username, expires_at) values ('h1', '${LC}', 'cara-lee', now() + interval '1 hour')`);
+  check(await fails(() => as(LC, `select token_hash from public.linkedin_confirmations`)), "linkedin: a person cannot read confirmation tokens");
+  check((await asService(`select count(*)::int as c from public.linkedin_confirmations`)).rows[0].c === 1, "linkedin: the server keeps the confirmation");
+  check(await fails(() => as(LC, `insert into public.linkedin_attempts (user_id) values ('${LC}')`)), "linkedin: a person cannot write attempts");
+}
 
 console.log("\nRLS checks finished.");
 const failedChecks = (globalThis.__fails ?? 0);
