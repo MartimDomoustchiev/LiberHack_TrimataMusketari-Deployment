@@ -269,7 +269,7 @@ function Lesson({ lessonId }: { lessonId: string }) {
           <Text accessibilityRole="header" style={styles.bold}>{s.sources}</Text>
           {lesson.sources.map((source, i) => <Pressable key={i} accessibilityRole="link" accessibilityLabel={source.title}
             onPress={() => void Linking.openURL(source.url).catch(() => {})} hitSlop={4}
-            style={{ minHeight: 40, justifyContent: 'center' }}>
+            style={{ minHeight: 44, justifyContent: 'center' }}>
             <Text style={{ ...styles.text, color: theme.brand, textDecorationLine: 'underline' }}>
               {source.title}{source.year ? ` (${source.year})` : ''}
             </Text>
@@ -311,7 +311,8 @@ function Lesson({ lessonId }: { lessonId: string }) {
   }
 
   const showBar = phase.name === 'exercise';
-  return <View style={{ flex: 1, backgroundColor: theme.background, overflow: 'hidden' }}>
+  return <View style={{ flex: 1, backgroundColor: theme.background, overflow: 'hidden',
+    paddingLeft: insets.left, paddingRight: insets.right }}>
     <Stack.Screen options={{ headerShown: false, gestureEnabled: false, title: s.lessonTitle }} />
     <View style={{ ...styles.row, gap: 12, paddingHorizontal: 12, paddingTop: insets.top + 8, paddingBottom: 6,
       minHeight: 56 }}>

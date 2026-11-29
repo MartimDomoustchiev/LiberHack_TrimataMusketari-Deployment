@@ -66,7 +66,7 @@ export default function LearnHome({ tab = true }: { tab?: boolean }) {
   const next = view.nextLesson;
   return <Screen tab={tab} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}>
     {tab ? <StatusPill /> : <LearnStatusPill />}
-    <View style={{ ...styles.row, gap: 12 }}>
+    <View style={{ ...styles.row, alignItems: 'flex-start', gap: 12 }}>
       <Mark size={32} />
       <View style={{ flex: 1, gap: 1 }}>
         <Text accessibilityRole="header" style={styles.heading}>{s.title}</Text>

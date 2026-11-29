@@ -1,3 +1,4 @@
+import { isActiveJob } from "@/lib/jobs/activity";
 import { canonicalJobUrl } from "@/lib/jobs/external";
 import {
   DAY_MS,
@@ -14,7 +15,7 @@ import { errorKind } from "@/lib/jobs/runs";
 import type { JobSource } from "@/lib/jobs/source";
 import { NotReadyError, rethrowNotReady } from "@/lib/jobs/store";
 import { MAX_LINK_LENGTH } from "@/lib/jobs/urls";
-import type { RunDeps, SourceDeps } from "@/lib/jobs/types";
+import type { ExternalJobRow, RunDeps, SourceDeps } from "@/lib/jobs/types";
 
 /**
  * Link import (PARALLEL_PLAN.md DEN-6): paste a job link, the link's host picks the site, that site's actor reads
@@ -70,7 +71,8 @@ export async function startLinkImport(deps: RunDeps, input: { userId: string; ra
     const nowIso = now.toISOString();
     const base = { userId, source: source.id, keyword: null, url, startedAt: nowIso } as const;
 
-    const isFresh = (job: { fetchedAt: string }) => nowMs - Date.parse(job.fetchedAt) < LINK_CACHE_MS;
+    const isFresh = (job: ExternalJobRow) =>
+      nowMs - Date.parse(job.fetchedAt) < LINK_CACHE_MS && isActiveJob(job, now);
     let cached = await deps.store.getJobByUrl(url);
     if (!cached || !isFresh(cached)) {
       // the ad may be saved under another address than the pasted one (see `findDoneLinkRun`): look for an earlier read of THIS link
@@ -92,7 +94,7 @@ export async function startLinkImport(deps: RunDeps, input: { userId: string; ra
       if (!deps.research.configured()) return { ok: false, reason: "not-configured" };
       if (!(await deps.research.takeQuota())) return { ok: false, reason: "limit" };
       const jobs = await deps.research.find(url);
-      const exact = jobs.filter(job => canonicalJobUrl(job.url) === url);
+      const exact = jobs.filter(job => canonicalJobUrl(job.url) === url && isActiveJob({ ...job, fetchedAt: nowIso }, now));
       if (!exact.length) return { ok: false, reason: "paste" };
       const saved = await deps.store.upsertJobs(exact, nowIso);
       const jobId = saved[0]?.id;

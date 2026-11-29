@@ -250,7 +250,8 @@ function Interview({ chapterId }: { chapterId: string }) {
 
   // the dialog's words from the lesson are about losing progress; here nothing is lost but an unsent answer
   const leaveStrings = { ...q, quitTitle: s.leaveTitle, quitBody: s.leaveBody, quitKeep: s.leaveKeep, quitConfirm: s.leaveConfirm };
-  return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }}
+  return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background,
+    paddingLeft: insets.left, paddingRight: insets.right }}
     behavior={Platform.OS === 'web' ? undefined : 'padding'}>
     <Stack.Screen options={{ headerShown: false, gestureEnabled: false, title: s.title }} />
     <View style={{ ...styles.row, gap: 12, paddingHorizontal: 12, paddingTop: insets.top + 8, paddingBottom: 6, minHeight: 56 }}>

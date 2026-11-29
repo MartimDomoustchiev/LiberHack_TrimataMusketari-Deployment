@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadSkillLevels } from "@/lib/compat/levels";
+import { isActiveJob } from "@/lib/jobs/activity";
 import { toExternalCard, type JobCardData } from "@/lib/jobs/cards";
 import { isUsableKeyword, normalizeKeyword } from "@/lib/jobs/keyword";
 import { DAY_MS, JOB_RETENTION_DAYS } from "@/lib/jobs/limits";
@@ -25,13 +26,15 @@ export async function dreamJobs(supabase: SupabaseClient, userId: string, limit 
     if (!dream || !isUsableKeyword(keyword)) return { dream, cards: [] };
 
     const store = supabaseJobsStore();
-    const since = new Date(Date.now() - JOB_RETENTION_DAYS * DAY_MS).toISOString();
+    const now = new Date();
+    const since = new Date(now.getTime() - JOB_RETENTION_DAYS * DAY_MS).toISOString();
     const runs = await Promise.all(JOB_SOURCES.map((source) => store.findDoneRun(source.id, keyword, since).catch(() => null)));
-    const ids = [...new Set(runs.flatMap((run) => run?.apifyRunId === null ? run.resultIds : []))].slice(0, 100);
+    const ids = [...new Set(runs.flatMap((run) => run?.resultIds ?? []))].slice(0, 100);
     if (ids.length === 0) return { dream, cards: [] };
 
     const [jobs, levels] = await Promise.all([store.getJobsByIds(ids), loadSkillLevels(supabase, userId)]);
     const cards = jobs
+      .filter(job => isActiveJob(job, now))
       .map((job) => {
         const original = safeHttpsUrl(job.url);
         if (!original) return null;

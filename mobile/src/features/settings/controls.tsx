@@ -14,7 +14,7 @@ export const local = StyleSheet.create({
     borderColor: theme.border, borderWidth: 1, borderRadius: 12,
   },
   chip: {
-    minHeight: 44, minWidth: 44, justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6,
+    minHeight: 44, minWidth: 44, maxWidth: '100%', justifyContent: 'center', paddingHorizontal: 14, paddingVertical: 6,
     backgroundColor: theme.card, borderRadius: 22, borderWidth: 1, borderColor: theme.border,
   },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

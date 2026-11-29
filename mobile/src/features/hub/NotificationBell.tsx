@@ -20,7 +20,7 @@ export function NotificationBell() {
     >
       <Ionicons name="notifications-outline" size={22} color={theme.ink} />
       {count > 0 && (
-        <View style={{ position: 'absolute', top: 4, right: 4, minWidth: 18, height: 18, borderRadius: 9,
+        <View style={{ position: 'absolute', top: 4, right: 4, minWidth: 18, minHeight: 18, borderRadius: 9,
           paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.brand }}>
           <Text style={{ color: '#ffffff', fontFamily: 'Onest_700Bold', fontSize: 11 }}>{count > 9 ? '9+' : count}</Text>
         </View>

@@ -163,6 +163,23 @@ describe("writing", () => {
     expect(upsert[1][1]).toEqual({ onConflict: "url" });
   });
 
+  it("keeps using the old jobs schema until the availability column exists", async () => {
+    h.respond = (call) => {
+      const rows = call.ops.find(([op]) => op === "upsert")?.[1][0] as Record<string, unknown>[];
+      if ("availability" in rows[0]) return { error: { code: "PGRST204" } };
+      return { data: rows.map(row => ({ id: "stored", url: row.url })) };
+    };
+    const job = { source: "dev.bg", sourceJobId: "1", title: "T", company: null, city: "Sofia",
+      salaryText: null, postedAt: null, description: null, techStack: [] };
+    expect(await supabaseJobsStore().upsertJobs([
+      { ...job, url: "https://dev.bg/open", remote: true },
+      { ...job, url: "https://dev.bg/closed", closed: true },
+      { ...job, url: "https://dev.bg/deadline", validThrough: "2026-11-30" },
+    ], "2026-11-28T10:00:00.000Z")).toEqual([{ id: "stored", url: "https://dev.bg/open" }]);
+    expect(h.calls).toHaveLength(2);
+    expect(last().ops[0][1][0]).toMatchObject([{ url: "https://dev.bg/open", city: "Sofia · Remote" }]);
+  });
+
   it("sends nothing for an empty batch", async () => {
     expect(await supabaseJobsStore().upsertJobs([], "2026-11-28T10:00:00.000Z")).toEqual([]);
     expect(h.calls).toHaveLength(0);

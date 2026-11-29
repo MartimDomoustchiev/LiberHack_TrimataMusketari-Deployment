@@ -1,4 +1,5 @@
 import type { ExternalJob } from "@/lib/contracts";
+import { readJobDeadline } from "@/lib/jobs/activity";
 import type { JobSource } from "@/lib/jobs/source";
 import { isExternalSourceId, type ExternalJobRow, type NewRun, type RunPatch } from "@/lib/jobs/types";
 import type { RunRow, RunStatus } from "@/lib/jobs/types";
@@ -103,6 +104,15 @@ function cleanTechStack(value: unknown): string[] {
   return out;
 }
 
+function jobAvailability(row: Raw): Pick<ExternalJob, "closed" | "validThrough" | "remote"> {
+  const deadline = readJobDeadline(row.validThrough);
+  return {
+    ...(row.closed === true && { closed: true }),
+    ...(deadline && { validThrough: deadline }),
+    ...(row.remote === true && { remote: true }),
+  };
+}
+
 /**
  * Rebuilds one mapped ad from its known fields only, or returns null when it is unusable:
  * not from this source, no title, no https link, or a link that is not on the site's own host (the original-post link
@@ -131,6 +141,7 @@ export function sanitizeExternalJob(job: unknown, source: Pick<JobSource, "id" |
     salaryText: cap(j.salaryText, CAPS.salary),
     postedAt: isoOrNull(j.postedAt),
     description: capLong(j.description, CAPS.description),
+    ...jobAvailability(j),
     techStack: cleanTechStack(j.techStack),
   };
 }
@@ -139,23 +150,20 @@ export function sanitizeExternalJob(job: unknown, source: Pick<JobSource, "id" |
  * Maps a dataset's items with the site's own mapper. An item the mapper throws on or refuses is skipped, ads are
  * de-duplicated by link, and at most `keep` are kept. Items beyond the first `keep * 2` are never looked at.
  */
-export function mapItems(source: Pick<JobSource, "id" | "matches" | "toExternalJob">, items: unknown[], keep: number): ExternalJob[] {
-  const out: ExternalJob[] = [];
-  const seen = new Set<string>();
+export function mapItems(source: Pick<JobSource, "id" | "matches" | "toExternalJob">, items: unknown[], keep: number, fetchedAt?: Date): ExternalJob[] {
+  const out = new Map<string, ExternalJob>();
   for (const item of items.slice(0, keep * 2)) {
     let mapped: unknown;
     try {
-      mapped = source.toExternalJob(item);
+      mapped = fetchedAt ? source.toExternalJob(item, fetchedAt) : source.toExternalJob(item);
     } catch {
       continue; // one odd item must not lose the whole run
     }
     const job = sanitizeExternalJob(mapped, source);
-    if (!job || seen.has(job.url)) continue;
-    seen.add(job.url);
-    out.push(job);
-    if (out.length >= keep) break;
+    if (!job) continue;
+    if (!out.has(job.url) || job.closed) out.set(job.url, job);
   }
-  return out;
+  return [...out.values()].slice(0, keep);
 }
 
 // ------------------------------------------------------------------ database rows (snake_case)
@@ -177,6 +185,7 @@ export function jobToRow(job: ExternalJob, fetchedAtIso: string) {
     description: job.description,
     tech_stack: job.techStack,
     fetched_at: fetchedAtIso,
+    availability: jobAvailability(job),
   };
 }
 
@@ -209,6 +218,7 @@ export function rowToJob(row: Raw | null | undefined): ExternalJobRow | null {
     postedAt: str(row.posted_at),
     description: str(row.description),
     techStack: Array.isArray(row.tech_stack) ? row.tech_stack.filter((x): x is string => typeof x === "string") : [],
+    ...jobAvailability(row.availability && typeof row.availability === "object" ? row.availability as Raw : {}),
     fetchedAt: str(row.fetched_at) ?? new Date(0).toISOString(),
     jobProfileId: str(row.job_profile_id),
   };

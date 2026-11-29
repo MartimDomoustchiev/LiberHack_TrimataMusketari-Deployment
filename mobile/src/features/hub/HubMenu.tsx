@@ -65,7 +65,7 @@ export function HubMenu() {
             </View>
             <Text style={{ ...styles.bold, flex: 1 }}>{label}</Text>
             {badge > 0 && (
-              <View style={{ minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center',
+              <View style={{ minWidth: 22, minHeight: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center',
                 justifyContent: 'center', backgroundColor: theme.brand }}>
                 <Text style={{ color: '#ffffff', fontFamily: 'Onest_700Bold', fontSize: 12 }}>
                   {badge > 99 ? '99+' : badge}

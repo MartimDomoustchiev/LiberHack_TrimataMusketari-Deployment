@@ -96,7 +96,9 @@ export function Page({ children, refreshing, onRefresh }: {
 }) {
   const insets = useSafeAreaInsets();
   return <ScrollView style={{ flex: 1, backgroundColor: theme.background }}
-    contentContainerStyle={[layout.page, { paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
+    contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false}
+    contentContainerStyle={[layout.page, { paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right,
+      paddingBottom: Math.max(insets.bottom, 16) + 24 }]}
     keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
     refreshControl={onRefresh
       ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={theme.brand}
@@ -149,8 +151,11 @@ export function TextButton({ label, a11y = label, icon, onPress, disabled, dange
   return <Pressable accessibilityRole={link ? 'link' : 'button'} accessibilityLabel={a11y}
     accessibilityState={{ disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={4}
     style={({ pressed }) => ({
+      minWidth: 44,
       minHeight: 44,
+      maxWidth: '100%',
       paddingHorizontal: 14,
+      paddingVertical: 4,
       borderRadius: 12,
       flexDirection: 'row',
       alignItems: 'center',
@@ -161,7 +166,7 @@ export function TextButton({ label, a11y = label, icon, onPress, disabled, dange
       opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
     })}>
     {icon ? <Glyph name={icon} size={16} color={color} /> : null}
-    <Text style={[styles.bold, { fontSize: 14, color }]}>{label}</Text>
+    <Text style={[styles.bold, { fontSize: 14, color, flexShrink: 1, textAlign: 'center' }]}>{label}</Text>
   </Pressable>;
 }
 

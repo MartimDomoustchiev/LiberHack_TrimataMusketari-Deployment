@@ -61,9 +61,10 @@ export default function CompanyListingForm() {
     }
   }, [read.data]);
 
-  if (editing && read.data === undefined && !read.error) return <Page><Loading /></Page>;
-  if (editing && read.data === undefined) return <Page><LoadFailure retry={() => void read.reload()} /></Page>;
-  if (editing && read.data && !read.data.listing) return <Page><Card><Text style={styles.bold}>{s.notFound}</Text></Card></Page>;
+  const title = <Stack.Screen options={{ title: editing ? s.editListingTitle : s.newListingTitle }} />;
+  if (editing && read.data === undefined && !read.error) return <Page>{title}<Loading /></Page>;
+  if (editing && read.data === undefined) return <Page>{title}<LoadFailure retry={() => void read.reload()} /></Page>;
+  if (editing && read.data && !read.data.listing) return <Page>{title}<Card><Text style={styles.bold}>{s.notFound}</Text></Card></Page>;
 
   const update = (patch: Partial<ListingDraft>) => setDraft(d => ({ ...d, ...patch }));
   const problem = listingProblem(draft, new Date().toISOString().slice(0, 10));

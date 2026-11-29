@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { saysRemote } from "@/lib/jobs/activity";
 import type { ExternalJob } from "@/lib/contracts";
 import type { ExternalSourceId } from "@/lib/jobs/types";
 import { isNotReady } from "@/lib/career/db";
@@ -250,7 +251,15 @@ export function supabaseJobsStore(): JobsStore {
       // a batch must not name the same link twice (Postgres refuses to change one row twice in one statement)
       const rows = uniqueByUrl(jobs).map((j) => jobToRow(j, fetchedAtIso));
       if (rows.length === 0) return [];
-      const { data, error } = await db.from(JOBS).upsert(rows, { onConflict: "url" }).select("id, url");
+      const save = (values: object[]) => db.from(JOBS).upsert(values, { onConflict: "url" }).select("id, url");
+      let { data, error } = await save(rows);
+      if (error?.code === "PGRST204" || error?.code === "42703") {
+        // Before migration 75, rows with a source deadline or closure cannot safely round-trip.
+        const legacy = rows.flatMap(({ availability, ...row }) => availability.closed || availability.validThrough
+          ? [] : [{ ...row, city: availability.remote && !saysRemote(row.city) ? [row.city, "Remote"].filter(Boolean).join(" · ") : row.city }]);
+        if (legacy.length === 0) return [];
+        ({ data, error } = await save(legacy));
+      }
       check(error, "upsertJobs");
       // matched by link: the order of the returned rows is not guaranteed
       return (data ?? []).filter((r): r is { id: string; url: string } => typeof r.id === "string" && typeof r.url === "string");

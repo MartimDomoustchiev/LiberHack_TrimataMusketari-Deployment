@@ -31,7 +31,7 @@ export function ChapterRow({ chapter, s, onToggle, motion }: {
 }
 
 const row = StyleSheet.create({
-  wrap: { paddingHorizontal: 20, paddingVertical: 6 },
+  wrap: { paddingHorizontal: 20, paddingVertical: 6, backgroundColor: theme.background },
   button: { minWidth: 44, minHeight: 44, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 18,
     borderWidth: 1, borderColor: theme.border, backgroundColor: theme.cream,
     flexDirection: 'row', alignItems: 'center', gap: 10 },

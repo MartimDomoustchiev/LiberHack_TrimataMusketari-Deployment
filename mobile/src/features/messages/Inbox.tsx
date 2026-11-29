@@ -28,13 +28,13 @@ function Row({ item, userId }: { item: Conversation; userId: string }) {
       <Avatar name={name} />
       <View style={local.summary}>
         <View style={local.topLine}>
-          <Text numberOfLines={1} style={[styles.bold, local.name]}>{name}</Text>
+          <Text style={[styles.bold, local.name]}>{name}</Text>
           <Text style={[styles.muted, unread && local.unreadTime]}>{time}</Text>
         </View>
-        {company ? <Text numberOfLines={1} style={styles.muted}>{company}</Text> : null}
-        {about ? <Text numberOfLines={1} style={[styles.muted, { color: theme.brand }]}>{about}</Text> : null}
+        {company ? <Text style={styles.muted}>{company}</Text> : null}
+        {about ? <Text style={[styles.muted, { color: theme.brand }]}>{about}</Text> : null}
         <View style={local.topLine}>
-          <Text numberOfLines={1} style={[styles.muted, local.preview, unread && local.unreadPreview]}>
+          <Text numberOfLines={2} style={[styles.muted, local.preview, unread && local.unreadPreview]}>
             {preview}
           </Text>
           {unread && <View style={local.dot} />}

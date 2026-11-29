@@ -53,7 +53,7 @@ export function TutorSheet({ visible, context, onClose }: {
         <Pressable accessible={false} focusable={false} onPress={onClose}
           style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
         <View accessibilityViewIsModal style={{
-          flex: 1, marginTop: insets.top + 40, overflow: 'hidden',
+          flex: 1, marginTop: insets.top + 24, marginLeft: insets.left, marginRight: insets.right, overflow: 'hidden',
           borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: theme.background,
         }}>
           <View style={{ ...styles.row, gap: 10, paddingLeft: 20, paddingRight: 8, paddingVertical: 8,

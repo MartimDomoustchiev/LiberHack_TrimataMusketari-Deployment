@@ -14,7 +14,7 @@ export default function InternshipsLayout() {
     headerTitleStyle: { fontFamily: 'Onest_700Bold', color: theme.ink },
     headerStyle: { backgroundColor: theme.background },
     headerShadowVisible: false,
-    headerBackTitle: s.tab,
+    headerBackButtonDisplayMode: 'minimal',
     contentStyle: { backgroundColor: theme.background },
   }}>
     <Stack.Screen name="index" options={{ headerShown: false, title: s.tab }} />

@@ -17,6 +17,7 @@
  * unknown counts as empty. The Day 0 run with a real actor must confirm them (see the fixtures' `_comment`).
  */
 import type { ExternalJob } from "@/lib/contracts";
+import { hasClosedNotice, readJobDeadline, saysRemote } from "@/lib/jobs/activity";
 import type { JobSource } from "@/lib/jobs/source";
 import {
   MAX_DESCRIPTION_LENGTH,
@@ -55,6 +56,8 @@ export type ListKey = (typeof LIST_KEYS)[number];
 export type FieldSpec = Record<ListKey, readonly string[]> & {
   /** LinkedIn writes "City, Region, Country": keep the first part as the city. */
   cityFirstPart?: boolean;
+  workMode?: readonly string[];
+  relativeDate?: readonly string[];
   /** Text appended after the description (jobs.bg `requirements`), unless the description already has it. */
   descriptionExtra?: readonly string[];
   /**
@@ -204,15 +207,24 @@ type SiteIdentity = Pick<JobSource, "id" | "matches">;
  * not https on the site's own host). Never throws: any error while reading the item, including a getter or a proxy
  * that throws, gives null.
  */
-export function buildExternalJob(source: SiteIdentity, item: unknown, spec: FieldSpec): ExternalJob | null {
+export function buildExternalJob(source: SiteIdentity, item: unknown, spec: FieldSpec, fetchedAt?: Date): ExternalJob | null {
   try {
-    return build(source, item, spec);
+    return build(source, item, spec, fetchedAt);
   } catch {
     return null;
   }
 }
 
-function build(source: SiteIdentity, item: unknown, spec: FieldSpec): ExternalJob | null {
+function relativePostedDate(value: unknown, fetchedAt: Date): string | null {
+  if (typeof value !== "string") return null;
+  const match = /^(\d{1,3})\s+(minute|hour|day|week|month|year)s?\s+ago$/i.exec(value.trim());
+  if (!match) return null;
+  const minutes = { minute: 1, hour: 60, day: 1440, week: 10080, month: 43200, year: 525600 };
+  const unit = match[2].toLowerCase() as keyof typeof minutes;
+  return new Date(fetchedAt.getTime() - Number(match[1]) * minutes[unit] * 60_000).toISOString();
+}
+
+function build(source: SiteIdentity, item: unknown, spec: FieldSpec, fetchedAt?: Date): ExternalJob | null {
   if (!isRecord(item)) return null;
 
   const title = firstLine(item, spec.title, MAX_TITLE_LENGTH);
@@ -238,11 +250,36 @@ function build(source: SiteIdentity, item: unknown, spec: FieldSpec): ExternalJo
     if (postedAt) break;
   }
 
+  if (!postedAt && fetchedAt) {
+    for (const key of spec.relativeDate ?? []) {
+      postedAt = relativePostedDate(readKey(item, key), fetchedAt);
+      if (postedAt) break;
+    }
+  }
+
   let techStack: string[] = [];
   for (const key of spec.techStack) {
     techStack = cleanTechStack(readKey(item, key));
     if (techStack.length > 0) break;
   }
+
+  const city = cityName(item, spec.city, spec.cityFirstPart === true);
+  const details = description(item, spec);
+  const statusKeys = ["status", "jobStatus", "changeStatus", "applicationStatus"] as const;
+  const closed = statusKeys.some(key => {
+    const status = cleanLine(readKey(item, key), 80)?.toLowerCase().replace(/[\s-]+/g, "_") ?? "";
+    return /^(?:closed|expired|inactive|removed|deleted|archived|unpublished|deactivated|filled|not_accepting_applications|no_longer_accepting_applications)$/.test(status)
+      || hasClosedNotice(status.replace(/_/g, " "));
+  }) || ["isExpired", "expired", "isClosed", "closed", "isArchived", "isRemoved"].some(key => readKey(item, key) === true)
+    || ["isActive", "isOpen", "acceptingApplications", "isAcceptingApplications"].some(key => readKey(item, key) === false)
+    || hasClosedNotice(details) || hasClosedNotice(title);
+  const validThrough = ["validThrough", "applicationDeadline", "expiresAt", "expirationDate", "closingDate"]
+    .map(key => readJobDeadline(readKey(item, key))).find(Boolean);
+  const remote = [...(spec.workMode ?? []), ...spec.city].some(key => {
+    const value = readKey(item, key);
+    return Array.isArray(value) ? value.slice(0, 20).some(entry => saysRemote(cleanLine(entry, 120)))
+      : saysRemote(cleanLine(value, 120));
+  }) || saysRemote(city) || readKey(item, "remote") === true || readKey(item, "isRemote") === true;
 
   return {
     source: source.id,
@@ -250,10 +287,13 @@ function build(source: SiteIdentity, item: unknown, spec: FieldSpec): ExternalJo
     url,
     title,
     company: companyName(item, spec.company),
-    city: cityName(item, spec.city, spec.cityFirstPart === true),
+    city,
     salaryText: salary(item, spec),
     postedAt,
-    description: description(item, spec),
+    description: details,
+    ...(closed && { closed }),
+    ...(validThrough && { validThrough }),
+    ...(remote && { remote }),
     techStack,
   };
 }

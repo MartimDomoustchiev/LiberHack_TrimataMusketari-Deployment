@@ -15,6 +15,7 @@ export type MobileAction =
   | 'completeOnboarding' | 'changeName' | 'changeCompany' | 'updateSettings' | 'updateDiscoverable'
   | 'createCompany' | 'updateCompany' | 'addCompanyOwner' | 'removeCompanyOwner' | 'leaveCompany'
   | 'saveListing' | 'setListingStatus' | 'deleteListing'
+  | 'jobsFeed' | 'startJobSearch' | 'jobRun'
   | 'uploadAvatar' | 'removeAvatar'
   | 'startLesson' | 'finishLesson'
   | 'openLesson' | 'finishExercise' | 'gradeTask' | 'markLessonRead' | 'reviewAttempt' | 'createLearningPath'

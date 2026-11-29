@@ -95,7 +95,7 @@ export function Notice({ message, error = false, children }: {
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return <Pressable accessibilityRole="link" accessibilityLabel={label} onPress={onPress} hitSlop={8}
     style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' }}>
-    <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 14, color: c.brand }}>{label}</Text>
+    <Text style={{ flexShrink: 1, fontFamily: 'Onest_700Bold', fontSize: 14, color: c.brand }}>{label}</Text>
     <Glyph name="chevron" size={16} color={c.brand} />
   </Pressable>;
 }
@@ -115,7 +115,7 @@ export function Segmented<K extends string>({ options, value, onChange, label }:
           paddingHorizontal: 8, backgroundColor: active ? c.card : 'transparent',
           shadowColor: c.ink, shadowOpacity: active ? 0.08 : 0, shadowRadius: 4, shadowOffset: { width: 0, height: 1 },
         }}>
-        <Text numberOfLines={1} style={{ fontFamily: active ? 'Onest_700Bold' : 'Onest_600SemiBold', fontSize: 14,
+        <Text style={{ textAlign: 'center', fontFamily: active ? 'Onest_700Bold' : 'Onest_600SemiBold', fontSize: 14,
           color: active ? c.ink : c.muted }}>{option.label}</Text>
       </Pressable>;
     })}
@@ -128,11 +128,11 @@ export function Chip({ label, active, onPress, menu = false, accessibilityLabel 
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
     accessibilityState={menu ? undefined : { selected: active }} onPress={onPress} style={{
-      minHeight: 44, paddingHorizontal: 14, borderRadius: 999, flexDirection: 'row', alignItems: 'center',
+      minWidth: 44, minHeight: 44, maxWidth: '100%', paddingHorizontal: 14, paddingVertical: 4, borderRadius: 999, flexDirection: 'row', alignItems: 'center',
       gap: 6, borderWidth: 1, borderColor: active ? c.ink : c.border, backgroundColor: active ? c.ink : c.card,
     }}>
     {active && !menu && <Glyph name="check" size={15} color="#fff" />}
-    <Text numberOfLines={1} style={{ fontFamily: 'Onest_600SemiBold', fontSize: 14, color: active ? '#fff' : c.ink }}>
+    <Text style={{ flexShrink: 1, fontFamily: 'Onest_600SemiBold', fontSize: 14, color: active ? '#fff' : c.ink }}>
       {label}
     </Text>
     {menu && <Glyph name="chevronDown" size={15} color={active ? '#fff' : c.muted} />}
@@ -171,7 +171,8 @@ export function Sheet({ title, body, onClose, children, footer }: {
         style={StyleSheet.absoluteFill} />
       <View accessibilityViewIsModal style={{
         backgroundColor: c.card, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingTop: 10,
-        paddingHorizontal: 20, paddingBottom: Math.max(insets.bottom, 20), maxHeight: '86%', gap: 14,
+        paddingLeft: insets.left + 20, paddingRight: insets.right + 20,
+        paddingBottom: Math.max(insets.bottom, 20), maxHeight: '86%', gap: 14,
       }}>
         <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: c.border }} />
         <View style={[styles.row, { justifyContent: 'space-between' }]}>
@@ -182,7 +183,7 @@ export function Sheet({ title, body, onClose, children, footer }: {
           }}><Glyph name="close" size={18} color={c.ink} /></Pressable>
         </View>
         {!!body && <Text style={[styles.text, { lineHeight: 21 }]}>{body}</Text>}
-        {children && <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 4 }}>
+        {children && <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 4 }}>
           {children}
         </ScrollView>}
         {footer}
@@ -250,9 +251,9 @@ export function ListingRow({ listing, match, onPress }: {
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start' }}>
         <Logo name={listing.company} />
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[styles.bold, { fontSize: 16, lineHeight: 21 }]} numberOfLines={2}>{listing.title}</Text>
-          <Text style={[styles.text, { fontSize: 14 }]} numberOfLines={1}>{listing.company}</Text>
-          <Text style={styles.muted} numberOfLines={2}>{meta}</Text>
+          <Text style={[styles.bold, { fontSize: 16, lineHeight: 21 }]}>{listing.title}</Text>
+          <Text style={[styles.text, { fontSize: 14 }]}>{listing.company}</Text>
+          <Text style={styles.muted}>{meta}</Text>
         </View>
         <View style={{ paddingTop: 2 }}><Glyph name="chevron" size={18} color={c.muted} /></View>
       </View>

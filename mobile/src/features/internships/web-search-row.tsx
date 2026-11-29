@@ -11,7 +11,7 @@ import { strings } from './web-search-strings';
 export function WebSearchRow({ query }: { query: string }) {
   const s = useFeatureStrings(strings);
   return <View style={{ gap: 8 }}>
-    <Text numberOfLines={2} style={[ui.small, { color: theme.muted }]}>{query ? s.titleFor(query) : s.title}</Text>
+    <Text style={[ui.small, { color: theme.muted }]}>{query ? s.titleFor(query) : s.title}</Text>
     <View style={ui.wrap}>
       {JOB_SITES.map(site => <Pressable key={site} accessibilityRole="link"
         accessibilityLabel={s.open(SITE_NAMES[site], query)}
