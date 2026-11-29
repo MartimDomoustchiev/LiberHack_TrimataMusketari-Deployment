@@ -38,6 +38,8 @@ export const NEW_HOURS = 48;
 export type Listing = {
   id: string;
   employer_id: string;
+  /** The company that posts it (migration 75); the employer is who posted it. */
+  company_id?: string | null;
   company: string;
   title: string;
   category: Category;
@@ -68,10 +70,10 @@ export type TrackerListing = Pick<Listing,
 >;
 
 export const LISTING_COLUMNS =
-  'id, employer_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, '
+  'id, employer_id, company_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, '
   + 'term, who_can_apply, description, skills, status, closes_at, created_at';
 export const LISTING_CARD_COLUMNS =
-  'id, employer_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, '
+  'id, employer_id, company_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, '
   + 'skills, created_at';
 export const TRACKER_EMBED =
   'listing:listings(id, title, company, city, workplace, paid, pay_text, status, closes_at)';

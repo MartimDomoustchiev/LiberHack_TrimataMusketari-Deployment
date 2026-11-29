@@ -13,6 +13,7 @@ export type MobileAction =
   | 'generateCv' | 'saveCv' | 'guidedAnswers'
   | 'sendConnectionRequest' | 'respondToRequest' | 'removeConnection' | 'sendMessage' | 'submitReport'
   | 'completeOnboarding' | 'changeName' | 'changeCompany' | 'updateSettings' | 'updateDiscoverable'
+  | 'createCompany' | 'updateCompany' | 'addCompanyOwner' | 'removeCompanyOwner' | 'leaveCompany'
   | 'saveListing' | 'setListingStatus' | 'deleteListing'
   | 'uploadAvatar' | 'removeAvatar'
   | 'startLesson' | 'finishLesson'

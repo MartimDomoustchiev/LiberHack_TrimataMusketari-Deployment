@@ -1,8 +1,7 @@
 /**
- * "My company" in the app (website: src/app/company/page.tsx, src/components/listing-form.tsx and saveListing /
- * setListingStatus / deleteListing in src/app/actions/listings.ts). Pure logic only, unit-tested in
- * tests/company-model.test.ts. The website's server actions do the real checks; the app checks the same limits first
- * so people see the problem next to the box.
+ * Companies in the app (several per person, migration 75): website src/lib/companies.ts, src/app/companies/*.
+ * Pure logic, unit-tested in tests/company-model.test.ts. The website's server actions do the real checks; the app checks
+ * the same limits first so the problem shows next to the box.
  */
 import { CATEGORIES, isLive, type Category, type Kind, type Listing, type Schedule, type Workplace } from '@/features/internships/listings';
 
@@ -10,6 +9,10 @@ import { CATEGORIES, isLive, type Category, type Kind, type Listing, type Schedu
 export const LIMITS = { title: 120, city: 60, term: 60, payText: 60, whoCanApply: 200, skills: 600, description: 5000 } as const;
 export const MIN_TITLE = 3;
 export const MIN_DESCRIPTION = 30;
+export const COMPANY_NAME_MAX = 100;
+export const COMPANY_ABOUT_MAX = 1000;
+export const COMPANY_WEBSITE_MAX = 200;
+export const OWNER_CODE = /^[A-Z0-9]{8}$/; // 8 English letters or digits (migration 75)
 
 export type ListingDraft = {
   title: string; category: Category | ''; kind: Kind; city: string; workplace: Workplace; schedule: Schedule;
@@ -41,15 +44,14 @@ export function listingProblem(draft: ListingDraft, today: string): Problem {
   if (!draft.category) return 'category';
   if (draft.description.trim().length < MIN_DESCRIPTION) return 'description';
   const day = draft.closesAt.trim();
-  if (day) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`)) || day < today) return 'closes';
-  }
+  if (day && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || Number.isNaN(Date.parse(`${day}T00:00:00Z`)) || day < today)) return 'closes';
   return null;
 }
 
 /** The form fields exactly as the website's form sends them; a checkbox is "on" or left out. */
-export function listingFields(draft: ListingDraft, id?: string): Record<string, string> {
+export function listingFields(draft: ListingDraft, companyId: string, id?: string): Record<string, string> {
   const fields: Record<string, string> = {
+    company_id: companyId,
     title: draft.title.trim(), category: draft.category, kind: draft.kind, city: draft.city.trim(),
     workplace: draft.workplace, schedule: draft.schedule, term: draft.term.trim(), pay_text: draft.paid ? draft.payText.trim() : '',
     closes_at: draft.closesAt.trim(), who_can_apply: draft.whoCanApply.trim(), skills: draft.skills.trim(),
@@ -62,8 +64,8 @@ export function listingFields(draft: ListingDraft, id?: string): Record<string, 
 }
 
 /**
- * What the website answers with after saving, closing, reopening or deleting a listing: a redirect to
- * /company?notice=published|saved|closed|reopened|deleted, or /company?error=limit|save|delete.
+ * What the website answers after saving, closing, reopening or deleting a listing: a redirect to
+ * /companies/<id>?notice=published|saved|closed|reopened|deleted, or ...?error=limit|save|delete.
  */
 export type Outcome = { kind: 'notice' | 'error'; key: string } | null;
 export function outcomeFromRedirect(path: string): Outcome {
@@ -73,7 +75,7 @@ export function outcomeFromRedirect(path: string): Outcome {
   if (notice) return { kind: 'notice', key: notice };
   const error = params.get('error');
   if (error) return { kind: 'error', key: error };
-  return path.startsWith('/company') ? { kind: 'notice', key: 'saved' } : null;
+  return null;
 }
 
 /** How many different people wrote about each listing (the website counts distinct senders). */
@@ -89,4 +91,15 @@ export function conversationCounts(messages: readonly { listing_id: string | nul
 export function listingState(l: Pick<Listing, 'status' | 'closes_at'>, now = new Date()): 'open' | 'expired' | 'closed' {
   if (isLive(l, now)) return 'open';
   return l.status === 'open' ? 'expired' : 'closed';
+}
+
+/** A company name, as the website checks it (non-empty, at most 100). */
+export function companyNameProblem(name: string): string | null {
+  return name.trim() ? null : 'name';
+}
+
+export function websiteProblem(raw: string): boolean {
+  const text = raw.trim();
+  if (!text) return false;
+  return !/^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(text) && !/^https?:\/\/\S+$/i.test(text);
 }

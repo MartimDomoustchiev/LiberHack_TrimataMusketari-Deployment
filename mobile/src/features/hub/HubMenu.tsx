@@ -18,14 +18,14 @@ type Entry = { route: string; icon: string; label: { bg: string; en: string } };
 
 /**
  * Order of the rows in the Profile hub. Features register their screens in their own entry.ts. Messages are only
- * about jobs (they also open from the Internships tab); "My company" shows only for a person who added a company.
+ * about jobs (they also open from the Internships tab); "Companies" is always there: every person can add one.
  */
-function menuEntries(hasCompany: boolean): readonly Entry[] {
+function menuEntries(): readonly Entry[] {
   return [
     ...progressEntries,
     ...learnEntries,
     ...messagesEntries,
-    ...(hasCompany ? companyEntries : []),
+    ...companyEntries,
     ...networkEntries,
     ...cvEntries,
     ...settingsEntries,
@@ -34,11 +34,11 @@ function menuEntries(hasCompany: boolean): readonly Entry[] {
 
 /** The Profile tab's menu: every screen outside the four tabs, with unread badges. */
 export function HubMenu() {
-  const { language, data } = useApp();
+  const { language } = useApp();
   const notifications = useNotificationCount();
   const unreadMessages = useUnreadCount();
   const badges: Record<string, number> = { '/notifications': notifications, '/messages': unreadMessages };
-  const ENTRIES = menuEntries(!!data?.profile.company_name?.trim());
+  const ENTRIES = menuEntries();
   return (
     <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
       {ENTRIES.map((entry, index) => {
