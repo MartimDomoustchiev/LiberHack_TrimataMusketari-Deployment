@@ -15,6 +15,7 @@ import { clearedFilters, hasFilters, initialFilters, KINDS, skillMatch, type Fil
 import { strings } from './strings';
 import { searchQuery } from './web-search';
 import { WebSearchRow } from './web-search-row';
+import { OtherSites } from './other-sites';
 import { Empty, ListingRow, ListingSkeleton, Notice, Segmented, ui } from './ui';
 
 const pill = {
@@ -116,6 +117,8 @@ export default function Board() {
       <Glyph name="close" size={15} color={theme.muted} />
       <Text style={[ui.small, { color: theme.muted }]}>{s.clear}</Text>
     </Pressable>}
+    {/* posts from other job sites for the dream job, then our own listings below */}
+    <OtherSites />
     <WebSearchRow query={webQuery} />
   </View>;
 

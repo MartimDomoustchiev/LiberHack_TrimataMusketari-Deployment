@@ -1,4 +1,7 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { Pressable } from 'react-native';
+import { Ionicons } from '@/components/icons';
+import { useApp } from '@/lib/app-context';
 import { theme } from '@/theme';
 
 /**
@@ -16,7 +19,25 @@ export default function MoreLayout() {
         headerStyle: { backgroundColor: theme.background },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: theme.background },
+        // A screen opened from a tab is the first screen of this stack, so the native back button is missing:
+        // show one that goes back to where the person came from (a tab, or the map when opened from a link).
+        headerLeft: ({ canGoBack }) => canGoBack ? undefined : <BackToTabs />,
       }}
     />
+  );
+}
+
+function BackToTabs() {
+  const { language } = useApp();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={language === 'bg' ? 'Назад' : 'Back'}
+      hitSlop={12}
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', marginLeft: -8 }}
+    >
+      <Ionicons name="chevron-back" size={28} color={theme.brand} />
+    </Pressable>
   );
 }
