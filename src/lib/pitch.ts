@@ -34,8 +34,6 @@ export type PitchSlide = { title: string; subtitle: string } & (
   | { kind: "jobs"; shots: [WebScreenshot, PhoneScreenshot]; badges: string[] }
   | { kind: "cv"; shots: [WebScreenshot, WebScreenshot]; caption: string }
   | { kind: "product"; shots: [WebScreenshot]; badges: string[] }
-  | { kind: "model"; shots: [PhoneScreenshot]; price: Stat; costs: Stat[]; note: string }
-  | { kind: "close"; shots: [PhoneScreenshot, PhoneScreenshot, PhoneScreenshot]; links: { label: string; href: string }[] }
 );
 
 /** The presentation at /pitch. Figures come from docs/IDEA.md and the product's measured AI costs. */
@@ -112,28 +110,5 @@ export const PITCH: PitchSlide[] = [
     subtitle: "Истински продукт, не макет.",
     shots: ["web-home"],
     badges: ["Next.js", "Supabase (RLS)", "Claude AI", "Expo (телефон)", "Vercel"],
-  },
-  {
-    kind: "model",
-    title: "Модел",
-    subtitle: "Безплатно за всички.",
-    shots: ["phone-home"],
-    price: { value: "€0", label: "за младите и за компаниите" },
-    costs: [
-      { value: "≈ $0,004", label: "AI за един път" },
-      { value: "≈ $0,02", label: "AI за един урок" },
-    ],
-    note: "Следващо: училища, университети, Агенцията по заетостта.",
-  },
-  {
-    kind: "close",
-    title: "Всички за един",
-    subtitle: "Напредъкът ти е твоето CV.",
-    shots: ["phone-path", "phone-why", "phone-jobs"],
-    links: [
-      { label: "Покажи играта", href: "/path" },
-      { label: "Покажи обявите", href: "/internships" },
-      { label: "Покажи CV-то", href: "/cv" },
-    ],
   },
 ];
