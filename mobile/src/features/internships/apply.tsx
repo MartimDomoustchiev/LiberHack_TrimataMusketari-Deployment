@@ -1,5 +1,6 @@
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+import { useHeaderHeight } from 'expo-router/react-navigation';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
@@ -21,6 +22,7 @@ type Confirm = { kind: 'before' } | { kind: 'after'; draft: string };
  * There are no applications any more: the first message starts a conversation about the listing (sendMessage).
  */
 export default function Apply() {
+  const headerHeight = useHeaderHeight();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, language, refresh } = useApp();
   const s = useFeatureStrings(strings);
@@ -115,7 +117,7 @@ export default function Apply() {
   const counterColor = over ? theme.danger : near ? tones.sun.fg : theme.muted;
 
   return <KeyboardAvoidingView style={{ flex: 1, backgroundColor: theme.background }}
-    behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={90}>
+    behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight}>
     {title}
     <ScrollView contentContainerStyle={[styles.screen, { paddingBottom: 32 }]} keyboardShouldPersistTaps="handled">
       <View style={[styles.row, { alignItems: 'flex-start', gap: 14 }]}>
@@ -134,7 +136,7 @@ export default function Apply() {
           <Dot ok />
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={styles.bold}>{s.yourProfile}</Text>
-            <Text style={styles.muted} numberOfLines={2}>
+            <Text style={styles.muted}>
               {[me.full_name, me.headline].filter(Boolean).join(' · ')}
             </Text>
           </View>
@@ -152,7 +154,7 @@ export default function Apply() {
           }}>
           {drafting ? <ActivityIndicator size="small" color={tones.lagoon.fg} />
             : <Glyph name="sparkles" size={17} color={tones.lagoon.fg} />}
-          <Text style={[ui.small, { color: tones.lagoon.fg, fontFamily: 'Onest_700Bold' }]}>
+          <Text style={[ui.small, { color: tones.lagoon.fg, fontFamily: 'Onest_700Bold', flexShrink: 1 }]}>
             {letter.trim() ? s.aiReplace : s.aiDraft}
           </Text>
         </Pressable>

@@ -115,6 +115,6 @@ const list = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center' },
   avatar: { minWidth: 36, minHeight: 36, paddingHorizontal: 3, borderRadius: 18,
     alignItems: 'center', justifyContent: 'center' },
-  xp: { fontVariant: ['tabular-nums'], color: theme.ink },
+  xp: { fontVariant: ['tabular-nums'], color: theme.ink, flexShrink: 1, textAlign: 'right' },
   deadline: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
 });

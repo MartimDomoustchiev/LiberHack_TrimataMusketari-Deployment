@@ -176,7 +176,7 @@ export default function MapScreen() {
 const map = StyleSheet.create({
   root: { flex: 1, backgroundColor: theme.background },
   scroll: { flex: 1 },
-  header: { paddingHorizontal: 20, paddingTop: 8, gap: 8 },
+  header: { paddingHorizontal: 20, paddingVertical: 8, gap: 8 },
   hud: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   name: { flex: 1, gap: 1 },
   empty: { padding: 20 },

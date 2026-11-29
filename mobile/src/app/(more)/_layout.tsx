@@ -14,6 +14,7 @@ export default function MoreLayout() {
     <Stack
       screenOptions={({ navigation, route }) => ({
         headerShown: true,
+        headerBackButtonDisplayMode: 'minimal',
         headerTintColor: theme.brand,
         headerTitleStyle: { fontFamily: 'Onest_700Bold', color: theme.ink },
         headerStyle: { backgroundColor: theme.background },
@@ -28,11 +29,11 @@ export default function MoreLayout() {
 }
 
 function BackToTabs() {
-  const { language } = useApp();
+  const { t } = useApp();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={language === 'bg' ? 'Назад' : 'Back'}
+      accessibilityLabel={t('back')}
       hitSlop={12}
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
       style={{ minWidth: 44, minHeight: 44, justifyContent: 'center', marginLeft: -8 }}

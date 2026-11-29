@@ -113,7 +113,9 @@ export class MemoryJobsStore implements JobsStore {
       const existing = this.jobs.find((j) => j.url === job.url);
       if (existing) {
         // like the database: every column of the payload is updated, `jobProfileId` is not part of it
-        Object.assign(existing, job, { fetchedAt: fetchedAtIso });
+        if (existing.fetchedAt <= fetchedAtIso) {
+          Object.assign(existing, { closed: undefined, validThrough: undefined, remote: undefined }, job, { fetchedAt: fetchedAtIso });
+        }
         out.push({ id: existing.id, url: existing.url });
       } else {
         const row: ExternalJobRow = {

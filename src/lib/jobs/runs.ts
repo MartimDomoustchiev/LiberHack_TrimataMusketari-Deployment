@@ -1,5 +1,6 @@
 import { ApifyError, isTerminalStatus } from "@/lib/apify/client";
 import type { ApifyRun } from "@/lib/apify/client";
+import { isActiveJob } from "@/lib/jobs/activity";
 import { mapItems } from "@/lib/jobs/external";
 import { RUN_DEADLINE_MS, SEARCH_KEEP_RESULTS, START_GRACE_MS } from "@/lib/jobs/limits";
 import type { JobSource } from "@/lib/jobs/source";
@@ -43,7 +44,7 @@ export async function advanceRun(deps: RunDeps, input: { runId: string; userId: 
     const source = deps.sourceById(row.source);
     const current = row.status === "running" ? await progress(deps, row, source) : row;
     const jobs = current.status === "done" && current.resultIds.length > 0 ? await deps.store.getJobsByIds(current.resultIds.slice(0, 100)) : [];
-    return { ok: true, run: runView(current, source?.name ?? row.source), jobs };
+    return { ok: true, run: runView(current, source?.name ?? row.source), jobs: jobs.filter(job => isActiveJob(job, deps.now())) };
   } catch (err) {
     if (err instanceof NotReadyError) return { ok: false, reason: "not-ready" };
     console.error("advanceRun failed:", errorKind(err));
@@ -89,14 +90,19 @@ async function progress(deps: RunDeps, row: RunRow, source: JobSource | undefine
     if (isLink) return fail("empty"); // the post is gone or the actor could not open it
     return finish(deps, row, [], nowIso); // a search that simply found nothing is a normal, cacheable result
   }
-  const jobs = mapItems(source, items, keep);
-  // the actor returned something but none of it could be read: do NOT call that done (it would be cached for 6 hours)
+  const finishedAt = Date.parse(run.finishedAt ?? "");
+  const fetchedAt = Number.isFinite(finishedAt) && finishedAt <= now.getTime() ? new Date(finishedAt) : now;
+  const fetchedIso = fetchedAt.toISOString();
+  const jobs = mapItems(source, items, keep * 2, fetchedAt);
   if (jobs.length === 0) return fail("unreadable");
 
-  const saved = await deps.store.upsertJobs(jobs, nowIso);
+  const active = jobs.filter(job => isActiveJob({ ...job, fetchedAt: fetchedIso }, now)).slice(0, keep);
+  // Keep explicit closures and deadlines so an older saved search can't continue to serve the same offer.
+  const observations = new Set([...active, ...jobs.filter(job => job.closed || job.validThrough)]);
+  const saved = await deps.store.upsertJobs([...observations], fetchedIso);
   const idByUrl = new Map(saved.map((s) => [s.url, s.id]));
-  const ids = jobs.map((j) => idByUrl.get(j.url)).filter((id): id is string => Boolean(id));
-  if (ids.length === 0) return fail("failed");
+  const ids = active.flatMap(job => idByUrl.get(job.url) ?? []);
+  if (isLink && ids.length === 0) return fail("empty");
   return finish(deps, row, ids, nowIso);
 }
 

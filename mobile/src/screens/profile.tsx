@@ -46,7 +46,7 @@ export default function Profile() {
         {done}/{data.steps.length} {bg ? 'завършени етапа' : 'stages completed'}</Text>}
     </HeroPanel>
     <View style={profile.section}>
-      <Text accessibilityRole="header" style={styles.title}>{t('badges')}</Text>
+      <Text accessibilityRole="header" style={[styles.title, { flexShrink: 1 }]}>{t('badges')}</Text>
       <Text style={styles.muted}>{p.badges.filter(b => b.unlocked).length}/{p.badges.length}</Text>
     </View>
     <Card style={profile.collection}>

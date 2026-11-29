@@ -14,8 +14,8 @@ import { buildExternalJob, fieldSpec } from "@/lib/jobs/map-job";
  * `posterHeadline`, `posterPhoto`). They are dropped immediately and never stored: `ExternalJob` has no place for
  * them and the mapper only reads the fields named here, one by one, so it never touches a `poster*` field.
  * Never set `enrichCompany` in an input: it adds recruiter data and is billed separately.
- * `applyUrl` is never read either: it usually points to the employer's own site, and `postedTime` ("2 days ago")
- * and `companyUrl` are not needed.
+ * `applyUrl` often points to the employer's own site and is never read. `postedTime` is relative to the run
+ * and is used only when the absolute posting date is missing.
  */
 
 /** LinkedIn's own hosts: linkedin.com, www.linkedin.com and country sites such as bg.linkedin.com. Never a substring match. */
@@ -51,6 +51,8 @@ const SPEC = fieldSpec({
   company: ["companyName"],
   city: ["location"],
   cityFirstPart: true,
+  workMode: ["workType"],
+  relativeDate: ["postedTime", "publishedAt"],
   url: ["jobUrl"],
   postedAt: ["publishedAt"],
   description: ["description", "descriptionHtml"],
@@ -92,5 +94,5 @@ export const linkedinJobs: JobSource = {
     return { startUrls: [{ url: canonical }], maxRowsPerUrl: 1 };
   },
 
-  toExternalJob: (item) => buildExternalJob({ id: "linkedin.com", matches }, item, SPEC),
+  toExternalJob: (item, fetchedAt) => buildExternalJob({ id: "linkedin.com", matches }, item, SPEC, fetchedAt),
 };

@@ -3,7 +3,8 @@ import type { z } from "zod";
 
 export const RESEARCH_MODEL = "claude-haiku-5-5";
 
-export type ResearchResult<T> = { output: T; sources: string[] };
+export type ResearchPage = { url: string; text: string };
+export type ResearchResult<T> = { output: T; sources: string[]; pages: ResearchPage[] };
 
 /** Live, cited research. Returned JSON is validated independently of the search results. */
 export async function researchWeb<S extends z.ZodType>(input: {
@@ -11,10 +12,12 @@ export async function researchWeb<S extends z.ZodType>(input: {
   schema: S;
   domains: string[];
   maxSearches?: number;
+  fetchPages?: boolean;
 }): Promise<ResearchResult<z.infer<S>>> {
   const client = new Anthropic({ timeout: 75_000, maxRetries: 0 });
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: input.prompt }];
   const sources = new Set<string>();
+  const pages: ResearchPage[] = [];
   const signal = AbortSignal.timeout(80_000);
 
   for (let turn = 0; turn < 2; turn++) {
@@ -29,11 +32,24 @@ export async function researchWeb<S extends z.ZodType>(input: {
         max_uses: input.maxSearches ?? 4,
         allowed_domains: input.domains,
         user_location: { type: "approximate", timezone: "Europe/Sofia" },
-      }],
+      }, ...(input.fetchPages ? [{
+        type: "web_fetch_20260309" as const, name: "web_fetch" as const,
+        allowed_callers: ["direct" as const],
+        allowed_domains: input.domains, max_uses: 8, max_content_tokens: 8000,
+        use_cache: false,
+      }] : [])],
     }, { signal });
     for (const block of response.content) {
       if (block.type === "web_search_tool_result" && Array.isArray(block.content)) {
         for (const source of block.content) sources.add(source.url);
+      }
+      if (block.type === "web_fetch_tool_result" && block.content.type === "web_fetch_result") {
+        const page = block.content;
+        const source = page.content.source;
+        if (source.type === "text") {
+          sources.add(page.url);
+          pages.push({ url: page.url, text: source.data });
+        }
       }
       if (block.type === "text") {
         for (const citation of block.citations ?? []) {
@@ -49,8 +65,8 @@ export async function researchWeb<S extends z.ZodType>(input: {
     const text = response.content.filter(block => block.type === "text").map(block => block.text).join("\n");
     const start = text.indexOf("{");
     const end = text.lastIndexOf("}");
-    if (start < 0 || end < start || !sources.size) throw new Error("research-without-sources");
-    return { output: input.schema.parse(JSON.parse(text.slice(start, end + 1))), sources: [...sources] };
+    if (start < 0 || end < start || (!sources.size && !input.fetchPages)) throw new Error("research-without-sources");
+    return { output: input.schema.parse(JSON.parse(text.slice(start, end + 1))), sources: [...sources], pages };
   }
   throw new Error("research-deadline");
 }

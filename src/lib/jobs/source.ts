@@ -27,5 +27,5 @@ export type JobSource = {
   /** Actor input for ONE job link, or null when this actor can't open a single link (then the user pastes the text). */
   urlInput(url: string): Record<string, unknown> | null;
   /** One dataset item -> ExternalJob, or null when it is unusable (no title or no link on the site's own host). */
-  toExternalJob(item: unknown): ExternalJob | null;
+  toExternalJob(item: unknown, fetchedAt?: Date): ExternalJob | null;
 };

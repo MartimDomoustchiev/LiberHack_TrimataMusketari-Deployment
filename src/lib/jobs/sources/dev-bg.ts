@@ -29,6 +29,7 @@ const SPEC = fieldSpec({
   title: ["title"],
   company: ["companyName"],
   city: ["locations"],
+  workMode: ["workMode"],
   url: ["url"],
   postedAt: ["datePosted"],
   // The actor's own markdown first (it converts the page properly); `description` is plain text per the actor page, and any tags that arrive are stripped.

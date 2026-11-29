@@ -158,7 +158,7 @@ describe("database rows", () => {
 
   it("builds the upsert payload from known columns and leaves job_profile_id out (a re-fetch must not wipe it)", () => {
     const row = jobToRow({ ...job, posterName: "Ivan Test" } as ExternalJob, "2026-11-28T10:00:00.000Z");
-    expect(Object.keys(row).sort()).toEqual(["city", "company", "description", "fetched_at", "posted_at", "salary_text", "source", "source_job_id", "tech_stack", "title", "url"]);
+    expect(Object.keys(row).sort()).toEqual(["availability", "city", "company", "description", "fetched_at", "posted_at", "salary_text", "source", "source_job_id", "tech_stack", "title", "url"]);
     expect(row).not.toHaveProperty("job_profile_id");
     expect(JSON.stringify(row)).not.toContain("Ivan");
   });

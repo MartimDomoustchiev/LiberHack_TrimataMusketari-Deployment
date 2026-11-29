@@ -25,7 +25,7 @@ function Pipeline({ status }: { status: ApplicationStatus }) {
     style={{ flexDirection: 'row', gap: 6 }}>
     {PIPELINE.map((step, index) => <View key={step} style={{ flex: 1, gap: 4 }}>
       <View style={{ height: 6, borderRadius: 3, backgroundColor: index <= at ? color : theme.border }} />
-      <Text numberOfLines={1} style={{ fontSize: 11, fontFamily: index <= at ? 'Onest_600SemiBold' : 'Onest_400Regular',
+      <Text style={{ fontSize: 11, fontFamily: index <= at ? 'Onest_600SemiBold' : 'Onest_400Regular',
         color: index <= at ? theme.ink : theme.muted }}>{s.status[step]}</Text>
     </View>)}
   </View>;
@@ -41,9 +41,9 @@ function ListingHead({ listing }: { listing: TrackerListing }) {
     style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', minHeight: 48 }}>
     <Logo name={listing.company} />
     <View style={{ flex: 1, gap: 2 }}>
-      <Text style={[styles.bold, { fontSize: 16, lineHeight: 21 }]} numberOfLines={2}>{listing.title}</Text>
-      <Text style={[styles.text, { fontSize: 14 }]} numberOfLines={1}>{listing.company}</Text>
-      <Text style={styles.muted} numberOfLines={2}>
+      <Text style={[styles.bold, { fontSize: 16, lineHeight: 21 }]}>{listing.title}</Text>
+      <Text style={[styles.text, { fontSize: 14 }]}>{listing.company}</Text>
+      <Text style={styles.muted}>
         {listingMeta(listing, s, language)}{closed ? ` · ${s.listingClosed}` : ''}
       </Text>
     </View>
@@ -111,7 +111,7 @@ export default function Tracker() {
   }
   const appliedIds = new Set(applications.map(row => row.listing.id));
 
-  return <ScrollView contentContainerStyle={[styles.screen, { gap: 12 }]}
+  return <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.screen, { gap: 12 }]}
     refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void pull()} tintColor={theme.brand}
       colors={[theme.brand]} />}>
     <Stack.Screen options={{ title: s.trackerTitle }} />
@@ -156,7 +156,7 @@ export default function Tracker() {
         const applied = appliedIds.has(listing.id);
         return <Card key={listing.id} style={{ gap: 12 }}>
           <ListingHead listing={listing} />
-          <View style={[styles.row, { justifyContent: 'space-between' }]}>
+          <View style={[styles.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
             {applied ? <View style={[styles.row, { gap: 6 }]}>
               <Glyph name="checkCircle" size={18} color={theme.success} />
               <Text style={[ui.small, { color: theme.success }]}>{s.applied}</Text>

@@ -20,17 +20,25 @@ export const styles = StyleSheet.create({
   bold: { fontFamily: 'Onest_600SemiBold', fontSize: 15, color: c.ink },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
 });
-export function Screen({ children, refreshControl, tab = false }: {
-  children: ReactNode; refreshControl?: React.ReactElement; tab?: boolean;
+export function Screen({ children, refreshControl, tab = false, standalone = false, keyboardInsets = standalone }: {
+  children: ReactNode; refreshControl?: React.ReactElement; tab?: boolean; standalone?: boolean; keyboardInsets?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  // Headerless tabs own their top inset on both platforms. Stack screens defer to their native header.
-  return <ScrollView style={tab ? { marginTop: insets.top, marginLeft: insets.left, marginRight: insets.right,
-    backgroundColor: c.background } : undefined}
-    automaticallyAdjustContentInsets={!tab} contentInsetAdjustmentBehavior={tab ? 'never' : 'automatic'}
-    contentContainerStyle={[styles.screen, tab && { paddingTop: 8 }]} refreshControl={refreshControl}>
+  // The native stack header and the in-flow tab bar already reserve their own space.
+  const headerless = tab || standalone;
+  // padding (not margin) on a coloured wrapper, so the strip behind the status bar is the page colour, not the window's grey
+  return <View style={{ flex: 1, backgroundColor: c.background, paddingTop: headerless ? insets.top : 0 }}>
+  <ScrollView style={{ flex: 1, backgroundColor: c.background }}
+    automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never"
+    automaticallyAdjustKeyboardInsets={keyboardInsets} keyboardShouldPersistTaps="handled"
+    contentContainerStyle={[styles.screen, {
+      paddingTop: tab ? 8 : 20,
+      paddingLeft: insets.left + 20, paddingRight: insets.right + 20,
+      paddingBottom: tab ? 24 : Math.max(20, insets.bottom + 12),
+    }]} refreshControl={refreshControl}>
     {children}
-  </ScrollView>;
+  </ScrollView>
+  </View>;
 }
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
   return <View style={[{
@@ -50,7 +58,7 @@ export function Action({ label, onPress, secondary = false, disabled = false }: 
   label: string; onPress: () => void; secondary?: boolean; disabled?: boolean;
 }) {
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled}
-    style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16,
+    style={{ minWidth: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 6,
       borderRadius: 14, backgroundColor: secondary ? 'transparent' : c.brand, opacity: disabled ? 0.6 : 1 }}>
     <Text style={[styles.bold, { color: secondary ? c.brand : '#fff', textAlign: 'center' }]}>{label}</Text>
   </Pressable>;
@@ -58,9 +66,9 @@ export function Action({ label, onPress, secondary = false, disabled = false }: 
 /** One segment of the status pill: icon + value, centred in an equal share of the width. */
 function PillItem({ icon, color, value, label }: { icon: string; color: string; value: string; label: string }) {
   return <View accessible accessibilityLabel={label}
-    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+    style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
     <Ionicons name={icon} size={18} color={color} />
-    <Text numberOfLines={1} style={{ ...styles.bold, fontSize: 14 }}>{value}</Text>
+    <Text style={{ ...styles.bold, fontSize: 14, flexShrink: 1, textAlign: 'center' }}>{value}</Text>
   </View>;
 }
 export const StatusPill = memo(function StatusPill() {
@@ -69,7 +77,7 @@ export const StatusPill = memo(function StatusPill() {
   const p = useMemo(() => data && calculateProgress(data), [data]);
   if (!p) return null;
   const streak = formatDays(language, p.streak);
-  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 6,
+  return <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 6, paddingVertical: 5,
     backgroundColor: c.cream, borderWidth: 1, borderColor: c.border, borderRadius: 22 }}>
     <PillItem icon="flame" color="#b84e00" value={streak} label={streak} />
     <PillItem icon="flash" color={c.goldInk} value={`${p.xp} XP`} label={`${p.xp} XP`} />

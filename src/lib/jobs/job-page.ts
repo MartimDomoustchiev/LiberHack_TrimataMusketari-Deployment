@@ -2,6 +2,7 @@ import { compatibility, hasRequirements } from "@/lib/compat/engine";
 import type { Compat, JobLevel, JobProfile, Requirement } from "@/lib/contracts";
 import type { ExternalSourceId } from "@/lib/jobs/types";
 import { requirementsFromTechStack, sanitizeRequirements } from "@/lib/compat/requirements-core";
+import { isActiveJob } from "@/lib/jobs/activity";
 import { inferLevel } from "@/lib/jobs/level";
 import { MAX_AI_TEXT } from "@/lib/jobs/pasted";
 import { errorKind } from "@/lib/jobs/runs";
@@ -111,7 +112,7 @@ export async function loadExternalJobPage(deps: PageDeps, input: { userId: strin
   try {
     if (!(await deps.store.userCanSeeJob(input.userId, input.jobId))) return { ok: false, reason: "not-found" };
     const [job] = await deps.store.getJobsByIds([input.jobId]);
-    if (!job) return { ok: false, reason: "not-found" };
+    if (!job || !isActiveJob(job, deps.now())) return { ok: false, reason: "not-found" };
 
     const [{ requirements, profileId }, levels] = await Promise.all([requirementsFor(deps, job), deps.loadLevels().catch(() => new Map())]);
     return {

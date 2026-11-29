@@ -1,12 +1,14 @@
-import { Redirect } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
-import { MapBackdrop, Mascot, styles } from '@/components';
+import { Redirect, router } from 'expo-router';
+import { Text, View } from 'react-native';
+import { Action, MapBackdrop, Mascot, Screen, styles } from '@/components';
+import { useApp } from '@/lib/app-context';
 import { careerThemes, Theme } from '@/lib/career';
-import { theme as colors } from '@/theme';
 
 export default function Gallery() {
+  const { t } = useApp();
   if (process.env.EXPO_PUBLIC_GALLERY !== '1') return <Redirect href="/" />;
-  return <ScrollView contentContainerStyle={{ padding: 20, gap: 24, backgroundColor: colors.background }}>
+  return <Screen standalone>
+    <Action secondary label={t('back')} onPress={() => router.canGoBack() ? router.back() : router.replace('/')} />
     {(Object.keys(careerThemes) as Theme[]).map(theme => <View key={theme} style={{ gap: 12 }}>
       <Text style={styles.heading}>{theme} · {careerThemes[theme].en}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 20, flexWrap: 'wrap' }}>
@@ -18,5 +20,5 @@ export default function Gallery() {
         </View>
       </View>
     </View>)}
-  </ScrollView>;
+  </Screen>;
 }

@@ -1,3 +1,4 @@
+import { saysRemote } from "@/lib/jobs/activity";
 import { compatibility, hasRequirements } from "@/lib/compat/engine";
 import type { ExternalSourceId } from "@/lib/jobs/types";
 import type { SkillKey } from "@/lib/contracts";
@@ -24,6 +25,7 @@ export type JobCardData = {
   city: string | null;
   salaryText: string | null;
   postedAt: string | null;
+  remote?: boolean;
   /** Our own page for it: /jobs/<id> for an ad from another site, /internships/<id> for our own listing. */
   href: string;
   /** The original post on the other site: https only; null for our own listings. */
@@ -63,6 +65,7 @@ export function toExternalCard(job: ExternalJobRow, levels: Map<SkillKey, number
     city: clip(job.city, SHOW.city),
     salaryText: clip(job.salaryText, SHOW.salary),
     postedAt: job.postedAt,
+    ...(job.remote || saysRemote(job.city, job.description) || saysRemote(job.title) ? { remote: true } : {}),
     href: `/jobs/${job.id}`,
     originalUrl: safeHttpsUrl(job.url),
     percent: hasRequirements({ requirements }) ? compatibility(levels, { requirements }).percent : null,

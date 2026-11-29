@@ -10,7 +10,7 @@ import { fill } from "@/lib/jobs/format";
 
 /**
  * Работа is one page: our own listings and, in this section, posts from other job sites (LinkedIn, dev.bg, jobtiger.bg,
- * zaplata.bg, found through the Apify actors or Claude Haiku web search). The posts already stored for the learner's
+ * zaplata.bg, found through the site scrapers or web research). The posts already stored for the learner's
  * dream job come first; with nothing stored, the search for the dream runs by itself once a day (src/components/career/
  * job-search.tsx). Any other word can be searched here too. Signed-in learners only (never visitors or search engines);
  * posts open on the original site. Pasting a link to one post stays on /jobs (also the phone's share target).

@@ -40,5 +40,8 @@ export type ExternalJob = {
   salaryText: string | null;
   postedAt: string | null;
   description: string | null;
+  closed?: boolean;
+  validThrough?: string;
+  remote?: boolean;
   techStack: string[];
 };

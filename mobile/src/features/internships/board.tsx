@@ -72,9 +72,9 @@ export default function Board() {
         onPress={() => router.push('/messages')} style={pill}>
         <Glyph name="chat" size={18} color={theme.brand} />
         <Text style={[ui.small, { color: theme.brand }]}>{s.messages}</Text>
-        {unread > 0 && <View style={{ minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 6,
+        {unread > 0 && <View style={{ minWidth: 20, minHeight: 20, borderRadius: 10, paddingHorizontal: 6,
           alignItems: 'center', justifyContent: 'center', backgroundColor: theme.brand }}>
-          <Text style={[ui.small, { color: '#fff', fontSize: 12, lineHeight: 15 }]}>{unread}</Text>
+          <Text style={[ui.small, { color: '#fff', fontSize: 12 }]}>{unread}</Text>
         </View>}
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={s.myApplications}
@@ -134,11 +134,11 @@ export default function Board() {
     footer = <Text style={[styles.muted, { textAlign: 'center', paddingVertical: 12 }]}>{s.endOfList}</Text>;
   }
 
-  return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.background }}>
+  return <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: theme.background }}>
     <FlatList
       data={loading ? [] : board.rows}
       keyExtractor={row => row.id}
-      contentContainerStyle={[styles.screen, { gap: 12 }]}
+      contentContainerStyle={[styles.screen, { gap: 12, paddingBottom: 24 }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       refreshControl={<RefreshControl refreshing={board.phase === 'refreshing'} onRefresh={board.refresh}

@@ -1,6 +1,7 @@
 import { router, Stack, useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { Notice, QuitDialog } from '@/features/learn/parts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from '@/components';
 import { Ionicons } from '@/components/icons';
@@ -16,52 +17,12 @@ import {
 } from './parts';
 import { OutOfHearts, Results } from './Results';
 import { LESSONS_PER_STEP } from './rules';
-import { type QuizStrings, strings } from './strings';
+import { strings } from './strings';
 import { useLesson } from './useLesson';
 
 function leave() {
   if (router.canGoBack()) router.back();
   else router.replace('/');
-}
-
-function QuitDialog({ visible, s, onKeep, onQuit }: {
-  visible: boolean; s: QuizStrings; onKeep: () => void; onQuit: () => void;
-}) {
-  return <Modal visible={visible} transparent animationType="fade" onRequestClose={onKeep}>
-    <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#2e2a4066' }}>
-      {/* tapping outside keeps the lesson going; the buttons below are the accessible way */}
-      <Pressable accessible={false} focusable={false} onPress={onKeep}
-        style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
-      <View accessibilityViewIsModal
-        style={{ backgroundColor: theme.card, borderRadius: 22, padding: 22, gap: 12 }}>
-        <Text accessibilityRole="header" style={styles.title}>{s.quitTitle}</Text>
-        <Text style={styles.text}>{s.quitBody}</Text>
-        <View style={{ gap: 8, marginTop: 6 }}>
-          <BigButton label={s.quitKeep} onPress={onKeep} />
-          <Pressable accessibilityRole="button" accessibilityLabel={s.quitConfirm} onPress={onQuit}
-            style={({ pressed }) => ({
-              minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
-              backgroundColor: pressed ? theme.dangerBg : 'transparent',
-            })}>
-            <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 16, color: theme.danger }}>{s.quitConfirm}</Text>
-          </Pressable>
-        </View>
-      </View>
-    </View>
-  </Modal>;
-}
-
-/** Calm full-screen states: preparing the lesson, or why it can't be opened. */
-function Notice({ icon, title, body, children }: {
-  icon: React.ReactNode; title: string; body?: string; children?: React.ReactNode;
-}) {
-  return <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', alignItems: 'center',
-    padding: 28, gap: 14 }}>
-    {icon}
-    <Text accessibilityRole="header" style={{ ...styles.title, fontSize: 21, textAlign: 'center' }}>{title}</Text>
-    {!!body && <Text style={{ ...styles.text, textAlign: 'center', lineHeight: 21 }}>{body}</Text>}
-    {children}
-  </ScrollView>;
 }
 
 /** While the AI writes the first lesson (3-15 s): a short line that changes, so the wait feels deliberate. */
@@ -198,7 +159,8 @@ function Lesson({ stepId, lessonNo }: { stepId: string; lessonNo: number }) {
   }
 
   const showBar = phase.name === 'playing';
-  return <View style={{ flex: 1, backgroundColor: theme.background, overflow: 'hidden' }}>
+  return <View style={{ flex: 1, backgroundColor: theme.background, overflow: 'hidden',
+    paddingLeft: insets.left, paddingRight: insets.right }}>
     <Stack.Screen options={{ headerShown: false, gestureEnabled: false, title: s.lesson(lessonNo) }} />
     <View style={{ ...styles.row, gap: 12, paddingHorizontal: 12, paddingTop: insets.top + 8, paddingBottom: 6,
       minHeight: 56 }}>

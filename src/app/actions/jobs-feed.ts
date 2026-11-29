@@ -10,7 +10,7 @@ import { requireUser } from "@/lib/session";
 
 /**
  * Posts from other job sites for the phone app (through /api/mobile): the same code as the website's Работа page and
- * /api/jobs/search, with the same caps (the shared Apify / Claude Haiku limits and the 6-hour cache) and the same rule that a
+ * /api/jobs/search, with the same caps (the shared search limits and the 6-hour cache) and the same rule that a
  * person only sees posts from searches they ran. The website keeps using the API routes.
  */
 

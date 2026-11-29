@@ -186,7 +186,7 @@ export function FeedbackPanel({ right, answer, explain, bottomInset, s, onContin
     backgroundColor: right ? theme.successBg : theme.dangerBg, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     maxHeight: '60%', paddingHorizontal: 20, paddingTop: 16, paddingBottom: Math.max(bottomInset, 16) + 4, gap: 12,
   }}>
-    <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
+    <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10 }}>
       <View style={{ ...styles.row, gap: 12 }}>
         <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center',
           backgroundColor: ink }}>

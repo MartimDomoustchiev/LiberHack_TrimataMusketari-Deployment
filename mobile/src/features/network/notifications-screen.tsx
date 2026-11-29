@@ -60,9 +60,8 @@ export default function NotificationsScreen() {
   }
 
   const textLabels = { ...N, anonymous: labels.anonymous, someone: labels.someone };
-  return <Screen refreshControl={<RefreshControl refreshing={resource.refreshing}
+  return <>{title}<Screen refreshControl={<RefreshControl refreshing={resource.refreshing}
     onRefresh={() => void resource.refresh()} tintColor={theme.brand} />}>
-    {title}
     {resource.error ? <Notice tone="error" text={labels.staleError} /> : null}
     {openError ? <Notice tone="error" text={labels.linkError} /> : null}
     {data.items.length === 0
@@ -103,5 +102,5 @@ export default function NotificationsScreen() {
           </Pressable>;
         })}
       </Card>}
-  </Screen>;
+  </Screen></>;
 }

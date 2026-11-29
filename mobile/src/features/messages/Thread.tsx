@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,
 } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Action, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { callAction } from '@/lib/bridge';
@@ -41,9 +41,8 @@ function Composer({ value, onChange, onSend, sending, error, s }: {
   value: string; onChange: (text: string) => void; onSend: () => void; sending: boolean;
   error: string | null; s: MessageStrings;
 }) {
-  const insets = useSafeAreaInsets();
   const ready = canSend(value) && !sending;
-  return <View style={[local.composer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+  return <View style={local.composer}>
     {error && <Text accessibilityRole="alert" style={[fieldStyle.error, local.composerError]}>{error}</Text>}
     <View style={local.composerRow}>
       <TextInput value={value} onChangeText={onChange} multiline maxLength={bodyLimit}
@@ -202,10 +201,10 @@ export default function ThreadScreen() {
   const partnerId = typeof id === 'string' ? id : '';
   // opened from a listing ("Write to the employer"): the message says which listing it is about
   const listingId = typeof listing === 'string' ? listing : undefined;
-  return <View style={local.screen}>
+  return <SafeAreaView edges={['left', 'right', 'bottom']} style={local.screen}>
     {session && <Conversation key={`${session.user.id}:${partnerId}`} userId={session.user.id}
       partnerId={partnerId} listingId={listingId} />}
-  </View>;
+  </SafeAreaView>;
 }
 
 const local = StyleSheet.create({
@@ -228,7 +227,7 @@ const local = StyleSheet.create({
     backgroundColor: theme.cream, overflow: 'hidden',
   },
   composer: {
-    paddingHorizontal: 12, paddingTop: 10, gap: 8, backgroundColor: theme.card,
+    paddingHorizontal: 12, paddingVertical: 10, gap: 8, backgroundColor: theme.card,
     borderTopWidth: 1, borderColor: theme.border,
   },
   composerError: { paddingHorizontal: 4 },

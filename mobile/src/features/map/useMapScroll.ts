@@ -19,6 +19,7 @@ export function useMapScroll(current: Stop | null, row: number, viewport: number
   const inspecting = useRef(false);
   const frame = useRef<number | undefined>(undefined);
   const landingFrame = useRef<number | undefined>(undefined);
+  const chapterRows = useRef(new Set<string>());
   const hasChapterRows = chapterLayout !== undefined;
   const stepId = current?.stepId;
   const index = current?.index ?? 0;
@@ -35,7 +36,16 @@ export function useMapScroll(current: Stop | null, row: number, viewport: number
     if (inspecting.current) return;
     const node = chapter ? (origin.y + origin.bottom) / 2 : origin.y + TRAIL_LEAD + index * row + stopCenter(row);
     const y = landingOffset(node, viewport, content.current, banner);
-    scroll.current?.scrollTo({ y, animated: false });
+    // If the target is near the beginning of a chapter, keep the whole chapter card above its stage.
+    let visibleY = y;
+    for (const id of chapterRows.current) {
+      const row = offsets.current.get(id);
+      if (row && row.y < y && y < row.bottom) {
+        visibleY = row.y;
+        break;
+      }
+    }
+    scroll.current?.scrollTo({ y: visibleY, animated: false });
   }, [stepId, index, key, row, viewport]);
 
   const scheduleLanding = useCallback(() => {
@@ -48,10 +58,10 @@ export function useMapScroll(current: Stop | null, row: number, viewport: number
   useLayoutEffect(() => {
     // Keep the same landing key through a manual fold. On the next focus, the row stands in for its stop.
     folded.current = chapterLayout?.foldedTarget;
+    chapterRows.current = new Set(chapterLayout?.chapters.map(chapter => chapterAnchor(chapter.id)));
     if (!chapterLayout) return;
     const worldIds = new Set(chapterLayout.worlds.map(world => world.step.id));
-    const rowIds = new Set(chapterLayout.chapters.map(chapter => chapterAnchor(chapter.id)));
-    for (const id of offsets.current.keys()) if (!worldIds.has(id) && !rowIds.has(id)) offsets.current.delete(id);
+    for (const id of offsets.current.keys()) if (!worldIds.has(id) && !chapterRows.current.has(id)) offsets.current.delete(id);
     for (const id of banners.current.keys()) if (!worldIds.has(id)) banners.current.delete(id);
     scheduleLanding();
   }, [chapterLayout, scheduleLanding]);

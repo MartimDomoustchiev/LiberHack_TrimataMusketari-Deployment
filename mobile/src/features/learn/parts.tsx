@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { styles } from '@/components';
 import { theme } from '@/theme';
 import { BigButton } from '../quiz/parts';
@@ -35,13 +36,15 @@ export function PreparingLine({ lines }: { lines: readonly string[] }) {
 export function QuitDialog({ visible, s, onKeep, onQuit }: {
   visible: boolean; s: QuizStrings; onKeep: () => void; onQuit: () => void;
 }) {
+  const insets = useSafeAreaInsets();
   return <Modal visible={visible} transparent animationType="fade" onRequestClose={onKeep}>
-    <View style={{ flex: 1, justifyContent: 'center', padding: 24, backgroundColor: '#2e2a4066' }}>
+    <View style={{ flex: 1, justifyContent: 'center', paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24,
+      paddingLeft: insets.left + 24, paddingRight: insets.right + 24, backgroundColor: '#2e2a4066' }}>
       {/* tapping outside keeps the lesson going; the buttons below are the accessible way */}
       <Pressable accessible={false} focusable={false} onPress={onKeep}
         style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }} />
-      <View accessibilityViewIsModal
-        style={{ backgroundColor: theme.card, borderRadius: 22, padding: 22, gap: 12 }}>
+      <ScrollView accessibilityViewIsModal style={{ flexGrow: 0, flexShrink: 1, backgroundColor: theme.card, borderRadius: 22 }}
+        contentContainerStyle={{ padding: 22, gap: 12 }}>
         <Text accessibilityRole="header" style={styles.title}>{s.quitTitle}</Text>
         <Text style={styles.text}>{s.quitBody}</Text>
         <View style={{ gap: 8, marginTop: 6 }}>
@@ -51,10 +54,10 @@ export function QuitDialog({ visible, s, onKeep, onQuit }: {
               minHeight: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
               backgroundColor: pressed ? theme.dangerBg : 'transparent',
             })}>
-            <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 16, color: theme.danger }}>{s.quitConfirm}</Text>
+            <Text style={{ fontFamily: 'Onest_700Bold', fontSize: 16, color: theme.danger, textAlign: 'center' }}>{s.quitConfirm}</Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </View>
   </Modal>;
 }

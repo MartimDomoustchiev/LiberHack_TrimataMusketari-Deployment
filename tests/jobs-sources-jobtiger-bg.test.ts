@@ -26,6 +26,7 @@ describe("jobtiger.bg source", () => {
         city: "София", // `city`, not the region-like `location`
         salaryText: "1000 - 1500 BGN", // monthly is the usual pay: no period symbol
         postedAt: "2026-11-04T00:00:00.000Z",
+        validThrough: "2026-12-04",
         description: "Подпомагаш екипа с документи.\n\nИзисквания: Word, Excel.",
       }),
       job({
