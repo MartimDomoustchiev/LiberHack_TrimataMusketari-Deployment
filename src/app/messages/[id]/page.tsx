@@ -74,11 +74,6 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/m
         <span className="jb-logo inline-flex"><Avatar name={title} size={56} src={shownAvatar(partner, user.id)} /></span>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
-          <div className="flex flex-wrap items-center gap-x-4">
-            <Link href={`/profile/${id}`} className={`${textLink} text-sm font-bold text-brand hover:underline`}>
-              {M.viewProfile}
-            </Link>
-          </div>
         </div>
       </div>
       {about && (

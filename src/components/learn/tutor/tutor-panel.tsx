@@ -1,9 +1,10 @@
 "use client";
 
-import { Lightbulb, MessageCircle, Send, Square, X } from "lucide-react";
+import { ArrowUp, Lightbulb, MessageCircle, Mic, Square, X } from "lucide-react";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { TypingDots } from "@/components/learn/game/typing-dots";
-import { btn, btnGhost, btnSoft, input, label, roundIcon } from "@/components/ui";
+import { useDictation } from "@/components/learn/tutor/use-dictation";
+import { btnGhost, btnSoft, label, roundIcon } from "@/components/ui";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import type { TutorContext, TutorRequest } from "@/lib/learn/api";
 import { MAX_TUTOR_MESSAGE_LENGTH } from "@/lib/learn/tutor";
@@ -29,6 +30,8 @@ function LessonTutorPanel({ lang, panelRef, ...context }: TutorPanelProps) {
   const followReply = useRef(true);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
+  // dictated words are added to the message, never sent by themselves
+  const dictation = useDictation(lang, (text) => setDraft((prev) => (prev ? `${prev} ${text}` : text).slice(0, MAX_TUTOR_MESSAGE_LENGTH)));
   const [turns, setTurns] = useState<Turn[]>([]);
   const [streaming, setStreaming] = useState(false);
   const [stopped, setStopped] = useState(false);
@@ -205,35 +208,58 @@ function LessonTutorPanel({ lang, panelRef, ...context }: TutorPanelProps) {
             {stopped && <p role="status" className="text-sm text-muted">{copy.stopped}</p>}
             <div>
               <label htmlFor={`${id}-message`} className={label}>{copy.message}</label>
-              <textarea
-                id={`${id}-message`}
-                rows={2}
-                maxLength={MAX_TUTOR_MESSAGE_LENGTH}
-                aria-describedby={`${id}-count`}
-                className={`${input} max-h-32 resize-y motion-reduce:transition-none`}
-                value={draft}
-                readOnly={streaming}
-                onChange={(event) => setDraft(event.currentTarget.value)}
-              />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p id={`${id}-count`} className="text-xs tabular-nums text-muted">{copy.count(draft.length, MAX_TUTOR_MESSAGE_LENGTH)}</p>
-              <div className="flex gap-2">
-                {streaming && (
-                  <button type="button" className={`${btnGhost} min-h-11 motion-reduce:transition-none`} onClick={stop}>
-                    <Square size={14} aria-hidden="true" /> {copy.stop}
+              {/* one chat-style field: the question, the microphone and the send arrow share one rounded box */}
+              <div className="flex items-end gap-2 rounded-3xl border border-border bg-surface-2 py-1.5 pr-1.5 pl-4 shadow-card transition focus-within:border-brand focus-within:bg-surface focus-within:ring-4 focus-within:ring-brand/15 motion-reduce:transition-none">
+                <textarea
+                  id={`${id}-message`}
+                  rows={1}
+                  maxLength={MAX_TUTOR_MESSAGE_LENGTH}
+                  aria-describedby={`${id}-count`}
+                  placeholder={copy.placeholder}
+                  className="max-h-40 min-h-11 flex-1 resize-none bg-transparent py-2.5 text-base text-foreground outline-none placeholder:text-muted/70 [field-sizing:content] lg:text-[0.95rem]"
+                  value={draft}
+                  readOnly={streaming}
+                  onChange={(event) => setDraft(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    // Enter sends, Shift+Enter starts a new line; while an IME composes text, Enter belongs to the IME
+                    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                      event.preventDefault();
+                      if (canSend) void send();
+                    }
+                  }}
+                />
+                {dictation.supported && (
+                  <button
+                    type="button"
+                    onClick={dictation.toggle}
+                    disabled={streaming}
+                    aria-pressed={dictation.listening}
+                    aria-label={dictation.listening ? copy.dictating : copy.dictate}
+                    className={`inline-flex size-11 shrink-0 items-center justify-center rounded-full transition disabled:opacity-40 ${dictation.listening ? "bg-brand-soft text-brand" : "text-muted hover:bg-surface hover:text-heading"}`}
+                  >
+                    <Mic size={18} aria-hidden="true" className={dictation.listening ? "animate-pulse" : ""} />
                   </button>
                 )}
                 <button
                   ref={sendButton}
                   type="button"
-                  className={`${btn} min-h-11 motion-reduce:transition-none aria-disabled:cursor-not-allowed aria-disabled:opacity-50`}
-                  aria-disabled={!canSend}
                   onClick={send}
+                  aria-disabled={!canSend}
+                  aria-label={copy.send}
+                  className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-brand text-brand-fg transition hover:brightness-110 aria-disabled:cursor-not-allowed aria-disabled:opacity-40 motion-reduce:transition-none"
                 >
-                  <Send size={15} aria-hidden="true" /> {copy.send}
+                  <ArrowUp size={18} aria-hidden="true" />
                 </button>
               </div>
+            </div>
+            {dictation.failed && <p role="alert" className="text-sm text-danger">{copy.dictateError}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p id={`${id}-count`} className="text-xs tabular-nums text-muted">{copy.count(draft.length, MAX_TUTOR_MESSAGE_LENGTH)}</p>
+              {streaming && (
+                <button type="button" className={`${btnGhost} min-h-11 motion-reduce:transition-none`} onClick={stop}>
+                  <Square size={14} aria-hidden="true" /> {copy.stop}
+                </button>
+              )}
             </div>
           </div>
         </div>

@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import type { Lang } from "@/lib/i18n/dictionaries";
 import type { VoiceCommand, VoiceItem, VoicePosition } from "@/lib/learn/api";
 import { pickVoice, sentenceStart } from "@/lib/learn/voice";
+import { wavFromPcm } from "@/lib/learn/speech";
 import { useVoicePosition } from "./use-voice-position";
 
 function synthesis() {
@@ -29,6 +30,20 @@ function voiceAvailability(lang: Lang) {
  */
 const serverAudio = new Map<string, Promise<string>>();
 const SERVER_AUDIO_KEPT = 20;
+
+/** One audio element for the read-aloud. Safari plays media only when its first play() comes from a tap, so it is unlocked there. */
+let player: HTMLAudioElement | null = null;
+let silence: string | null = null;
+function unlockPlayer(): HTMLAudioElement {
+  if (!player) player = new Audio();
+  if (!player.src) {
+    // a tenth of a second of silence: started inside the tap, so later plays of the real audio are allowed
+    silence ??= `data:audio/wav;base64,${btoa(String.fromCharCode(...wavFromPcm(new Uint8Array(4800))))}`;
+    player.src = silence;
+    void player.play().catch(() => undefined);
+  }
+  return player;
+}
 
 function readAloud(text: string): Promise<string> {
   const known = serverAudio.get(text);
@@ -90,7 +105,7 @@ export function useVoice({ lessonId, lang, item, onCommand, onResume }: {
   function stopRemote() {
     remoteTurn.current += 1;
     setLoading(false);
-    remote.current?.pause();
+    player?.pause();
     remote.current = null;
   }
 
@@ -111,6 +126,8 @@ export function useVoice({ lessonId, lang, item, onCommand, onResume }: {
     }
     cursor.current = positionFor(item, offset);
     const turn = remoteTurn.current;
+    // unlocked here, inside the tap; the real audio is put into the same element once the server answers
+    const audio = unlockPlayer();
     setRemoteError(false);
     setLoading(true);
     setPlaying(true);
@@ -118,7 +135,7 @@ export function useVoice({ lessonId, lang, item, onCommand, onResume }: {
       .then((url) => {
         if (turn !== remoteTurn.current) return undefined;
         setLoading(false);
-        const audio = new Audio(url);
+        audio.src = url;
         remote.current = audio;
         audio.ontimeupdate = () => {
           if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;

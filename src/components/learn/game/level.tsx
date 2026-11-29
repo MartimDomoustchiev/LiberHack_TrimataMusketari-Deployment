@@ -1,8 +1,8 @@
 "use client";
 
-import { BookOpen, Check, CircleHelp, Flame, Lightbulb, Map as MapIcon, Star, Volume2, VolumeX, X } from "lucide-react";
+import { BookOpen, Check, CircleHelp, Flame, Lightbulb, Map as MapIcon, Star, X } from "lucide-react";
 import Link from "next/link";
-import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type MouseEventHandler, type ReactNode, type Ref } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, useTransition, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { reviewAttempt } from "@/app/actions/coach";
 import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
 import { gradeTask } from "@/app/actions/learn-task";
@@ -29,7 +29,7 @@ import { Fox } from "./fox";
 import { QuestionActions } from "./question-actions";
 import { Later, useAfter } from "./later";
 import { QuestionView } from "./question-view";
-import { buzz, play, setSoundEnabled, soundEnabled, subscribeSound } from "./sound";
+import { buzz, play } from "./sound";
 import { TypingDots } from "./typing-dots";
 
 /**
@@ -86,7 +86,6 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const [review, setReview] = useState<MentorReviewResult>();
   const [leaving, setLeaving] = useState(false);
   const [help, setHelp] = useState(false);
-  const sound = useSyncExternalStore(subscribeSound, soundEnabled, () => true);
   const [readingError, setReadingError] = useState<string>();
   const [elapsed, setElapsed] = useState(0);
 
@@ -378,12 +377,6 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     return { mode: "lesson", id: s.id, text: s.speakable };
   }, [question, section, sections, spoken]);
 
-  const toggleSound = () => {
-    const next = !sound;
-    setSoundEnabled(next);
-    if (next) play("tap");
-  };
-
   // ------------------------------------------------------------------ screens
 
   const score = saved?.state === "done" ? { correct: saved.result.correct, total: saved.result.total } : saved?.state === "practice" ? saved : null;
@@ -443,10 +436,6 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
             </span>
           )}
         </div>
-        <button type="button" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? copy.soundOn : copy.soundOff}
-          className="press flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading">
-          {sound ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
-        </button>
         {(phase === "play" || phase === "mistakes") && (
           <button type="button" onClick={() => setHelp((v) => !v)} aria-expanded={help} aria-controls="game-help"
             className={`press flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2 ${help ? "bg-lagoon-soft text-lagoon-ink" : "text-muted hover:text-heading"}`}>

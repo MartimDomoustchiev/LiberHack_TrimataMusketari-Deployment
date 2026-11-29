@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, Check, UserRound } from "lucide-react";
+import { ArrowLeft, Check } from "lucide-react";
 import { ApplyForm } from "@/components/apply-form";
 import { CompanyLogo, listingMeta } from "@/components/listing-ui";
 import { Card, textLink } from "@/components/ui";
@@ -52,7 +52,6 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
               <span className="block font-semibold text-heading">{J.yourProfile}</span>
               <span className="block text-sm wrap-anywhere text-muted">{profile.full_name}{profile.headline ? ` · ${profile.headline}` : ""}</span>
             </span>
-            <Link href={`/profile/${user.id}`} className={`${textLink} gap-1.5 text-sm font-bold text-brand hover:underline`}><UserRound size={16} className="shrink-0" aria-hidden="true" /> {t.common.viewProfile}</Link>
           </li>
         </ul>
       </Card>
