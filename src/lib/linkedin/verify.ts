@@ -11,7 +11,7 @@ export const EMAIL_ACTOR = "oday/mawsool-email-linkedin-lookup";
 /** The actor may take up to two minutes. */
 export const CHECK_TIMEOUT_MS = 120_000;
 /** Paid checks per person in a rolling 24 hours: every call counts, also one that fails or finds nothing. */
-export const CHECKS_PER_DAY = 3;
+export const CHECKS_PER_DAY = 100;
 /** The confirmation link works for an hour and only once. */
 export const CONFIRM_TTL_MS = 60 * 60 * 1000;
 

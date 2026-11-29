@@ -17,7 +17,6 @@ import {
   type PendingMessage, type ThreadRow,
 } from './model';
 import { Avatar, fieldStyle, Icon, ReadStatus, Sheet, SheetRow } from './parts';
-import { ReportSheet } from './Report';
 import { type MessageStrings, strings } from './strings';
 import { useFocusedRead } from './useFocusedRead';
 
@@ -87,7 +86,7 @@ function Conversation({ userId, partnerId, listingId }: { userId: string; partne
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'menu' | 'report'>('none');
+  const [sheet, setSheet] = useState<'none' | 'menu'>('none');
 
   const rows = useMemo(
     () => (data ? threadRows(withPending(data.messages, pending), language) : []),
@@ -188,10 +187,8 @@ function Conversation({ userId, partnerId, listingId }: { userId: string; partne
         setSheet('none');
         void openWeb(`/profile/${partnerId}`);
       }} /> : null}
-      <SheetRow icon="flag" label={s.report} color={theme.danger} onPress={() => setSheet('report')} />
       <Action label={s.cancel} secondary onPress={() => setSheet('none')} />
     </Sheet>
-    <ReportSheet visible={sheet === 'report'} reportedId={partnerId} onClose={() => setSheet('none')} />
   </KeyboardAvoidingView>;
 }
 

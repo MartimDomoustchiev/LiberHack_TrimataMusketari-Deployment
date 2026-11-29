@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { Award, BadgeCheck, BriefcaseBusiness, Clock, ExternalLink, Lock, MapPin, Quote, Star, Target } from "lucide-react";
+import { Award, BadgeCheck, BriefcaseBusiness, Clock, ExternalLink, MapPin, Quote, Star } from "lucide-react";
 import { ListingRow } from "@/components/listing-ui";
 import { LISTING_CARD_COLUMNS, type ListingCard } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
@@ -9,13 +9,15 @@ import { isAnonymousTo, shownAvatar, shownName } from "@/lib/anonymous";
 
 import { ActionForm } from "@/components/action-form";
 import { endorse, removeEndorsement } from "@/app/actions/social";
-import { Avatar, Card, IconTile, ProgressBar, Tag, input, type Tone } from "@/components/ui";
-import { isVerified, needsVerification, type Achievement, type Endorsement, type PathStep, type Profile } from "@/lib/types";
-import { ReportButton } from "@/components/report-button";
+import { Avatar, Card, IconTile, Tag, input, type Tone } from "@/components/ui";
+import { isVerified, needsVerification, type Achievement, type Endorsement, type Profile } from "@/lib/types";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
 import { linkedinStrings } from "@/lib/i18n/linkedin";
 import { LinkedinLink } from "@/components/linkedin/linkedin-link";
+import { Tilt } from "@/components/people/tilt";
+import { Odometer } from "@/components/odometer";
+import "@/styles/people.css";
 
 // the LinkedIn check runs an Apify actor for up to two minutes (server actions take the page limit)
 export const maxDuration = 150;
@@ -24,7 +26,6 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 type EndorserInfo = { id: string; role: Profile["role"]; full_name: string; headline: string; avatar_path: string | null; is_anonymous: boolean };
 type AchievementRow = Achievement & { endorsements: (Endorsement & { endorser: EndorserInfo | null })[] };
-type PathRow = { id: string; dream: string; path_steps: Pick<PathStep, "id" | "done">[] };
 
 /** Cached per request: the page and its metadata both need the profile. */
 const loadProfile = cache(async (id: string) => {
@@ -63,8 +64,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   // Everything below depends only on who this profile is, so it all starts at once. The path with its
   // steps, and each achievement with its endorsements and the people who gave them, come back in one
   // query each (PostgREST embedding) instead of one query after another.
-  const [pathRes, achievementsRes, rolesRes] = await Promise.all([
-    supabase.from("paths").select("id, dream, path_steps(id, done)").eq("user_id", p.id).eq("is_active", true).maybeSingle<PathRow>(),
+  const [achievementsRes, rolesRes] = await Promise.all([
     supabase
       .from("achievements")
       .select("*, endorsements(*, endorser:profiles!endorser_id(id, role, full_name, headline, avatar_path, is_anonymous))")
@@ -84,8 +84,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
       : Promise.resolve({ data: [] as ListingCard[] }),
   ]);
 
-  const path = pathRes.data ? { id: pathRes.data.id, dream: pathRes.data.dream } : null;
-  const steps = pathRes.data?.path_steps ?? [];
   const achievements = achievementsRes.data ?? [];
   const endorsements: Endorsement[] = achievements.flatMap((a) => a.endorsements ?? []);
   const endorserById = new Map(
@@ -97,30 +95,23 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
     <div className="space-y-6">
       <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
         <div className="relative h-28 overflow-hidden bg-linear-to-r from-[#5a2c1a] via-[#7a3e26] to-[#a16d54] sm:h-36" aria-hidden="true">
-          <span className="absolute -bottom-16 right-8 h-44 w-44 rounded-full bg-[#dfbfa0]/45 blur-2xl" />
-          <span className="absolute -top-10 left-1/3 h-32 w-32 rounded-full bg-white/25 blur-2xl" />
+          <span className="people-drift-a absolute -bottom-16 right-8 h-44 w-44 rounded-full bg-[#dfbfa0]/45 blur-2xl" />
+          <span className="people-drift-b absolute -top-10 left-1/3 h-32 w-32 rounded-full bg-white/25 blur-2xl" />
         </div>
-        <div className="space-y-4 px-5 pb-6 sm:px-8">
+        <div className="stagger space-y-4 px-5 pb-6 sm:px-8">
           <div className="-mt-12 flex flex-wrap items-end justify-between gap-3">
-            <span className="relative z-10 rounded-full ring-4 ring-surface">
+            <span className="people-elev relative z-10 rounded-full ring-4 ring-surface">
               <Avatar name={title} size={96} src={shownAvatar(p, user.id)} />
             </span>
             <div className="flex flex-wrap gap-2">
               {showVerified && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-lagoon-soft px-2.5 py-0.5 text-xs font-bold text-lagoon-ink">
-                  <BadgeCheck size={13} aria-hidden="true" /> {t.common.verified}
+                <span className="people-shine inline-flex items-center gap-1 rounded-full bg-lagoon-soft px-2.5 py-0.5 text-xs font-bold text-lagoon-ink">
+                  <BadgeCheck size={13} className="tick-pop" style={{ animationDelay: "500ms" }} aria-hidden="true" /> {t.common.verified}
                 </span>
               )}
               <Tag tone={p.role === "youth" ? "flame" : p.role === "experienced" ? "lagoon" : "sun"}>{t.common.roles[p.role]}</Tag>
             </div>
           </div>
-          {!isOwner && (
-            <ReportButton
-              reportedId={p.id}
-              target="profile"
-              labels={{ button: t.report.button, title: t.report.title, reason: t.report.reason, placeholder: t.report.placeholder, submit: t.report.submit, sending: t.report.sending }}
-            />
-          )}
           <div>
             <h1 className="text-3xl font-bold sm:text-4xl">{title}</h1>
             {p.headline && <p className="mt-0.5 text-lg text-muted">{p.headline}</p>}
@@ -132,13 +123,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
           </div>
           {isOwner && <LinkedinLink state={linkedinState} L={linkedinStrings(lang)} />}
           {p.bio && <p className="leading-relaxed">{p.bio}</p>}
-          {p.skills.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {p.skills.map((s) => (
-                <Tag key={s}>{s}</Tag>
-              ))}
-            </div>
-          )}
           {p.open_to.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-sm">
               <span className="font-bold text-heading">{P.openTo}</span>
@@ -149,21 +133,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               ))}
             </div>
           )}
-          {path && (
-            <div className="flex items-center gap-4 rounded-3xl bg-sun-soft p-4">
-              <IconTile icon={Target} tone="flame" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold uppercase tracking-wider text-sun-ink">{P.careerGoal}</p>
-                <p className="mb-2 font-heading text-lg font-bold text-heading">{path.dream}</p>
-                {steps && steps.length > 0 && <ProgressBar done={steps.filter((s) => s.done).length} total={steps.length} t={t} />}
-              </div>
-            </div>
-          )}
-          {isOwner && !p.is_discoverable && p.role !== "employer" && (
-            <p className="inline-flex items-center gap-2 rounded-2xl bg-surface-2 px-3 py-2 text-sm text-muted">
-              <Lock size={14} aria-hidden="true" /> {P.hiddenOwner}
-            </p>
-          )}
         </div>
       </div>
 
@@ -173,7 +142,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
             <BriefcaseBusiness size={22} className="text-accent" aria-hidden="true" /> {t.jobs.companyRoles}
           </h2>
           {roles.length > 0 ? (
-            <ul className="space-y-3">
+            <ul className="stagger space-y-3">
               {roles.map((l) => <ListingRow key={l.id} l={l} t={t} />)}
             </ul>
           ) : (
@@ -193,23 +162,35 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
             </p>
           )}
           {achievements && achievements.length > 0 ? (
-            <ul className="space-y-3">
+            <ul className="stagger space-y-3">
               {achievements.map((a, i) => {
                 const mine = (endorsements ?? []).filter((e) => e.achievement_id === a.id);
                 const alreadyEndorsed = mine.some((e) => e.endorser_id === user.id);
                 return (
                   <li key={a.id}>
+                    <Tilt>
                     <Card className="space-y-3">
                       <div className="flex items-start gap-3">
-                        <IconTile icon={Award} tone={(["lagoon", "flame", "sun", "peach"] as Tone[])[i % 4]} />
-                        <div>
+                        <span className="people-tile">
+                          <IconTile icon={Award} tone={(["lagoon", "flame", "sun", "peach"] as Tone[])[i % 4]} />
+                        </span>
+                        <div className="min-w-0 flex-1">
                           <p className="font-heading text-lg font-bold text-heading">{a.title}</p>
                           <p className="text-xs font-semibold text-muted">{formatDate(t, a.achieved_on)}</p>
                         </div>
+                        {mine.length > 0 && (
+                          <span className="people-count inline-flex shrink-0 items-center gap-1 rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun-ink" title={t.discover.endorsements(mine.length)}>
+                            <span className="sr-only">{t.discover.endorsements(mine.length)}</span>
+                            <span aria-hidden="true" className="inline-flex items-center gap-1">
+                              <Star size={12} />
+                              <Odometer value={mine.length} />
+                            </span>
+                          </span>
+                        )}
                       </div>
                       {a.description && <p className="text-sm">{a.description}</p>}
                       {a.skills.length > 0 && (
-                        <div className="flex flex-wrap gap-1">
+                        <div className="stagger flex flex-wrap gap-1">
                           {a.skills.map((s) => (
                             <Tag key={s}>{s}</Tag>
                           ))}
@@ -246,7 +227,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                         );
                       })}
                       {canEndorse && !alreadyEndorsed && (
-                        <details>
+                        <details className="people-endorse">
                           <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full bg-lagoon-soft px-3.5 py-1.5 text-xs font-bold text-lagoon-ink">
                             <Star size={13} aria-hidden="true" /> {P.endorse}
                           </summary>
@@ -257,6 +238,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
                         </details>
                       )}
                     </Card>
+                    </Tilt>
                   </li>
                 );
               })}

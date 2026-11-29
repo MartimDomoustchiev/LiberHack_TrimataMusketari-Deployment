@@ -1,30 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseResponse } from '../src/lib/bridge';
-import { isSentRedirect } from '../src/features/internships/listings';
 
 // the bridge reads the session from Supabase; parsing needs no session, so no React Native is loaded
 vi.mock('../src/lib/supabase', () => ({ supabase: { auth: {} } }));
 
 /** What the website's listing actions answer through the bridge, and how the app reads each answer. */
 describe('internship actions through the bridge', () => {
-  it('toggleSaved returns nothing: ok', async () => {
-    expect(await parseResponse(Response.json({ ok: true, result: null }), 'bg')).toEqual({ kind: 'ok' });
-  });
-
-  it('applyToListing redirects to the tracker when sent, or returns the form error', async () => {
-    const sent = await parseResponse(Response.json({ ok: true, redirect: '/applications?notice=sent' }), 'bg');
-    expect(sent).toEqual({ kind: 'redirect', path: '/applications?notice=sent' });
-    expect(sent.kind === 'redirect' && isSentRedirect(sent.path)).toBe(true);
-    const message = 'Вече кандидатства за тази позиция.';
-    expect(await parseResponse(Response.json({ ok: true, result: { error: message } }), 'bg'))
-      .toEqual({ kind: 'error', message });
-  });
-
-  it('withdrawApplication redirects to the tracker', async () => {
-    expect(await parseResponse(Response.json({ ok: true, redirect: '/applications?notice=withdrawn' }), 'en'))
-      .toEqual({ kind: 'redirect', path: '/applications?notice=withdrawn' });
-  });
-
   it('draftCoverLetter gives the text, or its error without touching the letter', async () => {
     expect(await parseResponse(Response.json({ ok: true, result: { ok: true, text: 'Здравейте!' } }), 'bg'))
       .toMatchObject({ kind: 'ok', text: 'Здравейте!' });

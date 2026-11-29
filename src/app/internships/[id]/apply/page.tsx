@@ -7,6 +7,7 @@ import { Card, textLink } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { LISTING_COLUMNS, isLive, type Listing } from "@/lib/listings";
+import "@/styles/jobs.css";
 
 /** sendMessage cuts a message at 2000 characters, so the box stops there too. */
 const MAX_MESSAGE = 2000;
@@ -28,7 +29,7 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
   if (l.employer_id === user.id || !isLive(l)) redirect(`/internships/${id}`);
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="stagger mx-auto max-w-3xl">
       <Link href={`/internships/${id}`} className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
         <ArrowLeft size={16} className="shrink-0" aria-hidden="true" /> {l.title}
       </Link>
@@ -46,7 +47,7 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
         <p className="eyebrow text-heading">{J.whatTheySee}</p>
         <ul className="mt-4 space-y-3">
           <li className="flex flex-wrap items-center gap-3">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success"><Check size={18} strokeWidth={3} aria-hidden="true" /></span>
+            <span className="tick-pop flex size-9 shrink-0 items-center justify-center rounded-full bg-success-soft text-success" style={{ animationDelay: "350ms" }}><Check size={18} strokeWidth={3} aria-hidden="true" /></span>
             <span className="min-w-0 flex-[1_1_7rem]">
               <span className="block font-semibold text-heading">{J.yourProfile}</span>
               <span className="block text-sm wrap-anywhere text-muted">{profile.full_name}{profile.headline ? ` · ${profile.headline}` : ""}</span>

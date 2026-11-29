@@ -47,7 +47,6 @@ export const strings = {
     language: 'Език',
     bg: 'Български',
     en: 'English',
-    discover: 'Направи ме видим за работодатели',
     discoverBody: 'Изключено по подразбиране. Когато е включено, проверени работодатели виждат профила, ' +
       'напредъка и постиженията ти и могат да ти пишат. CV-то ти остава лично.',
     // session, danger
@@ -135,7 +134,6 @@ export const strings = {
     language: 'Language',
     bg: 'Български',
     en: 'English',
-    discover: 'Make me discoverable to employers',
     discoverBody: 'Off by default. When on, verified employers can find your profile, path progress and ' +
       'achievements, and message you. Your CV stays private.',
     // session, danger

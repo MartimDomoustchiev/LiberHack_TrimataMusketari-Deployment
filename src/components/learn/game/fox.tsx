@@ -109,8 +109,11 @@ export function Fox({ theme, size = 120, standing = false, cheer = false, label,
           <circle cx="110" cy="58" r="7" fill="#a6572e" />
         </g>
       )}
-      <FoxHead />
-      <Headwear theme={theme} />
+      {/* the head is its own group so it can lag behind the body when the fox bobs (see .fox-head in globals.css) */}
+      <g className="fox-head">
+        <FoxHead />
+        <Headwear theme={theme} />
+      </g>
     </svg>
   );
 }

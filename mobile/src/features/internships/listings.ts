@@ -22,11 +22,6 @@ export const WORKPLACES = ['onsite', 'hybrid', 'remote'] as const;
 export type Workplace = (typeof WORKPLACES)[number];
 export const SCHEDULES = ['full_time', 'part_time'] as const;
 export type Schedule = (typeof SCHEDULES)[number];
-export const APPLICATION_STATUSES = ['applied', 'viewed', 'interview', 'offer', 'rejected', 'withdrawn'] as const;
-export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
-/** The tracker's pipeline; rejected and withdrawn applications have no pipeline. */
-export const PIPELINE: ApplicationStatus[] = ['applied', 'viewed', 'interview', 'offer'];
-
 /** The website's limit for a cover letter (src/lib/ai/cover.ts). */
 export const MAX_LETTER = 3000;
 /** The website cuts a message at 2000 characters (sendMessage), so the box stops there too. */
@@ -64,19 +59,12 @@ export type ListingCard = Pick<Listing,
   | 'is_summer' | 'paid' | 'pay_text' | 'skills' | 'created_at'
 >;
 
-/** The listing fields the tracker embeds (website: src/app/applications/page.tsx). */
-export type TrackerListing = Pick<Listing,
-  'id' | 'title' | 'company' | 'city' | 'workplace' | 'paid' | 'pay_text' | 'status' | 'closes_at'
->;
-
 export const LISTING_COLUMNS =
   'id, employer_id, company_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, '
   + 'term, who_can_apply, description, skills, status, closes_at, created_at';
 export const LISTING_CARD_COLUMNS =
   'id, employer_id, company_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, '
   + 'skills, created_at';
-export const TRACKER_EMBED =
-  'listing:listings(id, title, company, city, workplace, paid, pay_text, status, closes_at)';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isUuid(value: unknown): value is string {
@@ -103,11 +91,6 @@ export function isFresh(iso: string, now = Date.now()): boolean {
 
 export function hoursAgoIso(hours: number, now = Date.now()): string {
   return new Date(now - hours * 3_600_000).toISOString();
-}
-
-/** Applicants can withdraw until there is an offer (website: src/app/applications/page.tsx). */
-export function canWithdraw(status: ApplicationStatus): boolean {
-  return status === 'applied' || status === 'viewed' || status === 'interview';
 }
 
 // ------------------------------------------------------------------ board filters
@@ -273,19 +256,17 @@ export function dreamCategory(dream: string): Category | null {
 
 /**
  * "N new internships for you" on the Map. Same set as the website dashboard's "Internships for you"
- * (the 40 newest live listings, minus the ones already applied to), narrowed to internships that
- * match the person: at least one skill in common, or the field of their dream job.
+ * (the 40 newest live listings), narrowed to internships that match the person: at least one skill in common,
+ * or the field of their dream job.
  */
 export function mapMatchCount(
   roles: Pick<ListingCard, 'id' | 'kind' | 'category' | 'skills'>[],
-  appliedListingIds: string[],
   skills: string[],
   dream: string,
 ): number {
-  const applied = new Set(appliedListingIds);
   const field = dreamCategory(dream);
   return roles.filter(role => {
-    if (role.kind !== 'internship' || applied.has(role.id)) return false;
+    if (role.kind !== 'internship') return false;
     return skillMatch(role.skills, skills).have.length > 0 || role.category === field;
   }).length;
 }
@@ -346,9 +327,4 @@ export function formatPay(
 /** The cover letter as the website counts it: a Windows line break is one character. */
 export function letterLength(letter: string): number {
   return letter.replace(/\r\n/g, '\n').length;
-}
-
-/** The website's applyToListing finishes with a redirect to the tracker when the application is sent. */
-export function isSentRedirect(path: string): boolean {
-  return path.startsWith('/applications') && path.includes('notice=sent');
 }

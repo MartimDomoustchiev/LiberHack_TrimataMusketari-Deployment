@@ -39,7 +39,7 @@ const bgPrivacy: LegalDoc = {
       body: [
         "Акаунт: имейл и парола (паролата се пази само като защитен хеш).",
         "Профил: име, град, заглавие, описание, умения, снимка (по желание) и за работодатели: име на фирмата.",
-        "Какво правиш в сайта: кариерен път, постижения, CV, кандидатури, съобщения, запазени обяви и подадени доклади.",
+        "Какво правиш в сайта: кариерен път, постижения, CV, кандидатури, съобщения, запазени обяви.",
         "Технически данни: бисквитки за вход, език и тема. Не използваме реклами и не следим поведението ти в други сайтове.",
       ],
     },
@@ -48,7 +48,7 @@ const bgPrivacy: LegalDoc = {
       body: [
         "За да ти предоставим услугата (договор): профил, път, CV, кандидатури и съобщения.",
         "Със съгласието ти: показване на профила ти на работодатели и менторите, когато включиш „Видим за работодатели“, и снимката ти.",
-        "За сигурност и безопасност (законен интерес): проверка на текстове за неподходящо съдържание, преглед на подадени доклади, ограничения срещу злоупотреби.",
+        "За сигурност и безопасност (законен интерес): проверка на текстове за неподходящо съдържание, ограничения срещу злоупотреби.",
       ],
     },
     {
@@ -56,7 +56,7 @@ const bgPrivacy: LegalDoc = {
       body: [
         "Другите членове и проверените работодатели виждат публичните части на профила ти: име, град, заглавие, описание, умения, снимка, постижения и препоръки.",
         "„Видим за работодатели“ определя дали работодатели и ментори могат да те намерят в търсенето.",
-        "Съобщенията се виждат само от участниците в разговора. Администраторите виждат подадените доклади и съдържанието, за което са подадени.",
+        "Съобщенията се виждат само от участниците в разговора.",
       ],
     },
     {
@@ -119,7 +119,7 @@ const enPrivacy: LegalDoc = {
       body: [
         "Account: email and password (the password is stored only as a protected hash).",
         "Profile: name, city, headline, about text, skills, photo (optional) and, for employers, the company name.",
-        "What you do on the site: career path, achievements, CV, applications, messages, saved listings and reports you send.",
+        "What you do on the site: career path, achievements, CV, applications, messages and saved listings.",
         "Technical: cookies for sign-in, language and theme. We do not use ads and do not track you on other sites.",
       ],
     },
@@ -128,7 +128,7 @@ const enPrivacy: LegalDoc = {
       body: [
         "To provide the service (contract): profile, path, CV, applications and messages.",
         "With your consent: showing your profile to employers and mentors when you turn on “Visible to employers”, and your photo.",
-        "For safety and security (legitimate interest): checking texts for inappropriate content, reviewing reports, limits against abuse.",
+        "For safety and security (legitimate interest): checking texts for inappropriate content, limits against abuse.",
       ],
     },
     {
@@ -136,7 +136,7 @@ const enPrivacy: LegalDoc = {
       body: [
         "Other members and verified employers see the public parts of your profile: name, city, headline, about text, skills, photo, achievements and endorsements.",
         "“Visible to employers” decides whether employers and mentors can find you in search.",
-        "Messages are seen only by the people in the conversation. Admins see reports and the content they are about.",
+        "Messages are seen only by the people in the conversation.",
       ],
     },
     {
@@ -190,14 +190,14 @@ const bgTerms: LegalDoc = {
       heading: "Какво публикуваш",
       body: [
         "Текстовете, постиженията и снимките, които добавяш, са твои и трябва да са верни. Не добавяй обидно, сексуално или опасно съдържание, чужди лични данни, нито се представяй за друг.",
-        "Проверяваме текстовете автоматично и можем да откажем или премахнем съдържание, което нарушава тези правила. Всеки може да докладва профил или разговор с бутона „Докладвай“.",
+        "Проверяваме текстовете автоматично и можем да откажем или премахнем съдържание, което нарушава тези правила.",
       ],
     },
     {
       heading: "Работодатели и ментори",
       body: [
         "Работодателите публикуват само истински обяви за работа или стаж. Кандидатите не плащат за кандидатстване.",
-        "Работодателите и менторите са проверени от нас, но не гарантираме за всяка обява. Ако нещо те притеснява, докладвай го.",
+        "Работодателите и менторите са проверени от нас, но не гарантираме за всяка обява.",
       ],
     },
     {
@@ -241,14 +241,14 @@ const enTerms: LegalDoc = {
       heading: "What you post",
       body: [
         "The texts, achievements and photos you add are yours and must be true. Do not add offensive, sexual or dangerous content or other people's personal data, and do not pretend to be someone else.",
-        "We check texts automatically and may refuse or remove content that breaks these rules. Anyone can report a profile or a conversation with the “Report” button.",
+        "We check texts automatically and may refuse or remove content that breaks these rules.",
       ],
     },
     {
       heading: "Employers and mentors",
       body: [
         "Employers post only real listings and write to applicants only about work or internships. Applicants never pay to apply.",
-        "Employers and mentors are verified by us, but we cannot vouch for every listing. If something worries you, report it.",
+        "Employers and mentors are verified by us, but we cannot vouch for every listing.",
       ],
     },
     {

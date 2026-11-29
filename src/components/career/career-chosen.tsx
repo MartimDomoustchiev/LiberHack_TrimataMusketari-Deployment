@@ -5,6 +5,7 @@ import { ConfirmDelete } from "@/components/confirm-delete";
 import { CompatBar } from "@/components/career/compat-bar";
 import { Card, Tag, btn } from "@/components/ui";
 import type { CareerCardData } from "@/lib/career/careers-core";
+import "@/styles/career.css";
 import type { CareerDict } from "@/lib/i18n/career";
 
 /**
@@ -21,7 +22,7 @@ export function CareerChosen({ career, c, showPath = true, pathId = null }: {
   pathId?: string | null;
 }) {
   return (
-    <section aria-labelledby="career-chosen" className="rounded-2xl border border-accent/40 bg-brand-soft p-4 sm:p-6">
+    <section aria-labelledby="career-chosen" className="rise rounded-2xl border border-accent/40 bg-brand-soft p-4 sm:p-6">
       <p id="career-chosen" className="text-xs font-bold text-flame-ink">
         {c.careers.chosenTitle}
       </p>
@@ -40,7 +41,7 @@ export function CareerChosen({ career, c, showPath = true, pathId = null }: {
 
       <div className="mt-3 grid grid-cols-3 gap-3">
         {showPath && (
-          <Link href="/path" className={`${btn} w-full`}>
+          <Link href="/path" className={`${btn} cr-3d w-full`}>
             {c.careers.goToPath}
           </Link>
         )}

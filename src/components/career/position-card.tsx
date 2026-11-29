@@ -3,6 +3,9 @@ import { CompanyLogo, listingMeta } from "@/components/listing-ui";
 import type { Dict } from "@/lib/i18n/dictionaries";
 import type { CareerDict } from "@/lib/i18n/career";
 import type { PositionItem } from "@/lib/career/positions";
+import "@/styles/career.css";
+
+const scoreTone = (percent: number) => (percent >= 70 ? "bg-success" : percent >= 40 ? "bg-sun" : "bg-night");
 
 /** The pill turns amber at 40 and green at 70, the same steps as the match pill on the board (listing-ui.tsx). */
 function MatchPill({ percent, label, className = "" }: { percent: number; label: string; className?: string }) {
@@ -22,7 +25,7 @@ export function PositionRow({ item, t, c, compact = false }: { item: PositionIte
   const missing = item.compat.gaps.slice(0, 3).map((g) => g.label);
   return (
     <li
-      className={`relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-surface transition hover:border-heading/30 hover:shadow-card sm:grid-cols-[auto_minmax(0,1fr)_auto] ${
+      className={`relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 rounded-2xl border border-border bg-surface lift hover:border-heading/30 sm:grid-cols-[auto_minmax(0,1fr)_auto] ${
         compact ? "p-3" : "p-4 sm:gap-x-4 sm:px-5"
       }`}
     >
@@ -43,6 +46,8 @@ export function PositionRow({ item, t, c, compact = false }: { item: PositionIte
         {!compact && missing.length > 0 && <p className="mt-1 text-xs text-muted">{c.positions.toLearn(missing.join(", "))}</p>}
       </div>
       <MatchPill percent={item.percent} label={c.positions.match(item.percent)} className="col-start-2 justify-self-start sm:col-start-3 sm:row-start-1 sm:justify-self-end" />
+      {/* the match as a thin bar on the bottom edge: it grows from the left when the row arrives (decorative, the pill says it in words) */}
+      <span aria-hidden="true" className={`cr-score ${scoreTone(item.percent)}`} style={{ width: `calc((100% - 2rem) * ${Math.max(0, Math.min(100, item.percent)) / 100})` }} />
     </li>
   );
 }
@@ -72,7 +77,7 @@ export function PositionList({
         {title}
       </h2>
       {hint && !compact && <p className="mt-1 text-sm text-muted">{hint}</p>}
-      <ul className={`${compact ? "mt-3" : "mt-4"} space-y-2.5`}>
+      <ul className={`stagger ${compact ? "mt-3" : "mt-4"} space-y-2.5`}>
         {items.map((item) => (
           <PositionRow key={item.listing.id} item={item} t={t} c={c} compact={compact} />
         ))}

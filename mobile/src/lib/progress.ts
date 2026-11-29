@@ -5,7 +5,6 @@ export type ProgressData = {
   steps: { done: boolean }[];
   achievements: { achieved_on: string }[];
   endorsements: { created_at: string }[];
-  applications: { status: string; created_at: string }[];
   /** Finished quiz lessons; missing or null while the quiz isn't set up. */
   quiz?: { attempts: QuizAttemptRow[]; lessons?: QuizLessonRow[] } | null;
   learn?: { attempts: LoadedAttemptRow[] } | null;
@@ -29,7 +28,6 @@ export function calculateProgress(data: ProgressData, now: Date = new Date()) {
   const today = sofiaDate(now);
   const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
   const monday = shift(today, -((weekday + 6) % 7));
-  const apps = data.applications.filter(a => a.status !== 'withdrawn');
   const quizAttempts = data.quiz?.attempts ?? [];
   const learnAttempts = data.learn?.attempts ?? [];
   const attempts = [...quizAttempts, ...learnAttempts];
@@ -37,7 +35,6 @@ export function calculateProgress(data: ProgressData, now: Date = new Date()) {
   const events = [
     ...data.achievements.map(a => ({ day: a.achieved_on, xp: 40, active: true })),
     ...data.endorsements.map(e => ({ day: sofiaDate(e.created_at), xp: 30, active: false })),
-    ...apps.map(a => ({ day: sofiaDate(a.created_at), xp: 20, active: true })),
     // a finished lesson counts for the streak; its XP is what the server awarded (as in the weekly league)
     ...attempts.map(a => ({ day: sofiaDate(a.created_at), xp: a.xp, active: true })),
   ];
@@ -66,7 +63,6 @@ export function calculateProgress(data: ProgressData, now: Date = new Date()) {
     { key: 'firstAchievement', current: data.achievements.length, target: 1 },
     { key: 'fiveAchievements', current: data.achievements.length, target: 5 },
     { key: 'firstEndorsement', current: data.endorsements.length, target: 1 },
-    { key: 'firstApplication', current: apps.length, target: 1 },
     { key: 'sevenDayStreak', current: streak, target: 7 },
     { key: 'firstLesson', current: attempts.length, target: 1 },
     { key: 'fivePerfect', current: perfectLessons, target: 5 },

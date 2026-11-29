@@ -23,7 +23,6 @@ const paths = {
     + 'M12 11 A1 1 0 1 0 12 13 A1 1 0 1 0 12 11',
   briefcase: 'M3 7 H21 V20 H3 Z M8 7 V4 H16 V7 M3 12 H21',
   external: 'M14 4 H20 V10 M20 4 L11 13 M18 14 V20 H4 V6 H10',
-  clipboard: 'M8 4 H5 V21 H19 V4 H16 M9 3 H15 V7 H9 Z M8 11 H16 M8 15 H16',
   people: 'M9 11 A4 4 0 1 0 9 3 A4 4 0 1 0 9 11 M2 21 C2 16 5 14 9 14 C13 14 16 16 16 21 '
     + 'M16 4 C21 4 21 11 17 11 M18 14 C21 15 22 17 22 21',
   chevron: 'M9 5 L16 12 L9 19',

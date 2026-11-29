@@ -28,7 +28,9 @@ function LessonVoiceControls(props: VoiceControlsProps) {
   const voice = useVoice(props);
   const mic = useVoiceCommands(lang, voice.command);
   const PlaybackIcon = voice.playing ? Pause : Play;
-  const unavailable = !voice.canPlay || !item.text.trim();
+  const unavailable = !item.text.trim();
+  // without a voice of the device's own, the server reads the text (see use-voice.ts)
+  const serverVoice = voice.availability !== "preferred" && voice.availability !== "loading";
   const heard = mic.heard?.type === "answer" ? t.command.answer(mic.heard.index)
     : mic.heard?.type === "truefalse" ? t.command[mic.heard.value ? "true" : "false"]
     : mic.heard ? t.command[mic.heard.type] : null;
@@ -56,10 +58,9 @@ function LessonVoiceControls(props: VoiceControlsProps) {
         )}
       </div>
       <div role="status" aria-live="polite" aria-atomic="true" className="text-sm text-muted">
-        {voice.availability === "unsupported" && <p>{t.noSpeech}</p>}
-        {(voice.availability === "unavailable" || voice.availability === "english") && (
-          <p>{lang === "bg" ? t.noBulgarianVoice : t.noEnglishVoice} {voice.availability === "english" && t.englishVoice}</p>
-        )}
+        {serverVoice && <p>{t.aiVoice}</p>}
+        {voice.loading && <p>{t.aiLoading}</p>}
+        {voice.remoteError && <p>{t.aiBusy}</p>}
         {mic.microphoneError && <p>{t.microphoneError}</p>}
         {mic.listening && <p>{t.listening}</p>}
         {heard && <p>{t.heard(heard)}</p>}

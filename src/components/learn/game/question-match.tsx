@@ -5,7 +5,7 @@ import { answerField, type QuestionFields } from "./question-fields";
 export function QuestionMatch({ question, answer, checked, onAnswer, copy, contentLang }: QuestionFields<MatchQuestion, number[]>) {
   const t = copy.question;
   return (
-    <fieldset className="grid min-w-0 gap-3" disabled={checked}>
+    <fieldset className="stagger grid min-w-0 gap-3" disabled={checked}>
       <legend className="mb-2 text-sm font-extrabold text-accent-text">{copy.ask.match}</legend>
       {question.left.map((item, left) => {
         const id = `game-pair-${left}`;

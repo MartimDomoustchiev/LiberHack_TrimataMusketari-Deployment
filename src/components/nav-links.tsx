@@ -79,12 +79,12 @@ export function MobileMenu({ items, label, signedIn, children }: { items: NavIte
       items={items}
       label={label}
       trigger={
-        <>
-          <Menu size={20} className="group-has-[:popover-open]:hidden" aria-hidden="true" />
-          <X size={20} className="hidden group-has-[:popover-open]:block" aria-hidden="true" />
-        </>
+        <span className="menu-icons">
+          <Menu size={20} aria-hidden="true" />
+          <X size={20} aria-hidden="true" />
+        </span>
       }
-      buttonClass="flex size-11 items-center justify-center rounded-full border border-border bg-surface text-heading"
+      buttonClass="press flex size-11 items-center justify-center rounded-full border border-border bg-surface text-heading"
       panelClass={signedIn ? "lg:hidden" : "md:hidden"}
     >
       {children}
@@ -106,7 +106,7 @@ function NavPopover({ items, label, trigger, buttonClass, panelClass = "", hideA
   const id = useId();
 
   return (
-    <div className="group">
+    <div className="group nav-pop-wrap">
       <button
         type="button"
         popoverTarget={id}
@@ -120,7 +120,7 @@ function NavPopover({ items, label, trigger, buttonClass, panelClass = "", hideA
         popover="auto"
         role="group"
         aria-label={label}
-        className={`menu-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:top-18 ${panelClass}`}
+        className={`menu-pop nav-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:top-18 ${panelClass}`}
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.hidePopover();
         }}
@@ -158,7 +158,7 @@ export function PublicLinks({ items }: { items: NavItem[] }) {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-1.5 text-sm transition lg:px-2.5 lg:text-[0.95rem] ${active ? "font-semibold text-heading" : "text-foreground hover:text-heading"}`}
+            className={`nav-underline inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-1.5 text-sm transition-colors lg:px-2.5 lg:text-[0.95rem] ${active ? "font-semibold text-heading" : "text-foreground hover:text-heading"}`}
           >
             {label}
           </Link>

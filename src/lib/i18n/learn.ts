@@ -27,6 +27,7 @@ export const learnEn = {
     notReady: "New learning paths are still being set up. Try again later.",
     employer: "Learning paths are for job seekers.",
     jobNotFound: "We couldn't find that job. Pick it again.",
+    duplicate: "You already have a path with this name. Give it another name, or open that path.",
   },
   /** Templates for paths and individual chapters when generation fails. */
   fallback: {
@@ -85,6 +86,7 @@ export const learnBg: typeof learnEn = {
     notReady: "Новите учебни пътища още се подготвят. Опитай пак по-късно.",
     employer: "Учебните пътища са за търсещите работа.",
     jobNotFound: "Не намерихме тази позиция. Избери я отново.",
+    duplicate: "Вече имаш път с това име. Дай му друго име или отвори този.",
   },
   fallback: {
     dreamJob: "мечтаната работа",

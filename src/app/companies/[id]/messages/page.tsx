@@ -2,11 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, MessageCircle } from "lucide-react";
 import { Avatar, Card, EmptyState, PageHeader, textLink } from "@/components/ui";
+import { InviteScene } from "@/components/invite-scene";
 import { getCompany } from "@/lib/companies";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDate } from "@/lib/i18n/server";
 import type { Message } from "@/lib/types";
+import "@/styles/jobs.css";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -45,9 +47,9 @@ export default async function CompanyMessagesPage({ params }: PageProps<"/compan
       </Link>
       <PageHeader icon={MessageCircle} tone="peach" title={C.candidates} subtitle={company.name} />
       {people.length === 0 ? (
-        <EmptyState icon={MessageCircle} tone="peach" title={C.noCandidates} body={C.noCandidatesBody} />
+        <InviteScene><EmptyState icon={MessageCircle} tone="peach" title={C.noCandidates} body={C.noCandidatesBody} /></InviteScene>
       ) : (
-        <ul className="space-y-2">
+        <ul className="stagger space-y-2">
           {people.map((person) => {
             const m = latest.get(person)!;
             const p = names.get(person);
@@ -55,8 +57,8 @@ export default async function CompanyMessagesPage({ params }: PageProps<"/compan
             return (
               <li key={person}>
                 <Link href={`/companies/${id}/messages/${person}`} className="block rounded-2xl">
-                  <Card className="flex items-center gap-4 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-lift">
-                    <Avatar name={name} size={48} />
+                  <Card className="jb-row flex items-center gap-4 hover:border-brand">
+                    <span className="jb-logo inline-flex shrink-0"><Avatar name={name} size={48} /></span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                         <p className="font-bold text-heading">{name}</p>

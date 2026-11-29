@@ -5,7 +5,7 @@ import { useApp } from '@/lib/app-context';
 import { supabase } from '@/lib/supabase';
 import {
   buildNotifications, seenAtFrom, windowStart,
-  type ApplicationRow,
+  type MessageRow,
 } from './notification-items';
 
 /** The website keeps "seen" in a browser cookie; the app keeps it on the phone. */
@@ -30,28 +30,23 @@ export async function markNotificationsSeen(time: number) {
 }
 
 /**
- * Mirrors loadNotifications in src/lib/notifications.ts for a young person: new messages and updates on their
- * applications, read with their own session.
+ * Mirrors loadNotifications in src/lib/notifications.ts: the messages received in the last two weeks, read with
+ * the person's own session.
  */
 export async function loadNotifications(viewer: string, now = Date.now()) {
   const since = windowStart(now);
-  const [seenAt, applications] = await Promise.all([
+  const [seenAt, messages] = await Promise.all([
     readSeenAt(now),
-    supabase.from('applications').select('id, status, updated_at, listing:listings(id, title, company)')
-      .eq('applicant_id', viewer)
-      .in('status', ['viewed', 'interview', 'offer', 'rejected'])
-      .gte('updated_at', since)
-      .order('updated_at', { ascending: false }).limit(5)
-      .returns<ApplicationRow[]>(),
+    supabase.from('messages').select('id, created_at')
+      .eq('recipient_id', viewer)
+      .gte('created_at', since)
+      .order('created_at', { ascending: false }).limit(50)
+      .returns<MessageRow[]>(),
   ]);
   // the website shows whatever loaded; when nothing could load at all, say so instead of "nothing new"
-  if (applications.error) throw applications.error;
+  if (messages.error) throw messages.error;
 
-  return buildNotifications({
-    seenAt,
-    messages: [],
-    applications: applications.data ?? [],
-  });
+  return buildNotifications({ seenAt, messages: messages.data ?? [] });
 }
 
 const REFRESH_MS = 60_000;

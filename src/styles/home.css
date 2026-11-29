@@ -1,0 +1,49 @@
+/* The home page: the Today card and its quiet modules. Motion rules: see the "Motion system" block in globals.css. */
+
+/* the Today card: two soft blobs drift behind the text */
+.home-blob { position: absolute; border-radius: 9999px; filter: blur(46px); opacity: 0.34; pointer-events: none; will-change: transform; }
+.home-blob-a { width: 14rem; height: 14rem; right: -3rem; top: -5rem; background: #dfbfa0; animation: drift-a 17s ease-in-out infinite alternate; }
+.home-blob-b { width: 11rem; height: 11rem; left: 30%; bottom: -6rem; background: #a16d54; animation: drift-b 21s ease-in-out infinite alternate; }
+
+/* the main button waits about 3 seconds, then pulses twice to say "this one" (then stays quiet) */
+.home-nudge { animation: soft-pulse 1.6s ease-in-out 3.2s 2; }
+
+/* the streak flame lights once: it pops in, flickers, settles */
+@keyframes home-flame {
+  0% { transform: scale(0.6) rotate(-10deg); opacity: 0; }
+  40% { transform: scale(1.2) rotate(7deg); opacity: 1; }
+  70% { transform: scale(0.95) rotate(-3deg); }
+  100% { transform: none; opacity: 1; }
+}
+.home-flame { transform-origin: 50% 90%; animation: home-flame 720ms var(--ease-spring) 350ms backwards; }
+
+/* the week's seven dots pop in one after another */
+@keyframes home-dot { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.home-dot { animation: home-dot 320ms var(--ease-spring) backwards; animation-delay: calc(520ms + var(--i, 0) * 45ms); }
+
+/* the goal track: the fill grows from the left and the "you are here" marker slides to its place (transform and translate only) */
+.home-track { container-type: inline-size; position: relative; height: 0.75rem; border-radius: 9999px; background: var(--sand-soft); }
+.home-track-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+  background: linear-gradient(90deg, var(--accent), var(--accent-2) 60%, var(--sand));
+  animation: grow-x 900ms var(--ease-out) 300ms backwards;
+}
+@keyframes home-marker { from { translate: 0 0; } }
+.home-marker {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.75rem 0 0 -0.75rem;
+  border-radius: 9999px;
+  background: var(--surface);
+  border: 3px solid var(--accent);
+  box-shadow: var(--shadow);
+  translate: calc(var(--p, 0) * 100cqw) 0;
+  animation: home-marker 900ms var(--ease-out) 300ms backwards;
+}

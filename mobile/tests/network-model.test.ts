@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   avatarUrl, discover, displayName, formatDay, groupConnections, initials, isFresh, listingMeta, match, matchTags,
-  networkable, relationship, relationshipWith, removeFields, reportFields, requestFields, responseFields,
+  networkable, relationship, relationshipWith, removeFields, requestFields, responseFields,
   type Connection, type Person,
 } from '@/features/network/model';
 import { strings } from '@/features/network/strings';
@@ -111,7 +111,6 @@ describe('bridge fields', () => {
     expect(responseFields('c1', true)).toEqual({ id: 'c1', accept: '1' });
     expect(responseFields('c1', false)).toEqual({ id: 'c1', accept: '0' });
     expect(removeFields('c1')).toEqual({ id: 'c1' });
-    expect(reportFields('p1', ' spam ')).toEqual({ reported_id: 'p1', target: 'profile', reason: 'spam' });
   });
 });
 

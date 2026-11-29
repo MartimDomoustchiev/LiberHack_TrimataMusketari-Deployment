@@ -2,7 +2,7 @@
 
 import { BookOpen, Check, CircleHelp, Flame, Lightbulb, Map as MapIcon, Star, Volume2, VolumeX, X } from "lucide-react";
 import Link from "next/link";
-import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type MouseEventHandler, type Ref } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type MouseEventHandler, type ReactNode, type Ref } from "react";
 import { reviewAttempt } from "@/app/actions/coach";
 import { finishExercise, markLessonRead } from "@/app/actions/learn-exercise";
 import { gradeTask } from "@/app/actions/learn-task";
@@ -22,11 +22,15 @@ import { careerTheme, interactiveLevelPlan, reasonFor, reminderFor, starsFor, ty
 import { isClosedQuestion } from "@/lib/learn/questions";
 import { questionVoiceItem, voiceAnswerIndex } from "@/lib/learn/voice";
 import { checkTaskOnce } from "./check-task";
+import { Odometer } from "@/components/odometer";
+import { Burst } from "./burst";
 import { Confetti } from "./confetti";
 import { Fox } from "./fox";
 import { QuestionActions } from "./question-actions";
+import { Later, useAfter } from "./later";
 import { QuestionView } from "./question-view";
 import { buzz, play, setSoundEnabled, soundEnabled, subscribeSound } from "./sound";
+import { TypingDots } from "./typing-dots";
 
 /**
  * A lesson played as a level: each card teaches one part of the lesson and is followed straight away by the
@@ -85,7 +89,6 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
   const sound = useSyncExternalStore(subscribeSound, soundEnabled, () => true);
   const [readingError, setReadingError] = useState<string>();
   const [elapsed, setElapsed] = useState(0);
-  const [xpShown, setXpShown] = useState(0);
 
   const first = useRef<ExerciseAnswer[]>([]);
   const taskChecks = useRef<TaskChecks>(new Map());
@@ -369,22 +372,6 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  // count the XP up on the victory screen
-  const xp = saved?.state === "done" ? saved.result.xp : 0;
-  useEffect(() => {
-    if (phase !== "end" || xp <= 0) return;
-    const instant = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const t0 = performance.now();
-    let f = 0;
-    const tick = (now: number) => {
-      const k = instant ? 1 : Math.min(1, (now - t0) / 900);
-      setXpShown(Math.round(xp * (1 - (1 - k) ** 3)));
-      if (k < 1) f = requestAnimationFrame(tick);
-    };
-    f = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(f);
-  }, [phase, xp]);
-
   const voiceItem = useMemo<VoiceItem>(() => {
     if (question) return questionVoiceItem(question, spoken);
     const s = section ?? sections[0];
@@ -409,13 +396,14 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
     requestAnimationFrame(() => tutor.current?.open(opener));
   };
   const answerFeedback = checked && question && (
-    <div className={`flex items-start gap-3 ${closed ? "mb-3" : `rounded-2xl p-4 ${isRight ? "bg-success-soft" : "bg-danger-soft"}`}`}>
+    <div className={`flex items-start gap-3 ${closed ? "mb-3" : `rounded-2xl p-4 ${isRight ? "scale-in bg-success-soft" : "shake bg-danger-soft"}`}`}>
       {closed
-        ? <span className={`g-anim-pop flex size-10 shrink-0 items-center justify-center rounded-full ${isRight ? "bg-success text-background" : "bg-danger text-background"}`}>
+        ? <span className={`relative flex size-10 shrink-0 items-center justify-center rounded-full ${isRight ? "tick-pop bg-success text-background" : "shake bg-danger text-background"}`}>
             {isRight ? <Check size={22} strokeWidth={3} aria-hidden="true" /> : <X size={22} strokeWidth={3} aria-hidden="true" />}
+            {isRight && <Burst count={combo >= 3 ? 12 : 8} distance={combo >= 3 ? 46 : 34} />}
           </span>
-        : <Fox theme={theme} size={45} className="shrink-0" />}
-      <div className="min-w-0">
+        : <Fox theme={theme} size={45} className="shrink-0 g-nod" />}
+      <div className="g-hint-in min-w-0">
         <p className={`text-xl font-extrabold ${isRight ? "text-success" : "text-danger"}`}>
           {isRight ? pick(copy.right, question.id + combo) : pick(copy.wrong, question.id)}
         </p>
@@ -435,32 +423,33 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
       {/* top bar */}
       <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-4 pb-2 pt-[max(env(safe-area-inset-top),0.75rem)]">
         {phase === "end" ? (
-          <Link href={mapHref} prefetch={false} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading" aria-label={copy.toMap}>
+          <Link href={mapHref} prefetch={false} className="press flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading" aria-label={copy.toMap}>
             <X size={24} aria-hidden="true" />
           </Link>
         ) : (
-          <button type="button" onClick={() => setLeaving(true)} className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading" aria-label={copy.leave}>
+          <button type="button" onClick={() => setLeaving(true)} className="press flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading" aria-label={copy.leave}>
             <X size={24} aria-hidden="true" />
           </button>
         )}
-        <div className="g-bar flex-1" role="progressbar" aria-label={copy.progress(done, total)} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done}>
-          <span style={{ width: `${phase === "intro" ? 0 : Math.max(4, (100 * done) / Math.max(1, total))}%` }} />
+        <div className="g-bar flex-1" role="progressbar" aria-label={copy.progress(done, total)} aria-valuemin={0} aria-valuemax={total} aria-valuenow={done} data-full={phase === "end"}
+          style={{ "--p": phase === "intro" ? 0 : Math.max(0.04, done / Math.max(1, total)) } as React.CSSProperties}>
+          <span />
         </div>
         <div className="relative flex h-11 min-w-11 shrink-0 items-center justify-center" aria-live="polite">
           {combo >= 2 && phase !== "end" && (
             <span key={comboFlash} className={`flex items-center gap-1 rounded-full bg-sun-soft px-2.5 py-1 text-sm font-extrabold text-sun-ink tabular-nums ${comboFlash ? "g-anim-pop" : ""}`}>
-              <Flame size={16} aria-hidden="true" className="text-flame" /> {combo}
+              <Flame size={16} aria-hidden="true" className="g-flame text-flame" /> {combo}
               <span className="sr-only">{copy.combo(combo)}</span>
             </span>
           )}
         </div>
         <button type="button" onClick={toggleSound} aria-pressed={sound} aria-label={sound ? copy.soundOn : copy.soundOff}
-          className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading">
+          className="press flex size-11 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface-2 hover:text-heading">
           {sound ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
         </button>
         {(phase === "play" || phase === "mistakes") && (
           <button type="button" onClick={() => setHelp((v) => !v)} aria-expanded={help} aria-controls="game-help"
-            className={`flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2 ${help ? "bg-lagoon-soft text-lagoon-ink" : "text-muted hover:text-heading"}`}>
+            className={`press flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-surface-2 ${help ? "bg-lagoon-soft text-lagoon-ink" : "text-muted hover:text-heading"}`}>
             <CircleHelp size={20} aria-hidden="true" /><span className="sr-only">{copy.tools}</span>
           </button>
         )}
@@ -472,9 +461,9 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
           {readingError && <p role="status" className="mb-3 rounded-xl bg-sun-soft px-4 py-2 text-sm text-sun-ink">{readingError}</p>}
 
           {phase === "intro" && (
-            <section className="g-anim-up flex flex-1 flex-col items-center justify-center gap-5 text-center">
+            <section className="stagger flex flex-1 flex-col items-center justify-center gap-5 text-center">
               <div className="relative">
-                <div aria-hidden="true" className="absolute inset-x-0 bottom-1 mx-auto h-6 w-40 rounded-[50%] bg-accent/15 blur-md" />
+                <div aria-hidden="true" className="g-shadow-breathe absolute inset-x-0 bottom-1 mx-auto h-6 w-40 rounded-[50%] bg-accent/15 blur-md" />
                 <Fox theme={theme} standing size={150} className="g-anim-bob relative" />
               </div>
               <p className="text-sm font-bold uppercase tracking-wide text-accent-text">{lesson.chapterTitle ?? lesson.pathTitle}</p>
@@ -491,12 +480,12 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
           {section && (
             <article key={screenKey} className="g-anim-in flex flex-1 flex-col" lang={lesson.lang}>
               <div className="mb-4 flex items-center gap-3">
-                <Fox theme={theme} size={52} />
+                <Fox theme={theme} size={52} className="g-nod" />
                 <span className="rounded-full bg-lagoon-soft px-3 py-1 text-xs font-extrabold uppercase tracking-wide text-lagoon-ink" lang={lang}>{copy.learnTag}</span>
               </div>
               <div className="rounded-3xl border-2 border-border bg-surface p-5 shadow-[0_6px_0_0_var(--border)] sm:p-7">
                 <h2 ref={heading} tabIndex={-1} className="text-2xl leading-snug font-extrabold text-heading outline-none wrap-anywhere sm:text-3xl">{section.heading}</h2>
-                <div className="mt-4 space-y-4 text-lg leading-relaxed text-foreground">
+                <div className="stagger mt-4 space-y-4 text-lg leading-relaxed text-foreground">
                   {section.body.trim().split(/\r?\n(?:[^\S\r\n]*\r?\n)+/).map((p, i) => <p key={i} className="whitespace-pre-line wrap-anywhere">{p}</p>)}
                 </div>
                 {cursor === lastLearn && sources.length > 0 && (
@@ -535,7 +524,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
 
           {phase === "end" && (
             <EndScreen
-              lang={lang} lessonId={lesson.id} theme={theme} saved={saved} stars={stars} xpShown={xpShown}
+              lang={lang} lessonId={lesson.id} theme={theme} saved={saved} stars={stars}
               elapsed={elapsed} bestCombo={bestCombo} nextHref={lesson.nextLessonId ? `/learn/${lesson.nextLessonId}` : null}
               mapHref={mapHref} headingRef={heading} review={review} concepts={lesson.concepts}
               recap={lesson.content.recap ?? []} contentLang={lesson.lang}
@@ -557,7 +546,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
       {/* bottom: the one big action, or the answer sheet */}
       {phase !== "end" && (
         <div className={`relative z-10 shrink-0 border-t-2 pt-4 pb-[max(env(safe-area-inset-bottom),1rem)] ${
-          checked && closed ? (isRight ? "g-anim-sheet border-success bg-success-soft" : "g-anim-sheet border-danger bg-danger-soft") : "border-border bg-surface"
+          checked && closed ? (isRight ? "g-sheet-up border-success bg-success-soft" : "g-sheet-up border-danger bg-danger-soft") : "border-border bg-surface"
         }`}>
           <div className="mx-auto w-full max-w-2xl px-4">
             <div aria-live="assertive" aria-atomic="true">
@@ -584,7 +573,7 @@ export function Level({ lesson, lang }: { lesson: LessonView; lang: Lang }) {
       )}
 
       {leaving && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={() => setLeaving(false)}>
+        <div className="fade-in fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" onClick={() => setLeaving(false)}>
           <div role="dialog" aria-modal="true" aria-labelledby="leave-title" className="g-anim-up w-full max-w-sm rounded-3xl bg-surface p-6 text-center shadow-lift" onClick={(e) => e.stopPropagation()}>
             <Fox theme={theme} size={84} className="mx-auto" />
             <h2 id="leave-title" className="mt-2 text-xl font-extrabold text-heading">{copy.leaveTitle}</h2>
@@ -616,7 +605,7 @@ export function WhyWrong({ question, chosen, reminder, lang, contentLang, onAsk 
   const rightWhy = question.explain || reasonFor(question, question.answer);
   const label = "flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide";
   return (
-    <div className="mb-3 max-h-[36dvh] space-y-3 overflow-y-auto overscroll-contain rounded-2xl bg-surface px-4 py-3 shadow-[inset_0_0_0_2px_var(--border)]">
+    <div className="g-hint-in mb-3 max-h-[36dvh] space-y-3 overflow-y-auto overscroll-contain rounded-2xl bg-surface px-4 py-3 shadow-[inset_0_0_0_2px_var(--border)]">
       {reason && (
         <div>
           <p className={`${label} text-danger`}><X size={14} strokeWidth={3} aria-hidden="true" /> <span className="wrap-anywhere">{copy.whyNot(question.options[chosen] ?? "")}</span></p>
@@ -644,13 +633,12 @@ export function WhyWrong({ question, chosen, reminder, lang, contentLang, onAsk 
 
 // ------------------------------------------------------------------ the end of the level
 
-export function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapsed, bestCombo, nextHref, mapHref, headingRef, review, concepts, recap, contentLang }: {
+export function EndScreen({ lang, lessonId, theme, saved, stars, elapsed, bestCombo, nextHref, mapHref, headingRef, review, concepts, recap, contentLang }: {
   lang: Lang;
   lessonId: string;
   theme: ReturnType<typeof careerTheme>;
   saved: Saved | null;
   stars: 0 | 1 | 2 | 3;
-  xpShown: number;
   elapsed: number;
   bestCombo: number;
   nextHref: string | null;
@@ -667,8 +655,11 @@ export function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapse
   if (!saved || saved.state === "saving") {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-4 text-center">
-        <Fox theme={theme} standing size={130} className="g-anim-bob" />
-        <h1 ref={headingRef} tabIndex={-1} role="status" className="text-xl font-extrabold text-heading outline-none">{copy.saving}</h1>
+        <div className="relative">
+          <div aria-hidden="true" className="g-shadow-breathe absolute inset-x-0 bottom-1 mx-auto h-5 w-32 rounded-[50%] bg-accent/15 blur-md" />
+          <Fox theme={theme} standing size={130} className="g-anim-bob relative" />
+        </div>
+        <h1 ref={headingRef} tabIndex={-1} role="status" className="text-xl font-extrabold text-heading outline-none">{copy.saving} <TypingDots className="ml-1 text-muted" /></h1>
       </div>
     );
   }
@@ -690,34 +681,41 @@ export function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapse
 
   return (
     <section className="flex flex-1 flex-col items-center gap-6 text-center">
-      {stars >= 1 && <Confetti pieces={stars === 3 ? 190 : 120} />}
-      <div className="g-anim-pop relative mt-2">
-        <div aria-hidden="true" className="absolute inset-0 -z-10 m-auto size-44 rounded-full bg-accent/20 blur-2xl" />
-        <Fox theme={theme} standing cheer size={140} />
+      {/* the peak of the whole flow: the confetti waits until the stars start to land */}
+      {stars >= 1 && <Later ms={450}><Confetti pieces={stars === 3 ? 190 : 120} /></Later>}
+      <div className="g-anim-pop relative isolate mt-2">
+        {stars >= 2 && <div aria-hidden="true" className="g-rays" />}
+        <div aria-hidden="true" className="g-halo absolute inset-0 -z-10 m-auto size-44 rounded-full bg-accent/20 blur-2xl" />
+        <Fox theme={theme} standing cheer size={140} className="g-anim-bob" />
       </div>
-      <h1 ref={headingRef} tabIndex={-1} className="text-3xl font-extrabold text-heading outline-none sm:text-4xl">{title}</h1>
+      <h1 ref={headingRef} tabIndex={-1} className="rise text-3xl font-extrabold text-heading outline-none sm:text-4xl" style={{ animationDelay: "280ms" }}>{title}</h1>
       <div className="flex items-end justify-center gap-3" role="img" aria-label={copy.stars(stars)}>
         {[1, 2, 3].map((n) => (
-          <Star key={n} aria-hidden="true" size={n === 2 ? 64 : 50} strokeWidth={1.5}
-            className={`${n <= stars ? "g-anim-star fill-sun text-sun-ink" : "fill-surface-2 text-border"} ${n === 2 ? "-mb-1" : ""}`}
-            style={{ animationDelay: `${0.25 + n * 0.22}s` }} />
+          <span key={n} aria-hidden="true" className="relative inline-flex">
+            <Star size={n === 2 ? 64 : 50} strokeWidth={1.5}
+              className={`${n <= stars ? "g-anim-star fill-sun text-sun-ink" : "fill-surface-2 text-border"} ${n === 2 ? "-mb-1" : ""}`}
+              style={{ animationDelay: `${0.25 + n * 0.22}s` }} />
+            {n <= stars && <Burst count={8} distance={n === 2 ? 52 : 42} delay={Math.round((0.25 + n * 0.22) * 1000) + 300} />}
+          </span>
         ))}
       </div>
 
       <div className="grid w-full max-w-md grid-cols-3 gap-3">
-        <Stat label={copy.xpEarned} value={result ? `+${xpShown}` : "–"} tone="sun" />
-        <Stat label={copy.accuracy} value={saved.state === "unscored" ? "–" : `${accuracy}%`} tone="success" />
-        <Stat label={copy.time} value={clock(elapsed)} tone="lagoon" />
+        <Stat label={copy.xpEarned} index={0} tone="sun" burst={Boolean(result && result.xp > 0)}
+          value={result ? <><span aria-hidden="true">+</span><Roll value={result.xp} delay={1250} label={`+${result.xp}`} /></> : "–"} />
+        <Stat label={copy.accuracy} index={1} tone="success"
+          value={saved.state === "unscored" ? "–" : <><Roll value={accuracy} delay={1350} label={`${accuracy}%`} /><span aria-hidden="true">%</span></>} />
+        <Stat label={copy.time} index={2} tone="lagoon" value={clock(elapsed)} />
       </div>
-      {bestCombo >= 3 && <p className="flex items-center gap-1.5 font-bold text-flame-ink"><Flame size={18} aria-hidden="true" /> {copy.bestCombo}: {bestCombo}</p>}
+      {bestCombo >= 3 && <p className="rise flex items-center gap-1.5 font-bold text-flame-ink" style={{ animationDelay: "1.5s" }}><Flame size={18} aria-hidden="true" className="g-flame" /> {copy.bestCombo}: {bestCombo}</p>}
       {result && result.xp === 0 && <p className="max-w-md rounded-xl bg-surface-2 px-4 py-2 text-sm text-muted">{copy.xpNone}</p>}
       {saved.state === "practice" && <p className="max-w-md rounded-xl bg-sun-soft px-4 py-2 text-sm text-sun-ink">{player.practiceNote}</p>}
       {saved.state === "unscored" && <p className="max-w-md rounded-xl bg-surface-2 px-4 py-2 text-sm text-muted">{copy.question.noScore}</p>}
 
       {recap.length > 0 && (
-        <div className="g-anim-up w-full max-w-md rounded-2xl border-2 border-border bg-surface p-4 text-left shadow-[0_4px_0_0_var(--border)]">
+        <div className="g-anim-up w-full max-w-md rounded-2xl border-2 border-border bg-surface p-4 text-left shadow-[0_4px_0_0_var(--border)]" style={{ animationDelay: "1.2s" }}>
           <h2 className="flex items-center gap-2 text-base font-extrabold text-heading"><Lightbulb size={18} className="text-sun-ink" aria-hidden="true" /> {copy.recapTitle}</h2>
-          <ul className="mt-2 space-y-2" lang={contentLang}>
+          <ul className="stagger mt-2 space-y-2" lang={contentLang}>
             {recap.map((point, i) => (
               <li key={i} className="flex gap-2 text-[0.95rem] leading-snug text-foreground">
                 <Check size={16} strokeWidth={3} className="mt-0.5 shrink-0 text-success" aria-hidden="true" /> <span className="min-w-0 wrap-anywhere">{point}</span>
@@ -727,7 +725,7 @@ export function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapse
         </div>
       )}
 
-      <div className="grid w-full max-w-md gap-3">
+      <div className="rise grid w-full max-w-md gap-3" style={{ animationDelay: "900ms" }}>
         {nextHref && <Link href={nextHref} prefetch={false} className="g-btn w-full">{copy.nextLevel}</Link>}
         <Link href={mapHref} prefetch={false} className={`g-btn w-full ${nextHref ? "g-btn-ghost" : ""}`}><MapIcon size={18} aria-hidden="true" /> {copy.toMap}</Link>
       </div>
@@ -744,12 +742,19 @@ export function EndScreen({ lang, lessonId, theme, saved, stars, xpShown, elapse
   );
 }
 
-function Stat({ label, value, tone }: { label: string; value: string; tone: "sun" | "success" | "lagoon" }) {
+/** A number that rolls up from 0 once `delay` ms have passed (after the stars). The real value stays readable for screen readers. */
+function Roll({ value, delay, label }: { value: number; delay: number; label: string }) {
+  const on = useAfter(delay);
+  return <span role="img" aria-label={label} className="inline-flex"><Odometer value={on ? value : 0} /></span>;
+}
+
+function Stat({ label, value, tone, index, burst = false }: { label: string; value: ReactNode; tone: "sun" | "success" | "lagoon"; index: number; burst?: boolean }) {
   const tones = { sun: "border-sun bg-sun-soft text-sun-ink", success: "border-success bg-success-soft text-success", lagoon: "border-lagoon bg-lagoon-soft text-lagoon-ink" };
   return (
-    <div className={`g-anim-up rounded-2xl border-2 px-2 py-3 ${tones[tone]}`}>
+    <div className={`g-anim-up relative rounded-2xl border-2 px-2 py-3 ${tones[tone]}`} style={{ animationDelay: `${1000 + index * 110}ms` }}>
       <p className="text-xs font-extrabold uppercase tracking-wide">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold tabular-nums">{value}</p>
+      <p className="mt-1 flex justify-center text-2xl font-extrabold tabular-nums">{value}</p>
+      {burst && <Burst count={10} distance={44} delay={1900} />}
     </div>
   );
 }

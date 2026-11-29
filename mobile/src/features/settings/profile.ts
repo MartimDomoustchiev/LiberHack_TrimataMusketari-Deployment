@@ -89,10 +89,6 @@ export const nameErrorKey = {
 } as const satisfies Record<NamePart, string>;
 
 // ------------------------------------------------------------------ visibility and photo
-/** The website's checkbox sends "on" when ticked and nothing at all when not. */
-export function discoverableFields(visible: boolean): Record<string, string> {
-  return visible ? { is_discoverable: 'on' } : {};
-}
 
 /** Public URL of a photo in the `avatars` bucket, built like avatarUrl() in src/lib/anonymous.ts. */
 export function avatarUrl(path: string | null | undefined, base = process.env.EXPO_PUBLIC_SUPABASE_URL) {

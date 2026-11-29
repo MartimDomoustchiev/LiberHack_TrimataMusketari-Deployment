@@ -17,7 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <AuthShell title={t.auth.welcome} subtitle={t.auth.welcomeSub}>
       {sp.verify === "failed" && (
-        <p role="alert" className="mb-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+        <p role="alert" className="fm fm-error mb-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
           {t.auth.verifyFailed}
         </p>
       )}

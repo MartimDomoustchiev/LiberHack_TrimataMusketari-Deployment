@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { str, type ActionState } from "@/lib/form";
@@ -179,4 +180,15 @@ export async function deletePath(pathId: string) {
   revalidatePath("/path");
   revalidatePath("/career");
   revalidatePath("/dashboard");
+}
+
+/** Opens one of the person's paths: it becomes the active path and the path page shows it. */
+export async function openPath(pathId: string) {
+  const { supabase } = await requireUser();
+  if (!UUID.test(pathId)) return;
+  const { error } = await supabase.rpc("activate_path", { p_path: pathId });
+  if (error) return;
+  revalidatePath("/path");
+  revalidatePath("/career");
+  redirect("/path");
 }

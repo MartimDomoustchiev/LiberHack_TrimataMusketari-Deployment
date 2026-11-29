@@ -34,6 +34,10 @@ vi.mock("@/lib/jobs/server", () => ({ pageDeps: () => (h.world as { page: unknow
 // the interactive parts are not what is tested here
 vi.mock("@/components/career/job-link-form", () => ({ JobLinkForm: () => null }));
 vi.mock("@/components/career/job-search", () => ({ JobSearch: () => null }));
+vi.mock("@/components/job-view-tracker", () => ({ JobViewTracker: () => null }));
+vi.mock("@/components/job-save", () => ({ JobSaveForm: () => null }));
+vi.mock("@/components/what-to-learn", () => ({ WhatToLearnPanel: () => null }));
+vi.mock("@/lib/jobs/history", () => ({ jobFlags: async () => ({ starred: false, report: null }) }));
 vi.mock("@/app/actions/career-jobs", () => ({ educateForJob: async () => undefined }));
 
 const jobsPage = await import("@/app/jobs/page");

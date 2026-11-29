@@ -7,6 +7,7 @@ import { InlineEditor } from "@/components/inline-editor";
 import { StepToggle } from "@/components/step-toggle";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
+import { Reveal } from "@/components/reveal";
 import { CertificatesSection } from "@/components/career/certificates-section";
 import { CompatBar } from "@/components/career/compat-bar";
 import { EmptyWorld, World } from "@/components/learn/game/world";
@@ -57,11 +58,14 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
             currentId={world.currentId} fromId={fromLesson(sp.from)}
             paths={(allPaths ?? []).map((p) => ({ id: p.id, dream: p.dream, active: p.is_active }))}
           />
-          <section id="path-more" aria-labelledby="path-more-title" className="mx-auto max-w-2xl scroll-mt-28 space-y-4">
-            {compat && <CompatBar compat={compat} lang={lang} />}
-            {/* Ranked for the whole path (DEN-5), so it is shown once instead of under every chapter. */}
-            <CertificatesSection userId={user.id} />
-          </section>
+          {/* below the map: rises into view when the learner scrolls down to it */}
+          <Reveal>
+            <section id="path-more" aria-labelledby="path-more-title" className="mx-auto max-w-2xl scroll-mt-28 space-y-4">
+              {compat && <CompatBar compat={compat} lang={lang} />}
+              {/* Ranked for the whole path (DEN-5), so it is shown once instead of under every chapter. */}
+              <CertificatesSection userId={user.id} />
+            </section>
+          </Reveal>
         </div>
       );
     }
@@ -139,7 +143,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
         </Card>
       )}
 
-      <ol className="relative space-y-4 pl-2">
+      <ol className="stagger relative space-y-4 pl-2">
         {list.map((s, i) => {
           const attached = (achievements ?? []).filter((a) => a.step_id === s.id);
           const isNext = s.id === nextId;

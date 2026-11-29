@@ -1,17 +1,24 @@
 import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { Banknote, Bookmark, BriefcaseBusiness, Check, ChevronRight, ExternalLink, MapPin, Sparkles } from "lucide-react";
-import { CompanyLogo, StatusBadge, postedLabel } from "@/components/listing-ui";
-import { AddSkillsButton, BarLink, CopyLinkButton, SaveToggle, StickyApplyBar } from "@/components/listing-client";
+import { Banknote, BriefcaseBusiness, Check, ChevronRight, ExternalLink, MapPin, Sparkles } from "lucide-react";
+import { CompanyLogo, postedLabel } from "@/components/listing-ui";
+import { MatchBadge } from "@/components/match-badge";
+import { Reveal } from "@/components/reveal";
+import { AddSkillsButton, BarLink, CopyLinkButton, StickyApplyBar } from "@/components/listing-client";
 import { ClearNotice } from "@/components/clear-notice";
-import { btnLg, roundIcon, textLink } from "@/components/ui";
+import { WhatToLearnPanel } from "@/components/what-to-learn";
+import { JobSaveForm } from "@/components/job-save";
+import { JobViewTracker } from "@/components/job-view-tracker";
+import { jobFlags } from "@/lib/jobs/history";
+import { btnLg, textLink } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
 import { loadCompanyCard, websiteLabel } from "@/lib/company";
 import { getCompany } from "@/lib/companies";
-import { LISTING_COLUMNS, formatPay, isLive, skillMatch, type ApplicationStatus, type Listing } from "@/lib/listings";
+import { LISTING_COLUMNS, formatPay, isLive, skillMatch, type Listing } from "@/lib/listings";
+import "@/styles/jobs.css";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -41,22 +48,15 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   const ownCompany = user && l.company_id ? await getCompany(supabase, l.company_id) : null;
   const isOwner = Boolean(ownCompany) || user?.id === l.employer_id;
   const candidate = Boolean(profile && profile.role !== "employer");
+  const saved = candidate && user ? await jobFlags(supabase, user.id, { kind: "listing", id: l.id }) : { starred: false, report: null };
   const live = isLive(l);
-  const [appRes, savedRes, companyRes, pathRes, stepsRes] = await Promise.all([
-    candidate && user
-      ? supabase.from("applications").select("id, status").eq("listing_id", l.id).eq("applicant_id", user.id).maybeSingle()
-      : Promise.resolve({ data: null }),
-    candidate && user
-      ? supabase.from("saved_listings").select("listing_id").eq("listing_id", l.id).eq("user_id", user.id).maybeSingle()
-      : Promise.resolve({ data: null }),
+  const [companyRes, pathRes, stepsRes] = await Promise.all([
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("employer_id", l.employer_id).eq("status", "open"),
     candidate && user ? supabase.from("paths").select("id").eq("user_id", user.id).eq("is_active", true).maybeSingle() : Promise.resolve({ data: null }),
     candidate && user
       ? supabase.from("path_steps").select("title, paths!inner(user_id)").eq("paths.user_id", user.id)
       : Promise.resolve({ data: null }),
   ]);
-  const application = appRes.data as { id: string; status: ApplicationStatus } | null;
-  const saved = Boolean(savedRes.data);
   const openRoles = companyRes.count ?? 0;
   // what the company says about itself (about and website); nothing before migration 74 or for a company that is not hiring
   const company = l.company_id ? await loadCompanyCard(supabase, l.company_id) : null;
@@ -67,25 +67,20 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   const alreadyOnPath = Boolean(match) && match!.missing.length > 0 && match!.missing.slice(0, 5).every((s) => stepTitles.has(J.learnStep(s).slice(0, 80).toLowerCase()));
   // "apply" is a message to the company now: the page that opens the conversation about this listing
   const applyHref = `/internships/${l.id}/apply`;
-  // messages are only about jobs: a job seeker can write to whoever posted this one (live, or one they applied to)
+  // messages are only about jobs: a job seeker can write to whoever posted this one while it is live
 
   const place = l.workplace === "remote" ? J.workplace.remote : [J.workplace[l.workplace], l.city].filter(Boolean).join(" · ");
   const pay = formatPay(l, t, J.paid);
 
   const applyArea = isOwner ? (
     <>
-      <Link href={`/companies/${l.company_id ?? ""}/messages`} className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-bold text-brand-fg hover:brightness-110">{t.companies.messages}</Link>
+      <Link href={`/companies/${l.company_id ?? ""}/messages`} className="jb-cta inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-bold text-brand-fg hover:brightness-110">{t.companies.messages}</Link>
       <Link href={`/companies/${l.company_id ?? ""}/listings/${l.id}/edit`} className="inline-flex min-h-11 items-center rounded-full border border-border px-5 font-semibold text-heading hover:border-heading/40">{J.editListing}</Link>
     </>
-  ) : application ? (
-    <Link href="/applications" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-success-soft px-5 font-bold text-success">
-      <Check size={18} strokeWidth={3} aria-hidden="true" /> {J.applied}
-      <StatusBadge status={application.status} t={t} />
-    </Link>
   ) : !live ? (
     <p className="rounded-full bg-surface-2 px-5 py-2.5 font-semibold text-muted">{J.closedNotice}</p>
   ) : (
-    <Link href={applyHref} className="inline-flex min-h-12 items-center rounded-full bg-brand px-7 text-lg font-bold text-brand-fg hover:brightness-110">
+    <Link href={applyHref} className="jb-cta inline-flex min-h-12 items-center rounded-full bg-brand px-7 text-lg font-bold text-brand-fg hover:brightness-110">
       {J.apply}
     </Link>
   );
@@ -105,28 +100,23 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_22rem] lg:gap-12">
         <article className="min-w-0">
-          <header>
+          <header className="relative isolate">
+            {/* soft shapes drifting behind the hero (decorative) */}
+            <div className="jb-ambient" aria-hidden="true"><i /><i /><i /></div>
             <div className="flex items-start gap-4">
               <CompanyLogo name={l.company} size={60} />
               <div className="min-w-0">
-                <p className="text-lg font-bold text-heading">{l.company}</p>
-                <h1 className="mt-0.5 text-3xl font-bold leading-tight sm:text-4xl">{l.title}</h1>
+                <p className="rise text-lg font-bold text-heading" style={{ "--i": 1 } as React.CSSProperties}>{l.company}</p>
+                <h1 className="rise mt-0.5 text-3xl font-bold leading-tight sm:text-4xl" style={{ "--i": 2 } as React.CSSProperties}>{l.title}</h1>
               </div>
             </div>
-            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[0.95rem] text-heading sm:text-lg">
+            <ul className="stagger mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[0.95rem] text-heading sm:text-lg">
               <li className="flex items-center gap-2"><Banknote size={20} aria-hidden="true" />{pay}</li>
               <li className="flex items-center gap-2"><MapPin size={20} aria-hidden="true" />{place}</li>
               <li className="flex items-center gap-2"><BriefcaseBusiness size={20} aria-hidden="true" />{J.schedule[l.schedule]} · {J.kindOne[l.kind]}</li>
             </ul>
             <div id="apply-anchor" className="mt-6 flex flex-wrap items-center gap-3">
               {applyArea}
-              {candidate ? (
-                <SaveToggle listingId={l.id} saved={saved} label={J.save} />
-              ) : !user ? (
-                <Link href={`/login?next=/internships/${l.id}`} className={roundIcon} aria-label={J.save} title={J.save}>
-                  <Bookmark size={18} aria-hidden="true" />
-                </Link>
-              ) : null}
               <CopyLinkButton label={J.share} copiedLabel={J.copied} />
             </div>
             <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-flame-ink">
@@ -139,6 +129,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
           </header>
 
           <hr className="my-8 border-border" />
+          <Reveal>
           <section aria-labelledby="glance">
             <h2 id="glance" className="text-2xl font-bold">{J.atAGlance}</h2>
             <dl className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -174,16 +165,19 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
               )}
             </dl>
           </section>
+          </Reveal>
 
           <hr className="my-8 border-border" />
+          <Reveal>
           <section aria-labelledby="details">
             <h2 id="details" className="text-2xl font-bold">{J.details}</h2>
             <h3 className="mt-5 text-xl font-bold">{J.aboutRole}</h3>
             <div className="mt-3 whitespace-pre-line leading-relaxed text-foreground">{l.description}</div>
           </section>
+          </Reveal>
         </article>
 
-        <aside className="space-y-5 lg:sticky lg:top-24 lg:self-start">
+        <aside className="stagger space-y-5 lg:sticky lg:top-24 lg:self-start">
           <section className="overflow-hidden rounded-2xl border-2 border-line-accent bg-surface">
             <div className="p-6">
               <p className="eyebrow text-heading">{J.companyProfile}</p>
@@ -224,18 +218,16 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
               ) : (
                 <>
                   <p className="mt-3 flex items-center gap-3">
-                    <span className={`rounded-full px-3 py-1 text-sm font-bold ${match.pct >= 70 ? "bg-success-soft text-success" : match.pct >= 40 ? "bg-sun-soft text-sun-ink" : "bg-night-soft text-night-ink"}`}>
-                      {J.matchBadge(match.pct)}
-                    </span>
+                    <MatchBadge pct={match.pct} text={J.matchBadge(match.pct)} className="px-3 py-1 text-sm" />
                     <span className="text-sm text-foreground">{J.matchScore(match.have.length, match.have.length + match.missing.length)}</span>
                   </p>
                   {match.have.length > 0 && (
                     <>
                       <p className={`${glanceLabel} mt-5`}>{J.matchHave}</p>
-                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                      <ul className="stagger mt-2 flex flex-wrap gap-1.5">
                         {match.have.map((s) => (
                           <li key={s} className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-1 text-xs font-bold text-success">
-                            <Check size={12} strokeWidth={3} aria-hidden="true" /> {s}
+                            <Check size={12} strokeWidth={3} aria-hidden="true" className="tick-pop" /> {s}
                           </li>
                         ))}
                       </ul>
@@ -244,7 +236,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
                   {match.missing.length > 0 && (
                     <>
                       <p className={`${glanceLabel} mt-5`}>{J.matchMissing}</p>
-                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                      <ul className="stagger mt-2 flex flex-wrap gap-1.5">
                         {match.missing.map((s) => (
                           <li key={s} className="rounded-full border border-border px-2.5 py-1 text-xs font-semibold text-heading">{s}</li>
                         ))}
@@ -265,17 +257,28 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
                   )}
                 </>
               )}
-              {candidate && live && !application && (
+              {candidate && live && (
                 <Link href={applyHref} className={`${textLink} mt-5 gap-1.5 text-sm font-bold text-lagoon-ink hover:underline`}>
                   <Sparkles size={15} aria-hidden="true" /> {J.aiDraft}
                 </Link>
               )}
             </section>
           )}
+
+          {candidate && live && (
+            <section className="rounded-2xl border border-border bg-surface p-6">
+              <JobViewTracker job={{ kind: "listing", id: l.id, title: l.title, company: l.company }} />
+              <JobSaveForm job={{ kind: "listing", id: l.id, title: l.title, company: l.company }} starred={saved.starred} labels={J.history} />
+              <h2 className="mt-6 text-xl font-bold">{J.whatToLearn.title}</h2>
+              <div className="mt-4">
+                <WhatToLearnPanel kind="listing" id={l.id} labels={J.whatToLearn} initial={saved.report} />
+              </div>
+            </section>
+          )}
         </aside>
       </div>
 
-      {!isOwner && live && !application && profile?.role !== "employer" && (
+      {!isOwner && live && profile?.role !== "employer" && (
         <StickyApplyBar anchorId="apply-anchor">
           <CompanyLogo name={l.company} size={40} />
           <div className="min-w-0 flex-1">

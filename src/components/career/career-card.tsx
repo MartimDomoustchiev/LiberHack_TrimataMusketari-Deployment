@@ -11,7 +11,7 @@ import type { CareerDict } from "@/lib/i18n/career";
  */
 export function CareerCard({ career, c, chosen = false, canChoose = true, headingId }: { career: CareerCardData; c: CareerDict; chosen?: boolean; canChoose?: boolean; headingId: string }) {
   return (
-    <Card className="flex h-full flex-col gap-4">
+    <Card className="cr-lift flex h-full flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <h3 id={headingId} className="min-w-0 font-heading text-lg font-bold break-words text-heading">
           {career.title}

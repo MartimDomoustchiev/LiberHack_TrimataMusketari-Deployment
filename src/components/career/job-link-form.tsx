@@ -1,10 +1,12 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useState, type FormEvent } from "react";
+import { startTransition, useActionState, useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ClipboardPaste, Link2 } from "lucide-react";
 import { importJobLink, importJobText } from "@/app/actions/career-jobs";
-import { Card, btn, btnGhost, hint, input, label as labelClass } from "@/components/ui";
+import { MorphButton } from "@/components/career/morph-button";
+import { Card, btnGhost, hint, input, label as labelClass } from "@/components/ui";
+import "@/styles/career.css";
 import type { JobsLabels } from "@/lib/i18n/career/jobs";
 import { pollRun } from "@/lib/jobs/poll";
 
@@ -24,6 +26,8 @@ export function JobLinkForm({ labels, initialLink, initialText }: { labels: Jobs
   const [pasteOpen, setPasteOpen] = useState(Boolean(initialText));
   /** The run that failed or gave up: tied to its id, so the next link starts clean. */
   const [failedRun, setFailedRun] = useState<{ id: string; reason?: "not-ready" } | null>(null);
+  /** The post was read and its page is opening: the button shows a check for the moment before the page changes. */
+  const [opened, setOpened] = useState(false);
 
   const runId = linkState?.status === "polling" ? linkState.runId : null;
   const failed = failedRun?.id === runId ? failedRun : null;
@@ -38,7 +42,10 @@ export function JobLinkForm({ labels, initialLink, initialText }: { labels: Jobs
       (data) => {
         if (data.run.status === "done") {
           const jobId = data.jobs[0]?.id;
-          if (jobId) router.push(`/jobs/${jobId}`);
+          if (jobId) {
+            setOpened(true);
+            router.push(`/jobs/${jobId}`);
+          }
           else setFailedRun({ id: runId });
         } else if (data.run.status === "failed") setFailedRun({ id: runId });
       },
@@ -90,22 +97,23 @@ export function JobLinkForm({ labels, initialLink, initialText }: { labels: Jobs
               placeholder={labels.linkPlaceholder}
               className={input}
             />
-            <p className={hint}>{labels.linkHint}</p>
+            <p className={`${hint} fade-in`} style={{ "--i": 2 } as CSSProperties}>{labels.linkHint}</p>
           </div>
           {linkMessage && (
-            <p role="alert" className="rounded-lg bg-surface-2 px-3 py-2 text-sm text-heading">
+            <p key={linkMessage} role="alert" className="shake rounded-lg bg-surface-2 px-3 py-2 text-sm text-heading">
               {linkMessage}
             </p>
           )}
-          {reading && (
-            <p role="status" className="text-sm text-muted">
+          {reading && !opened && (
+            <p role="status" className="rise flex items-center gap-2 text-sm text-muted">
+              <span aria-hidden="true" className="cr-dot bg-brand" data-live="true" />
               {labels.linkBusy}
             </p>
           )}
           <div className="flex flex-wrap items-center gap-2">
-            <button type="submit" disabled={reading} aria-busy={reading} className={`${btn} aria-busy:cursor-wait aria-busy:opacity-60`}>
-              {reading ? labels.linkBusy : labels.linkButton}
-            </button>
+            <MorphButton busy={reading} done={opened} busyLabel={labels.linkBusy}>
+              {labels.linkButton}
+            </MorphButton>
             {!showPaste && (
               <button type="button" onClick={() => setPasteOpen(true)} aria-expanded={false} className={btnGhost}>
                 <ClipboardPaste size={16} aria-hidden="true" />
@@ -117,7 +125,7 @@ export function JobLinkForm({ labels, initialLink, initialText }: { labels: Jobs
       </Card>
 
       {showPaste && (
-        <Card>
+        <Card className="rise">
           <section id="job-paste" aria-labelledby="job-paste-title">
             <h2 id="job-paste-title" className="flex items-center gap-2 font-heading text-lg font-bold text-heading">
               <ClipboardPaste size={18} aria-hidden="true" />
@@ -141,13 +149,13 @@ export function JobLinkForm({ labels, initialLink, initialText }: { labels: Jobs
                 <p className={hint}>{labels.pasteHint}</p>
               </div>
               {textState && (
-                <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+                <p key={textState.message} role="alert" className="shake rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
                   {textState.message}
                 </p>
               )}
-              <button type="submit" disabled={textPending} aria-busy={textPending} className={`${btn} aria-busy:cursor-wait aria-busy:opacity-60`}>
-                {textPending ? labels.pasteBusy : labels.pasteButton}
-              </button>
+              <MorphButton busy={textPending} busyLabel={labels.pasteBusy}>
+                {labels.pasteButton}
+              </MorphButton>
             </form>
           </section>
         </Card>

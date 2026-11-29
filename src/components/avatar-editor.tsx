@@ -4,6 +4,9 @@ import { useEffect, useMemo, useRef, useState, useTransition, type ChangeEvent, 
 import { Camera, ZoomIn, ZoomOut } from "lucide-react";
 import { Avatar, btn, btnGhost } from "@/components/ui";
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
+import { openDialogFrom } from "@/components/dialog-origin";
+import { MorphButton } from "@/components/morph-button";
+import "@/styles/auth.css";
 
 export type AvatarEditorLabels = {
   change: string;
@@ -165,13 +168,13 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
     <>
       <button
         type="button"
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={(event) => openDialogFrom(dialogRef.current, event.currentTarget)}
         aria-label={labels.change}
         title={labels.change}
-        className="group relative inline-block rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
+        className="av-trigger group relative inline-block rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
       >
         <Avatar name={name || "?"} size={96} src={src} />
-        <span className="absolute bottom-0 right-0 flex size-9 items-center justify-center rounded-full border-2 border-surface bg-brand text-brand-fg shadow-card transition group-hover:brightness-110 group-active:scale-95">
+        <span className="av-badge absolute bottom-0 right-0 flex size-9 items-center justify-center rounded-full border-2 border-surface bg-brand text-brand-fg shadow-card group-hover:brightness-110">
           <Camera size={17} aria-hidden="true" />
         </span>
       </button>
@@ -183,7 +186,7 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
         }}
         onClose={reset}
         aria-label={labels.change}
-        className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-foreground shadow-lift backdrop:bg-black/50"
+        className="dlg-grow m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-foreground shadow-lift backdrop:bg-black/50"
       >
         <div className="space-y-5 p-6">
           <h3 className="font-heading text-xl font-bold text-heading">{labels.change}</h3>
@@ -201,7 +204,7 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
                   onPointerCancel={() => (dragRef.current = null)}
                   onKeyDown={onKeyDown}
                   onWheel={onWheel}
-                  className="relative cursor-grab touch-none select-none overflow-hidden rounded-full bg-white shadow-card outline-offset-4 active:cursor-grabbing"
+                  className="av-crop scale-in relative cursor-grab touch-none select-none overflow-hidden rounded-full bg-white shadow-card outline-offset-4 active:cursor-grabbing"
                   style={{ width: PREVIEW, height: PREVIEW }}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the chosen file (a blob: address) */}
@@ -248,7 +251,7 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
           </div>
 
           {problem && (
-            <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+            <p key={problem} role="alert" className="fm fm-error rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
               {problem}
             </p>
           )}
@@ -259,9 +262,9 @@ export function AvatarEditor({ name, src, labels }: { name: string; src: string 
           </label>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button type="button" className={btn} disabled={!file || !natural || saving} aria-busy={saving} onClick={save}>
-              {saving ? labels.saving : labels.done}
-            </button>
+            <MorphButton type="button" className={btn} state={saving ? "busy" : "idle"} pendingLabel={labels.saving} disabled={!file || !natural || saving} onClick={save}>
+              {labels.done}
+            </MorphButton>
             <button type="button" className={btnGhost} onClick={close}>
               {labels.cancel}
             </button>

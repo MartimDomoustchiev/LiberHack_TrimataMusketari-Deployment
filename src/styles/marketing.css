@@ -1,0 +1,190 @@
+/*
+ * Marketing group (landing, employers, legal pages, pitch deck): the motion these pages add on top of the shared system.
+ * Same rules as globals.css: transform and opacity only, ease-out in / ease-in out, ambient motion slow and small.
+ * Everything here is switched off by the global prefers-reduced-motion rule; hover-only effects sit in (hover: hover).
+ */
+
+/* ---- ambient scene: soft colour pools that drift slowly behind a headline (secondary, never competes with content) ---- */
+.mk-ambient {
+  position: absolute;
+  top: -3rem;
+  bottom: -2rem;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.mk-ambient[data-v="band"],
+.mk-ambient[data-v="deck"] { inset: 0; width: auto; left: 0; transform: none; }
+.mk-blob { position: absolute; aspect-ratio: 1; border-radius: 9999px; }
+.mk-blob-a {
+  width: min(44rem, 92vw);
+  left: 2%;
+  top: -14%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--brand) 15%, transparent), transparent);
+  animation: drift-a 17s var(--ease-in-out) infinite alternate;
+}
+.mk-blob-b {
+  width: min(38rem, 80vw);
+  right: 0;
+  top: 8%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--sand) 55%, transparent), transparent);
+  animation: drift-b 21s var(--ease-in-out) infinite alternate;
+}
+.mk-blob-c {
+  width: min(26rem, 60vw);
+  left: 38%;
+  bottom: -18%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--sun) 20%, transparent), transparent);
+  animation: drift-a 25s var(--ease-in-out) infinite alternate-reverse;
+}
+.mk-ambient[data-v="band"] .mk-blob-a { background: radial-gradient(closest-side, rgb(223 191 160 / 0.2), transparent); }
+.mk-ambient[data-v="band"] .mk-blob-b { background: radial-gradient(closest-side, rgb(242 183 5 / 0.12), transparent); }
+.mk-ambient[data-v="band"] .mk-blob-c { background: radial-gradient(closest-side, rgb(255 250 244 / 0.1), transparent); }
+.mk-ambient[data-v="deck"] .mk-blob-a { left: -8%; top: -20%; }
+
+/* ---- headline: the words rise on a short stagger; a highlighted word gets an underline that draws itself ---- */
+@keyframes mk-word { from { opacity: 0; transform: translateY(0.45em); } to { opacity: 1; transform: none; } }
+.mk-word {
+  display: inline-block;
+  animation: mk-word 520ms var(--ease-out) backwards;
+  animation-delay: calc(80ms + var(--w, 0) * 40ms);
+}
+.mk-ul { position: relative; }
+.mk-ul::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.02em;
+  height: 0.08em;
+  border-radius: 9999px;
+  background: currentColor;
+  opacity: 0.3;
+  transform-origin: left center;
+  animation: grow-x 620ms var(--ease-out) backwards;
+  animation-delay: calc(520ms + var(--w, 0) * 60ms);
+}
+
+/* ---- primary call to action: arrow winds back then thrusts (anticipation), a sheen sweeps across, it presses down ---- */
+@keyframes mk-go { 0% { transform: translateX(0); } 30% { transform: translateX(-4px); } 68% { transform: translateX(5px); } 100% { transform: translateX(0); } }
+.mk-cta {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), 0 6px 16px -8px color-mix(in oklab, var(--brand) 70%, transparent);
+  transition: transform var(--t-ui) var(--ease-out), box-shadow var(--t-ui) var(--ease-out), filter var(--t-ui) var(--ease-out);
+}
+.mk-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.3) 50%, transparent 62%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) {
+  .mk-cta:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), 0 14px 26px -10px color-mix(in oklab, var(--brand) 80%, transparent); }
+  .mk-cta:hover::after { transform: translateX(120%); transition: transform 650ms var(--ease-out); }
+  .mk-cta:hover > svg:last-child { animation: mk-go 340ms var(--ease-out); }
+}
+.mk-cta:active { transform: translateY(1px); box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.18); transition-duration: var(--t-press); }
+
+/* ---- tilt toward the cursor (see components/marketing-tilt.tsx): perspective, small angles, a glare that follows ---- */
+.mk-tilt {
+  position: relative;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--s, 1));
+  transition: transform 480ms var(--ease-out), box-shadow 300ms var(--ease-out);
+}
+.mk-tilt[data-active="true"] {
+  --s: 1.015;
+  transition: transform 90ms linear, box-shadow 300ms var(--ease-out);
+  will-change: transform;
+  box-shadow: var(--shadow-lg);
+}
+.mk-glare {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / 0.3), transparent 55%);
+  transition: opacity 260ms var(--ease-out);
+}
+.mk-tilt[data-active="true"] > .mk-glare { opacity: 1; }
+
+/* ---- hero tiles: a slow idle float, each on its own period so they never move in step ---- */
+@keyframes mk-float { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+.mk-float-a { animation: mk-float 5.5s var(--ease-in-out) infinite alternate; }
+.mk-float-b { animation: mk-float 7s var(--ease-in-out) infinite alternate-reverse; }
+/* the progress bar in the path tile fills, then the endorsement badge pops (secondary action) */
+.mk-fill { transform-origin: left center; animation: grow-x 900ms var(--ease-out) 500ms backwards; }
+.mk-badge { animation: tick-pop 320ms var(--ease-spring) 900ms backwards; }
+
+/* ---- pictures inside the "how it works" rows: they arrive one after another once their row is revealed ---- */
+.reveal .mk {
+  opacity: 0;
+  transform: translateY(10px) scale(0.98);
+  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
+  transition-delay: calc(200ms + var(--k, 0) * 70ms);
+}
+.reveal[data-in="true"] .mk { opacity: 1; transform: none; }
+.reveal[data-in="true"] .mk-tick { animation: tick-pop 280ms var(--ease-spring) backwards; animation-delay: calc(450ms + var(--k, 0) * 130ms); }
+@media (scripting: none) { .reveal .mk { opacity: 1; transform: none; } }
+
+/* ---- employers: a step's icon tips when its card is hovered ---- */
+.mk-step-icon { transition: transform var(--t-ui) var(--ease-spring); }
+@media (hover: hover) {
+  .mk-tilt:hover .mk-step-icon { transform: rotate(-8deg) scale(1.08); }
+}
+.reveal[data-in="true"] .mk-step-icon { animation: tick-pop 300ms var(--ease-spring) 180ms backwards; }
+
+/* ---- legal pages: table of contents that follows the scroll, and the reading-progress bar ---- */
+.lg-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 30;
+  background: var(--brand);
+  transform-origin: left center;
+  transform: scaleX(0);
+  pointer-events: none;
+}
+.lg-toc a { position: relative; display: block; padding: 0.4rem 0 0.4rem 1rem; transition: color var(--t-ui) var(--ease-out), transform var(--t-ui) var(--ease-out); }
+.lg-toc a::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+  transform: scaleY(0);
+  transition: transform var(--t-ui) var(--ease-out);
+}
+.lg-toc a[aria-current="location"]::before { transform: scaleY(1); }
+.lg-toc a[aria-current="location"] { color: var(--heading); font-weight: 700; }
+
+/* ---- pitch deck: slides travel in the direction you are going; the old one leaves faster than the new one arrives ---- */
+@keyframes pd-in-next { from { opacity: 0; transform: translateX(44px); } to { opacity: 1; transform: none; } }
+@keyframes pd-in-prev { from { opacity: 0; transform: translateX(-44px); } to { opacity: 1; transform: none; } }
+@keyframes pd-out-next { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(-30px); } }
+@keyframes pd-out-prev { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(30px); } }
+.pd-in-next { animation: pd-in-next 380ms var(--ease-out) backwards; }
+.pd-in-prev { animation: pd-in-prev 380ms var(--ease-out) backwards; }
+.pd-out-next { animation: pd-out-next var(--t-exit) var(--ease-in) forwards; }
+.pd-out-prev { animation: pd-out-prev var(--t-exit) var(--ease-in) forwards; }
+/* the copy that is leaving must not replay its own entrance */
+.pd-still * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .pd-out-next, .pd-out-prev { display: none; } }
+.pd-progress { transform-origin: left center; transition: transform 360ms var(--ease-in-out); }
+.pd-ctl svg { transition: transform var(--t-ui) var(--ease-out); }
+@media (hover: hover) {
+  .pd-ctl[data-dir="prev"]:hover:not(:disabled) svg { transform: translateX(-3px); }
+  .pd-ctl[data-dir="next"]:hover:not(:disabled) svg { transform: translateX(3px); }
+}

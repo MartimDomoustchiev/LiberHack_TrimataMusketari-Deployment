@@ -7,6 +7,7 @@ import { getCompany } from "@/lib/companies";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import type { Message } from "@/lib/types";
+import "@/styles/jobs.css";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -37,7 +38,7 @@ export default async function CompanyThreadPage({ params }: PageProps<"/companie
         <ArrowLeft size={14} aria-hidden="true" /> {t.companies.candidateBack}
       </Link>
       <div className="flex items-center gap-4">
-        <Avatar name={person.full_name} size={56} />
+        <span className="jb-logo inline-flex shrink-0"><Avatar name={person.full_name} size={56} /></span>
         <div className="min-w-0">
           <h1 className="text-2xl font-bold sm:text-3xl">{person.full_name}</h1>
           <p className="text-sm text-muted">{company.name}</p>

@@ -8,12 +8,11 @@ import { csv, str, type ActionState } from "@/lib/form";
 import { todayInSofia } from "@/lib/dates";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
-import { draftCoverLetter, MAX_LETTER } from "@/lib/ai/cover";
+import { draftCoverLetter } from "@/lib/ai/cover";
 import { moderationError } from "@/lib/moderation";
 import { stepCoversSkill } from "@/lib/paths";
 import {
   CATEGORIES,
-  EMPLOYER_STATUSES,
   LISTING_COLUMNS,
   SCHEDULES,
   WORKPLACES,
@@ -137,64 +136,6 @@ export async function deleteListing(id: string) {
   redirect(`${back}?notice=deleted`);
 }
 
-/** Employer moves an application along: viewed, interview, offer, not selected. */
-export async function setApplicationStatus(formData: FormData) {
-  const { supabase } = await requireOnboarded();
-  const id = str(formData, "application_id", 40);
-  const listingId = str(formData, "listing_id", 40);
-  const status = str(formData, "status", 12);
-  if (!UUID.test(id) || !UUID.test(listingId) || !(EMPLOYER_STATUSES as readonly string[]).includes(status)) redirect("/listings");
-  const { error } = await supabase.from("applications").update({ status }).eq("id", id).eq("listing_id", listingId);
-  revalidatePath(`/listings/${listingId}`);
-  revalidatePath("/listings");
-  revalidatePath("/applications");
-  redirect(`/listings/${listingId}?notice=${error ? "status-error" : "status"}#app-${id}`);
-}
-
-/** Opening the applicants page marks new applications as viewed (called from the browser, not on prefetch). */
-export async function markViewed(listingId: string) {
-  const { supabase } = await requireOnboarded();
-  if (!UUID.test(listingId)) return;
-  await supabase.from("applications").update({ status: "viewed" }).eq("listing_id", listingId).eq("status", "applied");
-  revalidatePath("/applications");
-}
-
-// ------------------------------------------------------------------ young people: apply, save, withdraw
-export async function applyToListing(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, user, profile } = await requireOnboarded();
-  const { t } = await getT();
-  const E = t.jobs.applyErr;
-  if (profile.role === "employer") return { error: E.employer };
-  const listingId = str(formData, "listing_id", 40);
-  if (!UUID.test(listingId)) return { error: E.generic };
-  // the browser sends line breaks as two characters; count them as one, like the counter next to the box does
-  const letter = str(formData, "cover_letter", MAX_LETTER * 2).replace(/\r\n/g, "\n").slice(0, MAX_LETTER + 1);
-  if (letter.length > MAX_LETTER) return { error: E.letter };
-  const blockedLetter = await moderationError(t, [letter]);
-  if (blockedLetter) return { error: blockedLetter };
-
-  const { data: cv } = await supabase.from("cvs").select("summary, bullets, skills").eq("user_id", user.id).maybeSingle();
-  const snapshot = cv
-    ? {
-        summary: (cv.summary as string) ?? "",
-        bullets: ((cv.bullets as { text: string }[] | null) ?? []).slice(0, 20).map((b) => ({ text: String(b.text).slice(0, 240) })),
-        skills: ((cv.skills as string[] | null) ?? []).slice(0, 20),
-      }
-    : {};
-
-  const { error } = await supabase.from("applications").insert({ listing_id: listingId, applicant_id: user.id, cover_letter: letter, cv: snapshot });
-  if (error) {
-    if (error.code === "23505") return { error: E.already };
-    if (/daily application limit/i.test(error.message)) return { error: E.tooMany };
-    if (error.code === "42501" || /row-level security/i.test(error.message)) return { error: E.closed };
-    console.error("[apply]", error.code, error.message);
-    return { error: E.generic };
-  }
-  revalidatePath("/applications");
-  revalidatePath(`/internships/${listingId}`);
-  redirect("/applications?notice=sent");
-}
-
 /** AI first draft of a cover letter. Never touches what the person typed unless it succeeds. */
 export async function draftCoverLetterAction(listingId: string): Promise<{ ok: true; text: string } | { ok: false; error: string }> {
   const { supabase, user, profile } = await requireOnboarded();
@@ -221,27 +162,6 @@ export async function draftCoverLetterAction(listingId: string): Promise<{ ok: t
   if (!text) return { ok: false, error: t.jobs.aiBusy };
   await writeAiCache(supabase, user.id, key, { text });
   return { ok: true, text };
-}
-
-export async function withdrawApplication(id: string) {
-  const { supabase, user } = await requireOnboarded();
-  if (!UUID.test(id)) redirect("/applications");
-  await supabase.from("applications").update({ status: "withdrawn" }).eq("id", id).eq("applicant_id", user.id);
-  revalidatePath("/applications");
-  redirect("/applications?notice=withdrawn");
-}
-
-export async function toggleSaved(listingId: string, save: boolean) {
-  const { supabase, user } = await requireOnboarded();
-  if (!UUID.test(listingId)) return;
-  if (save) {
-    const { error } = await supabase.from("saved_listings").insert({ user_id: user.id, listing_id: listingId });
-    if (error && error.code !== "23505") console.error("[save]", error.code, error.message);
-  } else {
-    await supabase.from("saved_listings").delete().eq("user_id", user.id).eq("listing_id", listingId);
-  }
-  revalidatePath(`/internships/${listingId}`);
-  revalidatePath("/applications");
 }
 
 /** The skills a role asks for that the person doesn't have yet become new steps on their path. */

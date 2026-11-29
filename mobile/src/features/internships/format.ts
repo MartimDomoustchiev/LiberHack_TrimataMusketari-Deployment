@@ -10,7 +10,7 @@ export function placeLabel(listing: Pick<Listing, 'city' | 'workplace'>, s: Inte
   return [s.workplace[listing.workplace], cityName(language, listing.city)].filter(Boolean).join(' · ');
 }
 
-/** "Sofia · Hybrid · 1200 BGN per month" for cards and the tracker. */
+/** "Sofia · Hybrid · 1200 BGN per month" for listing cards. */
 export function listingMeta(listing: MetaListing, s: InternshipStrings, language: Language): string {
   const city = listing.workplace === 'remote' ? '' : cityName(language, listing.city);
   const pay = formatPay(listing, language, { paid: s.paid, unpaid: s.unpaid });

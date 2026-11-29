@@ -21,7 +21,7 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/auth/con
   if (!get("token_hash") || !type) {
     return (
       <AuthShell title={t.auth.confirmTitle} subtitle="">
-        <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{t.auth.verifyFailed}</p>
+        <p role="alert" className="fm fm-error rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">{t.auth.verifyFailed}</p>
       </AuthShell>
     );
   }

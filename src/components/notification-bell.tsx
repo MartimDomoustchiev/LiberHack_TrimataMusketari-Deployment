@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useId, useState } from "react";
-import { Bell, ClipboardList, Users } from "lucide-react";
+import { Bell, MessageCircle } from "lucide-react";
 import { markNotificationsSeen } from "@/app/actions/notifications";
 import type { NotificationItem, NotificationKind } from "@/lib/notifications";
 
-const ICONS: Record<NotificationKind, typeof Bell> = { application: ClipboardList, applicant: Users };
+const ICONS: Record<NotificationKind, typeof Bell> = { message: MessageCircle };
 
 export type BellLabels = { title: string; none: string; aria: string };
 
@@ -18,6 +18,14 @@ export function NotificationBell({ items, unread, labels }: { items: Notificatio
   const id = useId();
   const [seen, setSeen] = useState(false);
   const count = seen ? 0 : unread;
+  // when the count goes up (a new message arrived while the page was open) the badge pops and the bell rings once.
+  // Adjusting state while rendering is React's way to derive this from the previous count; the keys restart the animation.
+  const [previous, setPrevious] = useState(count);
+  const [rises, setRises] = useState(0);
+  if (count !== previous) {
+    setPrevious(count);
+    if (count > previous) setRises(rises + 1);
+  }
 
   return (
     <div className="relative">
@@ -26,11 +34,13 @@ export function NotificationBell({ items, unread, labels }: { items: Notificatio
         popoverTarget={id}
         aria-label={labels.aria}
         title={labels.title}
-        className="relative flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading"
+        className="relative flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading active:scale-90"
       >
-        <Bell size={19} aria-hidden="true" />
+        <span key={rises} className={rises > 0 ? "bell-ring" : "block"}>
+          <Bell size={19} aria-hidden="true" />
+        </span>
         {count > 0 && (
-          <span className="absolute right-0.5 top-0.5 flex min-w-4.5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold leading-4 text-brand-fg ring-2 ring-surface" aria-hidden="true">
+          <span key={rises} className={`${rises > 0 ? "badge-pop " : ""}absolute right-0.5 top-0.5 flex min-w-4.5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold leading-4 text-brand-fg ring-2 ring-surface`} aria-hidden="true">
             {count > 9 ? "9+" : count}
           </span>
         )}
@@ -49,7 +59,7 @@ export function NotificationBell({ items, unread, labels }: { items: Notificatio
         onClick={(event) => {
           if (event.target instanceof Element && event.target.closest("a")) event.currentTarget.hidePopover();
         }}
-        className="menu-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:top-18"
+        className="menu-pop nav-pop fixed inset-auto right-3 top-16 m-0 max-h-[calc(100dvh-5rem)] w-80 max-w-[calc(100vw-1.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-surface p-2 text-heading shadow-lift md:top-18"
       >
         <p className="px-3 pb-1 pt-2 font-heading text-sm font-bold">{labels.title}</p>
         {items.length === 0 ? (

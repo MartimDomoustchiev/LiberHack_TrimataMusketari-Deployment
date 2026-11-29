@@ -1,9 +1,11 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { Check } from "lucide-react";
 import { ActionForm } from "@/components/action-form";
 import { btnGhost } from "@/components/ui";
 import type { ActionState } from "@/lib/form";
+import "@/styles/auth.css";
 
 /**
  * An edit form that opens in place (a <details>) and can be left again: a Cancel button and the Esc
@@ -54,7 +56,7 @@ export function InlineEditor({
     <div>
       <details
         ref={ref}
-        className={className}
+        className={`ie ${className ?? ""}`}
         onToggle={(event) => {
           if ((event.currentTarget as HTMLDetailsElement).open) setSaved("");
         }}
@@ -72,7 +74,7 @@ export function InlineEditor({
           action={action}
           submitLabel={submitLabel}
           pendingLabel={pendingLabel}
-          className={formClassName}
+          className={`${formClassName ?? "space-y-4"} ie-form`}
           onSuccess={(message) => {
             close(clearOnSuccess);
             if (showSavedMessage && message) setSaved(message);
@@ -87,7 +89,8 @@ export function InlineEditor({
         </ActionForm>
       </details>
       {saved && (
-        <p role="status" className="mt-2 rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
+        <p key={saved} role="status" className="fm mt-2 rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
+          <Check size={14} strokeWidth={3} aria-hidden="true" className="fm-tick mr-1.5 inline align-[-2px]" />
           {saved}
         </p>
       )}

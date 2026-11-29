@@ -19,7 +19,7 @@ export const btnLg =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand px-6 py-3 text-base font-bold text-brand-fg transition active:scale-[.97] motion-reduce:active:scale-100 hover:brightness-110 active:brightness-95 sm:min-h-14 sm:px-7 sm:text-lg";
 /** Filter chip (link or button); pass `on` for the selected look. */
 export function chip(on = false) {
-  return `inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition ${
+  return `inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition active:scale-[.97] motion-reduce:active:scale-100 ${
     on ? "border-accent bg-brand-soft text-flame-ink" : "border-border bg-surface text-heading hover:border-heading/40"
   }`;
 }
@@ -52,8 +52,14 @@ export function toneFor(text: string): Tone {
 }
 
 /* ------------------------------------------------------------------ building blocks */
-export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-6 ${className}`}>{children}</div>;
+/** `interactive` is for a card that opens something: it lifts toward you on hover and presses back on tap. */
+export function Card({ children, className = "", interactive = false }: { children: ReactNode; className?: string; interactive?: boolean }) {
+  return <div className={`rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-6 ${interactive ? "lift" : ""} ${className}`}>{children}</div>;
+}
+
+/** A grey block in the exact size of what is loading (give it width and height), with one shimmer band. */
+export function Skeleton({ className = "" }: { className?: string }) {
+  return <div aria-hidden="true" className={`skeleton ${className}`} />;
 }
 
 export function IconTile({ icon: Icon, tone = "flame", size = "md" }: { icon: IconType; tone?: Tone; size?: "sm" | "md" | "lg" }) {
@@ -128,7 +134,7 @@ export function ProgressBar({ done, total, t }: { done: number; total: number; t
         aria-valuemin={0}
         aria-valuemax={100}
       >
-        <div className="h-full rounded-full bg-linear-to-r from-accent via-accent-2 to-sand transition-all duration-700" style={{ width: `${pct}%` }} />
+        <div className="grow-x h-full rounded-full bg-linear-to-r from-accent via-accent-2 to-sand transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
@@ -151,7 +157,7 @@ export function ProgressRing({ pct, size = 64, label }: { pct: number; size?: nu
 
 export function StatTile({ icon, tone, value, label, href }: { icon: IconType; tone: Tone; value: ReactNode; label: string; href?: string }) {
   const body = (
-    <div className={`flex h-full items-center gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card transition ${href ? "hover:border-heading/30 hover:shadow-lift" : ""}`}>
+    <div className={`flex h-full items-center gap-3 rounded-2xl border border-border bg-surface p-4 shadow-card transition ${href ? "lift hover:border-heading/30" : ""}`}>
       <IconTile icon={icon} tone={tone} />
       <div className="min-w-0">
         <p className="font-heading text-2xl font-bold leading-none text-heading">{value}</p>
@@ -220,7 +226,7 @@ export function Avatar({ name, size = 44, src }: { name: string; size?: number; 
 export function EmptyState({ title, body, href, cta, icon, tone = "sun" }: { title: string; body?: string; href?: string; cta?: string; icon?: IconType; tone?: Tone }) {
   return (
     <Card className="flex flex-col items-center py-10 text-center">
-      {icon && <IconTile icon={icon} tone={tone} size="lg" />}
+      {icon && <span className="scale-in inline-flex"><IconTile icon={icon} tone={tone} size="lg" /></span>}
       <p className="mt-3 font-heading text-xl font-bold text-heading">{title}</p>
       {body && <p className="mx-auto mt-1 max-w-md text-sm text-muted">{body}</p>}
       {href && cta && (

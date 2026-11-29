@@ -1,9 +1,12 @@
 "use client";
 
-import { startTransition, useActionState, useEffect, useId, useRef, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type FormEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
+import { Check } from "lucide-react";
+import { MorphButton } from "@/components/morph-button";
 import { btn } from "@/components/ui";
 import type { ActionState } from "@/lib/form";
+import "@/styles/auth.css";
 
 type SubmitButtonProps = { children: ReactNode; pendingLabel?: string; className?: string } & Omit<
   ButtonHTMLAttributes<HTMLButtonElement>,
@@ -13,9 +16,41 @@ type SubmitButtonProps = { children: ReactNode; pendingLabel?: string; className
 /**
  * Submit button for plain server-action forms: disabled while the action runs, so it can't be sent
  * twice, and it looks busy meanwhile. Other button props (aria-label, title, disabled...) pass through.
+ * A button that uses the standard `btn` look also morphs into a round spinner while it works.
  */
 export function SubmitButton({ children, pendingLabel, className = btn, ...rest }: SubmitButtonProps) {
   const { pending } = useFormStatus();
+  const ref = useRef<HTMLButtonElement>(null);
+  // A form that posts to a route (no server action) never reports `pending`: its submit event is the signal instead.
+  // It is checked one tick later, because a server-action form calls preventDefault and is covered by `pending`.
+  const [posting, setPosting] = useState(false);
+  const morph = className.startsWith(btn);
+  useEffect(() => {
+    const form = ref.current?.form;
+    if (!morph || !form) return;
+    const onSubmit = (event: Event) => {
+      setTimeout(() => {
+        if (!event.defaultPrevented) setPosting(true);
+      }, 0);
+    };
+    const onShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPosting(false); // back button restores the page from memory
+    };
+    form.addEventListener("submit", onSubmit);
+    window.addEventListener("pageshow", onShow);
+    return () => {
+      form.removeEventListener("submit", onSubmit);
+      window.removeEventListener("pageshow", onShow);
+    };
+  }, [morph]);
+  if (morph) {
+    const busy = pending || posting;
+    return (
+      <MorphButton {...rest} ref={ref} state={busy ? "busy" : "idle"} pendingLabel={pendingLabel} disabled={busy || rest.disabled} className={className}>
+        {children}
+      </MorphButton>
+    );
+  }
   return (
     <button
       {...rest}
@@ -33,14 +68,16 @@ export function FormMessage({ state }: { state: ActionState }) {
   if (!state) return null;
   if (state.error) {
     return (
-      <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+      // keyed by the submit number: a second wrong attempt shakes again
+      <p key={state.nonce} role="alert" className="fm fm-error rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
         {state.error}
       </p>
     );
   }
   if (state.ok && state.message) {
     return (
-      <p role="status" className="rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
+      <p key={state.nonce} role="status" className="fm rounded-lg bg-success-soft px-3 py-2 text-sm text-success">
+        <Check size={14} strokeWidth={3} aria-hidden="true" className="fm-tick mr-1.5 inline align-[-2px]" />
         {state.message}
       </p>
     );
@@ -83,8 +120,15 @@ export function ActionForm({
   successExtra?: ReactNode;
 }) {
   const noteId = useId();
+  // after a successful save the button shows a check for a moment (set from the action itself, not from an effect)
+  const [done, setDone] = useState(false);
+  const doneTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(doneTimer.current), []);
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
     const result = await action(prev, fd);
+    clearTimeout(doneTimer.current);
+    setDone(!!result?.ok);
+    if (result?.ok) doneTimer.current = setTimeout(() => setDone(false), 1500);
     // each success of a form that empties itself bumps `resets`: that is the form's key, so it remounts once,
     // and a later error keeps the same key (the form is NOT remounted, so what the person typed stays)
     return result ? { ...result, nonce: Date.now(), resets: (prev?.resets ?? 0) + (result.ok && resetOnSuccess ? 1 : 0) } : result;
@@ -121,15 +165,15 @@ export function ActionForm({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="submit"
+        <MorphButton
+          state={pending ? "busy" : done ? "done" : "idle"}
           disabled={pending || disabled}
-          aria-busy={pending}
           aria-describedby={note && disabled ? noteId : undefined}
-          className={`${btn} aria-busy:cursor-wait aria-busy:opacity-60`}
+          pendingLabel={pendingLabel ?? "…"}
+          className={btn}
         >
-          {pending ? (pendingLabel ?? "…") : submitLabel}
-        </button>
+          {submitLabel}
+        </MorphButton>
         {secondary}
       </div>
     </form>

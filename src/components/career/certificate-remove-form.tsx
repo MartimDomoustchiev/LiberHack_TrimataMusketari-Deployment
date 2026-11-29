@@ -19,7 +19,7 @@ export function CertificateRemoveForm({ id, name, label, pendingLabel, ariaLabel
       <SubmitButton
         pendingLabel={pendingLabel}
         aria-label={ariaLabel}
-        className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 text-xs font-bold text-heading transition hover:border-heading/40 hover:bg-surface-2 disabled:opacity-50"
+        className="inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3 text-xs font-bold text-heading transition active:scale-95 hover:border-heading/40 hover:bg-surface-2 disabled:opacity-50"
       >
         {label}
       </SubmitButton>

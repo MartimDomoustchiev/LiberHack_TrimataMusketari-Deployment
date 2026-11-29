@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { BriefcaseBusiness } from "lucide-react";
 import { JobLinkForm } from "@/components/career/job-link-form";
 import { JobSearch } from "@/components/career/job-search";
@@ -7,6 +8,7 @@ import { requireV3Page } from "@/lib/career/guard";
 import { getCareerT } from "@/lib/career/t";
 import { dreamJobs } from "@/lib/jobs/dream";
 import { readSharedParams } from "@/lib/jobs/share";
+import "@/styles/career.css";
 
 /** Also the time limit of the server actions used on this page (reading a link, reading pasted text: a model call can take up to 20 s). */
 export const maxDuration = 120;
@@ -34,15 +36,19 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   const locale = lang === "bg" ? "bg-BG" : "en-GB";
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="relative isolate mx-auto max-w-5xl">
+      <div aria-hidden="true" className="cr-ambient">
+        <i />
+        <i />
+      </div>
       <PageHeader title={c.jobs.pageTitle} subtitle={c.jobs.pageSubtitle} icon={BriefcaseBusiness} tone="lagoon" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem] lg:items-start">
-        <div className="min-w-0 lg:order-1">
+        <div className="rise min-w-0 lg:order-1" style={{ "--i": 1 } as CSSProperties}>
           {/* a shared link or text means the learner came to read one post: don't start a search for them */}
           <JobSearch labels={c.jobs} locale={locale} dream={shared.link || shared.text ? null : dream.dream} stored={dream.cards} />
         </div>
         {/* on a phone the search and the dream-job ads come first; a link that was just shared comes first instead */}
-        <div className={`min-w-0 lg:order-2 ${shared.link || shared.text ? "order-first" : ""}`}>
+        <div className={`rise min-w-0 lg:order-2 ${shared.link || shared.text ? "order-first" : ""}`} style={{ "--i": 2 } as CSSProperties}>
           <JobLinkForm labels={c.jobs} initialLink={shared.link} initialText={shared.text} />
         </div>
       </div>

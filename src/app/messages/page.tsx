@@ -4,11 +4,13 @@ import { shownName } from "@/lib/anonymous";
 
 import { ArrowLeft, BriefcaseBusiness, MessageCircle } from "lucide-react";
 import { Avatar, Card, EmptyState, PageHeader, textLink } from "@/components/ui";
+import { InviteScene } from "@/components/invite-scene";
 import { conversationListings } from "@/lib/messages";
 import type { Message } from "@/lib/types";
 import { myCompanyIds } from "@/lib/companies";
 
 import { formatDate, getT } from "@/lib/i18n/server";
+import "@/styles/jobs.css";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -68,17 +70,17 @@ export default async function MessagesPage() {
       </Link>
       <PageHeader icon={MessageCircle} tone="peach" title={M.title} subtitle={M.sub} />
       {partnerIds.length === 0 ? (
-        <EmptyState icon={MessageCircle} tone="peach" title={M.emptyTitle} body={M.emptyBody} href={isOwner ? "/companies" : "/internships"} cta={isOwner ? M.backToListings : M.backToJobs} />
+        <InviteScene><EmptyState icon={MessageCircle} tone="peach" title={M.emptyTitle} body={M.emptyBody} href={isOwner ? "/companies" : "/internships"} cta={isOwner ? M.backToListings : M.backToJobs} /></InviteScene>
       ) : (
-        <ul className="space-y-2">
+        <ul className="stagger space-y-2">
           {partnerIds.map((id) => {
             const m = latest.get(id)!;
             const listing = about.get(id);
             return (
               <li key={id}>
                 <Link href={id.startsWith("c:") ? `/messages/c/${id.slice(2)}` : listing ? `/messages/${id}?listing=${listing.id}` : `/messages/${id}`} className="block rounded-2xl">
-                  <Card className="flex items-center gap-4 transition hover:-translate-y-0.5 hover:border-brand hover:shadow-lift">
-                    <Avatar name={nameOf(id)} size={48} />
+                  <Card className="jb-row flex items-center gap-4 hover:border-brand">
+                    <span className="jb-logo inline-flex shrink-0"><Avatar name={nameOf(id)} size={48} /></span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                         <p className="min-w-0 font-bold wrap-anywhere text-heading">{nameOf(id)}</p>
@@ -97,7 +99,7 @@ export default async function MessagesPage() {
                     </div>
                     {m.sender_id !== user.id && (
                       <>
-                        <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent" aria-hidden="true" />
+                        <span className="jb-dot jb-pop" style={{ width: "0.7rem", height: "0.7rem" }} aria-hidden="true" />
                         <span className="sr-only">{M.latestFromThem}</span>
                       </>
                     )}

@@ -23,6 +23,36 @@ function voiceAvailability(lang: Lang) {
   return lang === "bg" && pickVoice(voices, "en") ? "english" : "unavailable";
 }
 
+/**
+ * Read-aloud audio from the server (for devices with no voice of their own). Kept for this page, so a pause, a resume
+ * or a repeat of the same text costs no second call. Only the last few texts stay; older object URLs are released.
+ */
+const serverAudio = new Map<string, Promise<string>>();
+const SERVER_AUDIO_KEPT = 20;
+
+function readAloud(text: string): Promise<string> {
+  const known = serverAudio.get(text);
+  if (known) return known;
+  const load = fetch("/api/learn/speech", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text }),
+  }).then(async (response) => {
+    if (!response.ok) throw new Error(`speech ${response.status}`);
+    return URL.createObjectURL(await response.blob());
+  });
+  serverAudio.set(text, load);
+  load.catch(() => serverAudio.delete(text));
+  if (serverAudio.size > SERVER_AUDIO_KEPT) {
+    const oldest = serverAudio.keys().next().value;
+    if (oldest !== undefined) {
+      void serverAudio.get(oldest)?.then((url) => URL.revokeObjectURL(url), () => undefined);
+      serverAudio.delete(oldest);
+    }
+  }
+  return load;
+}
+
 function positionFor(item: VoiceItem, charIndex = 0): VoicePosition {
   return {
     mode: item.mode,
@@ -46,25 +76,81 @@ export function useVoice({ lessonId, lang, item, onCommand, onResume }: {
 }) {
   const availability = useSyncExternalStore(subscribe, () => voiceAvailability(lang), () => "loading");
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [remoteError, setRemoteError] = useState(false);
   const active = useRef<SpeechSynthesisUtterance | null>(null);
+  const remote = useRef<HTMLAudioElement | null>(null);
+  /** Bumped on every stop: a server answer that arrives after a stop is dropped. */
+  const remoteTurn = useRef(0);
   const cursor = useRef<VoicePosition | null>(null);
   const previousItem = useRef<VoiceItem | null>(null);
   const pendingResume = useRef<VoicePosition | null>(null);
   const { saved, dismissSaved, checkpoint } = useVoicePosition(lessonId);
 
+  function stopRemote() {
+    remoteTurn.current += 1;
+    setLoading(false);
+    remote.current?.pause();
+    remote.current = null;
+  }
+
   function cancel() {
+    stopRemote();
     if (!active.current) return;
     active.current = null;
     synthesis()?.cancel();
   }
 
+  /** No voice on this device: the server reads the text (Gemini), and the audio plays here. */
+  function speakRemote(offset: number) {
+    stopRemote();
+    const text = item.text.slice(offset);
+    if (!text.trim()) {
+      setPlaying(false);
+      return;
+    }
+    cursor.current = positionFor(item, offset);
+    const turn = remoteTurn.current;
+    setRemoteError(false);
+    setLoading(true);
+    setPlaying(true);
+    readAloud(text)
+      .then((url) => {
+        if (turn !== remoteTurn.current) return undefined;
+        setLoading(false);
+        const audio = new Audio(url);
+        remote.current = audio;
+        audio.ontimeupdate = () => {
+          if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
+          const done = Math.min(text.length, Math.floor((audio.currentTime / audio.duration) * text.length));
+          cursor.current = positionFor(item, offset + done);
+        };
+        audio.onended = () => {
+          if (remote.current !== audio) return;
+          remote.current = null;
+          cursor.current = positionFor(item, item.text.length);
+          setPlaying(false);
+        };
+        return audio.play();
+      })
+      .catch(() => {
+        if (turn !== remoteTurn.current) return;
+        setLoading(false);
+        setRemoteError(true);
+        setPlaying(false);
+      });
+  }
+
   function speak(offset: number) {
     cancel();
     const engine = synthesis();
-    const voices = engine?.getVoices() ?? [];
-    const voice = pickVoice(voices, lang) ?? (lang === "bg" ? pickVoice(voices, "en") : null);
+    const voice = pickVoice(engine?.getVoices() ?? [], lang);
+    if (!engine || !voice) {
+      speakRemote(offset);
+      return;
+    }
     const text = item.text.slice(offset);
-    if (!engine || !voice || !text.trim()) {
+    if (!text.trim()) {
       setPlaying(false);
       return;
     }
@@ -102,7 +188,7 @@ export function useVoice({ lessonId, lang, item, onCommand, onResume }: {
         if (cursor.current) checkpoint(cursor.current);
         break;
       case "continue":
-        if (!active.current) {
+        if (!active.current && !playing) {
           const position = cursor.current;
           const offset = position && matches(position, item) && position.charIndex < item.text.length ? position.charIndex : 0;
           speak(offset);
@@ -139,7 +225,7 @@ export function useVoice({ lessonId, lang, item, onCommand, onResume }: {
       return;
     }
 
-    const wasPlaying = active.current !== null;
+    const wasPlaying = playing || active.current !== null;
     checkpoint(cursor.current ?? positionFor(previous));
     cursor.current = positionFor(item);
     if (wasPlaying) speak(0);
@@ -168,6 +254,5 @@ export function useVoice({ lessonId, lang, item, onCommand, onResume }: {
   }, []);
 
   const resumeAvailable = Boolean(saved && (onResume || matches(saved, item)));
-  const canPlay = availability === "preferred" || availability === "english";
-  return { availability, playing, command, resume, resumeAvailable, canPlay };
+  return { availability, playing, loading, remoteError, command, resume, resumeAvailable };
 }

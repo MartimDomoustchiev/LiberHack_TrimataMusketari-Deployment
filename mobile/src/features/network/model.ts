@@ -140,15 +140,12 @@ export function discover(me: Person, people: Person[], linked: Set<string>, quer
     .slice(0, 24);
 }
 
-// Bridge fields: the names the website's forms send (src/app/actions/network.ts, reports.ts).
+// Bridge fields: the names the website's forms send (src/app/actions/network.ts).
 export const NOTE_MAX = 300;
-export const REASON_MAX = 500;
 export const requestFields = (id: string, note: string) =>
   ({ addressee_id: id, note: note.trim().slice(0, NOTE_MAX) });
 export const responseFields = (id: string, accept: boolean) => ({ id, accept: accept ? '1' : '0' });
 export const removeFields = (id: string) => ({ id });
-export const reportFields = (id: string, reason: string) =>
-  ({ reported_id: id, target: 'profile', reason: reason.trim().slice(0, REASON_MAX) });
 
 export const isProfileId = (id: string) => /^[0-9a-f-]{36}$/i.test(id);
 

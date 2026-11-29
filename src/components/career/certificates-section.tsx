@@ -7,6 +7,7 @@ import { getCareerT } from "@/lib/career/t";
 import { CATALOG } from "@/lib/certificates/catalog";
 import { loadCertificateContext } from "@/lib/certificates/context";
 import { rankCertificates } from "@/lib/certificates/suggest";
+import { Reveal } from "@/components/reveal";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { loadSkillLevels } from "@/lib/compat/levels";
 import { getOptionalUser } from "@/lib/session";
@@ -51,6 +52,7 @@ async function CertificatesContent({ userId }: { userId: string }) {
   const { c, ranked, owned } = data;
   const C = c.certificates;
   return (
+    <Reveal>
     <section aria-labelledby="certificates-title">
       <h2 id="certificates-title" className="font-heading text-xl font-bold text-heading sm:text-2xl">
         {C.title}
@@ -80,5 +82,6 @@ async function CertificatesContent({ userId }: { userId: string }) {
         </div>
       )}
     </section>
+    </Reveal>
   );
 }

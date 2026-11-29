@@ -42,6 +42,8 @@ import {
 } from "@/lib/types";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { getT } from "@/lib/i18n/server";
+import { SearchButton } from "@/components/people/search-button";
+import "@/styles/people.css";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -227,7 +229,7 @@ export default async function DiscoverPage({
                   <a
                     key={sug}
                     href={`/discover?q=${encodeURIComponent(sug)}`}
-                    className="inline-flex min-h-11 items-center rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-bold text-heading transition hover:border-brand hover:text-brand"
+                    className="press inline-flex min-h-11 items-center rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-bold text-heading transition hover:border-brand hover:text-brand"
                   >
                     {sug}
                   </a>
@@ -316,9 +318,9 @@ export default async function DiscoverPage({
               )}
             </div>
           </details>
-          <button className={`${btn} w-full sm:w-auto`}>
-            <Search size={16} aria-hidden="true" /> {t.common.search}
-          </button>
+          <SearchButton icon={<Search size={16} aria-hidden="true" />}>
+            {t.common.search}
+          </SearchButton>
         </form>
       </Card>
 
@@ -332,18 +334,20 @@ export default async function DiscoverPage({
       )}
 
       {display.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title={D.noMatch}
-          body={q ? D.noMatchQ : D.noMatchEmpty}
-        />
+        <div className="people-empty">
+          <EmptyState
+            icon={Users}
+            title={D.noMatch}
+            body={q ? D.noMatchQ : D.noMatchEmpty}
+          />
+        </div>
       ) : (
-        <ul className="space-y-3">
-          {display.map(({ c, reason, score, evidence, byKeywords }) => {
+        <ul className="stagger space-y-3">
+          {display.map(({ c, reason, score, evidence, byKeywords }, index) => {
             const p = profileById.get(c.id)!;
             return (
               <li key={c.id}>
-                <Card className="space-y-3 transition hover:shadow-lift">
+                <Card interactive className="space-y-3">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div className="flex items-center gap-3">
                       <Avatar name={shownName(p, user.id, t.common.anonymousProfile)} size={52} src={shownAvatar(p, user.id)} />
@@ -371,8 +375,13 @@ export default async function DiscoverPage({
                     </div>
                     <div className="flex items-center gap-2">
                       {typeof score === "number" && (
-                        <span className="rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-on-sand">
+                        <span className="people-match rounded-full bg-sand px-2.5 py-0.5 text-xs font-bold text-on-sand">
                           {D.match(score)}
+                          <span
+                            aria-hidden="true"
+                            className="people-match-fill"
+                            style={{ "--s": Math.min(1, Math.max(0, score / 100)), "--i": index } as React.CSSProperties}
+                          />
                         </span>
                       )}
                       <Tag tone={c.role === "youth" ? "flame" : "lagoon"}>

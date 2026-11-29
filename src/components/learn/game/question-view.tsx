@@ -90,7 +90,7 @@ function ClosedQuestionView({ question, contentLang, chosen, checked, headingRef
           </button>
           {gap[1]}
         </h2>
-        <div role="group" aria-label={pickLabel} className="flex flex-wrap gap-3">
+        <div role="group" aria-label={pickLabel} className="stagger flex flex-wrap gap-3">
           {question.options.map((o, i) => (
             <button key={i} type="button" className="g-tile w-auto! min-w-24 justify-center" data-state={chosen === i && !checked ? "dim" : state(i)}
               aria-pressed={chosen === i} disabled={checked} onClick={() => onChoose(i)}>
@@ -106,7 +106,7 @@ function ClosedQuestionView({ question, contentLang, chosen, checked, headingRef
     return (
       <div className="space-y-6" lang={contentLang}>
         <h2 id="game-q" ref={headingRef} tabIndex={-1} className="text-2xl leading-snug font-extrabold text-heading outline-none wrap-anywhere sm:text-3xl">{question.prompt}</h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="stagger grid grid-cols-2 gap-3">
           {question.options.map((o, i) => (
             <button key={i} type="button" className="g-tile min-h-28! flex-col justify-center text-lg" data-state={state(i)} aria-pressed={chosen === i} disabled={checked} onClick={() => onChoose(i)}>
               <span aria-hidden="true" className={`flex size-11 items-center justify-center rounded-full ${i === 0 ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
@@ -125,7 +125,7 @@ function ClosedQuestionView({ question, contentLang, chosen, checked, headingRef
       <h2 id="game-q" ref={headingRef} tabIndex={-1} className="text-2xl leading-snug font-extrabold text-heading outline-none wrap-anywhere sm:text-3xl">
         {question.kind === "fill" ? question.prompt.replaceAll("___", "_____") : question.prompt}
       </h2>
-      <div className="grid gap-3">
+      <div className="stagger grid gap-3">
         {question.options.map((o, i) => (
           <button key={i} type="button" className="g-tile" data-state={state(i)} aria-pressed={chosen === i} disabled={checked} onClick={() => onChoose(i)}>
             <span className="g-key" aria-hidden="true">{letters[i] ?? i + 1}</span>

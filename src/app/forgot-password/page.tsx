@@ -18,7 +18,7 @@ export default async function ForgotPasswordPage({ searchParams }: PageProps<"/f
       {sp.error === "expired" && (
         <>
           <ClearNotice param="error" />
-          <p role="alert" className="mb-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
+          <p role="alert" className="fm fm-error mb-4 rounded-2xl bg-danger-soft px-4 py-3 text-sm text-danger">
             {t.auth.err.resetExpired}
           </p>
         </>

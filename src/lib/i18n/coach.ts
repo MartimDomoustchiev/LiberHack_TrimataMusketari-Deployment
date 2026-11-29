@@ -56,7 +56,9 @@ export const coachEn = {
     previewClean: "Exercise without mistakes",
   }),
   cvExport: {
+    menu: "Download",
     docx: "Download DOCX",
+    txt: "Download text (.txt)",
     pdf: "Download PDF",
     personal: "Personal information",
     city: "City",
@@ -197,7 +199,9 @@ export const coachBg: typeof coachEn = {
     previewClean: "Упражнение без грешки",
   }),
   cvExport: {
+    menu: "Изтегли",
     docx: "Изтегли DOCX",
+    txt: "Изтегли текст (.txt)",
     pdf: "Изтегли PDF",
     personal: "Лична информация",
     city: "Град",

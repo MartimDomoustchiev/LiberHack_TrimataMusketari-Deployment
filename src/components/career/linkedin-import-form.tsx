@@ -1,10 +1,13 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { CircleCheck, FileText, Link2, LoaderCircle } from "lucide-react";
+import { CircleCheck, FileText, Link2 } from "lucide-react";
 import { importLinkedIn, importLinkedInPdf } from "@/app/actions/career-linkedin";
 import { FormMessage } from "@/components/action-form";
-import { Card, IconTile, btn, btnGhost, hint, input, label } from "@/components/ui";
+import { FileDrop } from "@/components/career/file-drop";
+import { MorphButton } from "@/components/career/morph-button";
+import { Card, IconTile, btnGhost, hint, input, label } from "@/components/ui";
+import "@/styles/career.css";
 import type { ActionState } from "@/lib/form";
 import { guardAction } from "@/lib/linkedin/guard-action";
 import { fillTemplate, formatCounts } from "@/lib/linkedin/format";
@@ -30,19 +33,40 @@ function submitter(dispatch: (formData: FormData) => void, pending: boolean) {
   };
 }
 
-/** A calm "reading" line that screen readers announce. The container is always there, so the text is announced when it appears. */
+/**
+ * A calm "reading" line that screen readers announce. The container is always there, so the text is announced when it
+ * appears. The import takes a while (up to about two minutes), so under the words a three-part bar fills as time passes:
+ * it does not know the real step, it only shows that the work is moving (the words stay the same).
+ */
 function Reading({ pending, label: text, hint: sub }: { pending: boolean; label: string; hint: string }) {
   return (
     <div role="status" aria-live="polite">
-      {pending && (
-        <div className="flex items-start gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
-          <LoaderCircle size={18} className="mt-0.5 shrink-0 animate-spin text-brand motion-reduce:animate-none" aria-hidden="true" />
-          <span>
-            <span className="block font-bold text-heading">{text}</span>
-            <span className="block text-muted">{sub}</span>
-          </span>
-        </div>
-      )}
+      {pending && <ReadingCard text={text} sub={sub} />}
+    </div>
+  );
+}
+
+function ReadingCard({ text, sub }: { text: string; sub: string }) {
+  const [stage, setStage] = useState(0);
+  useEffect(() => {
+    const a = window.setTimeout(() => setStage(1), 6000);
+    const b = window.setTimeout(() => setStage(2), 22000);
+    return () => {
+      window.clearTimeout(a);
+      window.clearTimeout(b);
+    };
+  }, []);
+  return (
+    <div className="rise space-y-2.5 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
+      <span className="block">
+        <span className="block font-bold text-heading">{text}</span>
+        <span className="block text-muted">{sub}</span>
+      </span>
+      <div className="cr-steps" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <i key={i} data-on={stage > i} data-live={stage === i} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -62,14 +86,10 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
   const [skipped, setSkipped] = useState(false);
   const [showPdf, setShowPdf] = useState(false);
   const skippedRef = useRef<HTMLParagraphElement>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (skipped) skippedRef.current?.focus(); // the button that was pressed is gone: keep focus on the page
   }, [skipped]);
-  useEffect(() => {
-    if (showPdf) fileRef.current?.focus();
-  }, [showPdf]);
 
   const done = urlState?.ok ? urlState : pdfState?.ok ? pdfState : null;
   const pdfVisible = showPdf || Boolean(urlState?.error) || Boolean(pdfState?.error);
@@ -143,9 +163,9 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
             <span>{text.nameConfirmCheck}</span>
           </label>
         )}
-        <button type="submit" disabled={busy} aria-busy={urlPending} className={btn}>
-          {urlPending ? text.reading : text.submit}
-        </button>
+        <MorphButton busy={urlPending} disabled={busy} busyLabel={text.reading}>
+          {text.submit}
+        </MorphButton>
       </form>
 
       <div className="border-t border-border pt-4">
@@ -164,22 +184,20 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
               <label htmlFor={`${ids}-pdf-file`} className={label}>
                 {text.pdfLabel}
               </label>
-              <input
-                ref={fileRef}
+              <FileDrop
                 id={`${ids}-pdf-file`}
                 name="pdf"
-                type="file"
                 accept="application/pdf,.pdf"
                 required
-                aria-describedby={`${ids}-pdf-hint`}
+                describedBy={`${ids}-pdf-hint`}
+                autoFocus={showPdf}
                 // the server refuses anything over 2 MB, but a file over the 3 MB request limit would never reach it: stop it here
-                onChange={(event) => {
-                  const file = event.currentTarget.files?.[0];
+                onPick={(node) => {
+                  const file = node.files?.[0];
                   const tooBig = Boolean(file && file.size > PDF_MAX_BYTES);
-                  event.currentTarget.setCustomValidity(tooBig ? text.errPdfSize : "");
-                  if (tooBig) event.currentTarget.reportValidity();
+                  node.setCustomValidity(tooBig ? text.errPdfSize : "");
+                  if (tooBig) node.reportValidity();
                 }}
-                className={`${input} file:mr-3 file:rounded-full file:border-0 file:bg-brand-soft file:px-3 file:py-1 file:text-xs file:font-bold file:text-flame-ink`}
               />
               <p id={`${ids}-pdf-hint`} className={hint}>
                 {text.pdfHint}
@@ -210,7 +228,9 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
     <Card className="mb-4">
       <section aria-labelledby={`${ids}-title`} className="space-y-4">
         <div className="flex items-start gap-3">
-          <IconTile icon={done ? CircleCheck : Link2} tone="lagoon" size="sm" />
+          <span key={done ? "done" : "idle"} className={`inline-flex ${done ? "tick-pop" : ""}`}>
+            <IconTile icon={done ? CircleCheck : Link2} tone="lagoon" size="sm" />
+          </span>
           <div className="min-w-0">
             <Heading id={`${ids}-title`} className="font-heading text-lg font-bold text-heading">
               {text.title}
@@ -219,7 +239,7 @@ export function LinkedInImportForm({ text, existing, compact = false }: { text: 
           </div>
         </div>
 
-        {done?.message && <FormMessage state={done} />}
+        {done?.message && <div className="rise"><FormMessage state={done} /></div>}
 
         {existing && !done && (
           <div className="rounded-xl bg-surface-2 px-3 py-2.5 text-sm">

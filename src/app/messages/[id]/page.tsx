@@ -4,16 +4,17 @@ import { ArrowLeft, BriefcaseBusiness } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getOptionalUser, requireOnboarded } from "@/lib/session";
 import { shownAvatar, shownName } from "@/lib/anonymous";
-import { ReportButton } from "@/components/report-button";
 
 import { ActionForm } from "@/components/action-form";
+import { Composer, GrowTextarea } from "@/components/composer";
+import { ThreadBubbles } from "@/components/thread-bubbles";
 import { sendMessage } from "@/app/actions/social";
-import { Avatar, Card, input, label, textLink } from "@/components/ui";
+import { Avatar, label, textLink } from "@/components/ui";
 import { conversationListings, listingForThread } from "@/lib/messages";
 import { hasCompany, type Message } from "@/lib/types";
 
-import { formatMoment } from "@/lib/dates";
 import { getT } from "@/lib/i18n/server";
+import "@/styles/jobs.css";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -70,18 +71,13 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/m
         <ArrowLeft size={14} aria-hidden="true" /> {M.title}
       </Link>
       <div className="mb-6 flex items-center gap-4">
-        <Avatar name={title} size={56} src={shownAvatar(partner, user.id)} />
+        <span className="jb-logo inline-flex"><Avatar name={title} size={56} src={shownAvatar(partner, user.id)} /></span>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
           <div className="flex flex-wrap items-center gap-x-4">
             <Link href={`/profile/${id}`} className={`${textLink} text-sm font-bold text-brand hover:underline`}>
               {M.viewProfile}
             </Link>
-            <ReportButton
-              reportedId={id}
-              target="message"
-              labels={{ button: t.report.button, title: t.report.title, reason: t.report.reason, placeholder: t.report.placeholder, submit: t.report.submit, sending: t.report.sending }}
-            />
           </div>
         </div>
       </div>
@@ -93,31 +89,18 @@ export default async function ThreadPage({ params, searchParams }: PageProps<"/m
             : <span className="min-w-0 wrap-anywhere">{M.about(about.title)}</span>}
         </div>
       )}
-      <ul className="space-y-2" aria-label={M.conversation}>
-        {(messages ?? []).map((m) => {
-          const mine = m.sender_id === user.id;
-          return (
-            <li key={m.id} className={mine ? "flex justify-end" : "flex justify-start"}>
-              <div className={`max-w-[80%] whitespace-pre-wrap rounded-3xl px-4 py-2.5 text-sm shadow-card ${mine ? "rounded-br-md bg-brand text-brand-fg" : "rounded-bl-md border border-border bg-surface"}`}>
-                {m.body}
-                <p className={`mt-1 text-xs ${mine ? "opacity-70" : "text-muted"}`}>{formatMoment(t.locale, m.created_at)}</p>
-              </div>
-            </li>
-          );
-        })}
-        {(messages ?? []).length === 0 && <p className="text-sm text-muted">{M.none}</p>}
-      </ul>
+      <ThreadBubbles messages={messages ?? []} me={user.id} locale={t.locale} label={M.conversation} emptyText={M.none} />
       {canCompose && (
-        <Card className="sticky bottom-3 z-10 shadow-lift">
+        <Composer>
           <ActionForm action={sendMessage} submitLabel={t.common.send} pendingLabel={t.common.sending} resetOnSuccess>
             <input type="hidden" name="recipient_id" value={id} />
             {about && <input type="hidden" name="listing_id" value={about.id} />}
             <div>
               <label htmlFor="body" className={label}>{(messages ?? []).length > 0 ? M.reply : t.profile.message}</label>
-              <textarea id="body" name="body" rows={2} maxLength={2000} required className={input} />
+              <GrowTextarea id="body" name="body" maxLength={2000} required />
             </div>
           </ActionForm>
-        </Card>
+        </Composer>
       )}
     </div>
   );

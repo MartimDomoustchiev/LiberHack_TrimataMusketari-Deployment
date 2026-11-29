@@ -4,6 +4,7 @@ import { linkLinkedin, requestLinkedinConfirmation, unlinkLinkedin } from "@/app
 import { ActionForm } from "@/components/action-form";
 import { hint, input, label } from "@/components/ui";
 import type { linkedinEn } from "@/lib/i18n/linkedin";
+import "@/styles/auth.css";
 
 export type LinkedinState = { username: string | null; verified: boolean };
 type Texts = typeof linkedinEn;
@@ -25,7 +26,7 @@ function LinkForm({ L }: { L: Texts }) {
  */
 export function LinkedinLink({ state, L }: { state: LinkedinState; L: Texts }) {
   return (
-    <section aria-labelledby="linkedin-title" className="space-y-4 rounded-2xl border border-border bg-surface-2 p-4">
+    <section aria-labelledby="linkedin-title" className="stagger space-y-4 rounded-2xl border border-border bg-surface-2 p-4">
       <div>
         <h2 id="linkedin-title" className="font-heading text-lg font-bold text-heading">{L.title}</h2>
         <p className="mt-0.5 text-sm text-muted">{L.sub}</p>
@@ -34,7 +35,7 @@ export function LinkedinLink({ state, L }: { state: LinkedinState; L: Texts }) {
       {state.verified && state.username ? (
         <div className="space-y-3">
           <p className="font-semibold text-success">
-            ✓ {L.connected}:{" "}
+            <span className="tick-pop inline-block">✓</span> {L.connected}:{" "}
             <a href={`https://www.linkedin.com/in/${state.username}`} target="_blank" rel="noopener noreferrer" className="underline">
               linkedin.com/in/{state.username}
             </a>

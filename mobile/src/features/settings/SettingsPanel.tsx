@@ -8,7 +8,7 @@ import type { Language } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/theme';
 import { Choice, Divider, Feedback, Heading, local as controls, ValueRow, WebsiteLink } from './controls';
-import { avatarUrl, discoverableFields, displayValue, initials, type SettingsProfile } from './profile';
+import { avatarUrl, displayValue, initials, type SettingsProfile } from './profile';
 import { ProfileEditor } from './ProfileEditor';
 import { strings } from './strings';
 import { useProfileAction } from './useProfileAction';
@@ -76,49 +76,6 @@ function Photo({ profile, reload }: PanelProps) {
   );
 }
 
-/** Website: DiscoverableSwitch. Saves as soon as it changes; there is no Save button. */
-function Discoverable({ profile, reload }: PanelProps) {
-  const s = useFeatureStrings(strings);
-  const action = useProfileAction();
-  const [pending, setPending] = useState<boolean | null>(null);
-  const [message, setMessage] = useState('');
-  const visible = pending ?? profile.is_discoverable;
-  async function toggle() {
-    if (action.busy) return;
-    const next = !visible;
-    setMessage('');
-    setPending(next);
-    await action.submit('updateDiscoverable', discoverableFields(next), async reply => {
-      if (reply.kind !== 'ok') {
-        action.setError(s.saveError);
-        return;
-      }
-      await reload();
-      setMessage(reply.message || s.saved);
-    });
-    setPending(null);
-  }
-  return (
-    <View style={{ gap: 10 }}>
-      <Pressable accessibilityRole="switch" accessibilityLabel={s.discover} accessibilityHint={s.discoverBody}
-        accessibilityState={{ checked: visible, busy: action.busy }} disabled={action.busy} onPress={toggle}
-        style={[local.switchRow, visible
-          ? { borderColor: theme.violet, backgroundColor: theme.lavender }
-          : { borderColor: theme.border, backgroundColor: theme.background }]}>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={styles.bold}>{s.discover}</Text>
-          <Text style={styles.muted}>{s.discoverBody}</Text>
-        </View>
-        <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <Switch accessible={false} focusable={false} tabIndex={-1} value={visible}
-            trackColor={{ true: theme.brand, false: theme.trail }} thumbColor="#ffffff" {...webThumb} />
-        </View>
-      </Pressable>
-      <Feedback error message={action.error} />
-      {action.busy ? <Text style={styles.muted}>{s.saving}</Text> : <Feedback message={message} />}
-    </View>
-  );
-}
 
 function Appearance({ profile, reload }: PanelProps) {
   const { language, setLanguage } = useApp();
@@ -143,7 +100,6 @@ function Appearance({ profile, reload }: PanelProps) {
         ))}
       </View>
       {failed && <Feedback error message={s.saveError} />}
-      <Discoverable profile={profile} reload={reload} />
     </Card>
   );
 }

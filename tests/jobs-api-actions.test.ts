@@ -252,11 +252,14 @@ describe("strings", () => {
   it("has a Bulgarian and an English text for every job key, none empty and no emoji", () => {
     expect(Object.keys(careerBg.jobs).sort()).toEqual(Object.keys(careerEn.jobs).sort());
     const emoji = /\p{Extended_Pictographic}/u;
+    // a block of short texts (whatToLearn) is checked text by text
+    const texts = (lang: typeof careerBg.jobs) => Object.entries(lang).flatMap(([key, value]) =>
+      typeof value === "string" ? [[key, value] as const] : Object.entries(value as Record<string, string>).map(([inner, text]) => [key + "." + inner, text] as const));
     for (const lang of [careerBg.jobs, careerEn.jobs]) {
-      for (const [key, value] of Object.entries(lang)) {
+      for (const [key, value] of texts(lang)) {
         expect(typeof value, key).toBe("string");
-        expect((value as string).trim().length, key).toBeGreaterThan(0);
-        expect(emoji.test(value as string), key).toBe(false);
+        expect(value.trim().length, key).toBeGreaterThan(0);
+        expect(emoji.test(value), key).toBe(false);
       }
     }
   });
@@ -264,7 +267,17 @@ describe("strings", () => {
   it("keeps the same placeholders in both languages", () => {
     const holes = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
     for (const key of Object.keys(careerEn.jobs) as (keyof typeof careerEn.jobs)[]) {
-      expect(holes(careerBg.jobs[key]), key).toEqual(holes(careerEn.jobs[key]));
+      const en = careerEn.jobs[key];
+      const bg = careerBg.jobs[key];
+      if (typeof en === "string") {
+        expect(holes(bg as string), key).toEqual(holes(en));
+        continue;
+      }
+      // a block of short texts (for example whatToLearn): every text is checked
+      for (const inner of Object.keys(en as object)) {
+        const value = (en as Record<string, unknown>)[inner];
+        if (typeof value === "string") expect(holes((bg as Record<string, string>)[inner]), key + "." + inner).toEqual(holes(value));
+      }
     }
   });
 });

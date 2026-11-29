@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Suspense } from "react";
+import { Reveal } from "@/components/reveal";
 import { PositionList } from "@/components/career/position-card";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
 import { takeAiQuota } from "@/lib/ai/usage";
@@ -132,10 +133,12 @@ async function PositionsContent({ userId, variant }: { userId: string; variant: 
   const { applyNow, recommended, t, c } = rows;
   if (applyNow.length === 0 && recommended.length === 0) return null;
   const compact = variant === "internships";
-  return (
+  const list = (
     <div className={compact ? "mt-8 space-y-6" : "space-y-8"}>
       <PositionList id="positions-apply-now" title={c.positions.applyNowTitle} hint={c.positions.applyNowHint} items={applyNow} t={t} c={c} compact={compact} />
       <PositionList id="positions-recommended" title={c.positions.recommendedTitle} hint={c.positions.recommendedHint} items={recommended} t={t} c={c} compact={compact} />
     </div>
   );
+  // the roomy list on /career is far down the page: it rises when it scrolls into view; the slim row stays plain
+  return compact ? list : <Reveal>{list}</Reveal>;
 }

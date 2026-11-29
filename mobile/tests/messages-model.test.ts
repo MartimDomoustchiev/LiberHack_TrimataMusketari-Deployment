@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canCompose, canReport, canSend, dayLabel, hasCompany, inboxTime, initials, isPending, isUnread, latestByPartner, latestListingsByPartner, messageFields,
-  partnerIdentity, pendingMessage, reportFields, sofiaDay, threadRows, unreadCount, withPending,
+  canCompose, canSend, dayLabel, hasCompany, inboxTime, initials, isPending, isUnread, latestByPartner, latestListingsByPartner, messageFields,
+  partnerIdentity, pendingMessage, sofiaDay, threadRows, unreadCount, withPending,
   type Message, type Partner,
 } from '../src/features/messages/model';
 
@@ -177,28 +177,6 @@ describe('sending', () => {
     expect(withPending(server, [])).toBe(server);
     const other = pendingMessage(me, ana, 'Здрасти', new Date('2026-11-27T10:00:00Z'));
     expect(other.id).not.toBe(temp.id);
-  });
-});
-
-describe('reporting', () => {
-  it('sends the website fields with target "message"', () => {
-    expect(reportFields(ana, 'Spam or a scam', '  links to a fake site ')).toEqual({
-      reported_id: ana, target: 'message', reason: 'Spam or a scam\nlinks to a fake site',
-    });
-    expect(reportFields(ana, 'Fake profile', '   ').reason).toBe('Fake profile');
-  });
-
-  it('keeps the reason within the website limits', () => {
-    const fields = reportFields(ana, 'Друго', 'x'.repeat(800));
-    expect(fields.reason.length).toBe(500);
-    expect(reportFields(ana, 'Фалшив профил', '').reason.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('needs a reason, and a short note for "other"', () => {
-    expect(canReport(null, 'something')).toBe(false);
-    expect(canReport('spam', '')).toBe(true);
-    expect(canReport('other', ' a ')).toBe(false);
-    expect(canReport('other', 'abc')).toBe(true);
   });
 });
 

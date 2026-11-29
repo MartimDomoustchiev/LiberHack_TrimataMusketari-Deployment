@@ -387,7 +387,7 @@ describe("level feedback and recap", () => {
 
   it("keeps the lesson recap and shows accuracy only when questions were scored", () => {
     const props: ComponentProps<typeof EndScreen> = {
-      lang: "en", lessonId: "lesson", theme: "tech", saved: { state: "unscored" }, stars: 0, xpShown: 0, elapsed: 5000,
+      lang: "en", lessonId: "lesson", theme: "tech", saved: { state: "unscored" }, stars: 0, elapsed: 5000,
       bestCombo: 0, nextHref: null, mapHref: "/path?from=lesson", headingRef: null, review: undefined, concepts: [],
       recap: ["Reuse the checklist."], contentLang: "en",
     };

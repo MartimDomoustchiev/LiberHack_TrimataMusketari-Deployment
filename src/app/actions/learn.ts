@@ -135,8 +135,18 @@ export async function createLearningPath(_prev: ActionState, formData: FormData)
     target = targetFromDream(dream);
   }
 
+  // two paths with the same name are confusing: a name is used once
+  const { data: named } = await supabase.from("paths").select("dream").eq("user_id", user.id);
+  const wanted = pathNameKey(target.title);
+  if ((named ?? []).some((p) => pathNameKey(String(p.dream ?? "")) === wanted)) return { ok: false, error: t.learn.create.duplicate };
+
   const result = await createPathForTarget({ supabase, user, lang, t }, target, targetJobId);
   return result.ok ? { ok: true, message: result.message } : { error: result.error };
+}
+
+/** The name of a path as one comparable text: no case, no extra spaces. */
+function pathNameKey(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
 }
 
 type CreateContext = Pick<Awaited<ReturnType<typeof requireUser>>, "supabase" | "user"> & Awaited<ReturnType<typeof getT>>;

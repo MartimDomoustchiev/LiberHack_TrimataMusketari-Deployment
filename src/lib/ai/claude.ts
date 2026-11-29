@@ -15,7 +15,7 @@ import { cooldownMs, withModelFallback } from "./model";
  * If Claude is not configured, refuses, or fails, the same request goes to the existing Gemini chain.
  */
 
-export type ClaudeTask = "path" | "lesson" | "moderation" | "grade";
+export type ClaudeTask = "path" | "lesson" | "moderation" | "grade" | "cv" | "learn";
 export type Effort = "low" | "medium" | "high";
 
 export const CLAUDE_DEFAULT_MODEL: Record<ClaudeTask, string> = {
@@ -24,6 +24,9 @@ export const CLAUDE_DEFAULT_MODEL: Record<ClaudeTask, string> = {
   // The second opinion when Gemini is unavailable: one tiny yes/no classification on every save, so the fastest model.
   moderation: "claude-haiku-5-5",
   grade: "claude-haiku-5-5",
+  cv: "claude-haiku-5-5",
+  // "What to learn" for one job: Haiku 5.5 at high effort (the team's choice for reports on a single post)
+  learn: "claude-haiku-5-5",
 };
 
 const MODEL_ENV: Record<ClaudeTask, string> = {
@@ -31,6 +34,8 @@ const MODEL_ENV: Record<ClaudeTask, string> = {
   lesson: "CLAUDE_LESSON_MODEL",
   moderation: "CLAUDE_MODERATION_MODEL",
   grade: "CLAUDE_GRADE_MODEL",
+  cv: "CLAUDE_CV_MODEL",
+  learn: "CLAUDE_LEARN_MODEL",
 };
 
 /**
@@ -41,15 +46,17 @@ export function hasServerFallback(model: string): boolean {
   return !model.startsWith("claude-haiku");
 }
 
-const DEFAULT_EFFORT: Record<ClaudeTask, Effort> = { path: "high", lesson: "medium", moderation: "low", grade: "low" };
+const DEFAULT_EFFORT: Record<ClaudeTask, Effort> = { path: "high", lesson: "medium", moderation: "low", grade: "low", cv: "high", learn: "high" };
 /** Moderation runs while a person waits to save a text: no retry, and thinking has to fit in a small token budget. */
-const DEFAULT_RETRIES: Record<ClaudeTask, number> = { path: 1, lesson: 1, moderation: 0, grade: 1 };
-const DEFAULT_MAX_TOKENS: Record<ClaudeTask, number> = { path: 16_000, lesson: 16_000, moderation: 2_000, grade: 2_000 };
+const DEFAULT_RETRIES: Record<ClaudeTask, number> = { path: 1, lesson: 1, moderation: 0, grade: 1, cv: 1, learn: 1 };
+const DEFAULT_MAX_TOKENS: Record<ClaudeTask, number> = { path: 16_000, lesson: 16_000, moderation: 2_000, grade: 2_000, cv: 8_000, learn: 6_000 };
 const DEFAULT_BUDGET_MS: Record<ClaudeTask, { claudeMs: number; totalMs: number }> = {
   path: { claudeMs: 120_000, totalMs: 150_000 },
   lesson: { claudeMs: 45_000, totalMs: 70_000 },
   moderation: { claudeMs: 6_000, totalMs: 8_000 },
   grade: { claudeMs: 15_000, totalMs: 25_000 },
+  cv: { claudeMs: 90_000, totalMs: 120_000 },
+  learn: { claudeMs: 60_000, totalMs: 90_000 },
 };
 
 type Env = Record<string, string | undefined>;

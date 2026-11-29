@@ -6,6 +6,7 @@ import { ProfileFields } from "@/components/profile-fields";
 import { Card, PageHeader } from "@/components/ui";
 import { DreamPicker } from "@/components/dream-picker";
 import { LinkedInImportCard } from "@/components/career/linkedin-import-card";
+import { OnboardingProgress } from "@/components/onboarding-progress";
 import { requireUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 
@@ -27,7 +28,7 @@ export default async function OnboardingPage() {
   const isYouth = profile.role === "youth";
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="stagger mx-auto max-w-xl">
       <PageHeader
         title={o.title[profile.role]}
         subtitle={o.sub[profile.role]}
@@ -36,12 +37,14 @@ export default async function OnboardingPage() {
       />
       <LinkedInImportCard />
       <Card>
+        <OnboardingProgress>
         <ActionForm action={completeOnboarding} submitLabel={isYouth ? o.createPath : o.finish} pendingLabel={isYouth ? o.building : t.common.saving}>
           {isYouth && (
             <DreamPicker text={{ label: o.dreamLabel, placeholder: o.dreamPlaceholder, ideas: o.dreamIdeas, hint: o.dreamHint, suggestions: o.suggestions }} />
           )}
           <ProfileFields profile={profile} t={t} onboarding />
         </ActionForm>
+        </OnboardingProgress>
       </Card>
     </div>
   );

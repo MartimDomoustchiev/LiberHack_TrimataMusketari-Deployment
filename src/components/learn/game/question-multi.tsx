@@ -4,7 +4,7 @@ import type { QuestionFields } from "./question-fields";
 
 export function QuestionMulti({ question, answer, checked, onAnswer, copy, contentLang }: QuestionFields<MultiQuestion, number[]>) {
   return (
-    <fieldset className="grid min-w-0 gap-3" disabled={checked}>
+    <fieldset className="stagger grid min-w-0 gap-3" disabled={checked}>
       <legend className="mb-2 text-sm font-extrabold text-accent-text">{copy.ask.multi}</legend>
       {question.options.map((option, index) => {
         const chosen = answer.includes(index);
