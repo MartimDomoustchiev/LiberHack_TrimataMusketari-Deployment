@@ -97,6 +97,7 @@ export const en = {
     cvBuilder: "AI CV builder",
     publicProfile: "Public profile",
     sectionPages: "Pages in this section",
+    pitch: "Presentation",
   },
   landing: {
     h1a: "Find the right",
@@ -750,6 +751,7 @@ export const bg: Dict = {
     cvBuilder: "AI CV",
     publicProfile: "Публичен профил",
     sectionPages: "Страници в раздела",
+    pitch: "Презентация",
   },
   landing: {
     h1a: "Намери точния",

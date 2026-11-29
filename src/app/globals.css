@@ -389,6 +389,11 @@ body:has([data-game-level]) > [data-bottom-tabs] { display: none; }
   body:has(> [data-bottom-tabs]) > main { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
 }
 body:has([data-game-level]) { overflow: hidden; }
+/* the pitch deck (/pitch) covers the whole screen: no site header, section tabs or tab bar behind it */
+body:has([data-pitch]) > header,
+body:has([data-pitch]) > [data-section-tabs],
+body:has([data-pitch]) > [data-bottom-tabs] { display: none; }
+body:has([data-pitch]) { overflow: hidden; }
 
 /* chunky, pressable buttons: a darker "lip" under the face that disappears when pressed */
 .g-btn {
