@@ -1,7 +1,8 @@
-import { ExternalLink } from "lucide-react";
+import { Award, ExternalLink } from "lucide-react";
 import { claimCertificate } from "@/app/actions/career-certificates";
 import { ActionForm } from "@/components/action-form";
-import { btnGhost, hint, input, label } from "@/components/ui";
+import { IconTile, btnGhost, hint, input, label } from "@/components/ui";
+import "@/styles/career.css";
 import { CREDENTIAL_URL_MAX, safeIssuerHref } from "@/lib/certificates/url";
 import type { RankedCertificate } from "@/lib/certificates/rank";
 import type { CareerDict } from "@/lib/i18n/career";
@@ -18,13 +19,16 @@ export function CertificateCard({ item, c }: { item: RankedCertificate; c: Caree
   const href = safeIssuerHref(entry.issuerUrl, entry.issuer);
   const fieldId = `credential-url-${entry.id}`;
   return (
-    <li className="rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-5">
+    <li className="cr-cert cr-lift rounded-2xl border border-border bg-surface p-4 shadow-card sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <h3 className="font-heading text-lg font-bold leading-snug text-heading">{entry.name}</h3>
-          <p className="mt-0.5 text-sm text-muted">
-            {entry.issuer} · {C.level[entry.level] ?? entry.level}
-          </p>
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="cr-medal shrink-0"><IconTile icon={Award} tone="sun" size="sm" /></span>
+          <div className="min-w-0">
+            <h3 className="font-heading text-lg font-bold leading-snug text-heading">{entry.name}</h3>
+            <p className="mt-0.5 text-sm text-muted">
+              {entry.issuer} · {C.level[entry.level] ?? entry.level}
+            </p>
+          </div>
         </div>
         {href && (
           <a href={href} target="_blank" rel="noopener noreferrer" aria-label={C.officialAria(entry.name)} className={btnGhost}>

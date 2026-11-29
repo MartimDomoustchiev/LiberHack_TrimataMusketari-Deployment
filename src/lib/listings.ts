@@ -29,10 +29,6 @@ export const WORKPLACES = ["onsite", "hybrid", "remote"] as const;
 export type Workplace = (typeof WORKPLACES)[number];
 export const SCHEDULES = ["full_time", "part_time"] as const;
 export type Schedule = (typeof SCHEDULES)[number];
-export const APPLICATION_STATUSES = ["applied", "viewed", "interview", "offer", "rejected", "withdrawn"] as const;
-export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
-/** Statuses an employer can move an application to. */
-export const EMPLOYER_STATUSES = ["viewed", "interview", "offer", "rejected"] as const;
 
 export type Listing = {
   id: string;
@@ -67,17 +63,6 @@ export const LISTING_COLUMNS =
   "id, employer_id, company_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, term, who_can_apply, description, skills, status, closes_at, created_at";
 export const LISTING_CARD_COLUMNS =
   "id, employer_id, company_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, skills, created_at";
-
-export type Application = {
-  id: string;
-  listing_id: string;
-  applicant_id: string;
-  cover_letter: string;
-  cv: { summary?: string; bullets?: { text: string }[]; skills?: string[] } | null;
-  status: ApplicationStatus;
-  created_at: string;
-  updated_at: string;
-};
 
 /** The listings tables don't exist until migration 8 runs: pages show an empty state instead of failing. */
 export function isMissingTable(error: { code?: string; message?: string } | null | undefined): boolean {

@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useId } from "react";
-import { Card, Tag } from "@/components/ui";
+import { Card, Skeleton, Tag } from "@/components/ui";
 import type { MentorReviewResult } from "@/lib/coach/mentor";
 import { mentorPersona } from "@/lib/coach/persona";
 import type { Concept } from "@/lib/contracts";
@@ -35,9 +35,9 @@ export function MentorPanel({ lang, result, loading, concepts, nextActionHref, p
 
   return (
     <section aria-labelledby={headingId} aria-busy={loading || undefined}>
-      <Card className="space-y-4">
+      <Card className="stagger space-y-4">
         <div className="flex items-center gap-3">
-          <MentorAvatar />
+          <MentorAvatar active={loading} />
           <div>
             <h2 id={headingId} className="text-lg font-bold text-heading">{persona.name}</h2>
             <p className="text-sm text-muted">{persona.tagline}</p>
@@ -45,7 +45,15 @@ export function MentorPanel({ lang, result, loading, concepts, nextActionHref, p
         </div>
 
         {loading ? (
-          <p role="status" className="text-sm text-muted">{copy.loading}</p>
+          <div className="space-y-3">
+            <p role="status" className="text-sm text-muted">{copy.loading}</p>
+            {/* the shape of the review that is coming, so nothing moves when it arrives */}
+            <div aria-hidden="true" className="space-y-2">
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-11/12" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          </div>
         ) : success ? (
           <>
             {success.source === "fallback" && (
@@ -64,8 +72,8 @@ export function MentorPanel({ lang, result, loading, concepts, nextActionHref, p
               <div>
                 <h3 className="mb-2 text-sm font-bold text-heading">{copy.weakConcepts}</h3>
                 <ul className="flex flex-wrap gap-2" role="list">
-                  {success.review.weakConcepts.map((tag) => (
-                    <li key={tag}><Tag tone="night">{labels.get(tag) ?? tag}</Tag></li>
+                  {success.review.weakConcepts.map((tag, i) => (
+                    <li key={tag} className="tick-pop" style={{ animationDelay: `${300 + i * 60}ms` }}><Tag tone="night">{labels.get(tag) ?? tag}</Tag></li>
                   ))}
                 </ul>
               </div>

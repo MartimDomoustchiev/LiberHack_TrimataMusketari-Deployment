@@ -9,21 +9,17 @@ import { str } from "@/lib/form";
 import { addAchievement, deleteAchievement, updateAchievement } from "@/app/actions/achievements";
 import {
   addSkillsToPath,
-  applyToListing,
   deleteListing,
   draftCoverLetterAction,
   saveListing,
   setListingStatus,
-  toggleSaved,
-  withdrawApplication,
 } from "@/app/actions/listings";
 import { addStep, deleteStep, moveStep, regeneratePath, translatePathAction, updateStep } from "@/app/actions/path";
 import { generateCvAction, guidedAnswersAction, saveCvAction } from "@/app/actions/cv";
 import { removeConnection, respondToRequest, sendConnectionRequest } from "@/app/actions/network";
 import { sendMessage } from "@/app/actions/social";
 import { jobRun, jobsFeed, startJobSearch } from "@/app/actions/jobs-feed";
-import { submitReport } from "@/app/actions/reports";
-import { changeCompany, changeName, completeOnboarding, updateDiscoverable, updateSettings } from "@/app/actions/profile";
+import { changeCompany, changeName, completeOnboarding, updateSettings } from "@/app/actions/profile";
 import { addCompanyOwner, createCompany, leaveCompany, removeCompanyOwner, updateCompany } from "@/app/actions/companies";
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
 import { finishLesson, startLesson } from "@/app/actions/quiz";
@@ -59,10 +55,7 @@ const ACTIONS: Record<string, Adapter> = {
   updateAchievement: (form) => updateAchievement(undefined, form),
   deleteAchievement: (form) => deleteAchievement(id(form)),
 
-  applyToListing: (form) => applyToListing(undefined, form),
   draftCoverLetter: (form) => draftCoverLetterAction(id(form, "listing_id")),
-  withdrawApplication: (form) => withdrawApplication(id(form)),
-  toggleSaved: (form) => toggleSaved(id(form, "listing_id"), str(form, "save", 1) === "1"),
   addSkillsToPath: (form) => addSkillsToPath(id(form, "listing_id"), undefined, form),
 
   // posts from other job sites (LinkedIn, dev.bg, …): stored ones for the dream job, a new search, and its progress
@@ -91,7 +84,6 @@ const ACTIONS: Record<string, Adapter> = {
   respondToRequest: () => respondToRequest(),
   removeConnection: () => removeConnection(),
   sendMessage: (form) => sendMessage(undefined, form),
-  submitReport: (form) => submitReport(undefined, form),
 
   completeOnboarding: (form) => completeOnboarding(undefined, form),
   changeName: (form) => changeName(undefined, form),
@@ -104,7 +96,6 @@ const ACTIONS: Record<string, Adapter> = {
   removeCompanyOwner: (form) => removeCompanyOwner(id(form), id(form, "user_id")),
   leaveCompany: (form) => leaveCompany(id(form)),
   updateSettings: (form) => updateSettings(undefined, form),
-  updateDiscoverable: (form) => updateDiscoverable(undefined, form),
   uploadAvatar: (form) => uploadAvatar(undefined, form),
   removeAvatar: () => removeAvatar(),
 

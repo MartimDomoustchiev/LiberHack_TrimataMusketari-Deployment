@@ -22,7 +22,6 @@ export async function loadLatest(userId: string, signal: AbortSignal) {
 }
 
 type Listing = { id: string; title: string; employer_id: string; company: string };
-type Application = { listing: Listing | null };
 const LISTING_FIELDS = 'id, title, employer_id, company';
 
 export type Conversation = { id: string; message: Message; partner: Partner | undefined; listing?: Listing };
@@ -32,16 +31,13 @@ export async function loadInbox(userId: string, signal: AbortSignal): Promise<Co
   const latest = latestByPartner(messages, userId);
   if (!latest.size) return [];
   const listingIds = latestListingsByPartner(messages, userId);
-  const [profiles, listings, applications] = await Promise.all([
+  const [profiles, listings] = await Promise.all([
     supabase.from('profiles').select('id, full_name, company_name, role, is_anonymous')
       .in('id', [...latest.keys()]).abortSignal(signal).returns<Partner[]>(),
     listingIds.size
       ? supabase.from('listings').select(LISTING_FIELDS).in('id', [...new Set(listingIds.values())])
           .abortSignal(signal).returns<Listing[]>()
       : { data: [] as Listing[] },
-    supabase.from('applications').select(`listing:listings(${LISTING_FIELDS})`).eq('applicant_id', userId)
-      .neq('status', 'withdrawn').order('created_at', { ascending: false }).limit(200)
-      .abortSignal(signal).returns<Application[]>(),
   ]);
 
   const partners = new Map((profiles.data ?? []).map(person => [person.id, person]));
@@ -53,12 +49,7 @@ export async function loadInbox(userId: string, signal: AbortSignal): Promise<Co
     const archived = Array.isArray(data) ? data as Listing[] : [];
     for (const listing of archived) named.set(listing.id, listing);
   }
-  const applied = new Map<string, Listing>();
-  for (const { listing } of applications.data ?? []) {
-    if (listing && !applied.has(listing.employer_id)) applied.set(listing.employer_id, listing);
-  }
-  const unnamed = [...latest].filter(([id, message]) => !('listing_id' in message) && !applied.has(id))
-    .map(([id]) => id);
+  const unnamed = [...latest].filter(([, message]) => !('listing_id' in message)).map(([id]) => id);
   const single = new Map<string, Listing | null>();
   if (unnamed.length) {
     const { data } = await supabase.from('listings').select(LISTING_FIELDS).in('employer_id', unnamed)
@@ -75,7 +66,7 @@ export async function loadInbox(userId: string, signal: AbortSignal): Promise<Co
     return {
       id, message, partner: partners.get(id),
       listing: (listing?.employer_id === id || listing?.employer_id === userId ? listing : undefined)
-        ?? applied.get(id) ?? single.get(id) ?? undefined,
+        ?? single.get(id) ?? undefined,
     };
   });
 }

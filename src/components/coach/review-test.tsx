@@ -1,8 +1,10 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
 import { answerReviewQuestion, startReviewTest } from "@/app/actions/review";
-import { btn, btnGhost, Card, Tag } from "@/components/ui";
+import { Burst } from "@/components/learn/game/burst";
+import { btn, btnGhost, Card, Skeleton, Tag } from "@/components/ui";
 import { mentorPersona } from "@/lib/coach/persona";
 import type { ReviewFailure, ReviewFeedback, ReviewState, ReviewSummary } from "@/lib/coach/review";
 import { coachCopy } from "@/lib/i18n/coach";
@@ -91,14 +93,23 @@ function ReviewSession({
     <section aria-labelledby={headingId}>
       <Card className="space-y-4">
         <div className="flex items-center gap-3">
-          <MentorAvatar />
+          <MentorAvatar active={busy} />
           <div>
             <p className="text-xs font-semibold text-muted">{mentorPersona[lang].name}</p>
             <h2 id={headingId} className="text-lg font-bold text-heading">{copy.title}</h2>
           </div>
         </div>
 
-        {!state && !error && <p role="status" className="text-sm text-muted">{copy.loading}</p>}
+        {!state && !error && (
+          <div className="space-y-3">
+            <p role="status" className="text-sm text-muted">{copy.loading}</p>
+            <div aria-hidden="true" className="space-y-2">
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-11 w-full" />
+              <Skeleton className="h-11 w-full" />
+            </div>
+          </div>
+        )}
         {error && (
           <div className="space-y-3">
             <p role="alert" className="text-sm text-muted">{error.error}</p>
@@ -136,7 +147,7 @@ function ReviewSession({
               aria-valuetext={progress || undefined}
               className="h-2 overflow-hidden rounded-full bg-surface-2"
             >
-              <div className="h-full bg-brand" style={{ width: `${100 * state.position / state.total}%` }} />
+              <div className="h-full w-full rounded-full bg-brand" style={{ transform: `translateX(${100 * state.position / state.total - 100}%)`, transition: "transform 560ms var(--ease-spring)" }} />
             </div>
             {checked ? (
               <>
@@ -144,11 +155,19 @@ function ReviewSession({
                   ref={target}
                   tabIndex={-1}
                   className={`space-y-2 rounded-xl px-4 py-3 text-sm ${focus} ${
-                    checked.feedback.correct ? "bg-lagoon-soft text-lagoon-ink" : "bg-sun-soft text-sun-ink"
+                    checked.feedback.correct ? "scale-in bg-lagoon-soft text-lagoon-ink" : "shake bg-sun-soft text-sun-ink"
                   }`}
                 >
-                  <h3 className="font-bold">{checked.feedback.correct ? copy.correct : copy.incorrect}</h3>
-                  <p className="leading-relaxed wrap-break-word">{checked.feedback.explanation}</p>
+                  <h3 className="flex items-center gap-2 font-bold">
+                    {checked.feedback.correct && (
+                      <span aria-hidden="true" className="tick-pop relative flex size-6 items-center justify-center rounded-full bg-success text-background">
+                        <Check size={14} strokeWidth={3} />
+                        <Burst count={8} distance={26} />
+                      </span>
+                    )}
+                    {checked.feedback.correct ? copy.correct : copy.incorrect}
+                  </h3>
+                  <p className="g-hint-in leading-relaxed wrap-break-word">{checked.feedback.explanation}</p>
                   {!checked.feedback.correct && checked.next.status === "question"
                     && checked.next.isFollowUp && checked.next.position === state.position && (
                     <p>
@@ -160,7 +179,7 @@ function ReviewSession({
                 <button type="button" className={button} onClick={nextQuestion}>{copy.continue}</button>
               </>
             ) : (
-              <div ref={target} tabIndex={-1} className={`space-y-4 ${focus}`}>
+              <div key={state.question.id} ref={target} tabIndex={-1} className={`g-anim-in space-y-4 ${focus}`}>
                 <div className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-flame-ink">
                   <h3 className="font-bold">{copy.recap}</h3>
                   <p className="mt-1 leading-relaxed wrap-break-word">{state.question.recap}</p>
@@ -177,9 +196,12 @@ function ReviewSession({
                       <label
                         key={option}
                         className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-xl
-                          border px-3 py-2 text-sm wrap-break-word has-focus-visible:outline-2
+                          border px-3 py-2 text-sm wrap-break-word transition-[transform,box-shadow,background-color,border-color] duration-200
+                          ease-[var(--ease-spring)] active:translate-y-0.5 active:shadow-none has-focus-visible:outline-2
                           has-focus-visible:outline-offset-2 has-focus-visible:outline-brand ${
-                          choice === index ? "border-brand bg-brand-soft" : "border-border bg-surface"
+                          choice === index
+                            ? "-translate-y-0.5 border-brand bg-brand-soft shadow-[0_3px_0_0_var(--brand)]"
+                            : "border-border bg-surface shadow-[0_2px_0_0_var(--border)] hover:-translate-y-px"
                         }`}
                       >
                         <input
@@ -220,7 +242,7 @@ function ReviewOutcome({ summary, lang }: { summary: ReviewSummary; lang: Lang }
         <div key={title}>
           <h4 className="mb-1 text-sm font-semibold text-muted">{title}</h4>
           <ul className="flex flex-wrap gap-2" role="list">
-            {concepts.map(({ tag, label }) => <li key={tag}><Tag tone={tone}>{label}</Tag></li>)}
+            {concepts.map(({ tag, label }, i) => <li key={tag} className="tick-pop" style={{ animationDelay: `${i * 60}ms` }}><Tag tone={tone}>{label}</Tag></li>)}
           </ul>
         </div>
       ))}

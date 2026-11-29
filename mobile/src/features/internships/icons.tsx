@@ -2,7 +2,6 @@ import Svg, { Path } from 'react-native-svg';
 
 /** Line icons this feature needs beyond src/components/icons.tsx, drawn in the same 24px, 1.8 stroke style. */
 const PATHS = {
-  bookmark: 'M6 3 H18 V21 L12 16 L6 21 Z',
   search: 'M11 4 A7 7 0 1 0 11 18 A7 7 0 1 0 11 4 M16 16 L21 21',
   close: 'M6 6 L18 18 M18 6 L6 18',
   chevron: 'M9 5 L16 12 L9 19',

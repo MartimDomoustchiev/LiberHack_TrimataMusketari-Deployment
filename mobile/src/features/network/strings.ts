@@ -1,4 +1,4 @@
-// Wording follows the website's dictionary (src/lib/i18n/dictionaries.ts: network, profile, report,
+// Wording follows the website's dictionary (src/lib/i18n/dictionaries.ts: network, profile,
 // notifications, jobs). Bulgarian uses informal "ти" and gender-neutral phrasing.
 
 const bgPlural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -8,8 +8,6 @@ const bg = {
   heading: 'Твоята мрежа',
   sub: 'Намери млади хора със същата цел и ментори, които могат да помогнат. Свържете се и си пишете.',
   safety: 'Можете да си пишете само след като поканата е приета.',
-  hiddenNote: 'Тук се показват само хора, които са избрали да са видими. Включи „видим“ в Настройки, '
-    + 'за да могат и други да те намерят.',
   settings: 'Настройки',
   tabs: { connections: 'Връзки', incoming: 'Покани', sent: 'Изпратени', discover: 'Търси' },
   requests: 'Покани към теб',
@@ -72,8 +70,6 @@ const bg = {
   } as Record<string, string>,
   careerGoal: 'Кариерна цел',
   stepsDone: (done: number, total: number) => `${done} от ${total} стъпки са готови`,
-  hiddenOwner: 'Работодателите още не могат да те намерят в търсенето. '
-    + 'Включи „видим“ в настройките, когато решиш.',
   achievements: 'Постижения',
   noAchievements: 'Няма постижения за показване.',
   endorsedByMember: 'Препоръчано от член с опит',
@@ -87,25 +83,12 @@ const bg = {
   opensWebsite: 'Отваря се в уебсайта',
   linkError: 'Връзката не може да се отвори.',
 
-  report: {
-    button: 'Докладвай',
-    title: 'Докладвай проблем',
-    reason: 'Какво не е наред?',
-    placeholder: 'Обидни думи, фалшив профил, нещо, което те притеснява…',
-    submit: 'Изпрати доклада',
-    sending: 'Изпращане…',
-  },
 
   notifications: {
     title: 'Известия',
     none: 'Засега няма нищо ново.',
     newLabel: 'Ново',
     messages: (n: number) => (n === 1 ? 'Имаш 1 ново съобщение' : `Имаш ${n} нови съобщения`),
-    application: (company: string, title: string, status: string) => `${company}: ${title}, сега „${status}“`,
-    status: {
-      applied: 'Изпратена', viewed: 'Прегледана', interview: 'Интервю', offer: 'Предложение',
-      rejected: 'Не е одобрена', withdrawn: 'Оттеглена',
-    } as Record<string, string>,
     today: 'Днес',
     yesterday: 'Вчера',
     daysAgo: (n: number) => `Преди ${bgPlural(n, 'ден', 'дни')}`,
@@ -119,8 +102,6 @@ const en: Labels = {
   heading: 'Your network',
   sub: 'Find young people with the same goal and mentors who can help. Connect, then message each other.',
   safety: 'You can message each other only after a request is accepted.',
-  hiddenNote: 'Only people who chose to be visible appear here. Turn on “discoverable” in Settings so others '
-    + 'can find you too.',
   settings: 'Settings',
   tabs: { connections: 'Connections', incoming: 'Requests', sent: 'Sent', discover: 'Find' },
   requests: 'Requests for you',
@@ -182,7 +163,6 @@ const en: Labels = {
   },
   careerGoal: 'Career goal',
   stepsDone: (done: number, total: number) => `${done} of ${total} steps done`,
-  hiddenOwner: 'Employers can’t find you in search yet. Turn on “discoverable” in settings when you’re ready.',
   achievements: 'Achievements',
   noAchievements: 'No achievements to show.',
   endorsedByMember: 'Endorsed by an experienced member',
@@ -196,25 +176,12 @@ const en: Labels = {
   opensWebsite: 'Opens on the website',
   linkError: 'This link could not be opened.',
 
-  report: {
-    button: 'Report',
-    title: 'Report a problem',
-    reason: 'What is wrong?',
-    placeholder: 'Offensive words, a fake profile, something that makes you uncomfortable…',
-    submit: 'Send report',
-    sending: 'Sending…',
-  },
 
   notifications: {
     title: 'Notifications',
     none: 'Nothing new right now.',
     newLabel: 'New',
     messages: (n: number) => (n === 1 ? 'You have 1 new message' : `You have ${n} new messages`),
-    application: (company: string, title: string, status: string) => `${company}: ${title}, now “${status}”`,
-    status: {
-      applied: 'Applied', viewed: 'Viewed', interview: 'Interview', offer: 'Offer',
-      rejected: 'Not selected', withdrawn: 'Withdrawn',
-    },
     today: 'Today',
     yesterday: 'Yesterday',
     daysAgo: (n: number) => `${n} day${n === 1 ? '' : 's'} ago`,

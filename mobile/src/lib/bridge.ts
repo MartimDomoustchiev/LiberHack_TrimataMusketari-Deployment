@@ -8,11 +8,11 @@ import { supabase } from './supabase';
  */
 export type MobileAction =
   | 'addAchievement' | 'updateAchievement' | 'deleteAchievement'
-  | 'applyToListing' | 'draftCoverLetter' | 'withdrawApplication' | 'toggleSaved' | 'addSkillsToPath'
+  | 'draftCoverLetter' | 'addSkillsToPath'
   | 'regeneratePath' | 'translatePath' | 'updateStep' | 'addStep' | 'deleteStep' | 'moveStep'
   | 'generateCv' | 'saveCv' | 'guidedAnswers'
-  | 'sendConnectionRequest' | 'respondToRequest' | 'removeConnection' | 'sendMessage' | 'submitReport'
-  | 'completeOnboarding' | 'changeName' | 'changeCompany' | 'updateSettings' | 'updateDiscoverable'
+  | 'sendConnectionRequest' | 'respondToRequest' | 'removeConnection' | 'sendMessage'
+  | 'completeOnboarding' | 'changeName' | 'changeCompany' | 'updateSettings'
   | 'createCompany' | 'updateCompany' | 'addCompanyOwner' | 'removeCompanyOwner' | 'leaveCompany'
   | 'saveListing' | 'setListingStatus' | 'deleteListing'
   | 'jobsFeed' | 'startJobSearch' | 'jobRun'

@@ -4,6 +4,7 @@ import { PastedJobDetail } from "@/components/career/job-detail";
 import { requireV3Page } from "@/lib/career/guard";
 import { getCareerT } from "@/lib/career/t";
 import { loadPastedJobPage } from "@/lib/jobs/job-page";
+import { jobFlags } from "@/lib/jobs/history";
 import { pageDeps } from "@/lib/jobs/server";
 
 /** The page's maxDuration is the timeout of the "Educate me" action on it (it may have to build a whole learning path first). */
@@ -32,5 +33,6 @@ export default async function PastedJobPage({ params }: { params: Promise<{ id: 
     );
   }
   const { profile, url, compat } = result.data;
-  return <PastedJobDetail profile={profile} url={url} compat={compat} c={c} />;
+  const saved = await jobFlags(supabase, user.id, { kind: "pasted", id: profile.id });
+  return <PastedJobDetail profile={profile} url={url} compat={compat} c={c} saved={saved} />;
 }

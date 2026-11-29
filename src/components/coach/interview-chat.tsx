@@ -3,9 +3,11 @@
 import { Send } from "lucide-react";
 import { useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { answerInterview, finishInterview, startInterview } from "@/app/actions/interview";
+import { MentorAvatar } from "@/components/coach/mentor-avatar";
 import { InterviewResultPanel } from "@/components/coach/interview-result";
 import { InterviewDictation, InterviewReadAloud } from "@/components/coach/interview-voice-controls";
 import { useInterviewVoice } from "@/components/coach/use-interview-voice";
+import { TypingDots } from "@/components/learn/game/typing-dots";
 import { btn, Card, input, label } from "@/components/ui";
 import {
   INTERVIEW_ANSWER_LIMIT,
@@ -41,6 +43,9 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
   const counterId = useId();
   const history = useRef<HTMLOListElement>(null);
   const sessionSize = session?.transcript.length ?? 0;
+  // the messages that were already there when the page opened cascade in; later ones just arrive from their side
+  const [openingSize] = useState(sessionSize);
+  const waitingForAnswer = busy && task !== "finish" && session !== undefined;
   const asking = session?.transcript.at(-1)?.role === "interviewer";
   const voice = useInterviewVoice({
     lang, question: latestQuestion(session?.transcript), locked: busy, readOnly: preview, value: draft, onChange: setDraft,
@@ -49,7 +54,7 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
   useEffect(() => {
     const list = history.current;
     if (list && !preview) list.scrollTop = list.scrollHeight;
-  }, [sessionSize, preview]);
+  }, [sessionSize, preview, waitingForAnswer]);
 
   function run(action: PendingTask, request: () => Promise<InterviewActionResult>) {
     if (preview || busy) return;
@@ -89,16 +94,19 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
     if (session) run("finish", () => finishInterview(session.id));
   }
 
-  if (saved) return <InterviewResultPanel saved={saved} lang={lang} />;
+  if (saved) return <InterviewResultPanel saved={saved} lang={lang} celebrate />;
 
   return (
     <div className="space-y-4">
       <Card className="space-y-4">
         {session ? (
           <>
-            <p className="text-sm font-semibold text-muted" aria-live="polite">
-              {asking ? copy.progress(session.questionCount) : copy.questionsComplete}
-            </p>
+            <div className="flex items-center gap-3">
+              <MentorAvatar active={waitingForAnswer} />
+              <p className="text-sm font-semibold text-muted" aria-live="polite">
+                {asking ? copy.progress(session.questionCount) : copy.questionsComplete}
+              </p>
+            </div>
             <ol
               ref={history}
               aria-label={copy.interviewer}
@@ -107,9 +115,10 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
             >
               {session.transcript.map(({ role, content }, index) => {
                 const candidate = role === "candidate";
-                const alignment = candidate ? "ml-auto bg-lagoon-soft" : "mr-auto bg-surface-2";
+                const alignment = candidate ? "g-bubble-r ml-auto rounded-br-md bg-lagoon-soft" : "g-bubble-l mr-auto rounded-bl-md bg-surface-2";
+                const delay = index < openingSize ? Math.min(index, 6) * 45 : 0;
                 return (
-                  <li key={index} className={`w-fit max-w-[95%] rounded-2xl px-4 py-2.5 ${alignment}`}>
+                  <li key={index} className={`w-fit max-w-[95%] rounded-2xl px-4 py-2.5 ${alignment}`} style={{ animationDelay: `${delay}ms` }}>
                     <p className="text-xs font-bold text-heading">
                       {candidate ? copy.candidate : copy.interviewer}
                     </p>
@@ -119,6 +128,11 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
                   </li>
                 );
               })}
+              {waitingForAnswer && (
+                <li aria-hidden="true" className="g-bubble-l mr-auto flex w-fit items-center rounded-2xl rounded-bl-md bg-surface-2 px-4 py-3.5 text-muted">
+                  <TypingDots />
+                </li>
+              )}
             </ol>
             {asking && <InterviewReadAloud voice={voice} lang={lang} />}
             {asking ? (
@@ -140,7 +154,9 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
                     {draft.length} / {INTERVIEW_ANSWER_LIMIT}
                   </span>
                   <button className={btn} type="submit" disabled={busy || preview || !draft.trim()}>
-                    <Send size={15} aria-hidden="true" /> {copy.send}
+                    {busy && task === "answer"
+                      ? <span aria-hidden="true" className="g-spin size-[15px] rounded-full border-2 border-current border-t-transparent" />
+                      : <Send size={15} aria-hidden="true" />} {copy.send}
                   </button>
                 </div>
               </form>
@@ -152,7 +168,10 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
           </>
         ) : (
           <>
-            <p className="text-sm text-muted">{copy.intro}</p>
+            <div className="flex items-center gap-3">
+              <MentorAvatar />
+              <p className="text-sm text-muted">{copy.intro}</p>
+            </div>
             <button
               className={btn}
               type="button"
@@ -163,10 +182,10 @@ export function InterviewChat({ chapterId, lang, initialSession, previous, previ
             </button>
           </>
         )}
-        {busy && <p role="status" className="text-sm font-medium text-muted">
+        {busy && <p role="status" className="fade-in text-sm font-medium text-muted">
           {task === "finish" ? copy.evaluating : copy.thinking}
         </p>}
-        {error && <p role="alert" className="text-sm font-medium text-heading">{error}</p>}
+        {error && <p role="alert" className="g-hint-in text-sm font-medium text-heading">{error}</p>}
       </Card>
       {previous && !session && (
         <section className="space-y-2">

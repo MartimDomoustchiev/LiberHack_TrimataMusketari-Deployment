@@ -1,0 +1,182 @@
+/* Motion for home, profile and discover. Only transform and opacity move; the global reduced-motion rule switches it all off. */
+
+/* ---- home: the welcome scene ------------------------------------------------------------------ */
+.people-scene {
+  --sky-a: var(--surface);
+  --sky-b: var(--surface);
+  --orb: var(--sun);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.people-scene[data-period="dawn"] { --sky-a: var(--peach-soft); --sky-b: var(--sun-soft); --orb: color-mix(in oklab, var(--sun) 70%, var(--peach)); }
+.people-scene[data-period="day"] { --sky-a: var(--sun-soft); --sky-b: var(--brand-soft); --orb: var(--sun); }
+.people-scene[data-period="dusk"] { --sky-a: var(--peach-soft); --sky-b: var(--lavender); --orb: color-mix(in oklab, var(--accent) 55%, var(--sun)); }
+.people-scene[data-period="night"] { --sky-a: var(--night-soft); --sky-b: var(--brand-soft); --orb: var(--sand); }
+
+.people-sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in oklab, var(--sky-b) 90%, transparent), transparent 70%),
+    linear-gradient(165deg, var(--sky-a), color-mix(in oklab, var(--sky-b) 70%, var(--surface)));
+  animation: fade-in 900ms var(--ease-out) backwards;
+}
+.people-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(36px);
+  opacity: 0.7;
+  will-change: transform;
+}
+.people-blob-1 { width: 15rem; height: 15rem; left: -4rem; bottom: -6rem; background: var(--sky-b); animation: drift-a 16s ease-in-out infinite alternate; }
+.people-blob-2 { width: 11rem; height: 11rem; right: 18%; top: -4rem; background: var(--sky-a); animation: drift-b 19s ease-in-out infinite alternate; }
+.people-blob-3 { width: 9rem; height: 9rem; right: -2rem; bottom: -3rem; background: color-mix(in oklab, var(--orb) 40%, transparent); animation: drift-a 22s ease-in-out infinite alternate-reverse; }
+
+/* the sun or moon climbs into its place once, then stays put */
+.people-orb {
+  position: absolute;
+  top: 1.25rem;
+  right: 8%;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 35% 35%, color-mix(in oklab, var(--orb) 55%, white), var(--orb) 70%);
+  box-shadow: 0 0 0 14px color-mix(in oklab, var(--orb) 18%, transparent), 0 0 60px 18px color-mix(in oklab, var(--orb) 30%, transparent);
+  animation: people-orb-rise 1500ms var(--ease-out) 150ms backwards;
+}
+.people-scene[data-period="night"] .people-orb { width: 3.25rem; height: 3.25rem; box-shadow: 0 0 0 10px color-mix(in oklab, var(--orb) 14%, transparent), 0 0 40px 10px color-mix(in oklab, var(--orb) 25%, transparent); }
+.people-scene[data-period="dawn"] .people-orb { top: auto; bottom: -0.5rem; right: 12%; }
+.people-scene[data-period="dusk"] .people-orb { top: auto; bottom: 0.25rem; right: 6%; }
+@keyframes people-orb-rise { from { opacity: 0; transform: translateY(70px) scale(0.85); } to { opacity: 1; transform: none; } }
+
+.people-cloud {
+  position: absolute;
+  height: 1.6rem;
+  border-radius: 9999px;
+  background: color-mix(in oklab, var(--surface) 70%, transparent);
+  filter: blur(2px);
+  animation: people-cloud 26s ease-in-out infinite alternate;
+}
+.people-cloud::before { content: ""; position: absolute; left: 22%; bottom: 55%; width: 38%; height: 120%; border-radius: 9999px; background: inherit; }
+.people-cloud-1 { top: 22%; left: 8%; width: 7rem; }
+.people-cloud-2 { top: 58%; right: 22%; width: 5rem; animation-duration: 32s; animation-direction: alternate-reverse; opacity: 0.8; }
+.people-scene:not([data-period="day"]) .people-cloud { display: none; }
+@keyframes people-cloud { from { transform: translateX(-14px); } to { transform: translateX(22px); } }
+
+.people-star {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--heading);
+  opacity: 0;
+  animation: people-twinkle 4.5s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 700ms);
+}
+.people-scene:not([data-period="night"]) .people-star { display: none; }
+@keyframes people-twinkle { 0%, 100% { opacity: 0.08; transform: scale(0.8); } 50% { opacity: 0.55; transform: scale(1.25); } }
+
+/* the avatar settles in with a small overshoot, then one ring leaves it */
+.people-avatar-settle { position: relative; display: inline-flex; flex-shrink: 0; border-radius: 9999px; animation: people-settle 760ms var(--ease-out) 120ms backwards; }
+.people-avatar-settle::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+  animation: people-halo 1100ms var(--ease-out) 520ms backwards;
+}
+@keyframes people-settle {
+  0% { opacity: 0; transform: translateY(16px) scale(0.6); }
+  55% { opacity: 1; transform: translateY(-4px) scale(1.08); }
+  78% { transform: translateY(1px) scale(0.98); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes people-halo { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
+.people-word { display: inline-block; }
+
+/* ---- profile ---------------------------------------------------------------------------------- */
+.people-drift-a { animation: drift-a 15s ease-in-out infinite alternate; will-change: transform; }
+.people-drift-b { animation: drift-b 18s ease-in-out infinite alternate; will-change: transform; }
+
+/* the avatar lifts off the cover: a soft elevation ring, and a halo that leaves once */
+.people-elev { position: relative; border-radius: 9999px; box-shadow: 0 14px 28px -12px rgb(42 26 18 / 0.45), 0 4px 10px -4px rgb(42 26 18 / 0.25); animation: people-settle 700ms var(--ease-out) 80ms backwards; }
+.people-elev::after { content: ""; position: absolute; inset: -4px; border-radius: 9999px; border: 2px solid var(--sand); pointer-events: none; animation: people-halo 1100ms var(--ease-out) 560ms backwards; }
+
+/* the verified badge catches the light once */
+.people-shine { position: relative; overflow: hidden; }
+.people-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.75) 50%, transparent 70%);
+  transform: translateX(-130%);
+  animation: people-shine 900ms var(--ease-in-out) 900ms forwards;
+  pointer-events: none;
+}
+@keyframes people-shine { to { transform: translateX(130%); } }
+
+/* tilt: set by a small pointer handler on hover devices, a few degrees at most */
+.people-tilt {
+  position: relative;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 420ms var(--ease-out);
+  border-radius: 1rem;
+}
+.people-tilt > :first-child { transition: box-shadow var(--t-ui) var(--ease-out); }
+.people-tilt[data-active="true"] { transition-duration: 110ms; will-change: transform; }
+.people-tilt[data-active="true"] > :first-child { box-shadow: var(--shadow-lg); }
+.people-tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), color-mix(in oklab, var(--surface) 80%, transparent), transparent 65%);
+  transition: opacity var(--t-ui) var(--ease-out);
+}
+.people-tilt[data-active="true"]::after { opacity: 0.55; }
+.people-tilt .people-tile { display: inline-flex; transition: transform var(--t-ui) var(--ease-spring); }
+.people-tilt[data-active="true"] .people-tile { transform: rotate(-6deg) scale(1.08); }
+
+/* endorse: the star spins in when the form opens, the count chip pops */
+.people-endorse > summary { transition: transform var(--t-press) var(--ease-out), filter var(--t-ui) var(--ease-out); }
+.people-endorse > summary:active { transform: scale(0.95); }
+@media (hover: hover) { .people-endorse > summary:hover { filter: brightness(0.97); } }
+.people-endorse > summary svg { transition: transform var(--t-ui) var(--ease-spring); }
+.people-endorse[open] > summary svg { transform: rotate(72deg) scale(1.2); }
+.people-count { animation: tick-pop 360ms var(--ease-spring) 250ms backwards; }
+
+/* ---- discover --------------------------------------------------------------------------------- */
+/* a match: the share fills a thin bar along the bottom of the pill */
+.people-match { position: relative; overflow: hidden; display: inline-block; }
+.people-match-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--brand);
+  transform-origin: left center;
+  transform: scaleX(var(--s, 0));
+  animation: people-fill 800ms var(--ease-out) calc(220ms + var(--i, 0) * 45ms) backwards;
+}
+@keyframes people-fill { from { transform: scaleX(0); } to { transform: scaleX(var(--s, 0)); } }
+
+.people-search-spin { animation: people-spin 700ms linear infinite; }
+@keyframes people-spin { to { transform: rotate(360deg); } }
+
+/* an empty result invites: the icon bobs a little */
+.people-empty .scale-in > span { animation: people-bob 3.6s ease-in-out 600ms infinite; }
+@keyframes people-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.people-skeleton-card { animation: rise var(--t-panel) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }

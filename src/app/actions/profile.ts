@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
-import { csv, str, type ActionState } from "@/lib/form";
+import { str, type ActionState } from "@/lib/form";
 import { syncProfileSkills } from "@/lib/skills";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { fallbackPath, generatePath, MAX_DREAM_LENGTH } from "@/lib/ai/path";
@@ -42,10 +42,7 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   if (!nameCheck.ok) return { error: nameError(t, nameCheck.part) };
   const blockedProfile = await moderationError(t, [
     joinName(nameCheck.parts),
-    str(formData, "city", 80),
-    str(formData, "headline", 120),
     str(formData, "bio", 1000),
-    str(formData, "skills", 600),
     str(formData, "company_name", 100),
     str(formData, "dream", MAX_DREAM_LENGTH),
     str(formData, "verification_note", 300),
@@ -56,10 +53,7 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
     first_name: nameCheck.parts.first,
     middle_name: nameCheck.parts.middle,
     last_name: nameCheck.parts.last,
-    city: str(formData, "city", 80),
-    headline: str(formData, "headline", 120),
     bio: str(formData, "bio", 1000),
-    declared_skills: csv(str(formData, "skills", 600)),
     onboarded: true,
     ...verificationNote(profile, formData),
   };
@@ -69,7 +63,7 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
     if (!company_name) return { error: t.profileActions.errCompany };
     const { error } = await supabase
       .from("profiles")
-      .update({ ...base, company_name, declared_skills: [] })
+      .update({ ...base, company_name })
       .eq("id", user.id);
     if (error) return { error: t.profileActions.errSave };
     revalidatePath("/", "layout"); // refresh the nav for the new role
@@ -77,7 +71,6 @@ export async function completeOnboarding(_prev: ActionState, formData: FormData)
   }
 
   if (profile.role === "experienced") {
-    if (base.declared_skills.length === 0) return { error: t.profileActions.errSkill };
     const { error } = await supabase
       .from("profiles")
       .update({ ...base, open_to: openTo(formData) })
@@ -143,10 +136,7 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
   const update: Record<string, unknown> = {
-    city: str(formData, "city", 80),
-    headline: str(formData, "headline", 120),
     bio: str(formData, "bio", 1000),
-    declared_skills: csv(str(formData, "skills", 600)),
     ...verificationNote(profile, formData),
   };
   if (profile.role === "employer") {
@@ -155,7 +145,6 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
     update.company_name = company_name;
   }
   if (profile.role === "experienced") {
-    if ((update.declared_skills as string[]).length === 0) return { error: t.profileActions.errSkill };
     update.open_to = openTo(formData);
   }
 
@@ -221,16 +210,3 @@ export async function changeCompany(_prev: ActionState, formData: FormData): Pro
   return { ok: true, message: company ? t.settings.companySaved : t.settings.companyRemoved };
 }
 
-/** The "discoverable to employers" switch lives in Appearance, so it has its own action. */
-export async function updateDiscoverable(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, user, profile } = await requireUser();
-  const { t } = await getT();
-  if (profile.role === "employer") return { error: t.profileActions.errSettings };
-  const { error } = await supabase
-    .from("profiles")
-    .update({ is_discoverable: formData.get("is_discoverable") === "on" })
-    .eq("id", user.id);
-  if (error) return { error: t.profileActions.errSettings };
-  revalidatePath("/", "layout");
-  return { ok: true, message: t.settings.profileUpdated };
-}

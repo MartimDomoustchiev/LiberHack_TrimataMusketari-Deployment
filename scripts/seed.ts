@@ -400,45 +400,19 @@ async function main() {
   if (error) throw error;
   console.log("✓ endorsement: Ivana → Teodora's logo");
 
-  // internship board: listings, a few applications at different stages, saved listings
+  // internship board: listings and a conversation about one of them (applications are gone: people write to companies)
   const idByEmail = new Map(people.map((p, i) => [p.email, ids[i]]));
   const listingIds = await seedListings(idByEmail);
   if (listingIds.size) {
-    const youth = people.filter((p) => p.role === "youth").map((p) => idByEmail.get(p.email)!);
     const demoListingIds = [...listingIds.values()];
-    await admin.from("applications").delete().in("applicant_id", youth).in("listing_id", demoListingIds);
+    const youth = people.filter((p) => p.role === "youth").map((p) => idByEmail.get(p.email)!);
     await admin.from("saved_listings").delete().in("user_id", youth).in("listing_id", demoListingIds);
-    const apps: { who: string; title: string; status: string; letter: string }[] = [
-      { who: "teodora@demo.oneforall.test", title: "Стажант графичен дизайн", status: "interview",
-        letter: "Здравейте! Казвам се Теодора и от две години правя лога и плакати. Логото ми за училищния клуб по роботика вече е на тениските на клуба, а плакатът за благотворителния концерт беше отпечатан в 50 броя. Искам да видя как работи истинско студио и да се уча от вас.\n\nТеодора" },
-      { who: "viktor@demo.oneforall.test", title: "Стажант социални мрежи", status: "viewed",
-        letter: "Здравейте! Цял срок водих Instagram профила на училището и последователите станаха от 200 на 650. Монтирам кратки видеа в CapCut и ще се радвам да помагам на вашите клиенти.\n\nВиктор" },
-      { who: "georgi@demo.oneforall.test", title: "Стажант уеб програмиране", status: "applied", letter: "" },
-      { who: "elena@demo.oneforall.test", title: "Доброволчески стаж в регистратура", status: "applied",
-        letter: "Здравейте! Искам да стана медицинска сестра. Имам сертификат по първа помощ и всяка седмица помагам като доброволка в дом за възрастни хора.\n\nЕлена" },
-    ];
-    for (const a of apps) {
-      const listingId = listingIds.get(a.title);
-      if (!listingId) continue;
-      const created = must<{ id: string }>(
-        await admin
-          .from("applications")
-          .insert({ listing_id: listingId, applicant_id: idByEmail.get(a.who)!, cover_letter: a.letter, cv: {} })
-          .select("id")
-          .single(),
-        "application",
-      );
-      if (a.status !== "applied") await admin.from("applications").update({ status: a.status }).eq("id", created.id);
-    }
-    for (const [who, title] of [["teodora@demo.oneforall.test", "Стажант социални мрежи"], ["georgi@demo.oneforall.test", "Стажант анализ на данни"]]) {
-      await admin.from("saved_listings").insert({ user_id: idByEmail.get(who)!, listing_id: listingIds.get(title)! });
-    }
     await admin.from("messages").insert({
       sender_id: idByEmail.get("pixel@demo.oneforall.test")!,
       recipient_id: idByEmail.get("teodora@demo.oneforall.test")!,
       body: "Здравей, Теодора! Хареса ни логото за клуба по роботика. Удобно ли ти е кратко онлайн интервю в четвъртък в 16:00?",
     });
-    console.log(`✓ ${apps.length} applications (one at the interview stage) and 2 saved listings`);
+    console.log("✓ demo listings and a conversation about one of them");
   }
   console.log(`\nDone. Demo logins use the SEED_PASSWORD you provided. Fresh youth (starts at onboarding): maria@demo.oneforall.test. Employer: pixel@demo.oneforall.test. Admin: admin@demo.oneforall.test (TechNova waits for verification)`);
 }

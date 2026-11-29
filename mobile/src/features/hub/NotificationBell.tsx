@@ -5,7 +5,7 @@ import { useApp } from '@/lib/app-context';
 import { theme } from '@/theme';
 import { useNotificationCount } from '@/features/network/notifications';
 
-/** Bell in the Map header; the badge counts unseen notifications (requests, messages, application updates). */
+/** Bell in the Map header; the badge counts unseen notifications (new messages). */
 export function NotificationBell() {
   const { language } = useApp();
   const count = useNotificationCount();

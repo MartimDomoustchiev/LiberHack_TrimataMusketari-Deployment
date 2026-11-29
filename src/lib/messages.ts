@@ -15,13 +15,11 @@ const DAILY_LIMIT = 100;
 type ListingRow = { id: string; title: string; employer_id: string; company: string };
 const asConversationListing = ({ id, title, employer_id, company }: ListingRow, linkable = true): ConversationListing =>
   ({ id, title, employerId: employer_id, company, linkable });
-type ApplicationRow = { applicant_id: string; listing: ListingRow | null };
 
 /**
  * Which listing each conversation is about. Messages are only about jobs (migration 71): the newest message that
- * names a listing wins; otherwise the listing the job seeker applied to (theirs to the employer, or the employer's
- * that the other person applied to). The listing metadata RPC also allows participants to see the title of a
- * closed listing they discussed. `messages` are the person's messages, newest first.
+ * names a listing wins. The listing metadata RPC also allows participants to see the title of a closed listing they
+ * discussed. `messages` are the person's messages, newest first.
  */
 export async function conversationListings(
   supabase: SupabaseClient,
@@ -39,31 +37,10 @@ export async function conversationListings(
     if (!named.has(partner) && typeof m.listing_id === "string" && UUID.test(m.listing_id)) named.set(partner, m.listing_id);
   }
 
-  const applications = isEmployer
-    ? supabase
-        .from("applications")
-        .select(`applicant_id, listing:listings!inner(${LISTING_FIELDS})`)
-        .eq("listing.employer_id", userId)
-        .in("applicant_id", [...partnerIds])
-        .neq("status", "withdrawn")
-        .order("created_at", { ascending: false })
-        .limit(200)
-        .returns<ApplicationRow[]>()
-    : supabase
-        .from("applications")
-        .select(`applicant_id, listing:listings(${LISTING_FIELDS})`)
-        .eq("applicant_id", userId)
-        .neq("status", "withdrawn")
-        .order("created_at", { ascending: false })
-        .limit(200)
-        .returns<ApplicationRow[]>();
   const ids = [...new Set(named.values())];
-  const [{ data: applied }, { data: listings }] = await Promise.all([
-    applications,
-    ids.length
-      ? supabase.from("listings").select(LISTING_FIELDS).in("id", ids).returns<ListingRow[]>()
-      : Promise.resolve({ data: [] as ListingRow[] }),
-  ]);
+  const { data: listings } = ids.length
+    ? await supabase.from("listings").select(LISTING_FIELDS).in("id", ids).returns<ListingRow[]>()
+    : { data: [] as ListingRow[] };
 
   const byId = new Map((listings ?? []).map((l) => [l.id, asConversationListing(l)]));
   const inaccessible = ids.filter((id) => !byId.has(id));
@@ -75,12 +52,6 @@ export async function conversationListings(
   for (const [partner, id] of named) {
     const l = byId.get(id);
     if (l && (l.employerId === partner || l.employerId === userId)) result.set(partner, l);
-  }
-  for (const a of applied ?? []) {
-    if (!a.listing) continue;
-    const partner = isEmployer ? a.applicant_id : a.listing.employer_id;
-    if (!partnerIds.includes(partner) || result.has(partner)) continue;
-    result.set(partner, asConversationListing(a.listing));
   }
   // The old schema cannot store a listing ID. Use a live listing only when it is the employer's sole
   // live listing, and only for conversations where the old response shape omitted the column.
@@ -144,18 +115,15 @@ async function insertLegacyJobMessage(
   const reply = first?.sender_id === recipient_id;
   if (profile.role === "employer") {
     if (!profile.is_verified || (role !== "youth" && role !== "experienced")) return false;
-    const { data: applied } = await supabase.rpc("applied_to_me", { uid: recipient_id });
-    if (!reply && applied !== true) return false;
+    // a company answers a person who wrote first; it does not start conversations
+    if (!reply) return false;
     return !(await supabase.from("messages").insert(row)).error;
   }
 
   if ((profile.role !== "youth" && profile.role !== "experienced") || role !== "employer") return false;
-  const [{ data: live }, { data: applied }] = await Promise.all([
-    supabase.rpc("has_live_listing", { uid: recipient_id }),
-    supabase.from("applications").select("id, listing:listings!inner(employer_id)")
-      .eq("applicant_id", sender_id).eq("listing.employer_id", recipient_id).limit(1),
-  ]);
-  const canStart = live === true || Boolean(applied?.length);
+  // a person may write first to a company that has a live listing
+  const { data: live } = await supabase.rpc("has_live_listing", { uid: recipient_id });
+  const canStart = live === true;
   if (!reply && !canStart) return false;
 
   const { error } = await supabase.from("messages").insert(row);

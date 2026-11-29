@@ -42,7 +42,7 @@ export function QuestionOrder({ question, answer, checked, onAnswer, copy, conte
 
   return (
     <div className="space-y-3">
-      <ol role="list" aria-labelledby="game-q" className="space-y-3">
+      <ol role="list" aria-labelledby="game-q" className="stagger space-y-3">
         {answer.map((item, position) => {
           const step = question.items[item];
           const positionText = t.stepPosition(position + 1, answer.length, step);

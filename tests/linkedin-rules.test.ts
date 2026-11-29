@@ -35,18 +35,20 @@ const word = (alternatives: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${alter
 const FORMAL_YOU = word("вие|вас|вам|ви|ваш\\p{L}*");
 const GENDERED_FOR_READER = word("сам|сама|готов|готова|уверен|уверена|доволен|доволна|сигурен|сигурна");
 
-const research = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/ai/web-research", () => ({ researchWeb: research }));
+const runSync = vi.hoisted(() => vi.fn());
+vi.mock("server-only", () => ({}));
+vi.mock("@/lib/apify/client", () => ({ runSync }));
 
-describe("public LinkedIn research", () => {
-  it("accepts facts only when the exact profile appears in search evidence", async () => {
-    research.mockResolvedValue({ output: { headline: "Developer" }, sources: ["https://bg.linkedin.com/in/ivan-test/"] });
+describe("the LinkedIn profile read (Apify actor)", () => {
+  it("reads the profile with the apimaestro actor and returns its items", async () => {
+    runSync.mockResolvedValue([{ headline: "Developer" }]);
     expect(await fetchLinkedInProfile("ivan-test")).toEqual([{ headline: "Developer" }]);
-    expect(research.mock.calls.at(-1)?.[0].domains).toEqual(["linkedin.com"]);
+    expect(runSync.mock.calls.at(-1)?.[0]).toBe("apimaestro/linkedin-profile-full-sections-scraper");
+    expect(runSync.mock.calls.at(-1)?.[1]).toEqual({ usernames: ["ivan-test"] });
   });
-  it("rejects facts attached to a different person", async () => {
-    research.mockResolvedValue({ output: { headline: "Developer" }, sources: ["https://www.linkedin.com/in/another-person"] });
-    expect(await fetchLinkedInProfile("ivan-test")).toEqual([]);
+  it("lets a failure of the actor through, so the import can say so", async () => {
+    runSync.mockRejectedValue(new Error("timed out"));
+    await expect(fetchLinkedInProfile("ivan-test")).rejects.toThrow("timed out");
   });
 });
 

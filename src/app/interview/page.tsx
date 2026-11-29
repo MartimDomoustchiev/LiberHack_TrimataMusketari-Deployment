@@ -44,7 +44,7 @@ export default async function InterviewPage() {
     <>
       <PageHeader title={t.nav.interview} subtitle={copy.subtitle} />
       {message && <Card><p className="text-sm text-muted">{message}</p></Card>}
-      <ul className="space-y-3">
+      <ul className="stagger space-y-3">
         {cards.map(({ id, title, state }) => (
           <li key={id}>
             <Card className="space-y-2">

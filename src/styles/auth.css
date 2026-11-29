@@ -1,0 +1,156 @@
+/*
+ * Motion for the auth, account and shared-form group (login, sign-up, onboarding, settings, dialogs, inline editors).
+ * Only transform / opacity (and clip-path, which does not touch layout) are animated. The global prefers-reduced-motion
+ * rule in globals.css switches animations and transitions off, so every "final" look is also the plain base style.
+ */
+
+/* ---------------------------------------------------------------- submit button: shape morph (ui-principles #11) */
+/* label fades, the pill clips down to a circle (220ms ease-in-out), a spinner appears if the work takes a while,
+   a check draws in on success, then the pill springs back. The layout box never changes, so nothing around it moves. */
+.sb[data-morph] {
+  clip-path: inset(-10px round 999px); /* negative inset: the focus ring is not cut off */
+  transition:
+    clip-path 360ms var(--ease-spring),
+    background-color var(--t-ui) var(--ease-out),
+    color var(--t-ui) var(--ease-out),
+    transform var(--t-press) var(--ease-out),
+    filter var(--t-ui) var(--ease-out),
+    opacity var(--t-ui) var(--ease-out);
+}
+.sb[data-morph][data-state="busy"],
+.sb[data-morph][data-state="done"] {
+  clip-path: inset(0 calc(50% - 22px) round 999px);
+}
+.sb[data-morph][data-state="busy"] {
+  cursor: wait;
+  opacity: 1;
+  transition:
+    clip-path 220ms var(--ease-in-out),
+    background-color var(--t-ui) var(--ease-out),
+    transform var(--t-press) var(--ease-out),
+    filter var(--t-ui) var(--ease-out);
+}
+.sb[data-morph][data-state="done"] {
+  background-color: var(--success);
+  color: var(--surface);
+  transition:
+    clip-path 220ms var(--ease-in-out),
+    background-color var(--t-ui) var(--ease-out),
+    color var(--t-ui) var(--ease-out),
+    transform var(--t-press) var(--ease-out);
+}
+.sb-labels { display: inline-grid; justify-items: center; align-items: center; }
+.sb-labels > span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.sb-labels > .sb-idle { transition: opacity var(--t-press) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.sb-labels > .sb-pend { opacity: 0; }
+.sb[data-morph][data-state="busy"] .sb-idle,
+.sb[data-morph][data-state="done"] .sb-idle { opacity: 0; transform: scale(0.9); }
+.sb[data-morph][data-state="idle"] .sb-idle { transition-delay: 140ms; } /* the label returns after the pill has widened */
+.sb-glyph { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.sb-glyph > svg { grid-area: 1 / 1; }
+.sb-spin { opacity: 0; transition: opacity 120ms var(--ease-out); }
+/* work that ends within ~300ms never shows the spinner: it goes straight to the check */
+.sb[data-state="busy"] .sb-spin { opacity: 1; transition-delay: 320ms; animation: sb-rot 700ms linear infinite 320ms; }
+@keyframes sb-rot { to { transform: rotate(360deg); } }
+.sb-check path { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.sb[data-state="done"] .sb-check path { animation: sb-draw 200ms var(--ease-out) 180ms backwards; }
+.sb-check { opacity: 0; }
+.sb[data-state="done"] .sb-check { opacity: 1; transition: opacity 60ms linear 160ms; }
+@keyframes sb-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.sb[data-state="done"] { animation: sb-bump 360ms var(--ease-spring) 140ms; }
+@keyframes sb-bump { 0% { transform: scale(1); } 45% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+/* ---------------------------------------------------------------- form message */
+@keyframes fm-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.fm, .stagger > .fm { transform-origin: top left; animation: fm-in 240ms var(--ease-out) backwards; }
+.fm-error, .stagger > .fm-error { animation: fm-in 240ms var(--ease-out) backwards, shake 300ms var(--ease-in-out) 150ms; }
+.fm .fm-tick { animation: tick-pop 320ms var(--ease-spring) 120ms backwards; }
+
+/* ---------------------------------------------------------------- password: rules tick off, meter fills */
+.pw-fill { transform-origin: left center; transition: transform 320ms var(--ease-out), background-color var(--t-ui) var(--ease-out); }
+.pw-rule {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.2rem; min-width: 2.6rem; height: 1.5rem; padding: 0 0.5rem;
+  border-radius: 999px; font-size: 0.7rem; font-weight: 800; line-height: 1;
+  background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+  transition: background-color var(--t-ui) var(--ease-out), color var(--t-ui) var(--ease-out), border-color var(--t-ui) var(--ease-out);
+}
+.pw-rule[data-met="true"] { background: var(--success-soft); color: var(--success); border-color: color-mix(in oklab, var(--success) 40%, transparent); animation: tick-pop 280ms var(--ease-spring); }
+.pw-rule svg { width: 0.7rem; height: 0.7rem; }
+.pw-eye { display: grid; place-items: center; }
+.pw-eye > svg { grid-area: 1 / 1; transition: opacity var(--t-ui) var(--ease-out), transform var(--t-ui) var(--ease-spring); }
+.pw-eye > svg[data-on="false"] { opacity: 0; transform: scale(0.5) rotate(-30deg); }
+
+/* ---------------------------------------------------------------- auth shell: calm ambient scene */
+.as-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.as-layer { position: absolute; transform: translate3d(calc(var(--mx, 0) * var(--d, 10) * 1px), calc(var(--my, 0) * var(--d, 10) * 1px), 0); transition: transform 600ms var(--ease-out); }
+.as-a { animation: drift-a 16s ease-in-out infinite alternate; }
+.as-b { animation: drift-b 20s ease-in-out infinite alternate; }
+@keyframes as-bob { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-12px) rotate(calc(var(--r, 0deg) + 8deg)); } }
+.as-bob { animation: as-bob var(--dur, 9s) ease-in-out infinite; }
+.as-li { animation: rise var(--t-panel) var(--ease-out) backwards; animation-delay: calc(160ms + var(--i, 0) * 70ms); }
+.as-li-icon { animation: tick-pop 420ms var(--ease-spring) backwards; animation-delay: calc(320ms + var(--i, 0) * 70ms); }
+.as-route-ghost { opacity: 0.35; }
+.as-route { stroke-dasharray: 1; stroke-dashoffset: 0; animation: as-draw 1800ms var(--ease-out) 500ms backwards; }
+@keyframes as-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.as-node { transform-box: fill-box; transform-origin: center; animation: tick-pop 420ms var(--ease-spring) backwards; animation-delay: calc(700ms + var(--i, 0) * 330ms); }
+.as-flag { transform-box: fill-box; transform-origin: center; animation: as-flag 1800ms var(--ease-in-out) 2400ms infinite; }
+@keyframes as-flag { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.35); } 90% { transform: scale(1); } }
+
+/* a quiet "mail arrived" mark (check-email) and a link that joins (LinkedIn confirm) */
+.mail-ring { position: absolute; inset: 0; border-radius: 1rem; border: 2px solid var(--lagoon); opacity: 0; animation: mail-ring 2600ms var(--ease-out) infinite; }
+.mail-ring:nth-child(2) { animation-delay: 1300ms; }
+@keyframes mail-ring { 0% { transform: scale(1); opacity: 0.45; } 70%, 100% { transform: scale(1.9); opacity: 0; } }
+.mail-bob { animation: g-bob 3200ms ease-in-out infinite; }
+.link-join .a { animation: link-a 700ms var(--ease-out) 150ms backwards; }
+.link-join .b { animation: link-b 700ms var(--ease-out) 150ms backwards; }
+@keyframes link-a { from { transform: translateX(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes link-b { from { transform: translateX(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+.link-join .bar { transform-origin: center; animation: grow-x 420ms var(--ease-out) 650ms backwards; }
+
+/* ---------------------------------------------------------------- inline editor: content cascades in when it opens */
+details.ie[open] > .ie-form > * { animation: rise 280ms var(--ease-out) backwards; }
+details.ie[open] > .ie-form > :nth-child(1) { animation-delay: 40ms; }
+details.ie[open] > .ie-form > :nth-child(2) { animation-delay: 85ms; }
+details.ie[open] > .ie-form > :nth-child(3) { animation-delay: 130ms; }
+details.ie[open] > .ie-form > :nth-child(n + 4) { animation-delay: 175ms; }
+details.ie > summary svg.lucide-pencil { transition: transform var(--t-ui) var(--ease-spring); }
+details.ie[open] > summary svg.lucide-pencil { transform: rotate(-14deg) scale(1.12); }
+details.ie > summary:active svg.lucide-pencil { transform: rotate(8deg) scale(0.9); transition-duration: var(--t-press); }
+
+/* ---------------------------------------------------------------- confirm delete: armed button with a 5s countdown */
+@keyframes cd-armed { 0% { transform: scale(0.82); opacity: 0.4; } 60% { transform: scale(1.05); opacity: 1; } 100% { transform: none; } }
+.cd-armed { position: relative; overflow: hidden; transform-origin: left center; animation: cd-armed 280ms var(--ease-spring); }
+.cd-armed[data-center="true"] { transform-origin: center; }
+@keyframes cd-run { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.cd-bar { position: absolute; inset-inline: 0; bottom: 0; height: 3px; transform-origin: left center; background: rgb(255 255 255 / 0.55); animation: cd-run 5000ms linear forwards; }
+
+/* ---------------------------------------------------------------- avatar editor */
+.av-crop { transition: transform 150ms var(--ease-spring), box-shadow 150ms var(--ease-out); }
+.av-crop:active { transform: scale(1.04); box-shadow: 0 24px 40px rgb(0 0 0 / 0.28), 0 8px 14px rgb(0 0 0 / 0.18); }
+.av-trigger { transition: transform var(--t-ui) var(--ease-spring); }
+.av-trigger:hover { transform: scale(1.04); }
+.av-trigger:active { transform: scale(0.95); transition-duration: var(--t-press); }
+.av-badge { transition: transform var(--t-ui) var(--ease-spring), filter var(--t-ui) var(--ease-out); }
+.av-trigger:hover .av-badge { transform: rotate(-10deg) scale(1.12); }
+
+/* ---------------------------------------------------------------- toggles and chips with a spring */
+@keyframes chip-pop { 0% { transform: scale(0.94); } 55% { transform: scale(1.07); } 100% { transform: scale(1); } }
+.chip-spring [aria-pressed="true"] { animation: chip-pop 280ms var(--ease-spring); }
+.opt-spring { transition: border-color var(--t-ui) var(--ease-out), background-color var(--t-ui) var(--ease-out), color var(--t-ui) var(--ease-out), transform var(--t-press) var(--ease-out); }
+.opt-spring:active { transform: scale(0.96); }
+.opt-spring:has(:checked) { animation: chip-pop 280ms var(--ease-spring); }
+
+/* onboarding progress: a bar that fills as the required fields are done */
+.ob-fill { transform-origin: left center; transition: transform 420ms var(--ease-out); }
+.ob-seg { transition: background-color var(--t-ui) var(--ease-out), transform var(--t-ui) var(--ease-spring); }
+.ob-seg[data-on="true"] { transform: scaleY(1.5); }
+
+/* ---------------------------------------------------------------- dialogs that grow from their trigger (--origin is set on open) */
+dialog.dlg-grow:not([data-plain]) { transform: scale(0.82); }
+dialog.dlg-grow[open]:not([data-plain]) {
+  transform: none;
+  transition: opacity var(--t-ui) var(--ease-out), transform 320ms var(--ease-spring), overlay var(--t-ui) allow-discrete, display var(--t-ui) allow-discrete;
+}
+@starting-style {
+  dialog.dlg-grow[open]:not([data-plain]) { opacity: 0; transform: scale(0.82); }
+}

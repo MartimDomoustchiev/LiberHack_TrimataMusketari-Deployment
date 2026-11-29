@@ -1,13 +1,15 @@
+import type { CSSProperties } from "react";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { InlineEditor } from "@/components/inline-editor";
 import { todayInSofia } from "@/lib/dates";
 import { addAchievement, deleteAchievement, updateAchievement } from "@/app/actions/achievements";
-import Link from "next/link";
-import { ArrowRight, Award, ExternalLink, FileText, NotebookPen, Pencil, Sparkles } from "lucide-react";
+import { Award, ExternalLink, NotebookPen, Pencil, Sparkles } from "lucide-react";
 import { Card, EmptyState, IconTile, PageHeader, Tag, input, label, hint, textLink, type Tone } from "@/components/ui";
+import { FreshItem } from "@/components/career/fresh-item";
 import type { Achievement, PathStep } from "@/lib/types";
+import "@/styles/career.css";
 import { formatDate, getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -39,7 +41,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
       <div>
         <PageHeader icon={NotebookPen} tone="flame" title={L.title} subtitle={L.sub} />
         <Card>
-          <ActionForm action={addAchievement} submitLabel={L.save} pendingLabel={t.common.saving} resetOnSuccess>
+          <ActionForm action={addAchievement} submitLabel={L.save} pendingLabel={t.common.saving} resetOnSuccess className="cr-cta space-y-4">
             <div>
               <label htmlFor="title" className={label}>{L.what}</label>
               <input id="title" name="title" required maxLength={100} pattern="\s*\S.*\S\s*" title={L.err.title} placeholder={L.whatPh} className={input} />
@@ -81,24 +83,13 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
 
       <div>
         <PageHeader as="h2" icon={Award} tone="lagoon" title={L.yourLog} subtitle={L.count(achievements?.length ?? 0)} />
-        {(achievements?.length ?? 0) > 0 && (
-          // the CV is written from these achievements (src/app/cv/page.tsx): one step from saving one to using it
-          <Link href="/cv" className="mb-4 flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 shadow-card transition hover:border-brand/40">
-            <IconTile icon={FileText} tone="lagoon" size="sm" />
-            <span className="min-w-0 flex-1">
-              <span className="block font-bold text-heading">{L.toCvTitle}</span>
-              <span className="block text-sm text-muted">{L.toCvBody}</span>
-            </span>
-            <ArrowRight size={18} className="shrink-0 text-brand" aria-hidden="true" />
-          </Link>
-        )}
         {achievements && achievements.length > 0 ? (
-          <ul className="space-y-3">
+          <ul className="stagger space-y-3">
             {achievements.map((a, i) => (
-              <li key={a.id}>
-                <Card className="transition hover:shadow-lift">
+              <FreshItem key={a.id} createdAt={(a as Achievement & { created_at?: string }).created_at}>
+                <Card className="cr-item cr-lift">
                   <div className="flex items-start justify-between gap-3">
-                    <IconTile icon={Award} tone={(["lagoon", "flame", "sun", "peach"] as Tone[])[i % 4]} />
+                    <span className="cr-medal"><IconTile icon={Award} tone={(["lagoon", "flame", "sun", "peach"] as Tone[])[i % 4]} /></span>
                     <div className="min-w-0 flex-1">
                       <p className="font-heading text-base font-bold leading-snug text-heading sm:text-lg">{a.title}</p>
                       <p className="text-xs text-muted">
@@ -157,11 +148,29 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
                       </div>
                   </InlineEditor>
                 </Card>
-              </li>
+              </FreshItem>
             ))}
           </ul>
         ) : (
-          <EmptyState icon={Sparkles} title={L.emptyTitle} body={L.emptyBody} />
+          <div className="space-y-3">
+            <EmptyState icon={Sparkles} title={L.emptyTitle} body={L.emptyBody} />
+            {/* two faint outlines of the entries that will appear here, so the empty space invites the first one */}
+            <div aria-hidden="true" className="space-y-3">
+              {[0, 1].map((i) => (
+                <div
+                  key={i}
+                  className="fade-in flex items-center gap-3 rounded-2xl border-2 border-dashed border-border px-4 py-4 opacity-60"
+                  style={{ "--i": i + 3 } as CSSProperties}
+                >
+                  <span className="size-11 shrink-0 rounded-xl bg-surface-2" />
+                  <span className="min-w-0 flex-1 space-y-2">
+                    <span className="block h-3 w-2/3 rounded-full bg-surface-2" />
+                    <span className="block h-2.5 w-1/3 rounded-full bg-surface-2" />
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
         )}
       </div>
     </div>

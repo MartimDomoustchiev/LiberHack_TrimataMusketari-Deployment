@@ -4,7 +4,9 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import { ExternalJobFilterControls } from "@/components/career/external-job-filters";
 import { JobCard } from "@/components/career/job-card";
-import { Card, btn, input, label as labelClass } from "@/components/ui";
+import { MorphButton } from "@/components/career/morph-button";
+import { Card, input, label as labelClass } from "@/components/ui";
+import "@/styles/career.css";
 import type { JobsLabels } from "@/lib/i18n/career/jobs";
 import type { JobCardData } from "@/lib/jobs/cards";
 import { DEFAULT_EXTERNAL_FILTERS, filterExternalJobs, hasExternalFilters } from "@/lib/jobs/filters";
@@ -152,7 +154,7 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
     <ExternalJobFilterControls cards={external} filters={filters} change={changeFilters} labels={labels} locale={locale} />
   );
   const filterEmpty = filtered && external.length > 0 && matching.length === 0 && (
-    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 px-4 py-2 text-sm text-heading">
+    <div className="rise flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 px-4 py-2 text-sm text-heading">
       <p role="status">{labels.filterNone}</p>
       <button type="button" className="min-h-11 font-bold text-brand underline underline-offset-4"
         onClick={() => changeFilters(DEFAULT_EXTERNAL_FILTERS)}>{labels.filterClear}</button>
@@ -187,15 +189,15 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
                 placeholder={labels.searchPlaceholder}
                 className={input}
               />
-              <button type="submit" disabled={starting || running} aria-busy={starting || running} className={`${btn} shrink-0 aria-busy:cursor-wait`}>
+              <MorphButton busy={starting || running} busyLabel={labels.searchBusy} className="shrink-0">
                 <Search size={16} aria-hidden="true" />
-                {starting || running ? labels.searchBusy : labels.searchButton}
-              </button>
+                {labels.searchButton}
+              </MorphButton>
             </div>
             <p className="mt-1.5 text-xs text-muted">{labels.searchHint}</p>
           </div>
           {error && (
-            <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+            <p key={error} role="alert" className="shake rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
               {error}
             </p>
           )}
@@ -208,7 +210,7 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
           <p className="text-sm text-muted">{fill(labels.storedNote, { dream })}</p>
           {filterControls}
           {filterEmpty}
-          {cards.length > 0 && <ul className="space-y-3">
+          {cards.length > 0 && <ul className="stagger space-y-3">
             {cards.map((card) => <JobCard key={card.key} card={card} labels={labels} locale={locale} />)}
           </ul>}
         </section>
@@ -224,10 +226,16 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
             {sites.map((site) => (
               <li
                 key={site.id}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                // a site that has answered pops once, so the eye finds what just arrived
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${site.status === "running" ? "" : "tick-pop"} ${
                   site.status === "failed" ? "border-danger/40 bg-danger-soft text-danger" : "border-border bg-surface-2 text-heading"
                 }`}
               >
+                <span
+                  aria-hidden="true"
+                  data-live={site.status === "running"}
+                  className={`cr-dot ${site.status === "running" ? "bg-brand" : site.status === "failed" ? "bg-danger" : "bg-success"}`}
+                />
                 {siteLine(site)}
               </li>
             ))}
@@ -238,16 +246,25 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
               {fill(labels.summary, { n: cards.length, done: answered, total: sites.length })}
             </p>
           )}
+          {sites.length > 0 && (
+            // how many sites have answered, as a bar (the words above say the same)
+            <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-sand-soft">
+              <div
+                className="h-full w-full origin-left rounded-full bg-brand transition-transform duration-500 ease-out"
+                style={{ transform: `scaleX(${answered / sites.length})` }}
+              />
+            </div>
+          )}
           {filterControls}
           {filterEmpty}
           {cards.length > 0 ? (
-            <ul className="space-y-3">
+            <ul className="stagger space-y-3">
               {cards.map((card) => (
                 <JobCard key={card.key} card={card} labels={labels} locale={locale} />
               ))}
             </ul>
           ) : (
-            !running && !filterEmpty && <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-heading">{allFailed ? labels.resultsAllFailed : labels.resultsNone}</p>
+            !running && !filterEmpty && <p className="rise rounded-2xl bg-surface-2 px-4 py-3 text-sm text-heading">{allFailed ? labels.resultsAllFailed : labels.resultsNone}</p>
           )}
         </section>
       )}

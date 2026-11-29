@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { LogOut, Pencil, Settings } from "lucide-react";
+import { LogOut, Monitor, Moon, Pencil, Settings, Sun } from "lucide-react";
 import { SubmitButton } from "@/components/action-form";
-import { changeName, updateDiscoverable, updateSettings } from "@/app/actions/profile";
+import { changeName, updateSettings } from "@/app/actions/profile";
 import { changePassword, deleteAccount } from "@/app/actions/account";
 import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
@@ -12,15 +12,15 @@ import { ConfirmDialog } from "@/components/confirm-delete";
 import { InlineEditor } from "@/components/inline-editor";
 import { PasswordInput } from "@/components/password-input";
 import { AvatarEditor } from "@/components/avatar-editor";
-import { DiscoverableSwitch } from "@/components/discoverable-switch";
 import { Card, PageHeader, btnGhost, chip, hint, input, label, textLink } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
 import { OPEN_TO_OPTIONS } from "@/lib/types";
-import { getOwnerCode, listMyCompanies } from "@/lib/companies";
+import { getOwnerCode } from "@/lib/companies";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { getTheme, type Theme } from "@/lib/theme";
 import type { Dict } from "@/lib/i18n/dictionaries";
+import "@/styles/auth.css";
 
 export async function generateMetadata() {
   const { t } = await getT();
@@ -69,6 +69,8 @@ function Section({ id, title, sub, children }: { id: string; title: string; sub?
   );
 }
 
+const THEME_ICONS = { system: Monitor, light: Sun, dark: Moon } as const;
+
 function themeOptions(S: Dict["settings"]): [Theme, string][] {
   return [
     ["system", S.themeSystem],
@@ -85,7 +87,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     searchParams,
   ]);
   const S = t.settings;
-  const [ownerCode, myCompanyCount] = await Promise.all([getOwnerCode(supabase), listMyCompanies(supabase).then((c) => c.length)]);
+  const ownerCode = await getOwnerCode(supabase);
   const deleteFailed = sp.deleteFailed === "1";
   const nameParts = [
     { id: "first_name", label: t.common.firstName, value: profile.first_name ?? "", autoComplete: "given-name", optional: false },
@@ -93,12 +95,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
     { id: "last_name", label: t.common.lastName, value: profile.last_name ?? "", autoComplete: "family-name", optional: false },
   ] as const;
   const profileRows = [
-    { label: profile.role === "employer" ? t.fields.headlineEmployer : t.fields.headline, value: profile.headline || S.notSet },
-    { label: t.fields.city, value: profile.city || S.notSet },
     { label: t.fields.about, value: profile.bio || S.notSet },
-    ...(profile.role !== "employer"
-      ? [{ label: profile.role === "experienced" ? t.fields.skillsExperienced : t.fields.skillsYouth, value: profile.declared_skills.join(", ") || S.notSet }]
-      : []),
     ...(profile.role === "experienced"
       ? [{ label: t.fields.openTo, value: profile.open_to.map((o) => t.common.openTo[o]).join(", ") || S.notSet }]
       : []),
@@ -116,7 +113,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             : null;
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="stagger mx-auto max-w-xl space-y-6">
       <PageHeader
         icon={Settings}
         tone="night"
@@ -132,40 +129,40 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       {emailNotice && (
         <>
           <ClearNotice param="emailChange" />
-          <p role={emailNotice.ok ? "status" : "alert"} className={`rounded-2xl px-4 py-3 text-sm font-semibold ${emailNotice.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
+          <p role={emailNotice.ok ? "status" : "alert"} className={`fm ${emailNotice.ok ? "" : "fm-error"} rounded-2xl px-4 py-3 text-sm font-semibold ${emailNotice.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
             {emailNotice.text}
           </p>
         </>
       )}
 
       {deleteFailed && (
-        <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
+        <p role="alert" className="fm fm-error rounded-2xl bg-danger-soft px-4 py-3 text-sm font-semibold text-danger">
           {S.errDelete}
         </p>
       )}
 
-      <Section id="photo-title" title={S.photo}>
-        <AvatarEditor
-          name={profile.full_name}
-          src={avatarUrl(profile.avatar_path)}
-          labels={{
-            change: S.photoChange,
-            choose: S.photoChoose,
-            adjust: S.photoAdjust,
-            zoom: S.photoZoom,
-            none: S.photoNone,
-            done: S.photoDone,
-            saving: t.common.saving,
-            cancel: t.common.cancel,
-            remove: S.photoRemove,
-            errType: S.errPhotoType,
-            errSize: S.errPhotoSize,
-          }}
-        />
-      </Section>
-
       <Card>
         <section aria-labelledby="profile-title">
+        <div className="space-y-3">
+          <AvatarEditor
+            name={profile.full_name}
+            src={avatarUrl(profile.avatar_path)}
+            labels={{
+              change: S.photoChange,
+              choose: S.photoChoose,
+              adjust: S.photoAdjust,
+              zoom: S.photoZoom,
+              none: S.photoNone,
+              done: S.photoDone,
+              saving: t.common.saving,
+              cancel: t.common.cancel,
+              remove: S.photoRemove,
+              errType: S.errPhotoType,
+              errSize: S.errPhotoSize,
+            }}
+          />
+        </div>
+        <div className="mt-6 border-t border-border pt-6">
           {/* one pencil for the whole section: pressing it puts the fields in place of the values, at the top */}
           <InlineEditor
             className="group/profile"
@@ -197,34 +194,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             showSavedMessage
           >
             <div>
-              <label htmlFor="profile-headline" className={label}>{profile.role === "employer" ? t.fields.headlineEmployer : t.fields.headline}</label>
-              <input id="profile-headline" name="headline" defaultValue={profile.headline} maxLength={120} className={input} />
-            </div>
-            <div>
-              <label htmlFor="profile-city" className={label}>{t.fields.city}</label>
-              <input id="profile-city" name="city" defaultValue={profile.city} maxLength={80} className={input} />
-            </div>
-            <div>
               <label htmlFor="profile-bio" className={label}>{t.fields.about}</label>
               <textarea id="profile-bio" name="bio" rows={3} defaultValue={profile.bio} maxLength={1000} className={input} />
             </div>
-            {profile.role !== "employer" && (
-              <div>
-                <label htmlFor="profile-skills" className={label}>
-                  {profile.role === "experienced" ? t.fields.skillsExperienced : t.fields.skillsYouth}
-                </label>
-                <input
-                  id="profile-skills"
-                  name="skills"
-                  defaultValue={profile.declared_skills.join(", ")}
-                  placeholder={t.fields.skillsPh}
-                  required={profile.role === "experienced"}
-                  maxLength={600}
-                  className={input}
-                />
-                <p className={hint}>{t.fields.skillsAuto}</p>
-              </div>
-            )}
             {profile.role === "experienced" && (
               <fieldset>
                 <legend className={label}>{t.fields.openTo}</legend>
@@ -242,18 +214,21 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
               </fieldset>
             )}
           </InlineEditor>
+        </div>
         </section>
       </Card>
 
       <Section id="owner-code-title" title={t.companies.ownerCodeTitle} sub={t.companies.ownerCodeSub}>
         {/* the code other owners type to add you to their company; only you see it */}
-        <p className="font-heading text-2xl font-bold tracking-widest text-heading">{ownerCode ?? "—"}</p>
-      </Section>
-
-      <Section id="company-title" title={t.companies.title} sub={t.companies.sub}>
-        <Link href="/companies" className={btnGhost}>
-          {myCompanyCount > 0 ? `${t.companies.yourCompanies}: ${myCompanyCount}` : t.companies.add}
-        </Link>
+        <p className="font-heading text-2xl font-bold tracking-widest text-heading">
+          <span className="sr-only">{ownerCode ?? "—"}</span>
+          {/* each character drops in after the one before it: a small reveal for the one thing on this page that is a secret */}
+          {[...(ownerCode ?? "—")].map((ch, i) => (
+            <span key={i} aria-hidden="true" className="rise inline-block" style={{ ["--i" as string]: i + 3 }}>
+              {ch}
+            </span>
+          ))}
+        </p>
       </Section>
 
       <Section id="account-title" title={S.account} sub={S.accountSub}>
@@ -346,19 +321,23 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       <Section id="appearance-title" title={S.appearance} sub={S.appearanceSub}>
         <div>
           <p className={label}>{S.theme}</p>
-          <div role="group" aria-label={S.theme} className="flex flex-wrap gap-2">
-            {themeOptions(S).map(([value, text]) => (
+          <div role="group" aria-label={S.theme} className="chip-spring flex flex-wrap gap-2">
+            {themeOptions(S).map(([value, text]) => {
+              const Icon = THEME_ICONS[value];
+              return (
               <form key={value} action={setTheme.bind(null, value)}>
                 <button type="submit" aria-pressed={theme === value} className={chip(theme === value)}>
+                  <Icon size={15} aria-hidden="true" />
                   {text}
                 </button>
               </form>
-            ))}
+              );
+            })}
           </div>
         </div>
         <div>
           <p className={label}>{t.nav.language}</p>
-          <div role="group" aria-label={t.nav.language} className="flex gap-2">
+          <div role="group" aria-label={t.nav.language} className="chip-spring flex gap-2">
             {(["bg", "en"] as const).map((l) => (
               <form key={l} action={setLang.bind(null, l)}>
                 <button type="submit" lang={l} aria-pressed={lang === l} className={chip(lang === l)}>
@@ -368,14 +347,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             ))}
           </div>
         </div>
-        {profile.role !== "employer" && (
-          <DiscoverableSwitch
-            action={updateDiscoverable}
-            defaultChecked={profile.is_discoverable}
-            title={t.fields.discoverTitle}
-            body={t.fields.discoverBody}
-          />
-        )}
       </Section>
 
       <Section id="session-title" title={S.session} sub={S.sessionBody}>

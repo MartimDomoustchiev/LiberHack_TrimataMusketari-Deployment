@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildNotifications, MAX_ITEMS, notificationText, relativeDay, seenAtFrom, windowStart,
+  buildNotifications, notificationText, relativeDay, seenAtFrom, windowStart,
 } from '@/features/network/notification-items';
 import { strings } from '@/features/network/strings';
 
@@ -8,7 +8,7 @@ const NOW = Date.parse('2026-11-27T12:00:00Z');
 const hoursAgo = (h: number) => new Date(NOW - h * 3_600_000).toISOString();
 const SEEN = NOW - 24 * 3_600_000;
 const labels = (language: 'bg' | 'en') => ({ ...strings[language].notifications });
-const empty = { seenAt: SEEN, messages: [], applications: [] };
+const empty = { seenAt: SEEN, messages: [] };
 
 describe('seen time', () => {
   it('reads the stored time, or counts the last 3 days as new on the first visit', () => {
@@ -20,41 +20,36 @@ describe('seen time', () => {
 });
 
 describe('buildNotifications', () => {
-  it('ignores old message notifications after messaging is retired', () => {
-    expect(buildNotifications({ ...empty, messages: [{ sender_id: 'first', created_at: hoursAgo(1) }] }).items).toEqual([]);
+  it('shows no item when there are no messages', () => {
+    expect(buildNotifications(empty)).toEqual({ items: [], unread: 0 });
   });
 
-  it('shows no messages item when every message was seen', () => {
-    expect(buildNotifications({ ...empty, messages: [{ sender_id: 'first', created_at: hoursAgo(30) }] }).items).toEqual([]);
+  it('shows no unread message when every message was seen, but still lists them', () => {
+    const result = buildNotifications({ ...empty, messages: [{ id: 'm1', created_at: hoursAgo(30) }] });
+    expect(result.unread).toBe(0);
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0].unread).toBe(false);
   });
 
-  it('turns application updates into website links with the translated status', () => {
+  it('turns all new messages into one item that opens the messages screen', () => {
     const result = buildNotifications({
       ...empty,
-      applications: [
-        {
-          id: 'p1', status: 'interview', updated_at: hoursAgo(2),
-          listing: { id: 'l', title: 'Intern', company: 'Acme' },
-        },
-        { id: 'p2', status: 'offer', updated_at: hoursAgo(1), listing: null },
+      messages: [
+        { id: 'm1', created_at: hoursAgo(2) },
+        { id: 'm2', created_at: hoursAgo(1) },
+        { id: 'm3', created_at: hoursAgo(40) },
       ],
     });
     expect(result.items).toHaveLength(1);
-    expect(result.items[0].target).toEqual({ web: '/applications' });
-    expect(notificationText(result.items[0], labels('bg'))).toBe('Acme: Intern, сега „Интервю“');
-    expect(notificationText(result.items[0], labels('en'))).toBe('Acme: Intern, now “Interview”');
+    expect(result.items[0]).toMatchObject({ id: 'messages', kind: 'message', count: 3, target: { app: '/messages' } });
+    expect(result.items[0].at).toBe(hoursAgo(1));
+    expect(result.unread).toBe(2);
   });
 
-  it('sorts newest first and keeps at most 8 items, but counts all unread', () => {
-    const applications = Array.from({ length: 10 }, (_, i) => ({
-      id: `p${i}`, status: 'viewed', updated_at: hoursAgo(i + 1.5), listing: { id: 'l', title: 'T', company: 'C' },
-    }));
-    const result = buildNotifications({ ...empty, messages: [{ sender_id: 'first', created_at: hoursAgo(0.5) }], applications });
-    expect(result.items).toHaveLength(MAX_ITEMS);
-    expect(result.items[0].kind).toBe('application');
-    const times = result.items.map(item => Date.parse(item.at));
-    expect([...times].sort((a, b) => b - a)).toEqual(times);
-    expect(result.unread).toBe(10);
+  it('wording follows the language', () => {
+    const item = buildNotifications({ ...empty, messages: [{ id: 'm1', created_at: hoursAgo(1) }] }).items[0];
+    expect(notificationText(item, labels('bg'))).toBe('Имаш 1 ново съобщение');
+    expect(notificationText(item, labels('en'))).toBe('You have 1 new message');
   });
 });
 

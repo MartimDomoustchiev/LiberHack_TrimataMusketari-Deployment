@@ -13,7 +13,7 @@ import { useActionLock, useFocusedRead } from './hooks';
 import { Glyph, type GlyphName } from './icons';
 import { daysAgo, formatPay, isLive, skillMatch, skillsAlreadyOnPath, websiteHost } from './listings';
 import { formatDay, postedLabel, strings } from './strings';
-import { Logo, MatchPill, Notice, Pill, ReadState, StatusBadge, TextLink, tones, ui } from './ui';
+import { Logo, MatchPill, Notice, Pill, ReadState, TextLink, tones, ui } from './ui';
 
 type Loaded = { detail: DetailData | null; me: Me };
 
@@ -45,7 +45,6 @@ export default function ListingDetail() {
   }, [id, userId]);
   const read = useFocusedRead(load);
   const action = useActionLock();
-  const [saveError, setSaveError] = useState<string>();
   const [skillsResult, setSkillsResult] = useState<{ added: number } | { error: string }>();
   const [adding, setAdding] = useState(false);
 
@@ -68,19 +67,6 @@ export default function ListingDetail() {
   const place = placeLabel(l, s, language);
   const failure = (res: BridgeResponse) => (res.kind === 'error' ? res.message : s.unreachable);
 
-  function toggleSaved() {
-    const next = !detail!.saved;
-    void action.run(async current => {
-      setSaveError(undefined);
-      read.setData({ ...loaded, detail: { ...detail!, saved: next } });
-      const res = await callAction('toggleSaved', { listing_id: l.id, save: next ? '1' : '0' }, language);
-      if (!current()) return;
-      if (res.kind !== 'ok') {
-        read.setData({ ...loaded, detail: { ...detail!, saved: !next } });
-        setSaveError(failure(res));
-      }
-    });
-  }
   function addSkills() {
     void action.run(async current => {
       setSkillsResult(undefined);
@@ -98,23 +84,7 @@ export default function ListingDetail() {
     : onPath ? s.matchAlready : null;
 
   let bar = null;
-  if (detail.application) {
-    const active = detail.application.status !== 'withdrawn' && detail.application.status !== 'rejected';
-    const tone = active ? tones.success : tones.quiet;
-    bar = <Pressable accessibilityRole="button"
-      accessibilityLabel={`${s.applied}: ${s.status[detail.application.status]}. ${s.appliedHint}`}
-      onPress={() => router.push('/internships/applications')} style={{
-        minHeight: 52, borderRadius: 14, backgroundColor: tone.bg, paddingHorizontal: 14, paddingVertical: 8,
-        flexDirection: 'row', alignItems: 'center', gap: 10,
-      }}>
-      <Glyph name="checkCircle" size={20} color={tone.fg} />
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.bold, { color: tone.fg }]}>{s.applied}</Text>
-        <Text style={[styles.muted, { color: tone.fg }]}>{s.appliedHint}</Text>
-      </View>
-      <View style={{ alignSelf: 'center' }}><StatusBadge status={detail.application.status} /></View>
-    </Pressable>;
-  } else if (l.employer_id === userId) {
+  if (l.employer_id === userId) {
     bar = <Pressable accessibilityRole="button" accessibilityLabel={s.myCompany} onPress={() => router.push(l.company_id ? { pathname: '/companies/[id]', params: { id: l.company_id } } : '/companies')} style={{
       minHeight: 52, borderRadius: 14, backgroundColor: theme.brand, alignItems: 'center', justifyContent: 'center',
       paddingHorizontal: 14,
@@ -168,18 +138,6 @@ export default function ListingDetail() {
           <Text style={[ui.small, { color: theme.brand }]}>{postedLabel(s, daysAgo(l.created_at))}</Text>
           {!!l.closes_at && <Text style={styles.muted}>· {s.closesOn(formatDay(language, l.closes_at))}</Text>}
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={detail.saved ? s.saved : s.save}
-          accessibilityHint={s.saveHint} accessibilityState={{ selected: detail.saved }}
-          disabled={action.busy} onPress={toggleSaved} style={{
-            minHeight: 46, borderRadius: 14, borderWidth: 1, flexDirection: 'row', gap: 8,
-            alignItems: 'center', justifyContent: 'center',
-            borderColor: detail.saved ? theme.brand : theme.border,
-            backgroundColor: detail.saved ? theme.softOrange : theme.card,
-          }}>
-          <Glyph name="bookmark" size={18} color={theme.brand} filled={detail.saved} />
-          <Text style={[styles.bold, { color: theme.brand }]}>{detail.saved ? s.saved : s.save}</Text>
-        </Pressable>
-        {saveError && <Notice error message={saveError} />}
       </Card>
 
       <Card style={{ gap: 14 }}>

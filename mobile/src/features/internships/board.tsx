@@ -79,11 +79,6 @@ export default function Board() {
           <Text style={[ui.small, { color: '#fff', fontSize: 12 }]}>{unread}</Text>
         </View>}
       </Pressable>
-      <Pressable accessibilityRole="button" accessibilityLabel={s.myApplications}
-        onPress={() => router.push('/internships/applications')} style={pill}>
-        <Glyph name="clipboard" size={18} color={theme.brand} />
-        <Text style={[ui.small, { color: theme.brand }]}>{s.myApplications}</Text>
-      </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel={co.title}
         onPress={() => router.push('/companies')} style={pill}>
         <Glyph name="briefcase" size={18} color={theme.brand} />

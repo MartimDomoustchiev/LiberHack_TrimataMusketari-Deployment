@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import { calculateProgress, sofiaDate, type ProgressData } from '../src/lib/progress';
-const empty: ProgressData = { steps: [], achievements: [], endorsements: [], applications: [] };
+const empty: ProgressData = { steps: [], achievements: [], endorsements: [] };
 describe('progress', () => {
-  it('scores categories and ignores withdrawals and steps in weekly XP', () => {
-    const p = calculateProgress({ steps: [{done: true}, {done: false}], achievements: [{achieved_on:'2026-11-25'}], endorsements: [{created_at:'2026-11-25T12:00:00Z'}], applications: [{status:'applied', created_at:'2026-11-25T12:00:00Z'}, {status:'withdrawn', created_at:'2026-11-25T12:00:00Z'}] }, new Date('2026-11-25T12:00:00Z'));
-    expect([p.xp, p.level, p.weeklyXp, p.dailyXp, p.streak]).toEqual([190, 2, 90, 90, 1]);
+  it('scores categories and keeps step XP out of the weekly total', () => {
+    const p = calculateProgress({ steps: [{done: true}, {done: false}], achievements: [{achieved_on:'2026-11-25'}], endorsements: [{created_at:'2026-11-25T12:00:00Z'}] }, new Date('2026-11-25T12:00:00Z'));
+    expect([p.xp, p.level, p.weeklyXp, p.dailyXp, p.streak]).toEqual([170, 2, 70, 70, 1]);
     // lessons today, perfect lesson today, 60 XP today, achievement today
     expect(p.quests.map(q => q.key)).toEqual(['lessonsToday', 'perfectToday', 'earnToday', 'logToday']);
     expect(p.quests.map(q => q.current)).toEqual([0, 0, 60, 1]);
     expect(p.badges.map(b => b.unlocked))
-      .toEqual([true, true, false, true, false, true, true, false, false, false]);
+      .toEqual([true, true, false, true, false, true, false, false, false]);
   });
   it('uses rising level thresholds', () => { expect(calculateProgress({ ...empty, steps: Array.from({length: 3}, () => ({done:true})) }).level).toBe(3); });
   it('handles Sofia midnight and daylight saving changes', () => {
     expect(sofiaDate('2026-03-28T22:30:00Z')).toBe('2026-03-29');
     expect(sofiaDate('2026-03-29T21:30:00Z')).toBe('2026-03-30');
     expect(sofiaDate('2026-10-25T21:30:00Z')).toBe('2026-10-25');
-    const p = calculateProgress({ ...empty, achievements: [{achieved_on:'2026-03-28'}, {achieved_on:'2026-03-29'}], applications: [{status:'applied', created_at:'2026-03-29T21:30:00Z'}] }, new Date('2026-03-30T12:00:00Z'));
+    const p = calculateProgress({ ...empty, achievements: [{achieved_on:'2026-03-28'}, {achieved_on:'2026-03-29'}], learn: { attempts: [{ lesson_id: 'v3', correct: 4, total: 4, xp: 20, created_at: '2026-03-29T21:30:00Z' }] } }, new Date('2026-03-30T12:00:00Z'));
     expect(p.streak).toBe(3); expect(p.activity).toEqual([true, false, false, false, false, false, false]); expect(p.weeklyXp).toBe(20);
   });
   it('allows a streak ending yesterday but not earlier', () => {

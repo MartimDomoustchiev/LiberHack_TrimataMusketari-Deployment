@@ -1,0 +1,216 @@
+/*
+ * Chrome: the site's menu, notifications, route progress, 404 and error pages.
+ * Uses the motion tokens from globals.css (--ease-*, --t-*); the global prefers-reduced-motion rule turns all of this off.
+ */
+
+/* ------------------------------------------------------------------ the sliding active pill */
+/* The pill is three pieces (two round caps and a stretchy middle), each moved with transform only, so the ends never squash. */
+.slide-nav {
+  position: relative;
+  --pill-x: 0;
+  --pill-y: 0;
+  --pill-w: 0;
+  --pill-h: 0;
+  --pill-bg: var(--brand-soft);
+}
+.slide-nav-ink { --pill-bg: var(--heading); }
+.slide-pill {
+  position: absolute;
+  left: 0;
+  top: calc(var(--pill-y) * 1px);
+  width: 0;
+  height: calc(var(--pill-h) * 1px);
+  opacity: 0;
+  pointer-events: none;
+}
+.slide-nav[data-pill="on"] > .slide-pill { opacity: 1; }
+.slide-pill > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  background: var(--pill-bg);
+  transform-origin: left center;
+}
+.slide-pill > i:nth-child(1) {
+  width: calc(var(--pill-h) / 2 * 1px);
+  border-radius: 9999px 0 0 9999px;
+  transform: translateX(calc(var(--pill-x) * 1px));
+}
+.slide-pill > i:nth-child(2) {
+  width: 1px;
+  transform: translateX(calc((var(--pill-x) + var(--pill-h) / 2 - 0.5) * 1px)) scaleX(calc(var(--pill-w) - var(--pill-h) + 1));
+}
+.slide-pill > i:nth-child(3) {
+  width: calc(var(--pill-h) / 2 * 1px);
+  border-radius: 0 9999px 9999px 0;
+  transform: translateX(calc((var(--pill-x) + var(--pill-w) - var(--pill-h) / 2) * 1px));
+}
+/* transitions only after the first placement, so the pill does not fly in from the corner on load */
+.slide-nav[data-ready] > .slide-pill { transition: opacity 160ms var(--ease-out); }
+.slide-nav[data-ready] > .slide-pill > i { transition: transform 260ms var(--ease-in-out); }
+/* before the script has measured (and without script) the active link paints its own background */
+.slide-nav:not([data-ready]) [aria-current="page"]:not(:has([data-pill-target])),
+.slide-nav:not([data-ready]) [aria-current="page"] [data-pill-target] { background: var(--pill-bg); }
+.slide-nav a {
+  position: relative;
+  z-index: 1;
+  transition: color 260ms var(--ease-in-out), background-color 160ms var(--ease-out), transform var(--t-press) var(--ease-out);
+}
+.slide-nav a:active { transform: scale(0.96); }
+
+/* the icon of a tab that just became active pops (a small spring) */
+@keyframes tab-pop {
+  0% { transform: scale(0.72); }
+  55% { transform: scale(var(--pop, 1.18)); }
+  100% { transform: scale(1); }
+}
+.slide-nav[data-moved] [aria-current="page"] svg { animation: tab-pop 300ms var(--ease-spring); }
+
+/* ------------------------------------------------------------------ the header gains depth once the page scrolls */
+.site-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: var(--shadow-lg);
+  opacity: 0;
+  transition: opacity var(--t-ui) var(--ease-out);
+}
+.site-header[data-scrolled]::after { opacity: 1; }
+
+/* the logo mark turns a third of a turn when you point at it */
+.logo-link svg { transform-origin: 50% 46%; transition: transform 420ms var(--ease-spring); }
+@media (hover: hover) {
+  .logo-link:hover svg { transform: rotate(120deg); }
+}
+
+/* signed-out links: an underline grows from the left on hover and stays under the open page */
+.nav-underline { position: relative; }
+.nav-underline::after {
+  content: "";
+  position: absolute;
+  left: 0.375rem;
+  right: 0.375rem;
+  bottom: 0.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--t-ui) var(--ease-out);
+}
+.nav-underline:hover::after { transform: scaleX(1); }
+.nav-underline[aria-current="page"]::after { transform: scaleX(1); background: var(--brand); }
+
+/* ------------------------------------------------------------------ menus and the bell's panel */
+/* grows from its button, leaves faster than it arrives; its rows cascade in (25ms apart) */
+.menu-pop.nav-pop {
+  transform-origin: top right;
+  opacity: 0;
+  transform: translateY(-4px) scale(0.96);
+  transition: opacity var(--t-exit) var(--ease-in), transform var(--t-exit) var(--ease-in), display var(--t-exit) allow-discrete, overlay var(--t-exit) allow-discrete;
+}
+.menu-pop.nav-pop:popover-open {
+  opacity: 1;
+  transform: none;
+  transition: opacity 160ms var(--ease-out), transform var(--t-ui) var(--ease-out), display var(--t-ui) allow-discrete, overlay var(--t-ui) allow-discrete;
+}
+@starting-style {
+  .menu-pop.nav-pop:popover-open { opacity: 0; transform: translateY(-4px) scale(0.96); }
+}
+.menu-pop.nav-pop.nav-more-panel { transform-origin: top left; }
+@keyframes nav-row { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.nav-pop > * { --n: 8; animation: nav-row 200ms var(--ease-out) backwards; animation-delay: calc(var(--n) * 25ms); }
+.nav-pop > :nth-child(1) { --n: 0; }
+.nav-pop > :nth-child(2) { --n: 1; }
+.nav-pop > :nth-child(3) { --n: 2; }
+.nav-pop > :nth-child(4) { --n: 3; }
+.nav-pop > :nth-child(5) { --n: 4; }
+.nav-pop > :nth-child(6) { --n: 5; }
+.nav-pop > :nth-child(7) { --n: 6; }
+
+/* the phone menu button: the three bars turn into a cross (and back) with a small spring */
+.menu-icons { position: relative; display: block; width: 20px; height: 20px; }
+.menu-icons > svg { position: absolute; inset: 0; transition: transform var(--t-ui) var(--ease-spring), opacity 150ms var(--ease-out); }
+.menu-icons > svg:last-child { opacity: 0; transform: rotate(-90deg) scale(0.5); }
+.nav-pop-wrap:has(:popover-open) .menu-icons > svg:first-child { opacity: 0; transform: rotate(90deg) scale(0.5); }
+.nav-pop-wrap:has(:popover-open) .menu-icons > svg:last-child { opacity: 1; transform: none; }
+
+/* ------------------------------------------------------------------ the bell */
+@keyframes bell-ring {
+  0%, 100% { transform: rotate(0); }
+  15% { transform: rotate(16deg); }
+  35% { transform: rotate(-13deg); }
+  55% { transform: rotate(9deg); }
+  75% { transform: rotate(-5deg); }
+}
+@keyframes badge-pop {
+  0% { transform: scale(0.3); opacity: 0; }
+  55% { transform: scale(1.3); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.bell-ring { display: block; transform-origin: 50% 12%; animation: bell-ring 650ms var(--ease-in-out); }
+.badge-pop { animation: badge-pop 380ms var(--ease-spring) backwards; }
+
+/* ------------------------------------------------------------------ a thin bar while a page is on its way */
+.nav-progress {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 60;
+  height: 3px;
+  background: linear-gradient(90deg, var(--brand), var(--accent-2));
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  pointer-events: none;
+}
+/* the delay on opacity: a navigation that finishes inside 150ms never shows the bar (under ~150ms show nothing) */
+.nav-progress[data-state="loading"] { transform: scaleX(0.85); opacity: 1; transition: transform 7s var(--ease-out), opacity 100ms linear 150ms; }
+.nav-progress[data-state="done"] { transform: scaleX(1); opacity: 0; transition: transform 180ms var(--ease-out), opacity 240ms var(--ease-in) 160ms; }
+
+/* ------------------------------------------------------------------ the game's exit button */
+.focus-exit { animation: scale-in var(--t-ui) var(--ease-out) backwards; transform-origin: bottom left; }
+.focus-exit svg { transition: transform var(--t-ui) var(--ease-out); }
+@media (hover: hover) {
+  .focus-exit a:hover svg { transform: translateX(-3px); }
+}
+
+/* ------------------------------------------------------------------ 404 and error scenes */
+.scene { position: relative; isolation: isolate; }
+.scene-orb { position: absolute; border-radius: 9999px; pointer-events: none; z-index: -1; }
+.scene-orb-a { animation: drift-a 7s ease-in-out infinite alternate; }
+.scene-orb-b { animation: drift-b 9s ease-in-out infinite alternate; }
+
+/* the compass needle looks for north: slow swings that settle a little each time, then start over */
+@keyframes needle-seek {
+  0% { transform: rotate(-38deg); }
+  22% { transform: rotate(52deg); }
+  42% { transform: rotate(-24deg); }
+  60% { transform: rotate(31deg); }
+  78% { transform: rotate(-9deg); }
+  100% { transform: rotate(-38deg); }
+}
+.compass-needle { transform-origin: 50% 50%; transform-box: fill-box; animation: needle-seek 8s ease-in-out infinite; }
+@keyframes compass-bob { from { transform: translateY(0) rotate(-2deg); } to { transform: translateY(-8px) rotate(2deg); } }
+.compass-bob { animation: compass-bob 4.5s ease-in-out infinite alternate; }
+
+/* the error scene: one circle of the mark has fallen out of place and bobs in the dust below its dashed spot */
+@keyframes fallen-bob { from { transform: translate(0, 0) rotate(-6deg); } to { transform: translate(2px, -5px) rotate(5deg); } }
+@keyframes mark-breathe { from { transform: scale(1); } to { transform: scale(1.05); } }
+.fallen { transform-box: fill-box; transform-origin: 50% 50%; animation: fallen-bob 3.2s ease-in-out infinite alternate; }
+.breathe-a { transform-box: fill-box; transform-origin: 50% 50%; animation: mark-breathe 3.6s ease-in-out infinite alternate; }
+.breathe-b { transform-box: fill-box; transform-origin: 50% 50%; animation: mark-breathe 4.2s ease-in-out 0.6s infinite alternate; }
+.ghost-dash { stroke-dasharray: 3 4; animation: ghost-spin 18s linear infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+@keyframes ghost-spin { to { transform: rotate(360deg); } }
+@keyframes fallen-shadow { from { transform: scaleX(1); opacity: 0.3; } to { transform: scaleX(0.82); opacity: 0.18; } }
+.fallen-shadow { transform-box: fill-box; transform-origin: 50% 50%; animation: fallen-shadow 3.2s ease-in-out infinite alternate; }
+
+.retry-icon { display: inline-flex; transition: transform 420ms var(--ease-out); }
+@media (hover: hover) {
+  button:hover > .retry-icon { transform: rotate(-200deg); }
+}
+button:active > .retry-icon { transform: rotate(-360deg); transition-duration: var(--t-press); }
+
+/* ------------------------------------------------------------------ the loading skeleton waits ~120ms before it shows, so a fast page never flashes it */
+.skeleton-wait { animation: fade-in var(--t-ui) var(--ease-out) 120ms backwards; }

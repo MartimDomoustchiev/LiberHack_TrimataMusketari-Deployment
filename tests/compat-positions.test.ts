@@ -14,7 +14,6 @@ import {
   listingLevel,
   listingToJobProfile,
   listingUrlKey,
-  loadAppliedListingIds,
   loadCachedProfiles,
   loadChapterProgress,
   loadLiveListings,
@@ -267,12 +266,6 @@ describe("scorePositions / buildPositionRows", () => {
     expect(enough.recommended[0].percent).toBe(40);
   });
 
-  it("listings the user already applied to are not suggested", () => {
-    const r = rows([chapter({ id: "1", done: true })], { excludeIds: new Set(["a"]) });
-    expect(r.items.map((i) => i.listing.id)).not.toContain("a");
-    expect(r.applyNow).toEqual([]);
-  });
-
   it("the limits apply, and apply-now listings beyond the limit are still recommended", () => {
     const many = ["m1", "m2", "m3"].map((id) => listing({ id, skills: ["React"] }));
     const items = scorePositions({ listings: many, profiles: profilesFor(many), levels: MY_LEVELS, chapters: [chapter({ id: "1", done: true })] });
@@ -411,18 +404,6 @@ describe("loadLiveListings", () => {
 
   it("returns [] when the listings table is missing", async () => {
     expect(await loadLiveListings(fakeClient({ listings: { error: { code: "PGRST205" } } }).client)).toEqual([]);
-  });
-});
-
-describe("loadAppliedListingIds", () => {
-  it("counts applied listings but not withdrawn ones, for this user only", async () => {
-    const { client, calls } = fakeClient({ applications: { data: [{ listing_id: "x", status: "applied" }, { listing_id: "y", status: "withdrawn" }] } });
-    expect([...(await loadAppliedListingIds(client, "user-1"))]).toEqual(["x"]);
-    expect(calls).toContainEqual({ table: "applications", method: "eq", args: ["applicant_id", "user-1"] });
-  });
-
-  it("is empty when the read fails", async () => {
-    expect((await loadAppliedListingIds(fakeClient({ applications: { error: { code: "PGRST205" } } }).client, "u")).size).toBe(0);
   });
 });
 

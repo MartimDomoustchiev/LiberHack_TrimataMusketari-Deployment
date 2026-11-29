@@ -10,6 +10,10 @@ import { salaryText } from "@/lib/jobs/map-helpers";
 import type { ExternalJobRow } from "@/lib/jobs/types";
 
 vi.mock("@/components/career/job-educate-button", () => ({ EducateButton: () => null }));
+vi.mock("@/components/what-to-learn", () => ({ WhatToLearnPanel: () => null }));
+vi.mock("@/components/job-view-tracker", () => ({ JobViewTracker: () => null }));
+vi.mock("@/components/job-save", () => ({ JobSaveForm: () => null }));
+vi.mock("@/lib/jobs/history", () => ({ jobFlags: async () => ({ starred: false, report: null }) }));
 // The detail page imports the server action (and so `server-only` modules); a salary test needs neither.
 vi.mock("@/app/actions/career-jobs", () => ({ educateForJob: vi.fn() }));
 

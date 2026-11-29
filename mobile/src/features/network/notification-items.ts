@@ -2,25 +2,17 @@
 // No React Native imports, so it is unit tested in mobile/tests/network-notifications.test.ts.
 export const WINDOW_DAYS = 14;
 export const FIRST_VISIT_DAYS = 3;
-export const MAX_ITEMS = 8;
 const DAY = 86_400_000;
 
-export type MessageRow = { sender_id: string; created_at: string };
-export type ApplicationRow = {
-  id: string;
-  status: string;
-  updated_at: string;
-  listing: { id: string; title: string; company: string } | null;
-};
+export type MessageRow = { id: string; created_at: string };
 
 /** Where an item leads: a screen in the app, or a page on the website when the app has none. */
 export type Target = { app: string } | { web: string };
 
-export type NotificationItem =
-  | {
-    id: string; kind: 'application'; company: string; title: string; status: string;
-    at: string; unread: boolean; target: Target;
-  };
+/** One line for all new messages of the last two weeks (website: one "messages" item). */
+export type NotificationItem = {
+  id: 'messages'; kind: 'message'; count: number; at: string; unread: boolean; target: Target;
+};
 
 export const windowStart = (now: number) => new Date(now - WINDOW_DAYS * DAY).toISOString();
 
@@ -30,37 +22,24 @@ export function seenAtFrom(raw: string | null, now: number) {
   return Number.isFinite(time) ? time : now - FIRST_VISIT_DAYS * DAY;
 }
 
-export function buildNotifications(input: {
-  seenAt: number;
-  messages: MessageRow[];
-  applications: ApplicationRow[];
-}) {
-  const { seenAt } = input;
-  const items: NotificationItem[] = [];
+/** The messages received in the window, as one item; `unread` counts the ones after the seen time. */
+export function buildNotifications(input: { seenAt: number; messages: MessageRow[] }) {
+  const rows = [...input.messages].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  if (rows.length === 0) return { items: [] as NotificationItem[], unread: 0 };
 
-  for (const row of input.applications) {
-    if (!row.listing) continue;
-    items.push({
-      id: `u-${row.id}`, kind: 'application', company: row.listing.company, title: row.listing.title,
-      status: row.status, at: row.updated_at, unread: Date.parse(row.updated_at) > seenAt,
-      target: { web: '/applications' },
-    });
-  }
-
-  items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  const unread = items.filter(item => item.unread).length;
-  return { items: items.slice(0, MAX_ITEMS), unread };
+  const fresh = rows.filter(row => Date.parse(row.created_at) > input.seenAt).length;
+  const items: NotificationItem[] = [{
+    id: 'messages', kind: 'message', count: rows.length, at: rows[0].created_at,
+    unread: fresh > 0, target: { app: '/messages' },
+  }];
+  return { items, unread: fresh };
 }
 
-type TextLabels = {
-  messages: (n: number) => string;
-  application: (company: string, title: string, status: string) => string;
-  status: Record<string, string>;
-};
+type TextLabels = { messages: (n: number) => string };
 
-/** The item's sentence in the current language (website: t.notifications.*). */
+/** The item's sentence in the current language (website: t.notifications.messages). */
 export function notificationText(item: NotificationItem, labels: TextLabels) {
-  return labels.application(item.company, item.title, labels.status[item.status] ?? item.status);
+  return labels.messages(item.count);
 }
 
 export type TimeLabels = { today: string; yesterday: string; daysAgo: (n: number) => string };

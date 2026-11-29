@@ -1,6 +1,7 @@
 import { input, label, hint } from "@/components/ui";
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
 import type { Dict } from "@/lib/i18n/dictionaries";
+import "@/styles/auth.css";
 
 /** Shared field set for onboarding and settings. */
 export function ProfileFields({ profile, t, onboarding = false, showName = true }: { profile: Profile; t: Dict; onboarding?: boolean; showName?: boolean }) {
@@ -37,39 +38,17 @@ export function ProfileFields({ profile, t, onboarding = false, showName = true 
         </div>
       )}
       <div>
-        <label htmlFor="headline" className={label}>{isEmployer ? f.headlineEmployer : f.headline}</label>
-        <input id="headline" name="headline" defaultValue={profile.headline} placeholder={f.headlinePh[profile.role]} className={input} />
-      </div>
-      <div>
-        <label htmlFor="city" className={label}>{f.city}</label>
-        <input id="city" name="city" defaultValue={profile.city} placeholder={f.cityPh} className={input} />
-      </div>
-      <div>
         <label htmlFor="bio" className={label}>{f.about}</label>
         <textarea id="bio" name="bio" rows={3} defaultValue={profile.bio} className={input} />
       </div>
-      {!isEmployer && (
-        <div>
-          <label htmlFor="skills" className={label}>{isExperienced ? f.skillsExperienced : f.skillsYouth}</label>
-          <input
-            id="skills"
-            name="skills"
-            defaultValue={profile.declared_skills.join(", ")}
-            placeholder={f.skillsPh}
-            required={isExperienced}
-            className={input}
-          />
-          <p className={hint}>{f.skillsAuto}</p>
-        </div>
-      )}
       {isExperienced && (
         <fieldset>
           <legend className={label}>{f.openTo}</legend>
-          <div className="flex flex-wrap gap-2">
+          <div className="stagger flex flex-wrap gap-2">
             {OPEN_TO_OPTIONS.map((o) => (
               <label
                 key={o}
-                className="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft has-[:checked]:text-lagoon-ink"
+                className="opt-spring flex cursor-pointer items-center gap-2 rounded-full border border-border bg-surface-2 px-3 py-1.5 text-sm font-semibold has-[:checked]:border-lagoon has-[:checked]:bg-lagoon-soft has-[:checked]:text-lagoon-ink"
               >
                 <input type="checkbox" name="open_to" value={o} defaultChecked={profile.open_to.includes(o)} className="h-5 w-5" />
                 {t.common.openTo[o]}

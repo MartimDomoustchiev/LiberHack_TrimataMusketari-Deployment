@@ -7,6 +7,7 @@ import type { JobsLabels } from "@/lib/i18n/career/jobs";
 import type { JobCardData } from "@/lib/jobs/cards";
 import { fill, formatSalaryText, validDate } from "@/lib/jobs/format";
 import { safeHttpsUrl } from "@/lib/jobs/urls";
+import "@/styles/career.css";
 
 /** Match badge. The colour is never the only signal: the number is always written out. */
 function MatchPill({ percent, labels }: { percent: number; labels: JobsLabels }) {
@@ -31,7 +32,7 @@ export function JobCard({ card, labels, locale }: { card: JobCardData; labels: J
   // checked again at render time: the card came over the network, and only https links may open another site
   const original = safeHttpsUrl(card.originalUrl);
   return (
-    <li className="rounded-2xl border border-border bg-surface p-4 shadow-card transition hover:border-heading/30 sm:p-5">
+    <li className="lift relative rounded-2xl border border-border bg-surface p-4 pb-5 shadow-card hover:border-heading/30 sm:p-5 sm:pb-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-[1_1_12rem]">
           <p className="flex flex-wrap items-center gap-2">
@@ -61,6 +62,14 @@ export function JobCard({ card, labels, locale }: { card: JobCardData; labels: J
             <ExternalLink size={14} className="shrink-0" aria-hidden="true" />
           </a>
         </p>
+      )}
+      {/* the match as a thin bar on the bottom edge: it grows from the left when the card arrives (decorative, the pill says it in words) */}
+      {card.percent !== null && (
+        <span
+          aria-hidden="true"
+          className={`cr-score ${card.percent >= 70 ? "bg-success" : card.percent >= 40 ? "bg-sun" : "bg-night"}`}
+          style={{ width: `calc((100% - 2rem) * ${Math.max(0, Math.min(100, card.percent)) / 100})` }}
+        />
       )}
     </li>
   );

@@ -26,8 +26,6 @@ export type PendingMessage = Message & { pending: true };
 export type ThreadMessage = Message | PendingMessage;
 
 export const bodyLimit = 2000;
-export const reportLimit = 500;
-export const reportMinimum = 3;
 export const pollInterval = 15_000;
 
 /**
@@ -216,20 +214,3 @@ export function canSend(body: string) {
   return body.trim().length > 0;
 }
 
-export const reportReasons = ['abuse', 'spam', 'identity', 'other'] as const;
-export type ReportReason = (typeof reportReasons)[number];
-
-/**
- * The website's report form has one "What is wrong?" textarea (reason, 3–500 characters).
- * The app asks for a reason first and an optional note, and sends both in that one field.
- */
-export function reportFields(reportedId: string, reason: string, note: string) {
-  const text = [reason.trim(), note.trim()].filter(Boolean).join('\n');
-  return { reported_id: reportedId, target: 'message', reason: text.slice(0, reportLimit) };
-}
-
-/** A reason must be picked; "other" needs a short note, since the label alone says nothing. */
-export function canReport(reason: ReportReason | null, note: string) {
-  if (!reason) return false;
-  return reason !== 'other' || note.trim().length >= reportMinimum;
-}

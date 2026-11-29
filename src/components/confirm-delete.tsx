@@ -4,23 +4,29 @@ import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Trash } from "lucide-react";
 import { iconBtn } from "@/components/ui";
+import { openDialogFrom } from "@/components/dialog-origin";
+import "@/styles/auth.css";
 
-function ConfirmButton({ label, block, fill }: { label: string; block?: boolean; fill?: boolean }) {
+/** `countdown`: the 5-second window of ConfirmDelete is drawn as a bar that runs out along the bottom edge. */
+function ConfirmButton({ label, block, fill, countdown }: { label: string; block?: boolean; fill?: boolean; countdown?: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
       autoFocus
       disabled={pending}
-      className={
+      aria-busy={pending}
+      data-center={block || fill ? "true" : undefined}
+      className={`${countdown ? "cd-armed " : ""}${
         block
-          ? "inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface ring-4 ring-danger/30 disabled:opacity-60"
+          ? "inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface ring-4 ring-danger/30 transition active:scale-[.98] disabled:opacity-60"
           : fill
-            ? "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-danger px-5 text-sm font-bold text-white disabled:opacity-60"
-            : "inline-flex min-h-11 items-center rounded-full bg-danger px-3 text-xs font-bold text-white disabled:opacity-60 lg:min-h-10"
-      }
+            ? "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-danger px-5 text-sm font-bold text-white transition active:scale-[.98] disabled:opacity-60"
+            : "inline-flex min-h-11 items-center rounded-full bg-danger px-3 text-xs font-bold text-white transition active:scale-[.97] disabled:opacity-60 lg:min-h-10"
+      }`}
     >
       {label}
+      {countdown && <span className="cd-bar" aria-hidden="true" />}
     </button>
   );
 }
@@ -57,7 +63,7 @@ export function ConfirmDelete({
     // (no reset on blur: Safari doesn't focus tapped buttons, so it would cancel the confirmation)
     <form action={action} className={fill ? "w-full" : undefined}>
       {armed ? (
-        <ConfirmButton label={confirmLabel} block={block} fill={fill} />
+        <ConfirmButton label={confirmLabel} block={block} fill={fill} countdown />
       ) : text ? (
         <button
           type="button"
@@ -66,7 +72,7 @@ export function ConfirmDelete({
             block
               ? "inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface transition hover:brightness-110 active:scale-[.98]"
               : fill
-                ? "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-border bg-surface px-5 text-sm font-bold text-muted transition hover:border-danger hover:text-danger"
+                ? "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-danger px-5 text-sm font-bold text-white transition hover:brightness-110 active:scale-[.98]"
                 : "inline-flex min-h-11 items-center rounded-full border border-border px-3.5 text-xs font-bold text-muted transition hover:border-danger hover:text-danger lg:min-h-10"
           }
         >
@@ -98,7 +104,7 @@ export function ConfirmDialog({ action, label, confirmLabel, cancelLabel, questi
     <>
       <button
         type="button"
-        onClick={() => dialogRef.current?.showModal()}
+        onClick={(event) => openDialogFrom(dialogRef.current, event.currentTarget)}
         className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface transition hover:brightness-110 active:scale-[.98]"
       >
         {label}
@@ -109,7 +115,7 @@ export function ConfirmDialog({ action, label, confirmLabel, cancelLabel, questi
           if (event.target === dialogRef.current) close();
         }}
         aria-labelledby="confirm-dialog-question"
-        className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-foreground shadow-lift backdrop:bg-black/50"
+        className="dlg-grow m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-foreground shadow-lift backdrop:bg-black/50"
       >
         <div className="space-y-5 p-6">
           <h2 id="confirm-dialog-question" className="font-heading text-xl font-bold text-heading">{question}</h2>

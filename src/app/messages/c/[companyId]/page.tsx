@@ -6,6 +6,7 @@ import { Avatar, textLink } from "@/components/ui";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import type { Message } from "@/lib/types";
+import "@/styles/jobs.css";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -44,7 +45,7 @@ export default async function CandidateCompanyThreadPage({ params }: PageProps<"
         <ArrowLeft size={14} aria-hidden="true" /> {t.messages.title}
       </Link>
       <div className="flex items-center gap-4">
-        <Avatar name={title} size={56} />
+        <span className="jb-logo inline-flex shrink-0"><Avatar name={title} size={56} /></span>
         <h1 className="text-2xl font-bold sm:text-3xl">{title}</h1>
       </div>
       <CompanyThread t={t} messages={messages} me={user.id} recipientId={recipient} companyId={companyId} listingId={listingId} />

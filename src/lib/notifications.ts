@@ -9,7 +9,7 @@ export const SEEN_COOKIE = "notif_seen";
 const WINDOW_DAYS = 14;
 const FIRST_VISIT_DAYS = 3;
 
-export type NotificationKind = "application" | "applicant";
+export type NotificationKind = "message";
 export type NotificationItem = { id: string; kind: NotificationKind; text: string; href: string; at: string; unread: boolean };
 
 export async function getSeenAt(now = Date.now()): Promise<number> {
@@ -18,61 +18,39 @@ export async function getSeenAt(now = Date.now()): Promise<number> {
   return Number.isFinite(t) ? t : now - FIRST_VISIT_DAYS * 86_400_000;
 }
 
-type AppUpdate = { id: string; status: string; updated_at: string; listing: { id: string; title: string; company: string } | null };
-type NewApplicant = { id: string; created_at: string; listing: { id: string; title: string } | null };
+type NewMessage = { id: string; created_at: string };
 
 /**
- * What is new for this person: messages they received, updates on their applications (young people and mentors), and new applicants (employers).
- * Everything is read through the person's own session, so the usual access rules apply.
+ * What is new for this person: the messages they received in the last two weeks, one line for all of them. Read through
+ * the person's own session, so the usual access rules apply. `unread` counts the ones since the bell was last opened.
  */
 export async function loadNotifications(
   supabase: SupabaseClient,
   userId: string,
-  profile: Profile,
+  _profile: Profile,
   t: Dict,
   seenAt: number,
 ): Promise<{ items: NotificationItem[]; unread: number }> {
   const since = new Date(Date.now() - WINDOW_DAYS * 86_400_000).toISOString();
-  const N = t.notifications;
-  const isEmployer = profile.role === "employer";
+  const { data } = await supabase
+    .from("messages")
+    .select("id, created_at")
+    .eq("recipient_id", userId)
+    .gte("created_at", since)
+    .order("created_at", { ascending: false })
+    .limit(50)
+    .returns<NewMessage[]>();
+  const rows = data ?? [];
+  if (rows.length === 0) return { items: [], unread: 0 };
 
-  const apps = await (isEmployer
-      ? supabase
-          .from("applications")
-          .select("id, created_at, listing:listings!inner(id, title, employer_id)")
-          .eq("listing.employer_id", userId)
-          .neq("status", "withdrawn")
-          .gte("created_at", since)
-          .order("created_at", { ascending: false })
-          .limit(5)
-          .returns<NewApplicant[]>()
-      : supabase
-          .from("applications")
-          .select("id, status, updated_at, listing:listings(id, title, company)")
-          .eq("applicant_id", userId)
-          .in("status", ["viewed", "interview", "offer", "rejected"])
-          .gte("updated_at", since)
-          .order("updated_at", { ascending: false })
-          .limit(5)
-          .returns<AppUpdate[]>()
-  );
-
-  const items: NotificationItem[] = [];
-
-  if (isEmployer) {
-    for (const a of (apps.data ?? []) as NewApplicant[]) {
-      if (!a.listing) continue;
-      items.push({ id: `a-${a.id}`, kind: "applicant", text: N.applicant(a.listing.title), href: `/listings/${a.listing.id}`, at: a.created_at, unread: Date.parse(a.created_at) > seenAt });
-    }
-  } else {
-    for (const a of (apps.data ?? []) as AppUpdate[]) {
-      if (!a.listing) continue;
-      const status = t.jobs.status[a.status as keyof typeof t.jobs.status] ?? a.status;
-      items.push({ id: `u-${a.id}`, kind: "application", text: N.application(a.listing.company, a.listing.title, status), href: "/applications", at: a.updated_at, unread: Date.parse(a.updated_at) > seenAt });
-    }
-  }
-
-  items.sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
-  const unread = items.filter(item => item.unread).length;
-  return { items: items.slice(0, 8), unread };
+  const fresh = rows.filter((m) => Date.parse(m.created_at) > seenAt).length;
+  const items: NotificationItem[] = [{
+    id: "messages",
+    kind: "message",
+    text: t.notifications.messages(rows.length),
+    href: "/messages",
+    at: rows[0].created_at,
+    unread: fresh > 0,
+  }];
+  return { items, unread: fresh };
 }

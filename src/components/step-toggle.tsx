@@ -4,6 +4,7 @@ import { useOptimistic, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Check } from "lucide-react";
 import { toggleStep } from "@/app/actions/path";
+import "@/styles/career.css";
 
 function Button({ done, isNext, index, label, pop }: { done: boolean; isNext: boolean; index: number; label: string; pop: boolean }) {
   const { pending } = useFormStatus();
@@ -14,15 +15,17 @@ function Button({ done, isNext, index, label, pop }: { done: boolean; isNext: bo
       disabled={pending}
       aria-label={label}
       title={label}
-      className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold shadow-card transition hover:scale-105 disabled:cursor-wait disabled:hover:scale-100 ${
+      className={`relative flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold shadow-card transition hover:scale-105 active:scale-90 motion-reduce:active:scale-100 disabled:cursor-wait disabled:hover:scale-100 ${
         done
-          ? `bg-lagoon text-lagoon-fg ${pop ? "animate-check-pop" : ""}`
+          ? "bg-lagoon text-lagoon-fg"
           : isNext
             ? "animate-soft-pulse bg-brand text-brand-fg"
             : "border-2 border-border bg-surface text-muted hover:border-brand hover:text-brand"
       }`}
     >
-      {done ? <Check size={18} strokeWidth={3} /> : index + 1}
+      {/* marking a step done: the check pops in and one ring spreads out of it (secondary, quieter than the check) */}
+      {done && pop && <span aria-hidden="true" className="cr-ripple" />}
+      {done ? <Check size={18} strokeWidth={3} className={pop ? "tick-pop" : ""} /> : index + 1}
     </button>
   );
 }

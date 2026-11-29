@@ -1,0 +1,271 @@
+/*
+ * Career group (career, jobs from other sites, CV, achievements log): the motion these pages add on top of the shared system.
+ * Same rules as globals.css: transform and opacity (plus paint-only clip-path/box-shadow on a few small controls),
+ * ease-out in / ease-in out, ambient motion slow and small. Every animation uses `backwards` fill, so with the global
+ * prefers-reduced-motion rule (animation: none) nothing stays hidden. Hover-only effects sit in (hover: hover).
+ */
+
+/* ---- ambient scene behind a page header: two soft colour pools that drift slowly ---- */
+.cr-ambient {
+  position: absolute;
+  inset: -2rem 0 auto 0;
+  height: 24rem;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  mask-image: linear-gradient(to bottom, #000 35%, transparent);
+}
+.cr-ambient i {
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+}
+.cr-ambient i:nth-child(1) {
+  width: min(34rem, 90vw);
+  left: -6%;
+  top: -22%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--brand) 13%, transparent), transparent);
+  animation: drift-a 16s var(--ease-in-out) infinite alternate;
+}
+.cr-ambient i:nth-child(2) {
+  width: min(28rem, 80vw);
+  right: -8%;
+  top: -10%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--sand) 38%, transparent), transparent);
+  animation: drift-b 19s var(--ease-in-out) infinite alternate;
+}
+/* the same pools, but inside a card (the job hero) */
+.cr-ambient[data-v="card"] { inset: 0; height: auto; mask-image: none; border-radius: inherit; z-index: 0; }
+.cr-ambient[data-v="card"] i:nth-child(1) { left: -12%; top: -60%; }
+.cr-ambient[data-v="card"] i:nth-child(2) { right: -14%; top: -30%; }
+
+/* ---- bars ---- */
+/* the fill of a match bar: it grows from the left (grow-x), then one glint passes over it */
+.cr-fill { position: relative; overflow: hidden; }
+.cr-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / 0.5) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: cr-glint 900ms var(--ease-out) 800ms backwards;
+}
+@keyframes cr-glint { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+
+/* a list or a set of chips inside a bar or a "More info" part: the items cascade in. Inside a closed <details> nothing
+   runs (the animation would play out of sight); it starts when the details opens. */
+.cr-seq > * { animation: rise var(--t-panel) var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.cr-pop { animation: tick-pop 280ms var(--ease-spring) backwards; animation-delay: calc(var(--i, 0) * 55ms + 250ms); }
+details:not([open]) .cr-seq > *,
+details:not([open]) .cr-pop { animation: none; }
+
+/* a thin score bar on the bottom edge of a card (the match with a job): it grows from the left when the card arrives */
+.cr-score {
+  position: absolute;
+  left: 1rem;
+  bottom: 0;
+  height: 3px;
+  border-radius: 9999px;
+  transform-origin: left center;
+  animation: grow-x 800ms var(--ease-out) 150ms backwards;
+}
+
+/* ---- cards ---- */
+/* a card with forms inside lifts on hover only (no press-down: pressing inside a field must not shrink the card) */
+.cr-lift { transition: transform var(--t-ui) var(--ease-out), box-shadow var(--t-ui) var(--ease-out), border-color var(--t-ui) var(--ease-out); }
+@media (hover: hover) {
+  .cr-lift:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+}
+
+/* a diagonal shine sweeps over a certificate on hover, and its medal tilts */
+.cr-cert { position: relative; overflow: hidden; }
+.cr-cert::before {
+  content: "";
+  position: absolute;
+  inset: -20% 0;
+  width: 38%;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--sun) 28%, transparent), transparent);
+  transform: translateX(-160%) skewX(-18deg);
+  z-index: 1;
+}
+@media (hover: hover) {
+  .cr-cert:hover::before { transform: translateX(420%) skewX(-18deg); transition: transform 800ms var(--ease-out); }
+}
+
+/* an achievement medal tilts when its card is hovered */
+.cr-medal { display: inline-flex; transition: transform var(--t-ui) var(--ease-spring); }
+@media (hover: hover) {
+  .cr-item:hover .cr-medal,
+  .cr-cert:hover .cr-medal { transform: rotate(-9deg) scale(1.08); }
+}
+
+/* a drifting little icon above an empty state */
+.cr-bob { animation: g-bob 3.2s var(--ease-in-out) infinite; }
+
+/* ---- buttons ---- */
+/* the main action of a screen: a darker lip under the face that sinks when pressed (solid drawing in 3D) */
+.cr-3d,
+.cr-cta button[type="submit"] {
+  --cr-lip: color-mix(in oklab, var(--brand) 60%, #000);
+  box-shadow: 0 3px 0 0 var(--cr-lip), 0 10px 18px -8px color-mix(in oklab, var(--brand) 55%, transparent);
+  transition: transform var(--t-press) var(--ease-out), box-shadow var(--t-press) var(--ease-out), filter var(--t-ui) var(--ease-out);
+}
+.cr-3d:active:not(:disabled),
+.cr-cta button[type="submit"]:active:not(:disabled) {
+  scale: 1;
+  transform: translateY(3px);
+  box-shadow: 0 0 0 0 var(--cr-lip), 0 2px 6px -3px color-mix(in oklab, var(--brand) 55%, transparent);
+}
+.cr-3d:disabled,
+.cr-cta button[type="submit"]:disabled { box-shadow: none; }
+/* a form button that is working: a small ring turns beside its label */
+.cr-cta button[type="submit"][aria-busy="true"]::after {
+  content: "";
+  width: 1em;
+  height: 1em;
+  flex: none;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 9999px;
+  animation: cr-spin 700ms linear infinite;
+}
+@keyframes cr-spin { to { transform: rotate(360deg); } }
+
+/* the button becomes the spinner, then the check (shape morphing). The face is its own layer so the label never
+   shifts: it is clipped from a pill down to a circle (about 220ms ease-in-out), the label fades and the ring turns. */
+.cr-morph {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.625rem 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--brand-fg);
+  transition: transform var(--t-press) var(--ease-out);
+}
+.cr-morph:active:not(:disabled) { transform: scale(0.97); }
+.cr-morph-face {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 9999px;
+  background: var(--brand);
+  clip-path: inset(0 0 0 0 round 1.375rem);
+  transition: clip-path 240ms var(--ease-in-out), background-color var(--t-ui) var(--ease-out), filter var(--t-ui) var(--ease-out);
+}
+.cr-morph:hover:not(:disabled) .cr-morph-face { filter: brightness(1.1); }
+.cr-morph:disabled:not([aria-busy="true"]) { opacity: 0.5; cursor: not-allowed; }
+.cr-morph[aria-busy="true"] { cursor: wait; }
+.cr-morph[data-state="busy"] .cr-morph-face,
+.cr-morph[data-state="done"] .cr-morph-face { clip-path: inset(0 calc(50% - 1.375rem) 0 calc(50% - 1.375rem) round 1.375rem); }
+.cr-morph[data-state="done"] .cr-morph-face { background: var(--success); }
+.cr-morph-label { display: inline-flex; align-items: center; gap: 0.5rem; transition: opacity 140ms var(--ease-in); }
+.cr-morph[data-state="busy"] .cr-morph-label,
+.cr-morph[data-state="done"] .cr-morph-label { opacity: 0; }
+.cr-morph-icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.cr-morph[data-state="busy"] .cr-morph-icon[data-k="busy"],
+.cr-morph[data-state="done"] .cr-morph-icon[data-k="done"] { opacity: 1; transition: opacity 160ms var(--ease-out) 120ms; }
+.cr-morph[data-state="done"] { color: var(--surface); }
+.cr-ring { animation: cr-spin 700ms linear infinite; }
+.cr-check path { stroke-dasharray: 24; animation: cr-draw 220ms var(--ease-out) 160ms backwards; }
+@keyframes cr-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+
+/* ---- progress ---- */
+/* a believable stepper while a report is made: the dots light up one after another (decorative, the status line says it in words) */
+.cr-steps { display: flex; gap: 0.375rem; }
+.cr-steps i {
+  height: 0.375rem;
+  flex: 1;
+  border-radius: 9999px;
+  background: var(--sand-soft);
+  position: relative;
+  overflow: hidden;
+}
+.cr-steps i::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 900ms var(--ease-out);
+}
+.cr-steps i[data-on="true"]::after { transform: scaleX(1); }
+.cr-steps i[data-live="true"]::after { transform: scaleX(0.55); animation: cr-breathe 1.4s var(--ease-in-out) infinite alternate; }
+@keyframes cr-breathe { from { opacity: 0.45; } to { opacity: 1; } }
+
+/* ---- upload drop zone ---- */
+.cr-drop {
+  position: relative;
+  border: 2px dashed var(--border);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--surface-2) 55%, transparent);
+  transition: border-color var(--t-ui) var(--ease-out), background-color var(--t-ui) var(--ease-out), transform var(--t-ui) var(--ease-out);
+}
+.cr-drop[data-over="true"] {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  transform: scale(1.012);
+}
+.cr-drop-icon { transition: transform var(--t-panel) var(--ease-spring); }
+.cr-drop[data-over="true"] .cr-drop-icon { transform: translateY(-4px) scale(1.12); }
+@media (hover: hover) {
+  .cr-drop:hover:not([data-over="true"]) { border-color: var(--line-accent); }
+  .cr-drop:hover .cr-drop-icon { transform: translateY(-2px); }
+}
+
+/* ---- the achievements log: a new entry slides in at the top, and a soft highlight fades away ---- */
+.cr-fresh,
+.stagger > .cr-fresh { position: relative; animation: cr-slide-in 520ms var(--ease-out) backwards; animation-delay: 0ms; }
+.cr-fresh::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  border: 2px solid var(--brand);
+  background: color-mix(in oklab, var(--brand) 14%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  animation: cr-fade-out 2800ms var(--ease-out) 300ms backwards;
+}
+@keyframes cr-slide-in { from { opacity: 0; transform: translateY(-18px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes cr-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* ---- step toggle: a ring spreads out of the check ---- */
+.cr-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--lagoon);
+  pointer-events: none;
+  animation: cr-ripple 620ms var(--ease-out) backwards;
+}
+@keyframes cr-ripple { from { transform: scale(0.8); opacity: 0.7; } to { transform: scale(1.9); opacity: 0; } }
+
+/* ---- a menu that opens from its button (top right) ---- */
+details[open] > .cr-menu { transform-origin: top right; animation: scale-in var(--t-ui) var(--ease-out) backwards; }
+
+/* ---- small icon flourishes on hover ---- */
+@media (hover: hover) {
+  .cr-wand-host:hover .cr-wand { transform: rotate(-14deg) scale(1.1); }
+  .cr-print:hover .cr-print-icon { transform: translateY(-2px); }
+}
+.cr-wand, .cr-print-icon { display: inline-flex; transition: transform var(--t-ui) var(--ease-spring); }
+
+/* a result pill that arrives once a job site has answered */
+.cr-dot { width: 0.5rem; height: 0.5rem; border-radius: 9999px; flex: none; }
+.cr-dot[data-live="true"] { animation: cr-breathe 1s var(--ease-in-out) infinite alternate; }

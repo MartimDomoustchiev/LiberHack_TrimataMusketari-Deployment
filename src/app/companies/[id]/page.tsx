@@ -6,12 +6,14 @@ import { SubmitButton } from "@/components/action-form";
 import { CompanyLogo, listingAction, listingMeta } from "@/components/listing-ui";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { EmptyState, PageHeader, btn, textLink } from "@/components/ui";
+import { InviteScene } from "@/components/invite-scene";
 import { deleteListing, setListingStatus } from "@/app/actions/listings";
 import { getCompany } from "@/lib/companies";
 import { formatDay } from "@/lib/dates";
 import { LISTING_COLUMNS, isLive, type Listing } from "@/lib/listings";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
+import "@/styles/jobs.css";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -47,7 +49,9 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
   const errors: Record<string, string> = { limit: J.formErr.limit, save: J.formErr.generic, delete: J.formErr.generic };
 
   return (
-    <div className="space-y-6">
+    <div className="relative isolate space-y-6">
+      {/* soft shapes drifting behind the page (decorative) */}
+      <div className="jb-ambient" aria-hidden="true"><i /><i /><i /></div>
       {(notice || err) && <ClearNotice param={notice ? "notice" : "error"} />}
       <Link href="/companies" className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
         <ArrowLeft size={16} aria-hidden="true" /> {C.back}
@@ -65,27 +69,30 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
           <ExternalLink size={14} aria-hidden="true" /> {company.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
         </a>
       )}
-      {notices[notice] && <p role="status" className="rounded-2xl bg-success-soft px-4 py-3 font-semibold text-success">{notices[notice]}</p>}
-      {errors[err] && <p role="alert" className="rounded-2xl bg-danger-soft px-4 py-3 text-danger">{errors[err]}</p>}
+      {notices[notice] && <p role="status" className="scale-in rounded-2xl bg-success-soft px-4 py-3 font-semibold text-success">{notices[notice]}</p>}
+      {errors[err] && <p role="alert" className="shake rounded-2xl bg-danger-soft px-4 py-3 text-danger">{errors[err]}</p>}
 
       {error ? (
         <p className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center text-muted">{J.notReady}</p>
       ) : rows.length === 0 ? (
-        <EmptyState icon={Settings} tone="flame" title={C.noListings} body="" href={`/companies/${id}/listings/new`} cta={C.newListing} />
+        <InviteScene><EmptyState icon={Settings} tone="flame" title={C.noListings} body="" /></InviteScene>
       ) : (
-        <ul className="space-y-3">
+        <ul className="stagger space-y-3">
           {rows.map((l) => {
             const live = isLive(l);
             const state = live ? J.open : l.status === "open" ? J.expired : J.closed;
             const people = talking.get(l.id)?.size ?? 0;
             return (
-              <li key={l.id} className="relative rounded-2xl border border-border bg-surface p-4 sm:p-5">
+              <li key={l.id} className="jb-row relative rounded-2xl border border-border bg-surface p-4 sm:p-5">
                 <div className="flex items-start gap-3 sm:gap-4">
                   <CompanyLogo name={company.name} />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <Link href={`/internships/${l.id}`} prefetch={false} className="font-heading text-lg font-bold text-heading hover:text-brand">{l.title}</Link>
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${live ? "bg-success-soft text-success" : "bg-surface-2 text-muted"}`}>{state}</span>
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-bold ${live ? "bg-success-soft text-success" : "bg-surface-2 text-muted"}`}>
+                        {live && <span className="jb-dot jb-pop" aria-hidden="true" style={{ width: "0.4rem", height: "0.4rem", "--dot": "var(--success)" } as React.CSSProperties} />}
+                        {state}
+                      </span>
                     </div>
                     <p className="text-sm text-muted">{J.kindOne[l.kind]} · {listingMeta(l, t, false)} · {formatDay(t.locale, l.created_at)}</p>
                     <p className="mt-2 text-sm">

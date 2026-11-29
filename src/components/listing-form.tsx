@@ -1,4 +1,5 @@
 import { ActionForm } from "@/components/action-form";
+import { FormFlow } from "@/components/form-flow";
 import { hint, input, label } from "@/components/ui";
 import { saveListing } from "@/app/actions/listings";
 import { CATEGORIES, CITIES, SCHEDULES, WORKPLACES, type Listing } from "@/lib/listings";
@@ -14,15 +15,16 @@ export function ListingForm({ t, listing, companyId }: { t: Dict; listing?: List
   const l = listing;
   return (
     <ActionForm action={saveListing} submitLabel={l ? F.saveChanges : F.publish} pendingLabel={F.publishing} className="space-y-5">
+      <FormFlow steps={3} className="space-y-5">
       {l && <input type="hidden" name="id" value={l.id} />}
       {/* the company the listing is posted for (its owners only; the server checks it) */}
       <input type="hidden" name="company_id" value={companyId} />
-      <div>
+      <div data-field>
         <label htmlFor="title" className={label}>{F.title}</label>
         <input id="title" name="title" required minLength={3} maxLength={120} defaultValue={l?.title} placeholder={F.titlePh} className={input} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div>
+        <div data-field>
           <label htmlFor="category" className={label}>{F.category}</label>
           <select id="category" name="category" required defaultValue={l?.category ?? ""} className={input}>
             <option value="" disabled>—</option>
@@ -83,10 +85,13 @@ export function ListingForm({ t, listing, companyId }: { t: Dict; listing?: List
         <input id="skills" name="skills" maxLength={600} defaultValue={l?.skills.join(", ")} placeholder={F.skillsPh} className={input} aria-describedby="skills-hint" />
         <p id="skills-hint" className={hint}>{t.common.skillsHint}</p>
       </div>
-      <div>
+      <div data-field>
         <label htmlFor="description" className={label}>{F.description}</label>
         <textarea id="description" name="description" required minLength={30} maxLength={5000} rows={9} defaultValue={l?.description} placeholder={F.descriptionPh} className={input} />
+        {/* fills up to the 30-character minimum, then turns green (see FormFlow) */}
+        <div className="jb-meter" aria-hidden="true"><span /></div>
       </div>
+      </FormFlow>
     </ActionForm>
   );
 }

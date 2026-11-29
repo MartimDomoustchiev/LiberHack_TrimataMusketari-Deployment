@@ -1,0 +1,303 @@
+/*
+ * Motion for the job board, the listing pages, companies and messages. Every class starts with "jb-".
+ * Uses the tokens and easings of globals.css. Only transform and opacity move; the global reduced-motion rule
+ * turns every animation and transition off, so nothing here carries information on its own.
+ */
+
+/* ------------------------------------------------------------------ logo / avatar that settles */
+@keyframes jb-settle {
+  0% { opacity: 0; transform: translateY(8px) scale(0.7) rotate(-8deg); }
+  55% { opacity: 1; transform: translateY(-2px) scale(1.08) rotate(2deg); }
+  100% { opacity: 1; transform: none; }
+}
+.jb-logo {
+  animation: jb-settle 520ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms + 80ms);
+  transition: transform var(--t-ui) var(--ease-spring);
+}
+
+/* ------------------------------------------------------------------ a row you can open */
+.jb-row {
+  transition: transform var(--t-ui) var(--ease-out), box-shadow var(--t-ui) var(--ease-out), border-color var(--t-ui) var(--ease-out);
+}
+@media (hover: hover) {
+  .jb-row:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); border-color: color-mix(in oklab, var(--heading) 30%, var(--border)); }
+  .jb-row:hover .jb-logo { transform: rotate(-5deg) scale(1.08); }
+  .jb-row:hover .jb-chip { background: var(--brand); border-color: var(--brand); color: var(--brand-fg); }
+  .jb-row:hover .jb-chip svg { transform: translateX(3px); }
+}
+/* a row that is one big link also presses in a little */
+.jb-press:active { transform: scale(0.992); transition-duration: var(--t-press); }
+.jb-chip { transition: background-color var(--t-ui) var(--ease-out), color var(--t-ui) var(--ease-out), border-color var(--t-ui) var(--ease-out); }
+.jb-chip svg { transition: transform var(--t-ui) var(--ease-spring); }
+
+/* ------------------------------------------------------------------ "new" dot: one gentle ring, once */
+@keyframes jb-ping { 0% { transform: scale(1); opacity: 0.55; } 100% { transform: scale(3.4); opacity: 0; } }
+.jb-dot { position: relative; display: inline-block; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--dot, var(--accent)); }
+.jb-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dot, var(--accent));
+  opacity: 0;
+  animation: jb-ping 1300ms var(--ease-out) 700ms 1 backwards;
+}
+.jb-dot.jb-pop { animation: tick-pop 360ms var(--ease-spring) 250ms backwards; }
+
+/* ------------------------------------------------------------------ match ring that fills */
+@keyframes jb-ring-fill { from { stroke-dashoffset: 100; } }
+.jb-ring { width: 1rem; height: 1rem; flex: none; transform: rotate(-90deg); }
+.jb-ring circle { fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linecap: round; }
+.jb-ring .jb-track { opacity: 0.22; }
+.jb-ring .jb-fill { stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--pct, 0)); animation: jb-ring-fill 900ms var(--ease-out) 200ms backwards; }
+
+/* ------------------------------------------------------------------ ambient shapes behind a hero */
+.jb-ambient { position: absolute; inset: -1.5rem -1rem auto -1rem; height: 15rem; z-index: -1; pointer-events: none; overflow: hidden; }
+.jb-ambient i { position: absolute; border-radius: 999px; }
+.jb-ambient i:nth-child(1) {
+  left: 4%; top: -4rem; width: 16rem; height: 16rem;
+  background: radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--brand) 16%, transparent), transparent 68%);
+  animation: drift-a 14s ease-in-out infinite alternate;
+}
+.jb-ambient i:nth-child(2) {
+  right: 6%; top: -2rem; width: 13rem; height: 13rem;
+  background: radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--accent-2) 20%, transparent), transparent 68%);
+  animation: drift-b 17s ease-in-out infinite alternate;
+}
+.jb-ambient i:nth-child(3) {
+  left: 44%; top: 2rem; width: 9rem; height: 9rem;
+  background: radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--sun) 22%, transparent), transparent 68%);
+  animation: drift-a 19s ease-in-out infinite alternate-reverse;
+}
+
+/* ------------------------------------------------------------------ primary button with a sheen on hover */
+.jb-cta { position: relative; overflow: hidden; isolation: isolate; transition: transform var(--t-press) var(--ease-out), filter var(--t-ui) var(--ease-out), box-shadow var(--t-ui) var(--ease-out); }
+.jb-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+@media (hover: hover) {
+  .jb-cta:hover { transform: translateY(-1px); box-shadow: 0 8px 20px -8px color-mix(in oklab, var(--brand) 70%, transparent); }
+  .jb-cta:hover::after { transform: translateX(120%); transition: transform 650ms var(--ease-out); }
+}
+.jb-cta:active { transform: scale(0.97); }
+
+/* ------------------------------------------------------------------ copy link: icon morphs, button pops, a note floats up */
+@keyframes jb-pop { 0% { transform: scale(1); } 35% { transform: scale(1.22, 0.9); } 65% { transform: scale(0.94, 1.08); } 100% { transform: scale(1); } }
+.jb-copy { position: relative; transition: background-color var(--t-ui) var(--ease-out), border-color var(--t-ui) var(--ease-out), color var(--t-ui) var(--ease-out); }
+.jb-copy[data-copied="true"] { animation: jb-pop 380ms var(--ease-spring); background: var(--success-soft); border-color: var(--success); color: var(--success); }
+.jb-swap { position: relative; display: inline-block; width: 18px; height: 18px; }
+.jb-swap > svg { position: absolute; inset: 0; transition: transform var(--t-ui) var(--ease-spring), opacity var(--t-press) var(--ease-out); }
+.jb-swap > .jb-b { opacity: 0; transform: scale(0.4) rotate(-90deg); }
+.jb-copy[data-copied="true"] .jb-swap > .jb-a { opacity: 0; transform: scale(0.4) rotate(90deg); }
+.jb-copy[data-copied="true"] .jb-swap > .jb-b { opacity: 1; transform: none; }
+.jb-swap > .jb-b path { stroke-dasharray: 24; stroke-dashoffset: 24; transition: stroke-dashoffset 240ms var(--ease-out) 90ms; }
+.jb-copy[data-copied="true"] .jb-swap > .jb-b path { stroke-dashoffset: 0; }
+.jb-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  white-space: nowrap;
+  pointer-events: none;
+  border-radius: 999px;
+  background: var(--heading);
+  color: var(--background);
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  opacity: 0;
+  transform: translate(-50%, 6px) scale(0.9);
+  transition: opacity var(--t-exit) var(--ease-in), transform var(--t-exit) var(--ease-in);
+}
+.jb-copy[data-copied="true"] .jb-tip { opacity: 1; transform: translate(-50%, 0) scale(1); transition: opacity var(--t-ui) var(--ease-out), transform var(--t-ui) var(--ease-spring); }
+
+/* ------------------------------------------------------------------ the sticky apply bar (top of the screen): drops in with a dip, leaves fast */
+@keyframes jb-bar-child { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+.jb-bar {
+  transform: translateY(-115%);
+  opacity: 0;
+  transition: transform 150ms var(--ease-in), opacity 130ms var(--ease-in);
+  box-shadow: 0 10px 30px -14px rgb(42 26 18 / 0.28);
+}
+.jb-bar[data-show="true"] {
+  transform: none;
+  opacity: 1;
+  transition: transform 480ms cubic-bezier(0.34, -0.45, 0.22, 1.3), opacity 160ms var(--ease-out);
+}
+.jb-bar[data-show="true"] > div > * { animation: jb-bar-child 360ms var(--ease-out) backwards; }
+.jb-bar[data-show="true"] > div > :nth-child(1) { animation-delay: 140ms; }
+.jb-bar[data-show="true"] > div > :nth-child(2) { animation-delay: 190ms; }
+.jb-bar[data-show="true"] > div > :nth-child(3) { animation-delay: 240ms; }
+
+/* ------------------------------------------------------------------ form meter (cover letter length, description length) */
+.jb-meter { height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--border) 60%, transparent); }
+.jb-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--brand);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+  transition: transform 180ms var(--ease-out), background-color var(--t-ui) var(--ease-out);
+}
+.jb-meter[data-state="near"] > span { background: var(--sun); }
+.jb-meter[data-state="over"] > span { background: var(--danger); }
+.jb-meter[data-state="valid"] > span { background: var(--success); }
+
+/* the AI draft: a sweep over the box and a status line */
+.jb-sweep { position: absolute; inset: 0; overflow: hidden; border-radius: 0.75rem; pointer-events: none; opacity: 0; transition: opacity var(--t-ui) var(--ease-out); }
+.jb-sweep::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--brand) 14%, transparent), transparent); }
+.jb-sweep[data-on="true"] { opacity: 1; }
+.jb-sweep[data-on="true"]::after { animation: shimmer 1.3s linear infinite; }
+@keyframes jb-flash { from { opacity: 0.9; transform: scale(0.99); } to { opacity: 0; transform: scale(1.015); } }
+.jb-flash { position: absolute; inset: 0; border-radius: 0.75rem; pointer-events: none; box-shadow: 0 0 0 3px var(--brand); animation: jb-flash 700ms var(--ease-out) forwards; }
+@keyframes jb-spin { to { transform: rotate(360deg); } }
+.jb-spinner { display: inline-block; flex: none; width: 1em; height: 1em; border-radius: 999px; border: 2px solid currentColor; border-right-color: transparent; animation: jb-spin 700ms linear infinite; }
+@keyframes jb-twinkle { 0%, 100% { transform: rotate(0) scale(1); } 50% { transform: rotate(20deg) scale(1.25); } }
+.jb-sparkle[data-on="true"] { animation: jb-twinkle 900ms var(--ease-in-out) infinite; }
+@keyframes jb-dots { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+.jb-ellipsis { display: inline-flex; gap: 2px; margin-left: 2px; }
+.jb-ellipsis i { width: 3px; height: 3px; border-radius: 999px; background: currentColor; animation: jb-dots 1s var(--ease-in-out) infinite; }
+.jb-ellipsis i:nth-child(2) { animation-delay: 120ms; }
+.jb-ellipsis i:nth-child(3) { animation-delay: 240ms; }
+
+/* ------------------------------------------------------------------ tilt (company bubbles) */
+.jb-tilt { perspective: 900px; }
+.jb-tilt-in {
+  position: relative;
+  height: 100%;
+  border-radius: 1rem;
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 260ms var(--ease-out), box-shadow 260ms var(--ease-out);
+}
+.jb-tilt[data-active="true"] .jb-tilt-in { transition-duration: 70ms; box-shadow: var(--shadow-lg); will-change: transform; }
+.jb-tilt-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1rem;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 0%), rgb(255 255 255 / 0.4), transparent 55%);
+  opacity: 0;
+  transition: opacity 220ms var(--ease-out);
+}
+.jb-tilt[data-active="true"] .jb-tilt-in::after { opacity: 0.55; }
+.jb-bubble-logo { transition: transform 320ms var(--ease-spring); }
+@media (hover: hover) {
+  .jb-tilt:hover .jb-bubble-logo { transform: translateY(-3px) scale(1.1) rotate(-4deg); }
+}
+
+/* ------------------------------------------------------------------ owner code: chunks that fill in groups of four */
+.jb-code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.2em; text-transform: uppercase; font-variant-numeric: tabular-nums; }
+.jb-chunks { display: flex; gap: 0.5rem; min-height: 1.75rem; margin-top: 0.5rem; }
+.jb-chunk {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  padding: 0.125rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--heading);
+  transition: background-color var(--t-ui) var(--ease-out), border-color var(--t-ui) var(--ease-out), color var(--t-ui) var(--ease-out);
+  animation: scale-in var(--t-ui) var(--ease-out) backwards;
+}
+.jb-chunk[data-full="true"] { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+.jb-chunk svg { animation: tick-pop 280ms var(--ease-spring) backwards; }
+
+/* the add-owner form opens from its button; an owner row comes in and goes out */
+@keyframes jb-open { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
+.jb-open { transform-origin: top left; animation: jb-open var(--t-panel) var(--ease-out) backwards; }
+@keyframes jb-owner-in { from { opacity: 0; transform: translateX(-14px) scale(0.98); } 60% { opacity: 1; transform: translateX(2px); } to { opacity: 1; transform: none; } }
+.jb-owner { animation: jb-owner-in 420ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms); transition: opacity var(--t-exit) var(--ease-in), transform var(--t-exit) var(--ease-in); }
+.jb-owner[data-leaving="true"] { opacity: 0; transform: translateX(18px) scale(0.97); pointer-events: none; }
+
+/* ------------------------------------------------------------------ listing form: steps on a rail, ticks, live meters */
+.jb-steps { display: flex; align-items: center; gap: 0; }
+.jb-step {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: transparent;
+  transition: background-color var(--t-ui) var(--ease-out), border-color var(--t-ui) var(--ease-out), color var(--t-ui) var(--ease-out);
+}
+.jb-step[data-done="true"] { background: var(--success); border-color: var(--success); color: var(--surface); }
+.jb-step[data-done="true"] svg { animation: tick-pop 300ms var(--ease-spring) backwards; }
+.jb-rail { position: relative; flex: 1; height: 2px; margin-inline: 0.25rem; background: var(--border); overflow: hidden; border-radius: 999px; }
+.jb-rail > span { position: absolute; inset: 0; background: var(--success); transform-origin: left center; transform: scaleX(0); transition: transform 320ms var(--ease-out); }
+.jb-rail[data-done="true"] > span { transform: scaleX(1); }
+
+[data-field] { position: relative; }
+[data-field] > label::after {
+  content: "";
+  position: absolute;
+  right: 0.25rem;
+  top: 0.15rem;
+  width: 0.4rem;
+  height: 0.75rem;
+  border: solid var(--success);
+  border-width: 0 2.5px 2.5px 0;
+  transform: rotate(45deg) scale(0);
+  opacity: 0;
+  transition: transform 150ms var(--ease-in), opacity 150ms var(--ease-in);
+}
+[data-field][data-state="valid"] > label::after { opacity: 1; transform: rotate(45deg) scale(1); transition: transform 300ms var(--ease-spring), opacity 120ms var(--ease-out); }
+[data-field][data-state="invalid"] :is(input, select, textarea) { border-color: var(--danger); }
+[data-field][data-state="invalid"] :is(input, select, textarea):focus { box-shadow: 0 0 0 4px color-mix(in oklab, var(--danger) 16%, transparent); }
+[data-field] .jb-meter { margin-top: 0.5rem; }
+
+/* ------------------------------------------------------------------ messages */
+@keyframes jb-in-right {
+  0% { opacity: 0; transform: translateX(28px) scale(0.92); }
+  55% { opacity: 1; transform: translateX(-3px) scale(1.015); }
+  80% { transform: translateX(1px) scale(0.998); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes jb-in-left {
+  0% { opacity: 0; transform: translateX(-28px) scale(0.92); }
+  55% { opacity: 1; transform: translateX(3px) scale(1.015); }
+  80% { transform: translateX(-1px) scale(0.998); }
+  100% { opacity: 1; transform: none; }
+}
+.jb-bub { animation-duration: 480ms; animation-timing-function: var(--ease-out); animation-fill-mode: backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+.jb-bub[data-mine="true"] { animation-name: jb-in-right; transform-origin: 100% 100%; }
+.jb-bub[data-mine="false"] { animation-name: jb-in-left; transform-origin: 0% 100%; }
+.jb-bub[data-still="true"] { animation: none; }
+.jb-bub .jb-when { animation: fade-in 260ms var(--ease-out) backwards; animation-delay: calc(var(--i, 0) * 45ms + 220ms); }
+
+/* the composer: the card settles after a message goes out */
+@keyframes jb-sent { 0% { transform: scale(1); } 30% { transform: scale(0.985); } 65% { transform: scale(1.008); } 100% { transform: scale(1); } }
+@keyframes jb-sent-ring { from { box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 45%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
+.jb-composer { transition: transform var(--t-ui) var(--ease-out); }
+.jb-composer[data-send="sent"] { animation: jb-sent 480ms var(--ease-out), jb-sent-ring 700ms var(--ease-out); }
+.jb-composer[data-send="error"] { animation: shake 300ms var(--ease-in-out); }
+.jb-composer[data-send="sending"] button[type="submit"]::before { content: ""; width: 0.9em; height: 0.9em; border-radius: 999px; border: 2px solid currentColor; border-right-color: transparent; animation: jb-spin 700ms linear infinite; }
+.jb-composer textarea { resize: none; transition: height 180ms var(--ease-out), border-color var(--t-ui) var(--ease-out), box-shadow var(--t-ui) var(--ease-out), background-color var(--t-ui) var(--ease-out); }
+.jb-grow { position: relative; }
+.jb-mirror { position: absolute; inset-inline: 0; top: 0; visibility: hidden; pointer-events: none; height: auto !important; min-height: 0 !important; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* an inviting empty state: soft chat bubbles drift behind it */
+@keyframes jb-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-9px) rotate(calc(var(--r, 0deg) + 3deg)); } }
+.jb-scene { position: relative; isolation: isolate; }
+.jb-scene > .jb-floaters { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; border-radius: 1rem; }
+.jb-floaters i { position: absolute; border-radius: 1.25rem 1.25rem 1.25rem 0.25rem; opacity: 0.55; animation: jb-float 6s var(--ease-in-out) infinite; }
+.jb-floaters i:nth-child(1) { left: 8%; top: 14%; width: 4.5rem; height: 2.5rem; background: var(--peach-soft); --r: -6deg; }
+.jb-floaters i:nth-child(2) { right: 9%; top: 22%; width: 3.5rem; height: 2rem; background: var(--brand-soft); border-radius: 1.25rem 1.25rem 0.25rem 1.25rem; --r: 5deg; animation-delay: -2s; }
+.jb-floaters i:nth-child(3) { left: 16%; bottom: 14%; width: 3rem; height: 1.75rem; background: var(--sun-soft); --r: 4deg; animation-delay: -4s; }
+.jb-floaters i:nth-child(4) { right: 15%; bottom: 12%; width: 4rem; height: 2.25rem; background: var(--flame-soft); border-radius: 1.25rem 1.25rem 0.25rem 1.25rem; --r: -4deg; animation-delay: -1s; }

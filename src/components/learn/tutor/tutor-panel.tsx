@@ -2,6 +2,7 @@
 
 import { Lightbulb, MessageCircle, Send, Square, X } from "lucide-react";
 import { useEffect, useId, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { TypingDots } from "@/components/learn/game/typing-dots";
 import { btn, btnGhost, btnSoft, input, label, roundIcon } from "@/components/ui";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import type { TutorContext, TutorRequest } from "@/lib/learn/api";
@@ -142,12 +143,13 @@ function LessonTutorPanel({ lang, panelRef, ...context }: TutorPanelProps) {
       <dialog
         ref={dialog}
         id={id}
+        data-plain
         aria-labelledby={`${id}-title`}
         onClose={() => {
           setOpen(false);
           opener.current?.focus();
         }}
-        className="fixed inset-auto inset-x-0 bottom-0 m-0 h-[min(42rem,85dvh)] max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border-t border-border bg-surface p-0 text-foreground shadow-lift backdrop:bg-black/50 sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:h-dvh sm:w-[28rem] sm:rounded-none sm:border-l sm:border-t-0"
+        className="g-drawer fixed inset-auto inset-x-0 bottom-0 m-0 h-[min(42rem,85dvh)] max-h-none w-full max-w-none overflow-hidden rounded-t-2xl border-t border-border bg-surface p-0 text-foreground shadow-lift sm:inset-x-auto sm:inset-y-0 sm:right-0 sm:h-dvh sm:w-[28rem] sm:rounded-none sm:border-l sm:border-t-0"
       >
         <div className="flex h-full flex-col">
           <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
@@ -178,19 +180,19 @@ function LessonTutorPanel({ lang, panelRef, ...context }: TutorPanelProps) {
             {turns.length === 0 && <p className="text-sm leading-relaxed text-muted">{copy.empty}</p>}
             {turns.map(({ message, reply }, index) => (
               <div key={index} className="mb-4 flex flex-col gap-3">
-                <div className="max-w-[90%] self-end rounded-2xl rounded-br-sm bg-brand-soft px-3.5 py-2.5">
+                <div className="g-bubble-r max-w-[90%] self-end rounded-2xl rounded-br-sm bg-brand-soft px-3.5 py-2.5">
                   <p className="text-xs font-bold text-flame-ink">{copy.learner}</p>
                   <p className="mt-1 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">{message}</p>
                 </div>
                 {reply && (
-                  <div className="max-w-[95%] self-start rounded-2xl rounded-bl-sm border border-border bg-surface-2 px-3.5 py-2.5">
+                  <div className="g-bubble-l max-w-[95%] self-start rounded-2xl rounded-bl-sm border border-border bg-surface-2 px-3.5 py-2.5" style={{ animationDuration: "220ms" }}>
                     <p className="text-xs font-bold text-heading">{copy.tutor}</p>
                     <p className="mt-1 text-sm leading-relaxed wrap-break-word whitespace-pre-wrap">{reply}</p>
                   </div>
                 )}
               </div>
             ))}
-            {waiting && <p className="text-sm text-muted">{copy.waiting}</p>}
+            {waiting && <p className="text-sm text-muted">{copy.waiting} <TypingDots className="ml-1" /></p>}
           </div>
 
           <div className="shrink-0 space-y-3 border-t border-border px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-5">
@@ -199,7 +201,7 @@ function LessonTutorPanel({ lang, panelRef, ...context }: TutorPanelProps) {
                 <Lightbulb size={17} className="mt-0.5 shrink-0" aria-hidden="true" /> {copy.hint}
               </p>
             )}
-            {error && <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
+            {error && <p role="alert" className="g-hint-in rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>}
             {stopped && <p role="status" className="text-sm text-muted">{copy.stopped}</p>}
             <div>
               <label htmlFor={`${id}-message`} className={label}>{copy.message}</label>

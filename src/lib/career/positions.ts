@@ -238,13 +238,6 @@ export async function loadLiveListings(supabase: SupabaseClient, limit = LISTING
     .filter((l) => isLive(l, now));
 }
 
-/** Listings this user already applied to (a withdrawn application does not count): they are not suggested again. */
-export async function loadAppliedListingIds(supabase: SupabaseClient, userId: string): Promise<Set<string>> {
-  const { data, error } = await supabase.from("applications").select("listing_id, status").eq("applicant_id", userId);
-  if (error) return new Set();
-  return new Set((data ?? []).filter((r) => r.status !== "withdrawn" && typeof r.listing_id === "string").map((r) => r.listing_id as string));
-}
-
 export type CachedProfiles = {
   /** false when `job_profiles` does not exist yet (or could not be read): then no AI and no saving at all. */
   ready: boolean;
@@ -402,18 +395,16 @@ export type PositionRows = { applyNow: PositionItem[]; recommended: PositionItem
 
 /**
  * Scores every listing that has requirements, best first (ties: newest first). A listing without requirements
- * gets no row at all (no bar instead of 0%). Listings in `excludeIds` (already applied to) are skipped.
+ * gets no row at all (no bar instead of 0%).
  */
 export function scorePositions(input: {
   listings: readonly Listing[];
   profiles: ReadonlyMap<string, JobProfile>;
   levels: ReadonlyMap<SkillKey, number>;
   chapters: readonly ChapterProgress[];
-  excludeIds?: ReadonlySet<string>;
 }): PositionItem[] {
   const items: PositionItem[] = [];
   for (const listing of input.listings) {
-    if (input.excludeIds?.has(listing.id)) continue;
     const profile = input.profiles.get(listing.id);
     if (!profile || !hasRequirements(profile)) continue;
     const compat = compatibility(input.levels as Map<SkillKey, number>, profile);
@@ -468,15 +459,14 @@ export async function loadPositionItems(args: {
   levels: ReadonlyMap<SkillKey, number>;
   deps?: ProfileDeps;
 }): Promise<{ items: PositionItem[]; chapters: ChapterProgress[] }> {
-  const [listings, applied, chapters] = await Promise.all([
+  const [listings, chapters] = await Promise.all([
     loadLiveListings(args.supabase),
-    loadAppliedListingIds(args.supabase, args.userId),
     loadChapterProgress(args.supabase, args.userId),
   ]);
   if (listings.length === 0) return { items: [], chapters };
   const cached = await loadCachedProfiles(args.supabase, listings);
   const profiles = await resolveListingProfiles(listings, cached, args.deps);
-  return { items: scorePositions({ listings, profiles, levels: args.levels, chapters, excludeIds: applied }), chapters };
+  return { items: scorePositions({ listings, profiles, levels: args.levels, chapters }), chapters };
 }
 
 /** Only the signed-in user themselves, and never an employer, sees personal recommendations. */

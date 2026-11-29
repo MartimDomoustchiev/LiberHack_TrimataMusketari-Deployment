@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { Globe, Link2 } from "lucide-react";
+import { Globe } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { Reveal } from "@/components/reveal";
 import { JobSearch } from "@/components/career/job-search";
-import { textLink } from "@/components/ui";
 import { getCareerT } from "@/lib/career/t";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { dreamJobs } from "@/lib/jobs/dream";
@@ -21,6 +20,7 @@ export async function OtherSitesSection({ supabase, userId }: { supabase: Supaba
   const labels = c.jobs;
 
   return (
+    <Reveal>
     <section aria-labelledby="other-sites" className="mt-12 space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
@@ -29,11 +29,9 @@ export async function OtherSitesSection({ supabase, userId }: { supabase: Supaba
           </h2>
           {dream && <p className="mt-1 text-muted">{fill(labels.boardNote, { dream })}</p>}
         </div>
-        <Link href="/jobs" className={`${textLink} gap-1.5 text-sm font-bold text-brand hover:underline`}>
-          <Link2 size={16} aria-hidden="true" /> {labels.linkTitle}
-        </Link>
       </div>
       <JobSearch labels={labels} locale={lang === "bg" ? "bg-BG" : "en-GB"} dream={dream} stored={cards} />
     </section>
+    </Reveal>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ExternalJobDetail } from "@/components/career/job-detail";
 import { requireV3Page } from "@/lib/career/guard";
+import { jobFlags } from "@/lib/jobs/history";
 import { getCareerT } from "@/lib/career/t";
 import { loadExternalJobPage } from "@/lib/jobs/job-page";
 import { pageDeps } from "@/lib/jobs/server";
@@ -39,5 +40,6 @@ export default async function ExternalJobPage({ params }: { params: Promise<{ id
     );
   }
   const { job, compat, profileId } = result.data;
-  return <ExternalJobDetail job={job} compat={compat} profileId={profileId} c={c} locale={lang === "bg" ? "bg-BG" : "en-GB"} />;
+  const saved = await jobFlags(supabase, user.id, { kind: "external", id: job.id });
+  return <ExternalJobDetail job={job} compat={compat} profileId={profileId} c={c} locale={lang === "bg" ? "bg-BG" : "en-GB"} saved={saved} />;
 }

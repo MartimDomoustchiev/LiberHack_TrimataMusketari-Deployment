@@ -25,8 +25,8 @@ vi.mock("@/app/actions/interview", () => ({
 // the actions the bridge already had: only their names matter for loading the route
 vi.mock("@/app/actions/achievements", () => ({ addAchievement: vi.fn(), deleteAchievement: vi.fn(), updateAchievement: vi.fn() }));
 vi.mock("@/app/actions/listings", () => ({
-  addSkillsToPath: vi.fn(), applyToListing: vi.fn(), deleteListing: m.deleteListing, draftCoverLetterAction: vi.fn(), saveListing: m.saveListing,
-  setListingStatus: m.setListingStatus, toggleSaved: vi.fn(), withdrawApplication: vi.fn(),
+  addSkillsToPath: vi.fn(), deleteListing: m.deleteListing, draftCoverLetterAction: vi.fn(), saveListing: m.saveListing,
+  setListingStatus: m.setListingStatus, 
 }));
 vi.mock("@/app/actions/path", () => ({
   addStep: vi.fn(), deleteStep: vi.fn(), moveStep: vi.fn(), regeneratePath: vi.fn(), translatePathAction: vi.fn(), updateStep: vi.fn(),
@@ -34,11 +34,10 @@ vi.mock("@/app/actions/path", () => ({
 vi.mock("@/app/actions/cv", () => ({ generateCvAction: vi.fn(), guidedAnswersAction: vi.fn(), saveCvAction: vi.fn() }));
 vi.mock("@/app/actions/network", () => ({ removeConnection: vi.fn(), respondToRequest: vi.fn(), sendConnectionRequest: vi.fn() }));
 vi.mock("@/app/actions/social", () => ({ sendMessage: vi.fn() }));
-vi.mock("@/app/actions/reports", () => ({ submitReport: vi.fn() }));
 vi.mock("@/app/actions/companies", () => ({
   createCompany: vi.fn(), updateCompany: vi.fn(), addCompanyOwner: vi.fn(), removeCompanyOwner: vi.fn(), leaveCompany: vi.fn(),
 }));
-vi.mock("@/app/actions/profile", () => ({ changeCompany: m.changeCompany, changeName: vi.fn(), completeOnboarding: vi.fn(), updateDiscoverable: vi.fn(), updateSettings: vi.fn() }));
+vi.mock("@/app/actions/profile", () => ({ changeCompany: m.changeCompany, changeName: vi.fn(), completeOnboarding: vi.fn(), updateSettings: vi.fn() }));
 vi.mock("@/app/actions/account", () => ({ removeAvatar: vi.fn(), uploadAvatar: vi.fn() }));
 vi.mock("@/app/actions/quiz", () => ({ finishLesson: vi.fn(), startLesson: vi.fn() }));
 vi.mock("server-only", () => ({}));

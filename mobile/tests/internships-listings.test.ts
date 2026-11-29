@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
-  applyBoardFilters, APPLICATION_STATUSES, canWithdraw, clearedFilters, companyInitials, daysAgo, dreamCategory,
-  formatPay, hasFilters, initialFilters, isFresh, isLive, isSentRedirect, isUuid, letterLength, logoTone,
+  applyBoardFilters, clearedFilters, companyInitials, daysAgo, dreamCategory,
+  formatPay, hasFilters, initialFilters, isFresh, isLive, isUuid, letterLength, logoTone,
   mapMatchCount, matchTone, mergePage, searchWords, skillMatch, skillsAlreadyOnPath, websiteHost,
   type Filters, type ListingCard,
 } from '../src/features/internships/listings';
@@ -83,7 +83,7 @@ describe('match', () => {
     expect(dreamCategory('Учител')).toBeNull();
   });
 
-  it('counts internships for the Map by skill or dream field, without ones already applied to', () => {
+  it('counts internships for the Map by skill or dream field', () => {
     const base: Pick<ListingCard, 'id' | 'kind' | 'category' | 'skills'> = {
       id: 'a', kind: 'internship', category: 'data', skills: ['SQL'],
     };
@@ -94,13 +94,13 @@ describe('match', () => {
       { ...base, id: 'd', kind: 'job' as const },
       { ...base, id: 'e' },
     ];
-    expect(mapMatchCount(roles, ['e'], ['sql'], 'UX дизайнер')).toBe(2);
-    expect(mapMatchCount(roles, [], ['sql'], '')).toBe(2);
-    expect(mapMatchCount(roles, [], [], '')).toBe(0);
+    expect(mapMatchCount(roles, ['sql'], 'UX дизайнер')).toBe(3);
+    expect(mapMatchCount(roles, ['sql'], '')).toBe(2);
+    expect(mapMatchCount(roles, [], '')).toBe(0);
   });
 });
 
-describe('presentation and tracker', () => {
+describe('presentation', () => {
   it('uses Sofia calendar days across the DST change', () => {
     const now = new Date('2026-03-29T21:02:00Z');
     expect(daysAgo('2026-03-28T22:00:00Z', now)).toBe(1);
@@ -129,14 +129,8 @@ describe('presentation and tracker', () => {
     expect(logoTone('Pixel Studio', 6)).toBe(logoTone('Pixel Studio', 6));
   });
 
-  it('only permits withdrawal before an offer', () => {
-    expect(APPLICATION_STATUSES.filter(canWithdraw)).toEqual(['applied', 'viewed', 'interview']);
-  });
-
-  it('counts the letter like the website and recognises the sent redirect', () => {
+  it('counts the letter like the website', () => {
     expect(letterLength('a\r\nb')).toBe(3);
-    expect(isSentRedirect('/applications?notice=sent')).toBe(true);
-    expect(isSentRedirect('/applications?notice=withdrawn')).toBe(false);
     expect(isUuid('2f1b7c1e-3d4a-4b5c-8d9e-0a1b2c3d4e5f')).toBe(true);
     expect(isUuid('../etc')).toBe(false);
   });

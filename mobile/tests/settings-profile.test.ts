@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  avatarUrl, discoverableFields, displayValue, formFields, initials, nameKeys, nameProblem, profileDraft,
+  avatarUrl, displayValue, formFields, initials, nameKeys, nameProblem, profileDraft,
   profileKeys, type SettingsProfile,
 } from '../src/features/settings/profile';
 import { strings } from '../src/features/settings/strings';
@@ -57,12 +57,6 @@ describe('nameProblem (mirror of checkNameParts)', () => {
   });
 });
 
-describe('discoverableFields', () => {
-  it('sends "on" when visible and nothing when hidden, like an HTML checkbox', () => {
-    expect(discoverableFields(true)).toEqual({ is_discoverable: 'on' });
-    expect(discoverableFields(false)).toEqual({});
-  });
-});
 
 describe('avatarUrl, initials and displayValue', () => {
   it('builds the public avatars URL like the website', () => {

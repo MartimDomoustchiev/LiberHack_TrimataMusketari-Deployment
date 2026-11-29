@@ -3,7 +3,10 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Settings } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/action-form";
 import { Card, PageHeader, btnGhost, hint, input, label, textLink } from "@/components/ui";
-import { addCompanyOwner, leaveCompany, removeCompanyOwner, updateCompany } from "@/app/actions/companies";
+import { AddOwner } from "@/components/add-owner";
+import { CompanyNameField } from "@/components/company-name-field";
+import { OwnerRow } from "@/components/owner-row";
+import { leaveCompany, removeCompanyOwner, updateCompany } from "@/app/actions/companies";
 import { COMPANY_ABOUT_MAX, COMPANY_WEBSITE_MAX } from "@/lib/company";
 import { getCompany, getOwners } from "@/lib/companies";
 import { requireOnboarded } from "@/lib/session";
@@ -27,7 +30,7 @@ export default async function CompanySettingsPage({ params }: PageProps<"/compan
   const isCreator = company.created_by === user.id;
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
+    <div className="stagger mx-auto max-w-xl space-y-6">
       <Link href={`/companies/${id}`} className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>
         <ArrowLeft size={16} aria-hidden="true" /> {company.name}
       </Link>
@@ -36,10 +39,7 @@ export default async function CompanySettingsPage({ params }: PageProps<"/compan
       <Card>
         <ActionForm action={updateCompany} submitLabel={t.common.save} pendingLabel={t.common.saving} className="space-y-4">
           <input type="hidden" name="id" value={id} />
-          <div>
-            <label htmlFor="name" className={label}>{C.name}</label>
-            <input id="name" name="name" required maxLength={100} defaultValue={company.name} className={input} />
-          </div>
+          <CompanyNameField labelText={C.name} defaultValue={company.name} />
           <div>
             <label htmlFor="about" className={label}>{C.about}</label>
             <textarea id="about" name="about" rows={4} maxLength={COMPANY_ABOUT_MAX} defaultValue={company.about} className={input} />
@@ -54,13 +54,10 @@ export default async function CompanySettingsPage({ params }: PageProps<"/compan
       </Card>
 
       <Card className="space-y-4">
-        <div>
-          <p className="font-heading text-lg font-bold text-heading">{C.owners}</p>
-          <p className={hint}>{C.ownersSub}</p>
-        </div>
+        <p className="font-heading text-lg font-bold text-heading">{C.owners}</p>
         <ul className="space-y-2">
-          {owners.map((o) => (
-            <li key={o.user_id} className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-2 px-4 py-3">
+          {owners.map((o, i) => (
+            <OwnerRow key={o.user_id} index={i}>
               <span className="min-w-0 flex-1 font-semibold text-heading">
                 {o.full_name}
               </span>
@@ -70,16 +67,16 @@ export default async function CompanySettingsPage({ params }: PageProps<"/compan
                   <SubmitButton className={btnGhost}>{C.removeOwner}</SubmitButton>
                 </form>
               )}
-            </li>
+            </OwnerRow>
           ))}
         </ul>
-        <ActionForm action={addCompanyOwner} submitLabel={C.addOwnerBtn} pendingLabel={t.common.saving} className="space-y-3">
-          <input type="hidden" name="id" value={id} />
-          <div>
-            <label htmlFor="code" className={label}>{C.addOwnerCode}</label>
-            <input id="code" name="code" required maxLength={20} autoComplete="off" className={input} />
-          </div>
-        </ActionForm>
+        <AddOwner
+          companyId={id}
+          addLabel={C.addOwnerBtn}
+          codeLabel={C.addOwnerCode}
+          savingLabel={t.common.saving}
+          cancelLabel={t.common.cancel}
+        />
       </Card>
 
       <Card className="space-y-3">

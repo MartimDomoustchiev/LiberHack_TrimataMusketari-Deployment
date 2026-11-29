@@ -14,7 +14,7 @@ import { CenteredState, Notice } from './ui';
 import { useResource } from './use-resource';
 
 const ICONS: Record<NotificationItem['kind'], NetIconName> = {
-  application: 'clipboard',
+  message: 'chat',
 };
 
 /**

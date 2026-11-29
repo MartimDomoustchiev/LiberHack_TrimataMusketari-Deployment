@@ -8,7 +8,7 @@ import { theme as c } from '@/theme';
 import { listingMeta } from './format';
 import { Glyph } from './icons';
 import {
-  companyInitials, daysAgo, isFresh, logoTone, matchTone, type ApplicationStatus, type ListingCard,
+  companyInitials, daysAgo, isFresh, logoTone, matchTone, type ListingCard,
 } from './listings';
 import { postedLabel, strings } from './strings';
 
@@ -25,9 +25,6 @@ export const tones = {
 };
 export type Tone = keyof typeof tones;
 
-const STATUS_TONE: Record<ApplicationStatus, Tone> = {
-  applied: 'night', viewed: 'lagoon', interview: 'sun', offer: 'success', rejected: 'danger', withdrawn: 'quiet',
-};
 const LOGO_TONES: Tone[] = ['flame', 'lagoon', 'sun', 'night', 'success', 'peach'];
 const MATCH_TONE = { good: 'success', fair: 'sun', low: 'night' } as const;
 
@@ -64,11 +61,6 @@ export function Pill({ label, tone = 'night', icon }: { label: string; tone?: To
   </View>;
 }
 
-export function StatusBadge({ status }: { status: ApplicationStatus }) {
-  const s = useFeatureStrings(strings);
-  return <Pill label={s.status[status]} tone={STATUS_TONE[status]} />;
-}
-
 export function MatchPill({ pct }: { pct: number }) {
   const s = useFeatureStrings(strings);
   return <Pill label={s.matchBadge(pct)} tone={MATCH_TONE[matchTone(pct)]} />;
@@ -100,7 +92,7 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
   </Pressable>;
 }
 
-/** Segmented switch (internships / jobs, applied / saved). */
+/** Segmented switch (internships / jobs). */
 export function Segmented<K extends string>({ options, value, onChange, label }: {
   options: { key: K; label: string }[]; value: K; onChange: (key: K) => void; label: string;
 }) {
@@ -205,7 +197,7 @@ export function ReadState({ error, retry }: { error: boolean; retry: () => void 
 
 /** An empty list: a title, a calm sentence and one action. */
 export function Empty({ title, body, action, onPress, icon = 'briefcase' }: {
-  title: string; body: string; action: string; onPress: () => void; icon?: 'briefcase' | 'bookmark' | 'clipboard';
+  title: string; body: string; action: string; onPress: () => void; icon?: 'briefcase';
 }) {
   return <Card style={{ alignItems: 'center', paddingVertical: 28, borderStyle: 'dashed' }}>
     <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.softOrange,

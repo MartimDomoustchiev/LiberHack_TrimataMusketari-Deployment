@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Bell, LogOut, Presentation, Settings, ShieldCheck, UserPlus } from "lucide-react";
+import { Bell, LogOut, Presentation, Settings, UserPlus } from "lucide-react";
 import { avatarUrl } from "@/lib/anonymous";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
@@ -8,14 +8,17 @@ import { Avatar, LogoMark } from "@/components/ui";
 import { Notifications } from "@/components/notifications";
 import { MobileMenu, PublicLinks, type NavItem } from "@/components/nav-links";
 import { BottomTabs, HeaderSections, SectionTabs } from "@/components/section-nav";
+import { FocusChrome } from "@/components/focus-chrome";
+import { FocusExit } from "@/components/focus-exit";
+import { HeaderDepth } from "@/components/header-depth";
 import { buildSections, type SectionLabels } from "@/lib/sections";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
 
 const menuLink = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-bold text-heading hover:bg-surface-2";
 const pillOutline =
-  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-border bg-surface px-3 text-sm font-semibold text-heading transition hover:border-heading/40 lg:px-4";
-const pillSolid = "inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-brand px-3 text-sm font-bold text-brand-fg transition hover:brightness-110 lg:px-4";
+  "inline-flex min-h-11 items-center whitespace-nowrap rounded-full border border-border bg-surface px-3 text-sm font-semibold text-heading transition hover:border-heading/40 active:scale-95 lg:px-4";
+const pillSolid = "inline-flex min-h-11 items-center whitespace-nowrap rounded-full bg-brand px-3 text-sm font-bold text-brand-fg transition hover:brightness-110 active:scale-95 lg:px-4";
 
 function publicLinks(t: Dict): NavItem[] {
   return [
@@ -37,8 +40,9 @@ function BellPlaceholder() {
 /** Section labels from the dictionaries. */
 function sectionLabels(t: Dict): SectionLabels {
   return {
-    home: t.nav.home, path: t.nav.path, career: t.nav.career, work: t.nav.work, cv: t.nav.cv,
-    allJobs: t.nav.allJobs, company: t.nav.company, cvBuilder: t.nav.cvBuilder, log: t.nav.log,
+    home: t.nav.home, path: t.nav.path, career: t.nav.career, jobs: t.nav.jobs, cv: t.nav.cv,
+    company: t.nav.company, cvBuilder: t.nav.cvBuilder, log: t.nav.log,
+    careerCareer: t.nav.careerCareer,
   };
 }
 
@@ -52,16 +56,17 @@ export async function Nav() {
     : [];
   const pub = user ? [] : publicLinks(t);
 
-  return (
+  const full = (
     <>
-    <header className="no-print sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur-lg">
+    <header className="site-header no-print sticky top-0 z-20 border-b border-border bg-surface/95 backdrop-blur-lg">
+      <HeaderDepth />
       <nav
         className={`mx-auto flex h-16 max-w-(--nav-max-width) items-center gap-2 px-4 [--nav-max-width:var(--container-6xl)] sm:px-6 md:h-[4.5rem] lg:gap-3 ${
           user ? "xl:[--nav-max-width:var(--container-7xl)]" : ""
         }`}
         aria-label={t.nav.top}
       >
-        <Link href={user ? "/dashboard" : "/"} className="flex min-h-11 shrink-0 items-center gap-2 font-heading text-xl font-bold text-heading">
+        <Link href={user ? "/dashboard" : "/"} className="logo-link flex min-h-11 shrink-0 items-center gap-2 font-heading text-xl font-bold text-heading">
           <LogoMark />
           <span>
             One<span className="text-accent">ForAll</span>
@@ -92,16 +97,6 @@ export async function Nav() {
                 className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-bold text-heading transition hover:border-brand hover:text-brand"
               >
                 <Presentation size={15} aria-hidden="true" /> {t.nav.pitch}
-              </Link>
-            )}
-            {profile?.onboarded && profile.is_admin && (
-              <Link
-                href="/admin"
-                className="inline-flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading"
-                aria-label={t.nav.admin}
-                title={t.nav.admin}
-              >
-                <ShieldCheck size={18} aria-hidden="true" />
               </Link>
             )}
             {/* signing out is in Settings (the avatar opens it); only an account that has not finished onboarding has no Settings, so it keeps this button */}
@@ -141,11 +136,6 @@ export async function Nav() {
               <Presentation size={18} aria-hidden="true" />
             </Link>
           )}
-          {user && profile?.onboarded && profile.is_admin && (
-            <Link href="/admin" className="flex size-11 items-center justify-center rounded-full text-muted hover:text-heading" aria-label={t.nav.admin}>
-              <ShieldCheck size={18} aria-hidden="true" />
-            </Link>
-          )}
           {user && profile?.onboarded && (
             <Link href="/settings" className="flex size-11 items-center justify-center rounded-full" aria-label={t.common.settings}>
               <Avatar name={profile.full_name || "Me"} size={32} src={avatarUrl(profile.avatar_path)} />
@@ -176,4 +166,6 @@ export async function Nav() {
     )}
     </>
   );
+  // on the game pages the menu gives way to a single exit button (src/lib/focus.ts)
+  return <FocusChrome full={full} focused={<FocusExit label={t.nav.exitGame} href="/career/career" />} />;
 }

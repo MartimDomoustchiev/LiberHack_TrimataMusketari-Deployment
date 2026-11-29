@@ -1029,6 +1029,16 @@ await db.exec("reset role");
   check(await fails(() => as(LC, `insert into public.linkedin_attempts (user_id) values ('${LC}')`)), "linkedin: a person cannot write attempts");
 }
 
+// ---------------- CV uploads: a person sees and adds only their own files (migration 79)
+{
+  await db.exec(readFileSync(new URL("../supabase/migrations/20261129000079_cv_uploads.sql", import.meta.url), "utf8"));
+  await as(LC, `insert into public.cv_uploads (user_id, file_name, kind, size_bytes, text) values ('${LC}', 'cv.txt', 'txt', 10, 'hello')`);
+  check((await as(LC, `select id from public.cv_uploads where user_id = '${LC}'`)).rows.length >= 1, "cv uploads: the owner sees their file");
+  check((await as(LD, `select id from public.cv_uploads where user_id = '${LC}'`)).rows.length === 0, "cv uploads: another person does not see it");
+  check(await fails(() => as(LD, `insert into public.cv_uploads (user_id, file_name, kind, size_bytes, text) values ('${LC}', 'x.txt', 'txt', 1, 'x')`)), "cv uploads: nobody adds a file for someone else");
+  check(await fails(() => as(LC, `insert into public.cv_uploads (user_id, file_name, kind, size_bytes, text) values ('${LC}', 'big.txt', 'exe', 1, 'x')`)), "cv uploads: only txt, docx and pdf kinds are stored");
+}
+
 console.log("\nRLS checks finished.");
 const failedChecks = (globalThis.__fails ?? 0);
 if (failedChecks) { console.log(`${failedChecks} CHECK(S) FAILED`); process.exit(1); }
