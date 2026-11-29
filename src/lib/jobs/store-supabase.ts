@@ -33,6 +33,18 @@ const RUNS = "job_search_runs";
 const JOBS = "external_jobs";
 const MISSING_CAP_SCHEMA = new Set(["PGRST202", "42883", "PGRST205", "42P01"]);
 
+/** A page of the shared external feed. Its callers have already authenticated a learner. */
+export async function recentJobsForBoard(since: string, offset: number, size: number): Promise<{
+  jobs: ExternalJobRow[]; more: boolean;
+}> {
+  const { data, error } = await createAdminClient().from(JOBS).select("*").gte("fetched_at", since)
+    .order("posted_at", { ascending: false, nullsFirst: false }).order("fetched_at", { ascending: false }).order("id")
+    .range(offset, offset + size - 1);
+  check(error, "recentJobsForBoard");
+  const rows = data ?? [];
+  return { jobs: rows.map(rowToJob).filter((job): job is ExternalJobRow => job !== null), more: rows.length === size };
+}
+
 type CapResult = { allowed: true; starts: number } | { allowed: false; reason: "limit" | "busy" };
 
 /** Null means the cap migration is unavailable. A failed or malformed reply must never permit a paid run. */
@@ -245,6 +257,21 @@ export function supabaseJobsStore(): JobsStore {
       if (onlyIfRunning) query = query.eq("status", "running");
       const { error } = await query;
       check(error, "updateRun");
+    },
+
+    async findScrapeRun(apifyRunId): Promise<RunRow | null> {
+      const { data, error } = await db.from(RUNS).select("*").eq("apify_run_id", apifyRunId)
+        .order("started_at").order("id").limit(1);
+      check(error, "findScrapeRun");
+      return rowToRun(data?.[0]);
+    },
+
+    async transitionRun(row, patch): Promise<RunRow | null> {
+      const update = db.from(RUNS).update(patchToRow(patch)).eq("id", row.id).eq("status", "running");
+      const claim = row.finishedAt === null ? update.is("finished_at", null) : update.eq("finished_at", row.finishedAt);
+      const { data, error } = await claim.select("*").maybeSingle();
+      check(error, "transitionRun");
+      return rowToRun(data);
     },
 
     async upsertJobs(jobs: ExternalJob[], fetchedAtIso: string): Promise<{ id: string; url: string }[]> {

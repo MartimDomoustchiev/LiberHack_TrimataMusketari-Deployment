@@ -1,7 +1,7 @@
 import { takeAiQuota } from "@/lib/ai/usage";
 import { isV3Enabled } from "@/lib/contracts/flags";
 import { getT } from "@/lib/i18n/server";
-import { audioFromInteraction, readableText, SPEECH_ENDPOINT, speechRequest } from "@/lib/learn/speech";
+import { audioFromInteraction, readableText, SPEECH_ATTEMPT_MS, SPEECH_ENDPOINT, speechModels, speechRequest } from "@/lib/learn/speech";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 60;
@@ -37,26 +37,30 @@ export async function POST(request: Request) {
   const quota = await takeAiQuota(supabase, user.id, "speech", t);
   if (!quota.ok) return errorResponse(429, quota.message);
 
-  let response: Response;
-  try {
-    response = await fetch(SPEECH_ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify(speechRequest(text)),
-      signal: AbortSignal.timeout(45_000),
-    });
-  } catch {
-    console.warn("[speech] the model could not be reached");
-    return busy();
+  // one request per model, in order: a model that is unknown, busy or silent hands over to the next one
+  for (const model of speechModels()) {
+    let response: Response;
+    try {
+      response = await fetch(SPEECH_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        body: JSON.stringify(speechRequest(text, model)),
+        signal: AbortSignal.timeout(SPEECH_ATTEMPT_MS),
+      });
+    } catch {
+      console.warn("[speech] could not reach", model);
+      continue;
+    }
+    if (!response.ok) {
+      const detail = (await response.text().catch(() => "")).slice(0, 300);
+      console.warn("[speech]", model, "answered", response.status, detail);
+      continue;
+    }
+    const audio = audioFromInteraction(await response.json().catch(() => null));
+    if (audio) {
+      return new Response(audio as BodyInit, { headers: { "Content-Type": "audio/wav", "Cache-Control": "private, no-store" } });
+    }
+    console.warn("[speech]", model, "answered without audio");
   }
-  if (!response.ok) {
-    console.warn("[speech] the model answered", response.status);
-    return busy();
-  }
-  const audio = audioFromInteraction(await response.json().catch(() => null));
-  if (!audio) {
-    console.warn("[speech] the answer had no audio");
-    return busy();
-  }
-  return new Response(audio as BodyInit, { headers: { "Content-Type": "audio/wav", "Cache-Control": "private, no-store" } });
+  return busy();
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { Globe, Search } from "lucide-react";
 import { ExternalJobFilterControls } from "@/components/career/external-job-filters";
 import { JobCard } from "@/components/career/job-card";
 import { MorphButton } from "@/components/career/morph-button";
+import { Reveal } from "@/components/reveal";
 import { Card, input, label as labelClass } from "@/components/ui";
 import "@/styles/career.css";
 import type { JobsLabels } from "@/lib/i18n/career/jobs";
@@ -34,13 +35,14 @@ function startError(status: number, code: string | undefined, labels: JobsLabels
  * in the browser (`mergeAndRank`). A site that fails or is too slow shows "didn't answer" and hides nothing else.
  * Client component because of the polling; it gets plain-string labels as a prop (no functions cross the boundary).
  */
-export function JobSearch({ labels, locale, dream = null, stored = [] }: {
+export function JobSearch({ labels, locale, dream = null, stored = [], board }: {
   labels: JobsLabels;
   locale: string;
   /** The learner's dream job: fills the box, and is searched automatically once a day when nothing is stored for it. */
   dream?: string | null;
-  /** Ads already stored for the dream job (src/lib/jobs/dream.ts), shown until the learner searches. */
+  /** Initial ads from the board feed or the learner's dream search. */
   stored?: JobCardData[];
+  board?: { content: ReactNode; hasDreamMatches: boolean };
 }) {
   const [keyword, setKeyword] = useState(dream ?? "");
   const [starting, setStarting] = useState(false);
@@ -143,7 +145,7 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
   const searched = sites.length > 0 || own.length > 0;
   const external = useMemo(() => searched ? Object.values(byRun).flat() : stored, [byRun, searched, stored]);
   const filtered = hasExternalFilters(filters);
-  const matching = filterExternalJobs(external, filters, filterTime);
+  const matching = !searched && board && !filtered ? external : filterExternalJobs(external, filters, filterTime);
   const order = ["listing", ...sites.map(site => site.source)];
   const cards = searched
     ? filtered
@@ -168,53 +170,45 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
     return site.count > 0 ? fill(labels.statusDone, { site: site.name, n: site.count }) : fill(labels.statusNone, { site: site.name });
   }
 
+  const searchCard = (
+    <Card>
+      <h2 className="font-heading text-lg font-bold text-heading">{labels.searchTitle}</h2>
+      <form onSubmit={onSubmit} className="mt-3 space-y-3">
+        <div>
+          <label htmlFor="job-keyword" className={labelClass}>
+            {labels.searchLabel}
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <input
+              id="job-keyword"
+              name="keyword"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              maxLength={80}
+              required
+              autoComplete="off"
+              placeholder={labels.searchPlaceholder}
+              className={board ? `${input} min-w-0` : input}
+            />
+            <MorphButton busy={starting || running} busyLabel={labels.searchBusy} className="shrink-0">
+              <Search size={16} aria-hidden="true" />
+              {labels.searchButton}
+            </MorphButton>
+          </div>
+          <p className="mt-1.5 text-xs text-muted">{labels.searchHint}</p>
+        </div>
+        {error && (
+          <p key={error} role="alert" className="shake rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </p>
+        )}
+      </form>
+    </Card>
+  );
+
   return (
     <div className="space-y-5">
-      <Card>
-        <h2 className="font-heading text-lg font-bold text-heading">{labels.searchTitle}</h2>
-        <form onSubmit={onSubmit} className="mt-3 space-y-3">
-          <div>
-            <label htmlFor="job-keyword" className={labelClass}>
-              {labels.searchLabel}
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <input
-                id="job-keyword"
-                name="keyword"
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                maxLength={80}
-                required
-                autoComplete="off"
-                placeholder={labels.searchPlaceholder}
-                className={input}
-              />
-              <MorphButton busy={starting || running} busyLabel={labels.searchBusy} className="shrink-0">
-                <Search size={16} aria-hidden="true" />
-                {labels.searchButton}
-              </MorphButton>
-            </div>
-            <p className="mt-1.5 text-xs text-muted">{labels.searchHint}</p>
-          </div>
-          {error && (
-            <p key={error} role="alert" className="shake rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
-              {error}
-            </p>
-          )}
-        </form>
-      </Card>
-
-      {!searched && stored.length > 0 && dream && (
-        <section aria-labelledby="job-stored-title" className="space-y-3">
-          <h2 id="job-stored-title" className="font-heading text-lg font-bold text-heading">{labels.storedTitle}</h2>
-          <p className="text-sm text-muted">{fill(labels.storedNote, { dream })}</p>
-          {filterControls}
-          {filterEmpty}
-          {cards.length > 0 && <ul className="stagger space-y-3">
-            {cards.map((card) => <JobCard key={card.key} card={card} labels={labels} locale={locale} />)}
-          </ul>}
-        </section>
-      )}
+      {board ? <Reveal>{searchCard}</Reveal> : searchCard}
 
       {searched && (
         <section aria-labelledby="job-results-title" className="space-y-3">
@@ -260,12 +254,33 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
           {cards.length > 0 ? (
             <ul className="stagger space-y-3">
               {cards.map((card) => (
-                <JobCard key={card.key} card={card} labels={labels} locale={locale} />
+                <JobCard key={card.key} card={card} labels={labels} locale={locale} preferOriginal={Boolean(board)} />
               ))}
             </ul>
           ) : (
             !running && !filterEmpty && <p className="rise rounded-2xl bg-surface-2 px-4 py-3 text-sm text-heading">{allFailed ? labels.resultsAllFailed : labels.resultsNone}</p>
           )}
+        </section>
+      )}
+
+      {board?.content}
+      {!searched && stored.length > 0 && (board || dream) && (
+        <section aria-labelledby="job-stored-title" className={board ? "mt-10 space-y-3" : "space-y-3"}>
+          {board ? (
+            <h2 id="job-stored-title" className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
+              <Globe size={24} className="shrink-0 text-accent" aria-hidden="true" /> {labels.boardTitle}
+            </h2>
+          ) : (
+            <h2 id="job-stored-title" className="font-heading text-lg font-bold text-heading">{labels.storedTitle}</h2>
+          )}
+          {dream && (!board || (board.hasDreamMatches && !filtered)) && (
+            <p className="text-sm text-muted">{fill(board ? labels.boardPriorityNote : labels.storedNote, { dream })}</p>
+          )}
+          {filterControls}
+          {filterEmpty}
+          {cards.length > 0 && <ul className="stagger space-y-3">
+            {cards.map((card) => <JobCard key={card.key} card={card} labels={labels} locale={locale} preferOriginal={Boolean(board)} />)}
+          </ul>}
         </section>
       )}
     </div>

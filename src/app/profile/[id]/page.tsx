@@ -13,8 +13,6 @@ import { Avatar, Card, IconTile, Tag, input, type Tone } from "@/components/ui";
 import { isVerified, needsVerification, type Achievement, type Endorsement, type Profile } from "@/lib/types";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
-import { linkedinStrings } from "@/lib/i18n/linkedin";
-import { LinkedinLink } from "@/components/linkedin/linkedin-link";
 import { Tilt } from "@/components/people/tilt";
 import { Odometer } from "@/components/odometer";
 import "@/styles/people.css";
@@ -45,16 +43,12 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   if (!UUID.test(id)) notFound();
 
   const { supabase, user, profile: viewer } = await requireOnboarded();
-  const { lang, t } = await getT();
+  const { t } = await getT();
   const P = t.profile;
   const p = await loadProfile(id);
   if (!p) notFound();
 
   const isOwner = p.id === user.id;
-  // the owner's LinkedIn link (only the owner reads it: my_linkedin() is the one place it is read)
-  const linkedinRows = isOwner ? (await supabase.rpc("my_linkedin")).data : null;
-  const linkedin = (linkedinRows as { username: string | null; verified_at: string | null }[] | null)?.[0];
-  const linkedinState = { username: linkedin?.username ?? null, verified: Boolean(linkedin?.verified_at) };
   const viewerPending = needsVerification(viewer);
   const isExperiencedViewer = viewer.role === "experienced" && !isOwner && p.role !== "employer";
   const canEndorse = isExperiencedViewer && !viewerPending;
@@ -121,7 +115,6 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               </p>
             )}
           </div>
-          {isOwner && <LinkedinLink state={linkedinState} L={linkedinStrings(lang)} />}
           {p.bio && <p className="leading-relaxed">{p.bio}</p>}
           {p.open_to.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-sm">

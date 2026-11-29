@@ -105,6 +105,21 @@ export class MemoryJobsStore implements JobsStore {
     Object.assign(row, patch);
   }
 
+  async findScrapeRun(apifyRunId: string): Promise<RunRow | null> {
+    this.guard();
+    const first = this.runs.filter(row => row.apifyRunId === apifyRunId)
+      .sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id))[0];
+    return first ? this.getRun(first.id) : null;
+  }
+
+  async transitionRun(observed: RunRow, patch: RunPatch): Promise<RunRow | null> {
+    this.guard();
+    const row = this.runs.find(run => run.id === observed.id);
+    if (!row || row.status !== "running" || row.finishedAt !== observed.finishedAt) return null;
+    Object.assign(row, patch);
+    return this.getRun(row.id);
+  }
+
   async upsertJobs(jobs: ExternalJob[], fetchedAtIso: string): Promise<{ id: string; url: string }[]> {
     this.guard();
     const out: { id: string; url: string }[] = [];

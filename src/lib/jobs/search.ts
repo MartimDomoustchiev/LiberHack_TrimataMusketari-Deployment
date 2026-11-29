@@ -75,9 +75,13 @@ export async function startSearch(deps: RunDeps, input: { userId: string; keywor
     await deps.store.deleteJobsFetchedBefore(expiredBefore).catch(rethrowNotReady);
 
     // 1. every row first (a row that stays "running" without a run id is given up by the poll)
+    // The original must sort before its followers even when both searches started in the same millisecond.
+    const followedStarts = plans.flatMap(plan => plan.action === "reuse" && plan.from.status === "running"
+      ? [Date.parse(plan.from.startedAt) + 1] : []);
+    const startedAt = new Date(Math.max(nowMs, ...followedStarts)).toISOString();
     const rows = await Promise.all(
       plans.map((plan) => {
-        const base = { userId, source: plan.source.id, keyword, url: null, startedAt: nowIso };
+        const base = { userId, source: plan.source.id, keyword, url: null, startedAt };
         if (plan.action === "reuse") {
           if (plan.from.status === "running") {
             return deps.store.insertRun({ ...base, apifyRunId: plan.from.apifyRunId, status: "running", resultIds: [], error: null, finishedAt: null });
@@ -94,7 +98,7 @@ export async function startSearch(deps: RunDeps, input: { userId: string; keywor
     // 1b. look again, now that our own rows count: parallel requests must not all get through the checks above
     const [timesNow, commitments] = await Promise.all([deps.store.searchStartTimes(userId, dayAgo), deps.store.runCommitments(dayAgo)]);
     const giveBack = () => deps.store.deleteRuns(userId, rows.map((r) => r.id)).catch(rethrowNotReady);
-    if (!searchWithinLimit(timesNow, nowIso)) {
+    if (!searchWithinLimit(timesNow, startedAt)) {
       await giveBack();
       return { ok: false, reason: "limit" };
     }

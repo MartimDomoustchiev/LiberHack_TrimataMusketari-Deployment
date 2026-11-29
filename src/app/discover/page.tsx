@@ -29,7 +29,6 @@ import {
   EmptyState,
   PageHeader,
   Tag,
-  btn,
   btnGhost,
   input,
   label,
@@ -428,11 +427,6 @@ export default async function DiscoverPage({
                     </p>
                   )}
                   <div className="flex gap-2 pt-1">
-                    <Link href={`/profile/${c.id}`} className={btn}>
-                      {isEmployer
-                        ? t.common.viewProfileMessage
-                        : t.common.viewProfile}
-                    </Link>
                     {c.endorsement_count > 0 && (
                       <span className="inline-flex items-center gap-1 self-center rounded-full bg-sun-soft px-2.5 py-1 text-xs font-bold text-sun-ink">
                         <Star size={12} aria-hidden="true" />{" "}

@@ -1,4 +1,4 @@
-import { hasClosedNotice, isActiveJob, readJobDeadline } from "@/lib/jobs/activity";
+import { checkJobAvailability, hasClosedNotice, isActiveJob, readJobDeadline } from "@/lib/jobs/activity";
 import { z } from "zod";
 import type { ExternalJob } from "@/lib/contracts";
 import { researchWeb, type ResearchPage } from "@/lib/ai/web-research";
@@ -67,12 +67,13 @@ export async function startResearchSearch(deps: RunDeps, input: { userId: string
     if (!userMaySearch(await deps.store.searchStartTimes(input.userId, since))) return { ok: false, reason: "limit" };
     if (!(await deps.research.takeQuota())) return { ok: false, reason: "limit" };
     const jobs = (await deps.research.find(keyword)).filter(job => isActiveJob({ ...job, fetchedAt: now.toISOString() }, now));
+    const { active, closed } = await checkJobAvailability(jobs, deps.checkActive);
     await deps.store.deleteJobsFetchedBefore(new Date(now.getTime() - JOB_RETENTION_DAYS * DAY_MS).toISOString());
-    const saved = await deps.store.upsertJobs(jobs, now.toISOString());
+    const saved = await deps.store.upsertJobs([...closed, ...active], now.toISOString());
     const byUrl = new Map(saved.map(job => [job.url, job.id]));
     const rows = await Promise.all(deps.sources().map(source => deps.store.insertRun({
       userId: input.userId, source: source.id, keyword, url: null, apifyRunId: null,
-      status: "done", resultIds: jobs.filter(job => job.source === source.id).flatMap(job => byUrl.get(job.url) ?? []),
+      status: "done", resultIds: active.filter(job => job.source === source.id).flatMap(job => byUrl.get(job.url) ?? []),
       error: null, startedAt: now.toISOString(), finishedAt: now.toISOString(),
     })));
     return { ok: true, runs: rows.map(row => runView(row, deps.sourceById(row.source)?.name ?? row.source)) };

@@ -10,12 +10,10 @@ export type Cue = "tap" | "right" | "wrong" | "combo" | "win" | "unlock";
 const KEY = "oneforall-sound";
 let ctx: AudioContext | null = null;
 
+/** The mute switch was removed from the game (sound stays on): an "off" saved by the old switch is ignored, otherwise
+ *  those players would stay muted with no way to turn sound back on. */
 export function soundEnabled(): boolean {
-  try {
-    return localStorage.getItem(KEY) !== "off";
-  } catch {
-    return true;
-  }
+  return true;
 }
 
 export function setSoundEnabled(on: boolean) {

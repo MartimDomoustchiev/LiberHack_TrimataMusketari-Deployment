@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { ExternalJob } from "@/lib/contracts";
 import { FakeApify, fakeSites, makeRunDeps, type FakeItem } from "@/lib/jobs/fakes";
 import { DAY_MS, HOUR_MS, JOB_RETENTION_DAYS, RUN_DEADLINE_MS, START_GRACE_MS, USER_SEARCHES_PER_DAY } from "@/lib/jobs/limits";
 import { advanceRun } from "@/lib/jobs/runs";
@@ -340,6 +341,62 @@ describe("starting runs", () => {
 });
 
 describe("advancing a run", () => {
+  it("stores closed verdicts, excludes their ids, and filters them out of an older cached result", async () => {
+    const w = world({ sources: [sites.dev] });
+    const [open, closed] = ads("dev.bg", "dev", 2);
+    plan(w, sites.dev, { items: [open, closed] });
+    const [previous] = await search(w, USER, "previous keyword");
+    await pollAll(w, [previous]);
+    w.advance(1_000);
+    const check = vi.fn(async (jobs: ExternalJob[]) => new Set([jobs[0].url]));
+    w.deps.checkActive = check;
+    const [run] = await search(w);
+    const [result] = await pollAll(w, [run]);
+    expect(result).toMatchObject({ ok: true, jobs: [{ url: open.url }] });
+    expect(w.store.runs.find(row => row.id === run.id)?.resultIds).toEqual([w.store.jobs[0].id]);
+    expect(await w.store.getJobByUrl(closed.url!)).toMatchObject({ closed: true });
+    expect(await advanceRun(w.deps, { runId: previous.id, userId: USER })).toMatchObject({ ok: true, jobs: [{ url: open.url }] });
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
+  it("calls the check once across overlapping polls, followers and cached runs", async () => {
+    const w = world({ sources: [sites.dev] });
+    plan(w, sites.dev, { items: ads("dev.bg", "dev") });
+    let complete!: (verdict: Set<string>) => void;
+    const verdict = new Promise<Set<string>>(resolve => { complete = resolve; });
+    const check = vi.fn(() => verdict);
+    w.deps.checkActive = check;
+    const [original] = await search(w);
+    const [follower] = await search(w, "follower");
+    expect(Date.parse(w.store.runs[1].startedAt)).toBeGreaterThan(Date.parse(w.store.runs[0].startedAt));
+    const finishing = advanceRun(w.deps, { runId: follower.id, userId: "follower" });
+    await vi.waitFor(() => expect(check).toHaveBeenCalledTimes(1));
+    try {
+      expect(await advanceRun(w.deps, { runId: original.id, userId: USER })).toMatchObject({ run: { status: "running" } });
+    } finally {
+      complete(new Set(["https://dev.bg/jobs/dev-0"]));
+    }
+    expect(await finishing).toMatchObject({ run: { status: "done" }, jobs: [{ title: "dev ad 0" }] });
+    const cached = await search(w, "cached-search");
+    await pollAll(w, cached, "cached-search");
+    await pollAll(w, [original]);
+    expect(check).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses one batch of at most 20 and keeps the full date-rule result when there is no verdict", async () => {
+    const w = world({ sources: [sites.dev] });
+    const jobs = ads("dev.bg", "dev", 22);
+    jobs[0].posted = "2025-01-01";
+    plan(w, sites.dev, { items: jobs });
+    const check = vi.fn(async (_jobs: ExternalJob[]) => null);
+    w.deps.checkActive = check;
+    const [result] = await pollAll(w, await search(w));
+    expect(result.ok && result.jobs.map(job => job.url)).toEqual(jobs.slice(1).map(job => job.url));
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(check.mock.calls[0][0]).toHaveLength(20);
+    expect(w.store.jobs.every(job => !job.closed)).toBe(true);
+  });
+
   it("saves each ad once, whatever the actor sends: duplicates, recruiter fields and ads from other hosts", async () => {
     const w = world({ sources: [sites.linkedin] });
     plan(w, sites.linkedin, {

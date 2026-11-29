@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { groundedJobs } from "@/lib/jobs/research";
 import { startSearch } from "@/lib/jobs/search";
 import { makeRunDeps, fakeSites } from "@/lib/jobs/fakes";
@@ -40,5 +40,18 @@ describe("grounded job offers", () => {
     const result = await startSearch(deps, { userId: "user-1", keyword: "frontend developer" });
     expect(result).toMatchObject({ ok: true, runs: [{ status: "done" }] });
     expect(apify.started).toHaveLength(0);
+  });
+  it("uses one availability check before publishing research results", async () => {
+    const { deps, store } = makeRunDeps([fakeSites().dev], { now: now.toISOString() });
+    deps.research = {
+      configured: () => true, takeQuota: async () => true,
+      find: async () => groundedJobs({ jobs: [job] }, [url], now, pages),
+    };
+    const check = vi.fn(async () => new Set<string>());
+    deps.checkActive = check;
+    expect(await startSearch(deps, { userId: "user-1", keyword: "frontend developer" })).toMatchObject({ ok: true });
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(store.jobs).toMatchObject([{ closed: true }]);
+    expect(store.runs).toMatchObject([{ status: "done", resultIds: [] }]);
   });
 });

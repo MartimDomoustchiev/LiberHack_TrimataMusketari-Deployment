@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_KEYWORD_LENGTH, isUsableKeyword, normalizeKeyword } from "@/lib/jobs/keyword";
 import {
-  DEFAULT_MAX_RUNS_PER_DAY,
+  DEMO_NO_GLOBAL_CAP,
   HOUR_MS,
   REUSE_WINDOW_MS,
   USER_LINKS_PER_DAY,
@@ -71,18 +71,10 @@ describe("normalizeKeyword", () => {
   });
 });
 
-describe("maxRunsPerDay", () => {
-  it("defaults to 200 and accepts a whole number, including 0 (Apify off)", () => {
-    expect(maxRunsPerDay({})).toBe(DEFAULT_MAX_RUNS_PER_DAY);
-    expect(DEFAULT_MAX_RUNS_PER_DAY).toBe(200);
-    expect(maxRunsPerDay({ APIFY_MAX_RUNS_PER_DAY: "50" })).toBe(50);
-    expect(maxRunsPerDay({ APIFY_MAX_RUNS_PER_DAY: " 0 " })).toBe(0);
-  });
-
-  it("falls back to the default for junk", () => {
-    for (const bad of ["", "-5", "abc", "1e3", "12.5", "99999999999"]) {
-      expect(maxRunsPerDay({ APIFY_MAX_RUNS_PER_DAY: bad })).toBe(DEFAULT_MAX_RUNS_PER_DAY);
-    }
+describe("maxRunsPerDay (demo: no global cap)", () => {
+  it("is the demo value, whatever the environment says", () => {
+    expect(maxRunsPerDay()).toBe(DEMO_NO_GLOBAL_CAP);
+    expect(DEMO_NO_GLOBAL_CAP).toBeLessThanOrEqual(2_147_483_647);
   });
 });
 

@@ -31,6 +31,8 @@ export const jobsEn = {
 
   // board
   boardEyebrow: "Find your next role",
+  boardTitle: "Jobs and internships",
+  boardRecent: "Latest jobs and internships",
   boardCounts: (open: number, today: number) => `${open} open ${plural(open, "role", "roles")} · ${today} new in the last 2 days`,
   category: "Job category",
   location: "Location",
@@ -302,6 +304,8 @@ export const jobsBg: JobsDict = {
   remoteCity: "Дистанционно",
 
   boardEyebrow: "Намери следващата си позиция",
+  boardTitle: "Работа и стажове",
+  boardRecent: "Най-нови позиции и стажове",
   boardCounts: (open, today) => `${open} ${open === 1 ? "отворена позиция" : "отворени позиции"} · ${today} нови за последните 2 дни`,
   category: "Област",
   location: "Място",

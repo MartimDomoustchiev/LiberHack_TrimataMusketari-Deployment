@@ -35,12 +35,14 @@ export const RUN_DEADLINE_MS = 3 * 60_000;
 export const START_GRACE_MS = 60_000;
 
 /**
- * `APIFY_MAX_RUNS_PER_DAY`: a whole number, 0 or more (0 switches Apify off). Anything else falls back to 200.
+ * The shared daily cap on Apify runs. Demo mode: the cap is off, so "busy" never comes back and the env value
+ * (`APIFY_MAX_RUNS_PER_DAY`, which was 8 in production) is ignored. Ten searches per user still apply.
+ * The number is the largest the database's `take_apify_run` accepts (int4). Restore the env reading before the
+ * real launch, or Apify spend is no longer capped by us.
  */
-export function maxRunsPerDay(env: Record<string, string | undefined> = process.env): number {
-  const raw = env.APIFY_MAX_RUNS_PER_DAY?.trim();
-  if (!raw || !/^\d{1,7}$/.test(raw)) return DEFAULT_MAX_RUNS_PER_DAY;
-  return Number.parseInt(raw, 10);
+export const DEMO_NO_GLOBAL_CAP = 9_999_999;
+export function maxRunsPerDay(): number {
+  return DEMO_NO_GLOBAL_CAP;
 }
 
 /**

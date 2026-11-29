@@ -91,6 +91,8 @@ export type Filters = {
 
 export const PAGE_SIZE = 12;
 
+export type BoardFilters = Omit<Filters, "kind"> & { kind?: Kind };
+
 function one(v: string | string[] | undefined): string {
   return (Array.isArray(v) ? v[0] : v) ?? "";
 }
@@ -114,10 +116,10 @@ export function parseFilters(sp: Record<string, string | string[] | undefined>):
 }
 
 /** URL for the board with some filters changed (always back to page 1 unless the page is given). */
-export function boardHref(f: Filters, patch: Partial<Filters> = {}): string {
+export function boardHref(f: BoardFilters, patch: Partial<BoardFilters> = {}, includeInternshipKind = false): string {
   const next = { ...f, page: 1, ...patch };
   const p = new URLSearchParams();
-  if (next.kind === "job") p.set("kind", "job");
+  if (next.kind === "job" || (next.kind === "internship" && includeInternshipKind)) p.set("kind", next.kind);
   if (next.q) p.set("q", next.q);
   if (next.category) p.set("category", next.category);
   if (next.city) p.set("city", next.city);
@@ -211,11 +213,10 @@ type BoardQuery = {
  * The board's filters on any listings query, so the list and the "new" count always describe the
  * same set of listings. Search looks in search_text (title, company, city, skills, description...).
  */
-export function applyBoardFilters<Q>(query: Q, f: Filters, today: string): Q {
-  let q = (query as unknown as BoardQuery)
-    .eq("status", "open")
-    .eq("kind", f.kind)
-    .or(`closes_at.is.null,closes_at.gte.${today}`);
+export function applyBoardFilters<Q>(query: Q, f: BoardFilters, today: string): Q {
+  let q = (query as unknown as BoardQuery).eq("status", "open");
+  if (f.kind) q = q.eq("kind", f.kind);
+  q = q.or(`closes_at.is.null,closes_at.gte.${today}`);
   if (f.category) q = q.eq("category", f.category);
   if (f.city) q = q.ilike("city", `%${safeSearchTerm(f.city)}%`);
   if (f.remote) q = q.eq("workplace", "remote");

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cityName, formatDay, postedLabel, strings } from '../src/features/internships/strings';
+import { cityName, formatDay, otherSitesStrings, postedLabel, strings } from '../src/features/internships/strings';
+import { jobsBg, jobsEn } from '../../src/lib/i18n/career/jobs';
 
 const { bg, en } = strings;
 
@@ -9,6 +10,13 @@ function keys(value: object, prefix = ''): string[] {
 }
 
 describe('internship strings', () => {
+  it('uses the web search labels in both languages', () => {
+    for (const [language, web] of [['bg', jobsBg], ['en', jobsEn]] as const) {
+      for (const key of ['searchTitle', 'searchLabel', 'searchPlaceholder', 'searchButton'] as const) {
+        expect(otherSitesStrings[language][key]).toBe(web[key]);
+      }
+    }
+  });
   it('has the same keys in Bulgarian and English, and no emoji or check glyphs', () => {
     expect(keys(bg).sort()).toEqual(keys(en).sort());
     const text = JSON.stringify([bg, en]);

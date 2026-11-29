@@ -9,14 +9,13 @@ import { Action, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { callAction } from '@/lib/bridge';
 import { useFeatureStrings } from '@/lib/feature-strings';
-import { openWeb, webUrl } from '@/lib/ui';
 import { theme } from '@/theme';
 import { loadThread, type Thread } from './data';
 import {
   bodyLimit, canCompose, canSend, isPending, messageFields, partnerIdentity, pendingMessage, threadRows, withPending,
   type PendingMessage, type ThreadRow,
 } from './model';
-import { Avatar, fieldStyle, Icon, ReadStatus, Sheet, SheetRow } from './parts';
+import { Avatar, fieldStyle, Icon, ReadStatus } from './parts';
 import { type MessageStrings, strings } from './strings';
 import { useFocusedRead } from './useFocusedRead';
 
@@ -86,7 +85,6 @@ function Conversation({ userId, partnerId, listingId }: { userId: string; partne
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const [sheet, setSheet] = useState<'none' | 'menu'>('none');
 
   const rows = useMemo(
     () => (data ? threadRows(withPending(data.messages, pending), language) : []),
@@ -152,10 +150,6 @@ function Conversation({ userId, partnerId, listingId }: { userId: string; partne
     </View>;
   }
 
-  const options = () => <Pressable accessibilityRole="button" accessibilityLabel={s.options}
-    onPress={() => setSheet('menu')} hitSlop={4} style={local.headerButton}>
-    <Icon name="more" color={theme.brand} />
-  </Pressable>;
 
   return <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}
     keyboardVerticalOffset={headerHeight}>
@@ -163,7 +157,6 @@ function Conversation({ userId, partnerId, listingId }: { userId: string; partne
       title: identity.title,
       headerTitle: () => <HeaderTitle name={identity.name} company={identity.company}
         photo={identity.photo} />,
-      headerRight: options,
     }} />
     {failed && <Text accessibilityRole="alert" style={[styles.muted, local.banner]}>{s.loadError}</Text>}
     {rows.length === 0
@@ -180,15 +173,6 @@ function Conversation({ userId, partnerId, listingId }: { userId: string; partne
     {canCompose(userId, partnerId, data.messages.length, listingId) &&
       <Composer value={draft} onChange={setDraft} onSend={() => void send()} sending={sending}
         error={error} s={s} />}
-
-    <Sheet visible={sheet === 'menu'} onClose={() => setSheet('none')}>
-      <Text accessibilityRole="header" style={styles.title}>{identity.title}</Text>
-      {webUrl ? <SheetRow icon="open" label={s.profile} onPress={() => {
-        setSheet('none');
-        void openWeb(`/profile/${partnerId}`);
-      }} /> : null}
-      <Action label={s.cancel} secondary onPress={() => setSheet('none')} />
-    </Sheet>
   </KeyboardAvoidingView>;
 }
 

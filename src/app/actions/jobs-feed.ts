@@ -4,22 +4,21 @@ import { v3Disabled } from "@/lib/career/guard";
 import { getCareerT } from "@/lib/career/t";
 import { handleRunGet, handleSearchPost } from "@/lib/jobs/api";
 import type { JobCardData } from "@/lib/jobs/cards";
-import { dreamJobs } from "@/lib/jobs/dream";
+import { jobsBoardFeed } from "@/lib/jobs/dream";
 import { apiDeps } from "@/lib/jobs/server";
 import { requireUser } from "@/lib/session";
 
 /**
  * Posts from other job sites for the phone app (through /api/mobile): the same code as the website's Работа page and
- * /api/jobs/search, with the same caps (the shared search limits and the 6-hour cache) and the same rule that a
- * person only sees posts from searches they ran. The website keeps using the API routes.
+ * /api/jobs/search, with the same caps and initial feed for signed-in learners. Live run results remain user-scoped.
  */
 
-/** What is already stored for the person's dream job (no new search, nothing spent). */
-export async function jobsFeed(): Promise<{ dream: string | null; cards: JobCardData[] }> {
-  if (v3Disabled()) return { dream: null, cards: [] };
+/** Dream matches followed by recent active posts, with no new search. */
+export async function jobsFeed(): Promise<{ dream: string | null; cards: JobCardData[]; hasDreamMatches: boolean }> {
+  if (v3Disabled()) return { dream: null, cards: [], hasDreamMatches: false };
   const { supabase, user, profile } = await requireUser();
-  if (profile.role === "employer") return { dream: null, cards: [] };
-  return dreamJobs(supabase, user.id);
+  if (profile.role === "employer") return { dream: null, cards: [], hasDreamMatches: false };
+  return jobsBoardFeed(supabase, user.id);
 }
 
 /** Start (or reuse) one search per job site: { runs, own } or { error, own }, like POST /api/jobs/search. */

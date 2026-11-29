@@ -55,6 +55,10 @@ export interface JobsStore {
   getRun(id: string): Promise<RunRow | null>;
   /** With `onlyIfRunning`, a run that already finished is left alone (a slow poll must not undo a finished one). */
   updateRun(id: string, patch: RunPatch, onlyIfRunning: boolean): Promise<void>;
+  /** Earliest row for a shared scrape, including when a follower is the first to poll. */
+  findScrapeRun(apifyRunId: string): Promise<RunRow | null>;
+  /** Update a running row only if its finalization claim still matches the observed value. */
+  transitionRun(row: RunRow, patch: RunPatch): Promise<RunRow | null>;
   /** Saves jobs by url (insert or update) and returns the id of each. The job's `job_profile_id` is never touched. */
   upsertJobs(jobs: ExternalJob[], fetchedAtIso: string): Promise<{ id: string; url: string }[]>;
   /** In the order of `ids`; ids that no longer exist are left out. */

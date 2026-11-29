@@ -25,12 +25,15 @@ function MatchPill({ percent, labels }: { percent: number; labels: JobsLabels })
  * Scraped text is only ever rendered as plain text (React escapes it) and has been shortened already; the original
  * link is https only and opens in a new tab. Usable from client and server components (no hooks).
  */
-export function JobCard({ card, labels, locale }: { card: JobCardData; labels: JobsLabels; locale: string }) {
+export function JobCard({ card, labels, locale, preferOriginal = false }: {
+  card: JobCardData; labels: JobsLabels; locale: string; preferOriginal?: boolean;
+}) {
   const { salaryPeriods, salaryWords } = /^bg(?:-|$)/i.test(locale) ? cardsBg : cardsEn;
   const meta = [card.company, card.city, formatSalaryText(card.salaryText, salaryPeriods, salaryWords)].filter(Boolean).join(" · ");
   const posted = validDate(card.postedAt);
   // checked again at render time: the card came over the network, and only https links may open another site
   const original = safeHttpsUrl(card.originalUrl);
+  const openOriginal = preferOriginal && original;
   return (
     <li className="lift relative rounded-2xl border border-border bg-surface p-4 pb-5 shadow-card hover:border-heading/30 sm:p-5 sm:pb-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -40,7 +43,9 @@ export function JobCard({ card, labels, locale }: { card: JobCardData; labels: J
             {posted && <span className="text-xs text-muted">{fill(labels.cardPosted, { date: formatDay(locale, posted) })}</span>}
           </p>
           <h3 className="mt-2 break-words font-heading text-lg font-bold leading-snug text-heading">
-            <Link href={card.href} prefetch={false} className={`${textLink} underline-offset-4 hover:underline focus-visible:underline`}>
+            <Link href={openOriginal || card.href} prefetch={false}
+              target={openOriginal ? "_blank" : undefined} rel={openOriginal ? "noopener noreferrer" : undefined}
+              className={`${textLink} underline-offset-4 hover:underline focus-visible:underline`}>
               {card.title}
             </Link>
           </h3>

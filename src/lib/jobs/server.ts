@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { apifyConfigured, getItems, getRun, startRun } from "@/lib/apify/client";
 import { findCurrentJobs } from "@/lib/jobs/research";
+import { checkActiveJobs } from "@/lib/jobs/haiku-active";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { moderationError } from "@/lib/moderation";
 import { loadSkillLevels } from "@/lib/compat/levels";
@@ -34,7 +35,10 @@ const realApify: ApifyApi = {
  * reaches only the boards' search pages, never single posts, so on its own it found nothing for "Web dev".
  */
 export function runDeps(supabase: SupabaseClient, userId: string, t: Dict): RunDeps {
-  const base = { store: supabaseJobsStore(), now: () => new Date(), maxRunsPerDay: maxRunsPerDay(), sourceById, sourceForUrl };
+  const base = {
+    store: supabaseJobsStore(), now: () => new Date(), maxRunsPerDay: maxRunsPerDay(), sourceById, sourceForUrl,
+    checkActive: process.env.ANTHROPIC_API_KEY?.trim() ? checkActiveJobs : undefined,
+  };
   if (apifyConfigured()) {
     return { ...base, apify: realApify, sources: () => activeSources(), isSourceEnabled: (source) => isSourceEnabled(source) };
   }

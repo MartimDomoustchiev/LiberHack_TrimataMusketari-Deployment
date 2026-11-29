@@ -125,7 +125,7 @@ export default async function CvPage({ searchParams }: PageProps<"/cv">) {
       ) : (
         <Card className="space-y-2">
           <p className="text-sm text-muted">
-            <Link href={`/profile/${user.id}`} className="font-semibold text-brand">{C.linkedinNotLinked}</Link>
+            <Link href="/settings#linkedin-title" className="font-semibold text-brand">{C.linkedinNotLinked}</Link>
           </p>
         </Card>
       )}

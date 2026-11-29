@@ -42,6 +42,11 @@ describe("applyBoardFilters", () => {
     expect(calls).toContain("eq(kind, internship)");
     expect(calls).toContain("or(closes_at.is.null,closes_at.gte.2026-11-27)");
   });
+  it("includes jobs and internships together when no kind is selected", () => {
+    const { q, calls } = recorder();
+    applyBoardFilters(q, { ...base, kind: undefined }, "2026-11-27");
+    expect(calls).toEqual(["eq(status, open)", "or(closes_at.is.null,closes_at.gte.2026-11-27)"]);
+  });
   it("searches skills and descriptions through search_text, and the category for one word", () => {
     const { q, calls } = recorder();
     applyBoardFilters(q, { ...base, q: "Figma" }, "2026-11-27");

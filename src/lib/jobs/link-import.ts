@@ -1,4 +1,4 @@
-import { isActiveJob } from "@/lib/jobs/activity";
+import { checkJobAvailability, isActiveJob } from "@/lib/jobs/activity";
 import { canonicalJobUrl } from "@/lib/jobs/external";
 import {
   DAY_MS,
@@ -95,9 +95,9 @@ export async function startLinkImport(deps: RunDeps, input: { userId: string; ra
       if (!(await deps.research.takeQuota())) return { ok: false, reason: "limit" };
       const jobs = await deps.research.find(url);
       const exact = jobs.filter(job => canonicalJobUrl(job.url) === url && isActiveJob({ ...job, fetchedAt: nowIso }, now));
-      if (!exact.length) return { ok: false, reason: "paste" };
-      const saved = await deps.store.upsertJobs(exact, nowIso);
-      const jobId = saved[0]?.id;
+      const { active, closed } = await checkJobAvailability(exact, deps.checkActive);
+      const saved = await deps.store.upsertJobs([...closed, ...active], nowIso);
+      const jobId = saved.find(job => job.url === active[0]?.url)?.id;
       if (!jobId) return { ok: false, reason: "paste" };
       await deps.store.insertRun({ ...base, apifyRunId: null, status: "done", resultIds: [jobId], error: null, finishedAt: nowIso });
       return { ok: true, kind: "ready", jobId };

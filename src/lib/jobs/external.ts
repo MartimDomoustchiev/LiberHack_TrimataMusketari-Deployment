@@ -182,7 +182,7 @@ export function jobToRow(job: ExternalJob, fetchedAtIso: string) {
     city: job.city,
     salary_text: job.salaryText,
     posted_at: job.postedAt,
-    description: job.description,
+    description: job.description?.slice(0, 10_000) ?? null,
     tech_stack: job.techStack,
     fetched_at: fetchedAtIso,
     availability: jobAvailability(job),

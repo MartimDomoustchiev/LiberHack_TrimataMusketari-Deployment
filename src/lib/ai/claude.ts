@@ -114,9 +114,22 @@ function claudeCooldownMs(err: unknown): number {
 }
 
 let sharedClient: Anthropic | null = null;
-function defaultClient(env: Env): ClaudeClient {
+function defaultClient(env: Env): Anthropic {
   sharedClient ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
   return sharedClient;
+}
+
+/** One text response from Haiku, with no retries or fallback. */
+export async function askHaiku(system: string, prompt: string, timeoutMs: number): Promise<string> {
+  const response = await defaultClient(process.env).messages.create({
+    model: "claude-haiku-5-5",
+    system,
+    messages: [{ role: "user", content: prompt }],
+    max_tokens: 2_000,
+    output_config: { effort: "low" },
+  }, { timeout: timeoutMs, signal: AbortSignal.timeout(timeoutMs), maxRetries: 0 });
+  if (response.stop_reason !== "end_turn") throw new ClaudeUnusable("incomplete response");
+  return response.content.flatMap(block => block.type === "text" ? [block.text] : []).join("");
 }
 
 async function viaClaude<S extends z.ZodType>(

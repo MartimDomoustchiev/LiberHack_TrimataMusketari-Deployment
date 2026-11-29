@@ -229,7 +229,6 @@ function Slide({ slide }: { slide: PitchSlide }) {
               </li>
             ))}
           </ol>
-          <p className="pd-solutionNote"><ArrowRight aria-hidden="true" />{slide.note}</p>
         </>
       );
     case "path": {

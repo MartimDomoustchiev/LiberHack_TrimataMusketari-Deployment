@@ -46,8 +46,10 @@ export function SectionTabs({ sections, label }: { sections: NavSection[]; label
   if (hidden) return null;
   return (
     <nav data-section-tabs aria-label={label} className="no-print border-b border-border bg-surface/80">
-      <div ref={ref} className="slide-nav slide-nav-ink mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
+      <div ref={ref} className="slide-nav slide-nav-ink mx-auto max-w-6xl overflow-x-auto px-4 py-2 [scrollbar-width:none] sm:px-6">
         <SlidePill />
+        {/* the row is centred; a row wider than the screen still scrolls from its start, nothing is cut off */}
+        <div className="mx-auto flex w-max min-w-full justify-center gap-1">
         {section.pages.map((p) => {
           const active = page?.href === p.href;
           return (
@@ -59,6 +61,7 @@ export function SectionTabs({ sections, label }: { sections: NavSection[]; label
             </Link>
           );
         })}
+        </div>
       </div>
     </nav>
   );

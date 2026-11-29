@@ -101,7 +101,7 @@ export function World({ lang, chapters, stats, theme, dream, currentId, fromId, 
   return (
     <div className="-mx-4 sm:mx-0">
       {/* the player's bar */}
-      <div className="sticky top-0 z-10 px-4 pb-3 pt-3 sm:px-0">
+      <div className="sticky top-0 z-10 pb-3 pl-28 pr-4 pt-3 sm:px-0">
         <div className="mx-auto flex max-w-2xl items-center gap-2 rounded-2xl border-2 border-border bg-surface/95 px-3 py-2 shadow-[0_4px_0_0_var(--border)] backdrop-blur">
           <span className="flex items-center gap-1.5 rounded-xl px-2 py-1 font-extrabold text-flame-ink" title={copy.streak(stats.streak)}>
             <Flame size={20} className={stats.playedToday ? "g-flame fill-flame text-flame" : "text-muted"} aria-hidden="true" />

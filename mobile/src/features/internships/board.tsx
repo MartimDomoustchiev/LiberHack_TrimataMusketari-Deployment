@@ -114,8 +114,8 @@ export default function Board() {
       <Glyph name="close" size={15} color={theme.muted} />
       <Text style={[ui.small, { color: theme.muted }]}>{s.clear}</Text>
     </Pressable>}
-    {/* posts from other job sites for the dream job, then our own listings below */}
-    <OtherSites />
+    {/* Search and recent posts from other job sites, with our own listings below. */}
+    <OtherSites key={language} />
     <WebSearchRow query={webQuery} />
   </View>;
 

@@ -27,7 +27,7 @@ type Stat = { value: string; label: string };
 export type PitchSlide = { title: string; subtitle: string } & (
   | { kind: "title"; shots: [WebScreenshot, PhoneScreenshot]; foot: string }
   | { kind: "problem"; stats: Stat[]; source: string }
-  | { kind: "solution"; shots: [Captioned<WebScreenshot>, Captioned<WebScreenshot>, Captioned<WebScreenshot>]; note: string }
+  | { kind: "solution"; shots: [Captioned<WebScreenshot>, Captioned<WebScreenshot>, Captioned<WebScreenshot>] }
   | { kind: "path"; shots: [PhoneScreenshot, PhoneScreenshot]; points: [string, string, string] }
   | { kind: "lesson"; shots: [Captioned<PhoneScreenshot>, Captioned<PhoneScreenshot>] }
   | { kind: "feedback"; shots: [PhoneScreenshot]; callouts: [string, string] }
@@ -52,9 +52,8 @@ export const PITCH: PitchSlide[] = [
     stats: [
       { value: "13,8%", label: "от младите (15–29) нито учат, нито работят · 2-ро място в ЕС" },
       { value: "11,5%", label: "безработица под 25 г." },
-      { value: "0", label: "платформи с път, доказан напредък и обяви на едно място" },
     ],
-    source: "Eurostat, БТА, Trading Economics",
+    source: "Източник: Eurostat (2025, май 2026)",
   },
   {
     kind: "solution",
@@ -65,7 +64,6 @@ export const PITCH: PitchSlide[] = [
       { image: "web-log", caption: "Записваш постижения" },
       { image: "web-cv-doc", caption: "AI пише CV-то ти" },
     ],
-    note: "Кандидатстваш за актуални обяви",
   },
   {
     kind: "path",
@@ -77,7 +75,7 @@ export const PITCH: PitchSlide[] = [
   {
     kind: "lesson",
     title: "Урокът",
-    subtitle: "Кратко. Ясно. Веднага въпрос.",
+    subtitle: "Кратко и ясно. Въпрос веднага.",
     shots: [
       { image: "phone-card", caption: "1. Мини карта" },
       { image: "phone-question", caption: "2. Въпрос" },
@@ -102,7 +100,7 @@ export const PITCH: PitchSlide[] = [
     title: "Постижения → CV",
     subtitle: "Всеки ред в CV-то е истински.",
     shots: ["web-log", "web-cv-doc"],
-    caption: "Записваш какво си направил. AI пише CV-то. PDF с един клик.",
+    caption: "От просто опит към професионално CV за няколко минути.",
   },
   {
     kind: "product",

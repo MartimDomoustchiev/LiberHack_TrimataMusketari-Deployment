@@ -684,7 +684,7 @@
   }
 
   .pd-problemStats {
-    grid-template-columns: 1.18fr 0.86fr 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: clamp(1rem, 2.55vw, 3.5rem);
     margin-top: var(--gap);
   }

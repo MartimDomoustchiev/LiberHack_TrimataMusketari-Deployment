@@ -10,6 +10,15 @@ export const SPEECH_MAX_CHARS = 3000;
 export const SPEECH_VOICE = "Kore";
 export const SPEECH_MODEL = "gemini-3.8-flash-tts";
 export const SPEECH_ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
+/** Known TTS model names, tried after the configured one if Google answers that the model is unknown or busy. */
+const SPEECH_FALLBACKS = ["gemini-3.1-flash-tts-preview", "gemini-2.5-pro-preview-tts"];
+/** Time allowed for one model attempt (the route has 60 s in all, so two attempts must fit). */
+export const SPEECH_ATTEMPT_MS = 25_000;
+
+/** The model names to try in order: GEMINI_TTS_MODEL when set, then the known ones, without repeats. */
+export function speechModels(configured: string | undefined = process.env.GEMINI_TTS_MODEL): string[] {
+  return [...new Set([configured?.trim(), SPEECH_MODEL, ...SPEECH_FALLBACKS].filter((m): m is string => Boolean(m)))];
+}
 
 /** The request body for one read-aloud. */
 export function speechRequest(text: string, model = process.env.GEMINI_TTS_MODEL?.trim() || SPEECH_MODEL) {

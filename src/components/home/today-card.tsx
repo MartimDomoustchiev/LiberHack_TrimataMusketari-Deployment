@@ -21,7 +21,7 @@ export function TodayCard({ state, jobNote, t }: { state: TodayState; jobNote: {
 
         {state.kind === "lesson" && (
           <>
-            <h2 id="today-title" className="mt-1 font-heading text-2xl font-bold sm:text-4xl">{state.lesson.title}</h2>
+            <h2 id="today-title" className="mt-1 font-heading text-2xl font-bold text-white sm:text-4xl">{state.lesson.title}</h2>
             <p className="mt-1 text-[#f6ece1]">{d.todayInChapter(state.lesson.chapterTitle, state.lesson.stepTitle)}</p>
             {state.total > 0 && (
               <div className="mt-5 max-w-md">
@@ -44,7 +44,7 @@ export function TodayCard({ state, jobNote, t }: { state: TodayState; jobNote: {
 
         {state.kind === "start" && (
           <>
-            <h2 id="today-title" className="mt-1 font-heading text-2xl font-bold sm:text-4xl">{d.todayStartTitle}</h2>
+            <h2 id="today-title" className="mt-1 font-heading text-2xl font-bold text-white sm:text-4xl">{d.todayStartTitle}</h2>
             <p className="mt-2 max-w-lg text-[#f6ece1]">{d.todayStartBody}</p>
             <div className="mt-6">
               <Link href="/career/career" className={cta}>
@@ -56,7 +56,7 @@ export function TodayCard({ state, jobNote, t }: { state: TodayState; jobNote: {
 
         {state.kind === "caught-up" && (
           <>
-            <h2 id="today-title" className="mt-1 font-heading text-2xl font-bold sm:text-4xl">{d.todayDoneTitle}</h2>
+            <h2 id="today-title" className="mt-1 font-heading text-2xl font-bold text-white sm:text-4xl">{d.todayDoneTitle}</h2>
             <p className="mt-2 max-w-lg text-[#f6ece1]">{d.todayDoneBody}</p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <Link href="/log" className={cta}>

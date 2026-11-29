@@ -4,8 +4,8 @@ import { getCareerT } from "@/lib/career/t";
 import { handleRunGet } from "@/lib/jobs/api";
 import { apiDeps } from "@/lib/jobs/server";
 
-/** A poll that finds a finished run reads its dataset and saves the ads. */
-export const maxDuration = 30;
+/** A poll that finds a finished run reads its dataset, checks availability, and saves the ads. */
+export const maxDuration = 90;
 
 /**
  * GET /api/jobs/search/[run id]  ->  { run: { id, source, name, status, error }, jobs: [card] }

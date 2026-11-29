@@ -12,12 +12,14 @@ import { ConfirmDialog } from "@/components/confirm-delete";
 import { InlineEditor } from "@/components/inline-editor";
 import { PasswordInput } from "@/components/password-input";
 import { AvatarEditor } from "@/components/avatar-editor";
-import { Card, PageHeader, btnGhost, chip, hint, input, label, textLink } from "@/components/ui";
+import { Card, PageHeader, chip, hint, input, label, textLink } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
 import { OPEN_TO_OPTIONS } from "@/lib/types";
 import { getOwnerCode } from "@/lib/companies";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
+import { linkedinStrings } from "@/lib/i18n/linkedin";
+import { LinkedinLink } from "@/components/linkedin/linkedin-link";
 import { getTheme, type Theme } from "@/lib/theme";
 import type { Dict } from "@/lib/i18n/dictionaries";
 import "@/styles/auth.css";
@@ -88,6 +90,9 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   ]);
   const S = t.settings;
   const ownerCode = await getOwnerCode(supabase);
+  // the LinkedIn link: read with my_linkedin(), the one place the owner's link is read
+  const linkedinRow = (await supabase.rpc("my_linkedin")).data as { username: string | null; verified_at: string | null }[] | null;
+  const linkedinState = { username: linkedinRow?.[0]?.username ?? null, verified: Boolean(linkedinRow?.[0]?.verified_at) };
   const deleteFailed = sp.deleteFailed === "1";
   const nameParts = [
     { id: "first_name", label: t.common.firstName, value: profile.first_name ?? "", autoComplete: "given-name", optional: false },
@@ -119,11 +124,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         tone="night"
         title={S.title}
         subtitle={S.sub}
-        action={
-          <Link href={`/profile/${user.id}`} className={btnGhost}>
-            {S.viewProfile}
-          </Link>
-        }
       />
 
       {emailNotice && (
@@ -143,6 +143,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
 
       <Card>
         <section aria-labelledby="profile-title">
+        <h2 id="profile-title" className="mb-4 font-heading text-lg font-bold text-heading">{S.profileInfo}</h2>
         <div className="space-y-3">
           <AvatarEditor
             name={profile.full_name}
@@ -169,9 +170,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
             summaryClassName="relative block cursor-pointer list-none space-y-4 pr-12 [&::-webkit-details-marker]:hidden"
             summary={
               <>
-                <span className="block">
-                  <h2 id="profile-title" className="font-heading text-lg font-bold text-heading">{S.profile}</h2>
-                </span>
                 <span className="block space-y-3 group-open/profile:hidden">
                   {profileRows.map(({ label: text, value }) => (
                     <span key={text} className="block">
@@ -217,6 +215,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </div>
         </section>
       </Card>
+
+      <LinkedinLink state={linkedinState} L={linkedinStrings(lang)} />
 
       <Section id="owner-code-title" title={t.companies.ownerCodeTitle} sub={t.companies.ownerCodeSub}>
         {/* the code other owners type to add you to their company; only you see it */}

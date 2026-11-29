@@ -1,10 +1,9 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment } from "react";
 import { ArrowRight } from "lucide-react";
 import { ClearNotice } from "@/components/clear-notice";
 import { ListingRow } from "@/components/listing-ui";
 import { OtherSitesSection } from "@/components/career/other-sites-section";
-import { JobLinkForm } from "@/components/career/job-link-form";
 import { ListingSuggestions } from "@/components/career/listing-suggestions";
 import { loadCareerPaths } from "@/lib/career/career-tab";
 import { getCareerT } from "@/lib/career/t";
@@ -26,7 +25,7 @@ import {
   parseFilters,
   hoursAgoIso,
   skillMatch,
-  type Filters,
+  type BoardFilters,
   type ListingCard,
 } from "@/lib/listings";
 import { todayInSofia } from "@/lib/dates";
@@ -37,14 +36,15 @@ export const maxDuration = 150;
 
 export async function generateMetadata() {
   const { t } = await getT();
-  return { title: t.jobs.nav.internships, description: t.jobs.promoBody };
+  return { title: t.jobs.boardTitle, description: t.jobs.promoBody };
 }
 
 export default async function InternshipsPage({ searchParams }: PageProps<"/internships">) {
   const [sp, { t }, { supabase, profile }] = await Promise.all([searchParams, getT(), getOptionalUser()]);
   const J = t.jobs;
-  // one board: internships only. Old links with a job type, category or city still open it, without those filters.
-  const f: Filters = { ...parseFilters(sp), kind: "internship", category: "", city: "" };
+  // Browse both kinds by default. Keep explicit job links and the existing board filters.
+  const kind = Array.isArray(sp.kind) ? sp.kind[0] : sp.kind;
+  const f: BoardFilters = { ...parseFilters(sp), category: "", city: "", kind: kind === "job" || kind === "internship" ? kind : undefined };
   const today = todayInSofia();
 
   const from = (f.page - 1) * PAGE_SIZE;
@@ -61,12 +61,46 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
   const mySkills = profile && profile.role !== "employer" ? profile.skills : null;
-  // Работа is one page: our listings and the posts from other job sites (signed-in learners only)
-  const others = profile && profile.role !== "employer" ? <OtherSitesSection supabase={supabase} userId={profile.id} /> : null;
-  const otherSitesFirst = listings.length === 0 && !f.q;
+  const learner = profile && profile.role !== "employer" && isV3Enabled() ? profile : null;
+  const ownBoard = (
+    <>
+      {error && isMissingTable(error) && (
+        <p className="mt-10 rounded-2xl border border-dashed border-border bg-surface p-8 text-center text-muted">{J.notReady}</p>
+      )}
+      {listings.length > 0 && (
+        <section aria-labelledby="results" className="mt-10">
+          <h2 id="results" className="text-2xl font-bold sm:text-3xl">
+            {f.kind ? J.recent[f.kind] : J.boardRecent}{" "}
+            <span className="text-sm font-normal text-muted">{J.outOf(total)}</span>
+          </h2>
+
+          <ul className="stagger mt-5 space-y-3">
+            {listings.map((l, i) => <Fragment key={l.id}>
+              <ListingRow l={l} t={t} match={mySkills && l.skills.length ? skillMatch(l.skills, mySkills).pct : null} />
+              {!profile && i === 2 && <SignupPromo t={t} />}
+            </Fragment>)}
+            {!profile && listings.length < 3 && <SignupPromo t={t} />}
+          </ul>
+
+          {pages > 1 && (
+            <nav aria-label={J.pageOf(f.page, pages)} className="mt-8 flex flex-wrap items-center justify-center gap-3">
+              {f.page > 1 && (
+                <Link href={boardHref(f, { page: f.page - 1 }, true)} prefetch={false} className={chip()} rel="prev">← {J.prev}</Link>
+              )}
+              <span className="text-sm text-muted">{J.pageOf(f.page, pages)}</span>
+              {f.page < pages && (
+                <Link href={boardHref(f, { page: f.page + 1 }, true)} prefetch={false} className={chip()} rel="next">{J.next} →</Link>
+              )}
+            </nav>
+          )}
+        </section>
+      )}
+      {!profile && listings.length === 0 && <ul className="stagger mt-10"><SignupPromo t={t} /></ul>}
+    </>
+  );
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto min-w-0 max-w-5xl [&_h3]:wrap-anywhere">
       {sp.notice === "employers" && (
         <>
           <ClearNotice />
@@ -78,74 +112,36 @@ export default async function InternshipsPage({ searchParams }: PageProps<"/inte
         {/* soft shapes drifting behind the title (decorative) */}
         <div className="jb-ambient" aria-hidden="true"><i /><i /><i /></div>
         <p className="text-lg font-semibold text-heading">{J.boardEyebrow}</p>
-        <h1 className="mt-1 text-4xl font-bold sm:text-5xl">{J.kinds.internship}</h1>
+        <h1 className="mt-1 text-4xl font-bold sm:text-5xl">{J.boardTitle}</h1>
         <p className="mt-3 text-foreground">{J.boardCounts(total, fresh.count ?? 0)}</p>
       </header>
 
-      {profile && profile.role !== "employer" && isV3Enabled() && (
-        <JobsForYou supabase={supabase} userId={profile.id} selectedPathId={typeof sp.path === "string" ? sp.path : null} />
-      )}
-
-      {/* while our own board is empty, the posts from other job sites come first */}
-      {otherSitesFirst && others}
-
-      {error && isMissingTable(error) ? (
-        <p className="mt-10 rounded-2xl border border-dashed border-border bg-surface p-8 text-center text-muted">{J.notReady}</p>
-      ) : listings.length > 0 ? (
-        <section aria-labelledby="results" className="mt-10">
-          <h2 id="results" className="text-2xl font-bold sm:text-3xl">
-            {J.recent.internship}{" "}
-            <span className="text-sm font-normal text-muted">{J.outOf(total)}</span>
-          </h2>
-
-          <ul className="stagger mt-5 space-y-3">
-            {listings.map((l, i) => (
-              <Fragmentish key={l.id} showPromo={!profile && i === 2} t={t}>
-                <ListingRow l={l} t={t} match={mySkills && l.skills.length ? skillMatch(l.skills, mySkills).pct : null} />
-              </Fragmentish>
-            ))}
-          </ul>
-
-          {pages > 1 && (
-            <nav aria-label={J.pageOf(f.page, pages)} className="mt-8 flex items-center justify-center gap-3">
-              {f.page > 1 && (
-                <Link href={boardHref(f, { page: f.page - 1 })} prefetch={false} className={chip()} rel="prev">← {J.prev}</Link>
-              )}
-              <span className="text-sm text-muted">{J.pageOf(f.page, pages)}</span>
-              {f.page < pages && (
-                <Link href={boardHref(f, { page: f.page + 1 })} prefetch={false} className={chip()} rel="next">{J.next} →</Link>
-              )}
-            </nav>
-          )}
-        </section>
-      ) : null}
-      {!otherSitesFirst && others}
+      {learner ? (
+        <>
+          <OtherSitesSection supabase={supabase} userId={learner.id}>{ownBoard}</OtherSitesSection>
+          <JobsForYou supabase={supabase} userId={learner.id} selectedPathId={typeof sp.path === "string" ? sp.path : null} />
+        </>
+      ) : ownBoard}
       {profile && <PositionsSection userId={profile.id} variant="internships" />}
     </div>
   );
 }
 
-/** A row, plus the sign-up card after the third row for signed-out visitors (like a classic board). */
-function Fragmentish({ children, showPromo, t }: { children: ReactNode; showPromo: boolean; t: Awaited<ReturnType<typeof getT>>["t"] }) {
+function SignupPromo({ t }: { t: Awaited<ReturnType<typeof getT>>["t"] }) {
   return (
-    <>
-      {children}
-      {showPromo && (
-        <li className="jb-row flex flex-col gap-4 rounded-2xl border border-line-warm bg-sand-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div>
-            <p className="font-heading text-2xl font-bold text-heading sm:text-3xl">{t.jobs.promoTitle}</p>
-            <p className="mt-1 text-foreground">{t.jobs.promoBody}</p>
-          </div>
-          <Link href="/signup" className={`${btnLg} shrink-0`}>
-            {t.jobs.promoCta} <ArrowRight size={18} aria-hidden="true" />
-          </Link>
-        </li>
-      )}
-    </>
+    <li className="jb-row flex flex-col gap-4 rounded-2xl border border-line-warm bg-sand-soft p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+      <div>
+        <p className="font-heading text-2xl font-bold text-heading sm:text-3xl">{t.jobs.promoTitle}</p>
+        <p className="mt-1 text-foreground">{t.jobs.promoBody}</p>
+      </div>
+      <Link href="/signup" className={`${btnLg} shrink-0`}>
+        {t.jobs.promoCta} <ArrowRight size={18} aria-hidden="true" />
+      </Link>
+    </li>
   );
 }
 
-/** Работа for the signed-in learner: paste a job link, and the jobs of the board ranked by fit (`?path=` keeps one path). */
+/** Jobs on our board ranked by fit (`?path=` keeps one path). */
 async function JobsForYou({ supabase, userId, selectedPathId }: { supabase: SupabaseClient; userId: string; selectedPathId: string | null }) {
   const { c } = await getCareerT();
   const { paths, skillsByPath, levelsWithCv } = await loadCareerPaths(supabase, userId);
@@ -157,8 +153,7 @@ async function JobsForYou({ supabase, userId, selectedPathId }: { supabase: Supa
   );
   const suggestions = rankListings(candidates, levelsWithCv, 12);
   return (
-    <section className="mt-10 space-y-6">
-      <JobLinkForm labels={c.jobs} initialLink={null} initialText={null} />
+    <section className="mt-10 space-y-6 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a]:wrap-anywhere">
       <ListingSuggestions
         items={suggestions}
         c={c}

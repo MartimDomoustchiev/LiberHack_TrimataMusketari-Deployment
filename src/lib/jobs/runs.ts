@@ -1,11 +1,11 @@
 import { ApifyError, isTerminalStatus } from "@/lib/apify/client";
 import type { ApifyRun } from "@/lib/apify/client";
-import { isActiveJob } from "@/lib/jobs/activity";
+import { checkJobAvailability, isActiveJob } from "@/lib/jobs/activity";
 import { mapItems } from "@/lib/jobs/external";
 import { RUN_DEADLINE_MS, SEARCH_KEEP_RESULTS, START_GRACE_MS } from "@/lib/jobs/limits";
 import type { JobSource } from "@/lib/jobs/source";
 import { NotReadyError } from "@/lib/jobs/store";
-import type { ExternalJobRow, RunDeps, RunErrorCode, RunRow, RunView } from "@/lib/jobs/types";
+import type { ExternalJobRow, RunDeps, RunErrorCode, RunPatch, RunRow, RunView } from "@/lib/jobs/types";
 
 /**
  * Advancing one `job_search_runs` row (PARALLEL_PLAN.md DEN-7, step 2): the page polls each run separately, and each
@@ -42,7 +42,7 @@ export async function advanceRun(deps: RunDeps, input: { runId: string; userId: 
     const row = await deps.store.getRun(input.runId);
     if (!row || row.userId !== input.userId) return { ok: false, reason: "not-found" };
     const source = deps.sourceById(row.source);
-    const current = row.status === "running" ? await progress(deps, row, source) : row;
+    const current = row.status === "running" ? await progressShared(deps, row, source) : row;
     const jobs = current.status === "done" && current.resultIds.length > 0 ? await deps.store.getJobsByIds(current.resultIds.slice(0, 100)) : [];
     return { ok: true, run: runView(current, source?.name ?? row.source), jobs: jobs.filter(job => isActiveJob(job, deps.now())) };
   } catch (err) {
@@ -52,17 +52,34 @@ export async function advanceRun(deps: RunDeps, input: { runId: string; userId: 
   }
 }
 
+async function transition(deps: RunDeps, row: RunRow, patch: RunPatch): Promise<RunRow> {
+  return await deps.store.transitionRun(row, patch) ?? await deps.store.getRun(row.id) ?? row;
+}
+
+async function progressShared(deps: RunDeps, row: RunRow, source: JobSource | undefined): Promise<RunRow> {
+  const owner = deps.checkActive && row.apifyRunId ? await deps.store.findScrapeRun(row.apifyRunId) ?? row : row;
+  const current = owner.status === "running" ? await progress(deps, owner, source) : owner;
+  if (owner.id === row.id) return current;
+  if (current.status === "running") return row;
+  const { status, resultIds, error, finishedAt } = current;
+  return transition(deps, row, { status, resultIds, error, finishedAt });
+}
+
+// A running row with finished_at set has been claimed for finalization. If the worker dies,
+// stop waiting after its check and database writes should have finished.
+const FINALIZE_GRACE_MS = 45_000;
+
 async function progress(deps: RunDeps, row: RunRow, source: JobSource | undefined): Promise<RunRow> {
   const now = deps.now();
   const nowIso = now.toISOString();
   const age = now.getTime() - Date.parse(row.startedAt);
 
-  const fail = async (code: RunErrorCode): Promise<RunRow> => {
-    const patch = { status: "failed" as const, error: code, finishedAt: nowIso };
-    await deps.store.updateRun(row.id, patch, true);
-    return { ...row, ...patch };
-  };
+  const fail = (code: RunErrorCode) => transition(deps, row, { status: "failed", error: code, finishedAt: nowIso });
+  const finish = (ids: string[]) => transition(deps, row, {
+    status: "done", resultIds: ids, error: null, finishedAt: deps.now().toISOString(),
+  });
 
+  if (row.finishedAt) return now.getTime() - Date.parse(row.finishedAt) > FINALIZE_GRACE_MS ? fail("interrupted") : row;
   if (!source) return fail("failed"); // the site was removed from the registry
   if (!row.apifyRunId) return age > START_GRACE_MS ? fail("interrupted") : row; // still being started
 
@@ -88,7 +105,7 @@ async function progress(deps: RunDeps, row: RunRow, source: JobSource | undefine
 
   if (items.length === 0) {
     if (isLink) return fail("empty"); // the post is gone or the actor could not open it
-    return finish(deps, row, [], nowIso); // a search that simply found nothing is a normal, cacheable result
+    return finish([]); // a search that simply found nothing is a normal, cacheable result
   }
   const finishedAt = Date.parse(run.finishedAt ?? "");
   const fetchedAt = Number.isFinite(finishedAt) && finishedAt <= now.getTime() ? new Date(finishedAt) : now;
@@ -96,18 +113,19 @@ async function progress(deps: RunDeps, row: RunRow, source: JobSource | undefine
   const jobs = mapItems(source, items, keep * 2, fetchedAt);
   if (jobs.length === 0) return fail("unreadable");
 
-  const active = jobs.filter(job => isActiveJob({ ...job, fetchedAt: fetchedIso }, now)).slice(0, keep);
+  const dateActive = jobs.filter(job => isActiveJob({ ...job, fetchedAt: fetchedIso }, now)).slice(0, keep);
+  if (deps.checkActive) {
+    const claim = await deps.store.transitionRun(row, { finishedAt: deps.now().toISOString() });
+    if (!claim) return await deps.store.getRun(row.id) ?? row;
+    row = claim;
+  }
+  const { active, closed } = await checkJobAvailability(dateActive, deps.checkActive);
   // Keep explicit closures and deadlines so an older saved search can't continue to serve the same offer.
-  const observations = new Set([...active, ...jobs.filter(job => job.closed || job.validThrough)]);
-  const saved = await deps.store.upsertJobs([...observations], fetchedIso);
+  const observations = new Map([...active, ...jobs.filter(job => job.closed || job.validThrough), ...closed]
+    .map(job => [job.url, job]));
+  const saved = await deps.store.upsertJobs([...observations.values()], fetchedIso);
   const idByUrl = new Map(saved.map((s) => [s.url, s.id]));
   const ids = active.flatMap(job => idByUrl.get(job.url) ?? []);
   if (isLink && ids.length === 0) return fail("empty");
-  return finish(deps, row, ids, nowIso);
-}
-
-async function finish(deps: RunDeps, row: RunRow, ids: string[], nowIso: string): Promise<RunRow> {
-  const patch = { status: "done" as const, resultIds: ids, error: null, finishedAt: nowIso };
-  await deps.store.updateRun(row.id, patch, true);
-  return { ...row, ...patch };
+  return finish(ids);
 }

@@ -70,6 +70,7 @@ export type SourceDeps = {
 
 /** Everything starting and advancing runs needs. */
 export type RunDeps = SourceDeps & {
+  checkActive?: (jobs: ExternalJob[]) => Promise<Set<string> | null>;
   research?: {
     configured(): boolean;
     takeQuota(): Promise<boolean>;

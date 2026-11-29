@@ -1,7 +1,8 @@
 import type { ExternalJob } from "@/lib/contracts";
 import { todayInSofia } from "@/lib/dates";
-import { DAY_MS } from "./limits";
+import { DAY_MS, SEARCH_MAX_RESULTS } from "./limits";
 import { parseIsoDate } from "./map-helpers";
+import type { RunDeps } from "./types";
 
 export const POST_MAX_AGE_DAYS = 30;
 export const UNKNOWN_POST_MAX_AGE_DAYS = 7;
@@ -39,4 +40,14 @@ export function isActiveJob(
   const age = now.getTime() - Date.parse(posted ?? fetched ?? "");
   // Date-only values are stored at UTC midnight, including a source's current local date.
   return age >= (posted ? -DAY_MS : 0) && age <= (posted ? POST_MAX_AGE_DAYS : UNKNOWN_POST_MAX_AGE_DAYS) * DAY_MS;
+}
+
+/** Keep the date-rule result if availability could not be checked. */
+export async function checkJobAvailability(jobs: ExternalJob[], checkActive: RunDeps["checkActive"]) {
+  const batch = jobs.slice(0, SEARCH_MAX_RESULTS);
+  const verdict = batch.length > 0 ? await checkActive?.(batch) : null;
+  return verdict ? {
+    active: batch.filter(job => verdict.has(job.url)),
+    closed: batch.filter(job => !verdict.has(job.url)).map(job => ({ ...job, closed: true })),
+  } : { active: jobs, closed: [] };
 }

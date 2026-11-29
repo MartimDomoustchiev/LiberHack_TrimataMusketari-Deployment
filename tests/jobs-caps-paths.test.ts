@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeSites, makeRunDeps } from "@/lib/jobs/fakes";
+import { DEMO_NO_GLOBAL_CAP } from "@/lib/jobs/limits";
 import { startLinkImport } from "@/lib/jobs/link-import";
 import { startSearch } from "@/lib/jobs/search";
 import { supabaseJobsStore } from "@/lib/jobs/store-supabase";
@@ -97,7 +98,7 @@ const profile = () => runUrlImport(createImportDeps({} as SupabaseClient, {} as 
 
 function expectCapRequest(kind: string, personal: number, runs: number, hasCache = false) {
   expect(h.rpc).toHaveBeenCalledExactlyOnceWith("take_apify_run", {
-    p_user: USER, p_kind: kind, p_per_user_day: personal, p_global_day: 8, p_run_count: runs, p_has_cached_results: hasCache,
+    p_user: USER, p_kind: kind, p_per_user_day: personal, p_global_day: DEMO_NO_GLOBAL_CAP, p_run_count: runs, p_has_cached_results: hasCache,
   });
 }
 
