@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Bell, LogOut, Settings, ShieldCheck, UserPlus } from "lucide-react";
+import { Bell, LogOut, Presentation, Settings, ShieldCheck, UserPlus } from "lucide-react";
 import { avatarUrl } from "@/lib/anonymous";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
@@ -87,6 +87,15 @@ export async function Nav() {
               </>
             )}
             {profile?.onboarded && profile.is_admin && (
+              // admins only: the pitch deck, full screen over the site; × or Esc comes straight back here
+              <Link
+                href="/pitch"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-bold text-heading transition hover:border-brand hover:text-brand"
+              >
+                <Presentation size={15} aria-hidden="true" /> {t.nav.pitch}
+              </Link>
+            )}
+            {profile?.onboarded && profile.is_admin && (
               <Link
                 href="/admin"
                 className="inline-flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading"
@@ -127,6 +136,11 @@ export async function Nav() {
             <Suspense fallback={<BellPlaceholder />}>
               <Notifications />
             </Suspense>
+          )}
+          {user && profile?.onboarded && profile.is_admin && (
+            <Link href="/pitch" className="flex size-11 items-center justify-center rounded-full text-muted hover:text-heading" aria-label={t.nav.pitch}>
+              <Presentation size={18} aria-hidden="true" />
+            </Link>
           )}
           {user && profile?.onboarded && profile.is_admin && (
             <Link href="/admin" className="flex size-11 items-center justify-center rounded-full text-muted hover:text-heading" aria-label={t.nav.admin}>
