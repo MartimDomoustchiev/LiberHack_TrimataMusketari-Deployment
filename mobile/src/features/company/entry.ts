@@ -1,8 +1,8 @@
 import { strings } from './strings';
 
-/** The Profile hub shows this row only to a person who added a company (Settings). */
+/** The Profile hub's row for companies (every person can have companies). */
 export const entries = [{
-  route: '/company',
+  route: '/companies',
   icon: 'business-outline',
   label: { bg: strings.bg.title, en: strings.en.title },
 }] as const;

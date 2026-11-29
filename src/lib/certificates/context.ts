@@ -24,8 +24,8 @@ async function loadOwnedIds(supabase: SupabaseClient, userId: string): Promise<S
 
 /** The user's own path: the dream and (once Aleksandar's column exists) the id of the job the path aims at. */
 async function loadPath(supabase: SupabaseClient, userId: string): Promise<{ dream: string | null; targetJobId: string | null }> {
-  let res = await supabase.from("paths").select("dream, target_job_id").eq("user_id", userId).maybeSingle();
-  if (res.error && isNotReady(res.error)) res = await supabase.from("paths").select("dream").eq("user_id", userId).maybeSingle();
+  let res = await supabase.from("paths").select("dream, target_job_id").eq("user_id", userId).eq("is_active", true).maybeSingle();
+  if (res.error && isNotReady(res.error)) res = await supabase.from("paths").select("dream").eq("user_id", userId).eq("is_active", true).maybeSingle();
   if (res.error || !res.data) return { dream: null, targetJobId: null };
   const row = res.data as { dream?: unknown; target_job_id?: unknown };
   return {

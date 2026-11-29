@@ -20,7 +20,7 @@ export type DreamJobs = { dream: string | null; cards: JobCardData[] };
  */
 export async function dreamJobs(supabase: SupabaseClient, userId: string, limit = 30): Promise<DreamJobs> {
   try {
-    const { data: path } = await supabase.from("paths").select("dream").eq("user_id", userId).maybeSingle();
+    const { data: path } = await supabase.from("paths").select("dream").eq("user_id", userId).eq("is_active", true).maybeSingle();
     const dream = typeof path?.dream === "string" && path.dream.trim() ? path.dream.trim() : null;
     const keyword = normalizeKeyword(dream ?? "");
     if (!dream || !isUsableKeyword(keyword)) return { dream, cards: [] };

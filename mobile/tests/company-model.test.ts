@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  conversationCounts, draftFromListing, emptyDraft, listingFields, listingProblem, listingState, outcomeFromRedirect,
-  type ListingDraft,
+  companyNameProblem, conversationCounts, draftFromListing, emptyDraft, listingFields, listingProblem, listingState,
+  OWNER_CODE, outcomeFromRedirect, type ListingDraft, websiteProblem,
 } from '../src/features/company/model';
 import type { Listing } from '../src/features/internships/listings';
 import { strings } from '../src/features/company/strings';
 
 const TODAY = '2026-11-29';
+const COMPANY = 'c1';
 
 function ready(patch: Partial<ListingDraft> = {}): ListingDraft {
   return { ...emptyDraft(), title: 'Junior designer', category: 'design', description: 'x'.repeat(40), ...patch };
@@ -35,17 +36,17 @@ describe('listingProblem (the website\'s saveListing checks)', () => {
 });
 
 describe('listingFields', () => {
-  it('sends the form fields the website\'s form sends, with checkboxes as "on" or left out', () => {
-    const fields = listingFields(ready({ title: '  Junior designer ', city: ' София ', paid: true, payText: ' 1000 лв ', isSummer: true }));
+  it('sends the company and the form fields the website\'s form sends, with checkboxes as "on" or left out', () => {
+    const fields = listingFields(ready({ title: '  Junior designer ', city: ' София ', paid: true, payText: ' 1000 лв ', isSummer: true }), COMPANY);
     expect(fields).toMatchObject({
-      title: 'Junior designer', category: 'design', kind: 'internship', city: 'София', workplace: 'onsite',
+      company_id: COMPANY, title: 'Junior designer', category: 'design', kind: 'internship', city: 'София', workplace: 'onsite',
       schedule: 'full_time', pay_text: '1000 лв', paid: 'on', is_summer: 'on',
     });
     expect('id' in fields).toBe(false);
   });
 
   it('leaves unchecked boxes out, drops the pay text of an unpaid listing and names the listing when editing', () => {
-    const fields = listingFields(ready({ paid: false, payText: '500', isSummer: false }), 'abc');
+    const fields = listingFields(ready({ paid: false, payText: '500', isSummer: false }), COMPANY, 'abc');
     expect('paid' in fields).toBe(false);
     expect('is_summer' in fields).toBe(false);
     expect(fields.pay_text).toBe('');
@@ -56,9 +57,9 @@ describe('listingFields', () => {
 describe('draftFromListing', () => {
   it('turns a stored listing back into a draft, with empty strings for missing values', () => {
     const listing = {
-      id: 'l1', title: 'Стаж', category: 'design', kind: 'job', city: null, workplace: 'remote', schedule: 'part_time',
-      term: null, paid: false, pay_text: null, is_summer: true, closes_at: '2027-01-01', who_can_apply: null,
-      skills: ['Figma', 'CSS'], description: 'd'.repeat(40),
+      id: 'l1', company_id: COMPANY, title: 'Стаж', category: 'design', kind: 'job', city: null, workplace: 'remote',
+      schedule: 'part_time', term: null, paid: false, pay_text: null, is_summer: true, closes_at: '2027-01-01',
+      who_can_apply: null, skills: ['Figma', 'CSS'], description: 'd'.repeat(40),
     } as unknown as Listing;
     expect(draftFromListing(listing)).toMatchObject({
       title: 'Стаж', category: 'design', kind: 'job', city: '', workplace: 'remote', schedule: 'part_time', paid: false,
@@ -73,19 +74,19 @@ describe('draftFromListing', () => {
 
 describe('outcomeFromRedirect', () => {
   it.each([
-    ['/company?notice=published', { kind: 'notice', key: 'published' }],
-    ['/company?notice=saved', { kind: 'notice', key: 'saved' }],
-    ['/company?notice=closed', { kind: 'notice', key: 'closed' }],
-    ['/company?notice=reopened', { kind: 'notice', key: 'reopened' }],
-    ['/company?notice=deleted', { kind: 'notice', key: 'deleted' }],
-    ['/company?error=limit', { kind: 'error', key: 'limit' }],
-    ['/company?error=delete', { kind: 'error', key: 'delete' }],
+    ['/companies/c1?notice=published', { kind: 'notice', key: 'published' }],
+    ['/companies/c1?notice=saved', { kind: 'notice', key: 'saved' }],
+    ['/companies/c1?notice=closed', { kind: 'notice', key: 'closed' }],
+    ['/companies/c1?notice=reopened', { kind: 'notice', key: 'reopened' }],
+    ['/companies/c1?notice=deleted', { kind: 'notice', key: 'deleted' }],
+    ['/companies/c1?error=limit', { kind: 'error', key: 'limit' }],
+    ['/companies/c1?error=delete', { kind: 'error', key: 'delete' }],
   ])('reads %s', (path, expected) => {
     expect(outcomeFromRedirect(path)).toEqual(expected);
   });
 
-  it('counts a plain /company redirect (a bad id) as nothing special, and other pages as unknown', () => {
-    expect(outcomeFromRedirect('/company')).toEqual({ kind: 'notice', key: 'saved' });
+  it('reads nothing from a redirect without a notice or an error, or from other pages', () => {
+    expect(outcomeFromRedirect('/companies')).toBeNull();
     expect(outcomeFromRedirect('/login')).toBeNull();
   });
 });
@@ -112,6 +113,25 @@ describe('listingState', () => {
   });
 });
 
+describe('company settings checks', () => {
+  it('needs a name, and accepts a website written as the website accepts it', () => {
+    expect(companyNameProblem('  ')).toBe('name');
+    expect(companyNameProblem('Acme')).toBeNull();
+    expect(websiteProblem('')).toBe(false);
+    expect(websiteProblem('acme.example')).toBe(false);
+    expect(websiteProblem('https://acme.example/jobs')).toBe(false);
+    expect(websiteProblem('not a site')).toBe(true);
+  });
+
+  it('takes exactly 8 English letters or digits (migration 78)', () => {
+    expect(OWNER_CODE.test('ABCD2345')).toBe(true);
+    expect(OWNER_CODE.test('ABCD23L0')).toBe(true);
+    expect(OWNER_CODE.test('ABCD234')).toBe(false);
+    expect(OWNER_CODE.test('ABCD23456')).toBe(false);
+    expect(OWNER_CODE.test('ABCD234я')).toBe(false);
+  });
+});
+
 describe('company strings', () => {
   it('has the same keys in both languages and no emoji', () => {
     expect(Object.keys(strings.bg).sort()).toEqual(Object.keys(strings.en).sort());
@@ -119,10 +139,10 @@ describe('company strings', () => {
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
-  it('writes the number of conversations in both languages', () => {
-    expect(strings.en.conversations(1)).toBe('1 conversation');
-    expect(strings.en.conversations(3)).toBe('3 conversations');
-    expect(strings.bg.conversations(1)).toBe('1 разговор');
-    expect(strings.bg.conversations(3)).toBe('3 разговора');
+  it('writes the number of conversations in both languages, singular and plural', () => {
+    expect(strings.en.talking(1)).toBe('1 conversation');
+    expect(strings.en.talking(3)).toBe('3 conversations');
+    expect(strings.bg.talking(1)).toBe('1 разговор');
+    expect(strings.bg.talking(3)).toBe('3 разговора');
   });
 });

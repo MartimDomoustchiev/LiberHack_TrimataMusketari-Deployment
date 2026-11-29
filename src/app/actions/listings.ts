@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { csv, str, type ActionState } from "@/lib/form";
-import { hasCompany } from "@/lib/types";
 import { todayInSofia } from "@/lib/dates";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { cacheKey, readAiCache, writeAiCache } from "@/lib/ai/cache";
@@ -28,7 +27,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function revalidateListing(id?: string) {
-  revalidatePath("/company");
+  revalidatePath("/companies", "layout");
   revalidatePath("/internships");
   revalidatePath("/");
   if (id) revalidatePath(`/internships/${id}`);
@@ -46,10 +45,14 @@ function listingError(t: Dict, error: { code?: string; message?: string }): stri
 
 // ------------------------------------------------------------------ employers: listings
 export async function saveListing(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const { supabase, user, profile } = await requireOnboarded();
+  const { supabase, user } = await requireOnboarded();
   const { t } = await getT();
   const E = t.jobs.formErr;
-  if (!hasCompany(profile)) return { error: E.verify }; // a listing needs a company (Settings)
+  // a listing is posted for one of the person's companies (migration 78); the database checks the membership too
+  const companyId = str(formData, "company_id", 40);
+  if (!UUID.test(companyId)) return { error: E.verify };
+  const { data: company } = await supabase.from("companies").select("id").eq("id", companyId).maybeSingle();
+  if (!company) return { error: E.verify };
 
   const id = str(formData, "id", 40);
   const title = str(formData, "title", 120);
@@ -89,45 +92,49 @@ export async function saveListing(_prev: ActionState, formData: FormData): Promi
 
   if (id) {
     if (!UUID.test(id)) return { error: E.generic };
-    const { data, error } = await supabase.from("listings").update(row).eq("id", id).eq("employer_id", user.id).select("id").maybeSingle();
+    const { data, error } = await supabase.from("listings").update(row).eq("id", id).eq("company_id", companyId).select("id").maybeSingle();
     if (error) return { error: listingError(t, error) };
     if (!data) return { error: E.generic };
     revalidateListing(id);
-    redirect("/company?notice=saved");
+    redirect(`/companies/${companyId}?notice=saved`);
   }
 
   const { data, error } = await supabase
     .from("listings")
-    .insert({ ...row, employer_id: user.id, company: profile.company_name || profile.full_name })
+    .insert({ ...row, employer_id: user.id, company_id: companyId, company: "" })
     .select("id")
     .single();
   if (error || !data) return { error: listingError(t, error ?? {}) };
   revalidateListing(data.id as string);
-  redirect("/company?notice=published");
+  redirect(`/companies/${companyId}?notice=published`);
 }
 
 export async function setListingStatus(id: string, status: "open" | "closed") {
-  const { supabase, user } = await requireOnboarded();
-  if (!UUID.test(id)) redirect("/company");
+  const { supabase } = await requireOnboarded();
+  if (!UUID.test(id)) redirect("/companies");
+  const { data: own } = await supabase.from("listings").select("company_id").eq("id", id).maybeSingle();
+  const back = own?.company_id ? `/companies/${own.company_id}` : "/companies";
   const patch: { status: "open" | "closed"; closes_at?: null } = { status };
   if (status === "open") {
     // reopening an expired listing also removes its old closing date
-    const { data } = await supabase.from("listings").select("closes_at").eq("id", id).eq("employer_id", user.id).maybeSingle();
+    const { data } = await supabase.from("listings").select("closes_at").eq("id", id).maybeSingle();
     if (data?.closes_at && (data.closes_at as string) < todayInSofia()) patch.closes_at = null;
   }
-  const { error } = await supabase.from("listings").update(patch).eq("id", id).eq("employer_id", user.id);
+  const { error } = await supabase.from("listings").update(patch).eq("id", id);
   revalidateListing(id);
-  if (error) redirect(`/company?error=${/2 open listings/i.test(error.message) ? "limit" : "save"}`);
-  redirect(`/company?notice=${status === "open" ? "reopened" : "closed"}`);
+  if (error) redirect(`${back}?error=${/2 open listings/i.test(error.message) ? "limit" : "save"}`);
+  redirect(`${back}?notice=${status === "open" ? "reopened" : "closed"}`);
 }
 
 export async function deleteListing(id: string) {
-  const { supabase, user } = await requireOnboarded();
-  if (!UUID.test(id)) redirect("/company");
-  const { data, error } = await supabase.from("listings").delete().eq("id", id).eq("employer_id", user.id).select("id");
+  const { supabase } = await requireOnboarded();
+  if (!UUID.test(id)) redirect("/companies");
+  const { data: own } = await supabase.from("listings").select("company_id").eq("id", id).maybeSingle();
+  const back = own?.company_id ? `/companies/${own.company_id}` : "/companies";
+  const { data, error } = await supabase.from("listings").delete().eq("id", id).select("id");
   revalidateListing(id);
-  if (error || !data?.length) redirect("/company?error=delete");
-  redirect("/company?notice=deleted");
+  if (error || !data?.length) redirect(`${back}?error=delete`);
+  redirect(`${back}?notice=deleted`);
 }
 
 /** Employer moves an application along: viewed, interview, offer, not selected. */
@@ -200,7 +207,7 @@ export async function draftCoverLetterAction(listingId: string): Promise<{ ok: t
   // achievements and the dream go into the key too: new achievements must give a new letter
   const [{ data: achievements }, { data: path }] = await Promise.all([
     supabase.from("achievements").select("title, description, skills").eq("user_id", user.id).order("achieved_on", { ascending: false }).limit(12),
-    supabase.from("paths").select("dream").eq("user_id", user.id).maybeSingle(),
+    supabase.from("paths").select("dream").eq("user_id", user.id).eq("is_active", true).maybeSingle(),
   ]);
   const facts = (achievements ?? []) as { title: string; description: string; skills: string[] }[];
   const dream = (path?.dream as string | undefined) ?? null;
@@ -245,7 +252,7 @@ export async function addSkillsToPath(listingId: string, _prev: AddSkillsState, 
   if (!UUID.test(listingId) || profile.role === "employer") return { error: t.jobs.applyErr.generic };
   const { data: listing } = await supabase.from("listings").select("title, skills").eq("id", listingId).maybeSingle();
   if (!listing) return { error: t.jobs.applyErr.closed };
-  const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).maybeSingle();
+  const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).eq("is_active", true).maybeSingle();
   if (!path) return { error: t.jobs.matchNoPath };
 
   const missing = skillMatch((listing.skills as string[]) ?? [], profile.skills).missing.slice(0, 5);

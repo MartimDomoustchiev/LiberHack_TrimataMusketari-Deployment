@@ -87,6 +87,7 @@ export type Message = {
   created_at: string;
   /** The listing the conversation is about (migration 71; missing before it runs and in older messages). */
   listing_id?: string | null;
+  company_id?: string | null;
 };
 
 export const OPEN_TO_OPTIONS = ["full-time", "part-time", "advisory", "mentoring"] as const;

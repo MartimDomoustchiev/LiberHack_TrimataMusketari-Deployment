@@ -24,6 +24,7 @@ import { sendMessage } from "@/app/actions/social";
 import { jobRun, jobsFeed, startJobSearch } from "@/app/actions/jobs-feed";
 import { submitReport } from "@/app/actions/reports";
 import { changeCompany, changeName, completeOnboarding, updateDiscoverable, updateSettings } from "@/app/actions/profile";
+import { addCompanyOwner, createCompany, leaveCompany, removeCompanyOwner, updateCompany } from "@/app/actions/companies";
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
 import { finishLesson, startLesson } from "@/app/actions/quiz";
 import { reviewAttempt } from "@/app/actions/coach";
@@ -41,7 +42,7 @@ import { answerReviewQuestion, startReviewTest } from "@/app/actions/review";
  * Only the actions listed here can be called. Anything that needs a browser session (sign-in, password,
  * email change, account deletion, billing) and anything for admins is deliberately absent: the app opens the
  * website for those. A person who added a company (Settings) manages listings from the app too: changeCompany,
- * saveListing, setListingStatus and deleteListing. The last two answer with a redirect to /company?notice=… or
+ * saveListing, setListingStatus and deleteListing. The last two answer with a redirect to /companies/<id>?notice=… or
  * /company?error=…, which the app reads.
  */
 type Adapter = (form: FormData) => Promise<unknown>;
@@ -95,6 +96,13 @@ const ACTIONS: Record<string, Adapter> = {
   completeOnboarding: (form) => completeOnboarding(undefined, form),
   changeName: (form) => changeName(undefined, form),
   changeCompany: (form) => changeCompany(undefined, form),
+
+  // several companies per person (migration 78): the company, its owners
+  createCompany: (form) => createCompany(undefined, form),
+  updateCompany: (form) => updateCompany(undefined, form),
+  addCompanyOwner: (form) => addCompanyOwner(undefined, form),
+  removeCompanyOwner: (form) => removeCompanyOwner(id(form), id(form, "user_id")),
+  leaveCompany: (form) => leaveCompany(id(form)),
   updateSettings: (form) => updateSettings(undefined, form),
   updateDiscoverable: (form) => updateDiscoverable(undefined, form),
   uploadAvatar: (form) => uploadAvatar(undefined, form),

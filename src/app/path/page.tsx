@@ -8,7 +8,6 @@ import { StepToggle } from "@/components/step-toggle";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { ClearNotice } from "@/components/clear-notice";
 import { CertificatesSection } from "@/components/career/certificates-section";
-import { CreatePathForm } from "@/components/learn/path/create-path-form";
 import { CompatBar } from "@/components/career/compat-bar";
 import { EmptyWorld, World } from "@/components/learn/game/world";
 import { careerTheme } from "@/lib/learn/game";
@@ -38,11 +37,11 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
   const v3Enabled = isV3Enabled();
   if (profile.role === "employer" || (!v3Enabled && profile.role !== "youth")) redirect("/dashboard");
 
-  const { data: path, error: pathError } = await supabase.from("paths").select("id, dream").eq("user_id", user.id).maybeSingle();
-  // A failed read cannot tell us whether creating a path would replace one.
-  const createForm = v3Enabled && !pathError
-    ? <CreatePathForm copy={t.learn.path.create} existingDream={path?.dream ?? null} />
-    : null;
+  const { data: path, error: pathError } = await supabase.from("paths").select("id, dream").eq("user_id", user.id).eq("is_active", true).maybeSingle();
+  // every path the person has: the switcher in the player's bar makes one of them the active path
+  const { data: allPaths } = await supabase.from("paths").select("id, dream, is_active").eq("user_id", user.id).order("created_at");
+  // The dream and the path are chosen on the Career page (Кариера): this page only shows the path that was built there.
+  const careerLink = <Link href="/career" className="g-btn mt-2">{t.learn.game.emptyCta}</Link>;
   // "Моят път" is the learning game: the v3 path drawn as a world of levels (the map used to live on /learn).
   if (v3Enabled && path) {
     const view = await loadPathView(supabase, user.id, path.id);
@@ -51,33 +50,29 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
         loadWorld(supabase, user.id, view, t),
         loadPathCompatibility(supabase, user.id, path.id),
       ]);
-      const G = t.learn.game;
       return (
         <div className="space-y-10">
           <World
             lang={lang} chapters={world.chapters} stats={world.stats} theme={careerTheme(path.dream)} dream={path.dream}
             currentId={world.currentId} fromId={fromLesson(sp.from)}
+            paths={(allPaths ?? []).map((p) => ({ id: p.id, dream: p.dream, active: p.is_active }))}
           />
           <section id="path-more" aria-labelledby="path-more-title" className="mx-auto max-w-2xl scroll-mt-28 space-y-4">
-            <h2 id="path-more-title" className="text-2xl font-extrabold text-heading">{G.dreamTitle}: <span className="text-accent-text">{path.dream}</span></h2>
             {compat && <CompatBar compat={compat} lang={lang} />}
             {/* Ranked for the whole path (DEN-5), so it is shown once instead of under every chapter. */}
             <CertificatesSection userId={user.id} />
-            {createForm}
           </section>
         </div>
       );
     }
   }
 
-  // No v3 path yet: the fox invites the learner, with the form to build the world in its card.
-  // An old path without chapters (made before the game) gets the same screen, with its dream filled in: one tap
-  // builds the world of lessons for it. It replaces the old steps, which have no lessons to keep.
+  // No v3 path yet: the fox invites the learner to choose a career on the Career page.
   if (v3Enabled && !pathError) {
     const dream = typeof path?.dream === "string" ? path.dream : "";
     return (
       <EmptyWorld lang={lang} theme={careerTheme(dream)}>
-        <CreatePathForm copy={t.learn.path.create} existingDream={null} initialDream={dream} bare submitLabel={t.learn.game.emptyCta} />
+        {careerLink}
       </EmptyWorld>
     );
   }
@@ -87,7 +82,7 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
     return (
       <>
         <PageHeader icon={Route} tone="flame" title={t.learn.path.titleEmpty} />
-        {createForm}
+        {careerLink}
       </>
     );
   }
@@ -116,8 +111,6 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
         title={path ? P.title(path.dream) : P.titleEmpty}
         subtitle={P.sub}
       />
-
-      {!path && createForm}
 
       {sp.notice === "fallback" && (
         <p role="status" className="rounded-2xl bg-sun-soft px-4 py-3 text-sm font-semibold text-sun-ink">
@@ -268,7 +261,6 @@ export default async function PathPage({ searchParams }: PageProps<"/path">) {
       <Link href="/log" className={btnGhost}>
         <Award size={16} aria-hidden="true" /> {P.goLog}
       </Link>
-      {path && createForm}
     </div>
   );
 }

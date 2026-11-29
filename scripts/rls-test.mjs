@@ -921,8 +921,113 @@ if (existsSync(companyMigration)) {
     check(r.rows[0]?.about === "We design things", "company about: a signed-out visitor sees the card of a hiring company");
     check(await fails(() => as(CC, `select company_about from public.profiles where id = '${CB}'`)) === false, "company about: the columns can be selected (own and visible profiles)");
   }
+
+  // several companies and owners (migration 78)
+  const companiesMigration = new URL("../supabase/migrations/20261129000078_companies.sql", import.meta.url);
+  if (existsSync(companiesMigration)) {
+    const sql75 = readFileSync(companiesMigration, "utf8");
+    await db.exec(sql75);
+    await db.exec(sql75);
+    console.log("✓ migration 78 applied (twice)");
+
+    const OA = await user("youth", "Owner Alpha"), OB = await user("youth", "Owner Beta"), OC = await user("youth", "Outsider");
+    const OD = await user("youth", "Candidate");
+    await asService(`update public.profiles set onboarded = true where id in ('${OA}', '${OB}', '${OC}', '${OD}')`);
+    const code = (await as(OA, `select public.my_owner_code() as c`)).rows[0].c;
+    check(/^[A-Z0-9]{8}$/.test(code), "companies: every person has an owner code of 8 English letters or digits");
+    check(await fails(() => as(OA, `select owner_code from public.profiles where id = '${OA}'`)), "companies: the owner code is not in the public column grant");
+
+    const c1 = (await as(OA, `select public.create_company('Alpha Studio', 'We make things', 'https://alpha.example') as id`)).rows[0].id;
+    const c2 = (await as(OA, `select public.create_company('Second Co', '', '') as id`)).rows[0].id;
+    check(!!c1 && !!c2 && c1 !== c2, "companies: one person can create more than one company");
+    r = await as(OA, `select company_id from public.company_members where user_id = '${OA}'`);
+    check(r.rows.length === 2, "companies: the creator is the first owner of each");
+
+    check(await fails(() => as(OC, `select public.add_company_owner('${c1}', '${code}')`)), "companies: a stranger cannot add an owner");
+    check(await fails(() => as(OA, `select public.add_company_owner('${c1}', 'WRONGCOD')`)), "companies: a wrong code is refused");
+    const beta = (await as(OB, `select public.my_owner_code() as c`)).rows[0].c;
+    await as(OA, `select public.add_company_owner('${c1}', '${beta.toLowerCase()}')`);
+    check(true, "companies: an owner adds another with that person's code (case-insensitive)");
+    check(await fails(() => as(OA, `select public.add_company_owner('${c1}', '${beta}')`)), "companies: adding the same owner twice is refused");
+
+    const CL = (await as(OB, `insert into public.listings (employer_id, company_id, title, category, description) values ('${OB}', '${c1}', 'Junior designer', 'design', '${"d".repeat(40)}') returning id`)).rows[0].id;
+    check(!!CL, "companies: the second owner posts for the company");
+    r = await as(OB, `select company from public.listings where id = '${CL}'`);
+    check(r.rows[0]?.company === "Alpha Studio", "companies: the listing carries the company's name");
+    check(await fails(() => as(OB, `insert into public.listings (employer_id, company_id, title, category, description) values ('${OB}', '${c2}', 'Not my company', 'design', '${"d".repeat(40)}')`)), "companies: a listing for a company the poster is not in is refused");
+
+    r = await as(OD, `select id from public.listings where id = '${CL}'`);
+    check(r.rows.length === 1, "companies: a live listing is visible to everybody");
+
+    // a conversation with the company: the candidate writes, both owners read and answer
+    await as(OD, `insert into public.messages (sender_id, recipient_id, body, listing_id) values ('${OD}', '${OA}', 'hello', '${CL}')`);
+    r = await as(OB, `select id from public.messages where sender_id = '${OD}'`);
+    check(r.rows.length === 1, "companies: the other owner reads a conversation with the company");
+    await as(OB, `insert into public.messages (sender_id, recipient_id, body, company_id) values ('${OB}', '${OD}', 'hi', '${c1}')`);
+    check(true, "companies: an owner answers the candidate for the company");
+    await as(OD, `insert into public.messages (sender_id, recipient_id, body, company_id) values ('${OD}', '${OA}', 'thanks', '${c1}')`);
+    check(true, "companies: the candidate answers the company");
+    check(await fails(() => as(OC, `select id from public.messages where sender_id = '${OD}' and recipient_id = '${OA}'`)) === false, "companies: a stranger sees nothing of the conversation");
+    r = await as(OC, `select id from public.messages`);
+    check(r.rows.length === 0, "companies: a stranger reads no company messages at all");
+    check(await fails(() => as(OC, `insert into public.messages (sender_id, recipient_id, body, company_id) values ('${OC}', '${OD}', 'spam', '${c1}')`)), "companies: a stranger cannot write as the company");
+
+    // rename flows to the listing; removing an owner; the last owner leaving removes the company and its listings
+    await as(OB, `update public.companies set name = 'Alpha Renamed' where id = '${c1}'`);
+    r = await as(OB, `select company from public.listings where id = '${CL}'`);
+    check(r.rows[0]?.company === "Alpha Renamed", "companies: renaming the company updates its listings");
+    await as(OA, `select public.remove_company_owner('${c1}', '${OB}')`);
+    r = await as(OB, `select id from public.companies where id = '${c1}'`);
+    check(r.rows.length === 0, "companies: a removed owner loses the company");
+    await as(OA, `select public.add_company_owner('${c1}', '${beta}')`);
+    await as(OB, `select public.leave_company('${c1}')`);
+    await as(OA, `select public.leave_company('${c1}')`);
+    r = await db.query(`select count(*)::int as n from public.companies where id = '${c1}'`);
+    check(r.rows[0].n === 0, "companies: the last owner leaving deletes the company");
+    r = await db.query(`select count(*)::int as n from public.listings where id = '${CL}'`);
+    check(r.rows[0].n === 0, "companies: its listings go with it");
+  }
 }
 await db.exec("reset role");
+
+// ---------------- several paths per person, one active (migration 76)
+{
+  const multi = readFileSync(new URL("../supabase/migrations/20261129000076_multi_paths.sql", import.meta.url), "utf8");
+  await db.exec(multi);
+  await db.exec(multi); // safe to run again
+  const active = async () => (await asService(`select id from public.paths where user_id = '${LC}' and is_active`)).rows;
+  const all = async () => (await asService(`select id, is_active from public.paths where user_id = '${LC}' order by created_at`)).rows;
+  check((await active()).length === 1, "paths: the earlier paths of a person get exactly one active path");
+  check(await fails(() => asService(`insert into public.paths (user_id, dream, is_active) values ('${LC}', 'second active', true)`)),
+    "paths: a person cannot have two active paths");
+  await asService(`insert into public.paths (user_id, dream) values ('${LC}', 'Kept inactive')`);
+  const [current] = await active();
+  const others = (await all()).filter((p) => p.id !== current.id);
+  check(others.length >= 1 && others.every((p) => p.is_active === false), "paths: the others stay inactive");
+  await as(LC, `select activate_path('${others[0].id}')`);
+  check((await active())[0]?.id === others[0].id && (await active()).length === 1, "paths: activate_path switches the active path");
+  await as(LC, `select activate_path('${current.id}')`);
+  check((await active())[0]?.id === current.id, "paths: activate_path switches back");
+  await as(LC, `select activate_path('${others[0].id}')`);
+  const before = (await all()).length;
+  const savedId = (await asService(`select public.save_v3_path('${LC}', gen_random_uuid(), 'Added path', null, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb) as id`)).rows[0].id;
+  check((await all()).length === before + 1 && (await active())[0]?.id === savedId, "paths: a new path keeps the others and becomes active");
+  await as(LC, `delete from public.paths where id = '${savedId}'`);
+  check((await active()).length === 1 && (await all()).length === before, "paths: deleting the active path makes the newest other path active");
+  const replaced = (await as(LC, `select replace_path('Replaced', '[]'::jsonb) as id`)).rows[0].id;
+  check((await active())[0]?.id === replaced && (await all()).length === before, "paths: replacing deletes only the active path");
+}
+
+// ---------------- LinkedIn link: its columns and tables are server-only (migration 77)
+{
+  await db.exec(readFileSync(new URL("../supabase/migrations/20261129000077_linkedin_link.sql", import.meta.url), "utf8"));
+  check((await as(LC, `select username, verified_at from public.my_linkedin()`)).rows.length === 1, "linkedin: the owner reads their own link state");
+  check(await fails(() => as(LC, `select linkedin_username from public.profiles where id = '${LC}'`)), "linkedin: the username is not in the public column grant");
+  await asService(`insert into public.linkedin_confirmations (token_hash, user_id, username, expires_at) values ('h1', '${LC}', 'cara-lee', now() + interval '1 hour')`);
+  check(await fails(() => as(LC, `select token_hash from public.linkedin_confirmations`)), "linkedin: a person cannot read confirmation tokens");
+  check((await asService(`select count(*)::int as c from public.linkedin_confirmations`)).rows[0].c === 1, "linkedin: the server keeps the confirmation");
+  check(await fails(() => as(LC, `insert into public.linkedin_attempts (user_id) values ('${LC}')`)), "linkedin: a person cannot write attempts");
+}
 
 console.log("\nRLS checks finished.");
 const failedChecks = (globalThis.__fails ?? 0);

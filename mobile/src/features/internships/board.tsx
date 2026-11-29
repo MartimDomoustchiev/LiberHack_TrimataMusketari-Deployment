@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
+import { strings as companyStrings } from '@/features/company/strings';
 import { useUnreadCount } from '@/features/messages/unread';
 import { theme } from '@/theme';
 import { loadMe, type Me } from './data';
@@ -30,6 +31,7 @@ const noWebOutline = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object
 export default function Board() {
   const { session, t, data, language } = useApp();
   const s = useFeatureStrings(strings);
+  const co = useFeatureStrings(companyStrings);
   const [filters, setFilters] = useState<Filters>(initialFilters);
   const [search, setSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -82,11 +84,11 @@ export default function Board() {
         <Glyph name="clipboard" size={18} color={theme.brand} />
         <Text style={[ui.small, { color: theme.brand }]}>{s.myApplications}</Text>
       </Pressable>
-      {!!data?.profile.company_name?.trim() && <Pressable accessibilityRole="button" accessibilityLabel={s.myCompany}
-        onPress={() => router.push('/company')} style={pill}>
+      <Pressable accessibilityRole="button" accessibilityLabel={co.title}
+        onPress={() => router.push('/companies')} style={pill}>
         <Glyph name="briefcase" size={18} color={theme.brand} />
-        <Text style={[ui.small, { color: theme.brand }]}>{s.myCompany}</Text>
-      </Pressable>}
+        <Text style={[ui.small, { color: theme.brand }]}>{co.title}</Text>
+      </Pressable>
     </View>
     <View style={{ gap: 4, marginTop: -6 }}>
       <Text accessibilityRole="header" style={styles.heading}>{s.kinds[filters.kind]}</Text>

@@ -29,7 +29,7 @@ export async function loadLog(userId: string): Promise<LogData> {
       .eq('user_id', userId)
       .order('achieved_on', { ascending: false })
       .returns<Achievement[]>(),
-    supabase.from('paths').select('id').eq('user_id', userId).maybeSingle(),
+    supabase.from('paths').select('id').eq('user_id', userId).eq('is_active', true).maybeSingle(),
   ]);
   if (items.error) throw items.error;
   if (path.error) throw path.error;
@@ -45,7 +45,7 @@ export type PathData = {
 
 export async function loadPath(userId: string): Promise<PathData> {
   const [path, items] = await Promise.all([
-    supabase.from('paths').select('id, dream').eq('user_id', userId).maybeSingle(),
+    supabase.from('paths').select('id, dream').eq('user_id', userId).eq('is_active', true).maybeSingle(),
     supabase
       .from('achievements')
       .select('id, step_id, title')

@@ -190,12 +190,12 @@ describe("save_v3_path() in Postgres", () => {
     expect(rows.lessons).toHaveLength(300);
     expect(rows.lessons.at(-1)?.title).toBe("Task 7.7.1");
     await save(userA, pathId, rows);
-    expect(await count("from public.path_lessons where user_id = $1", [userA])).toBe(300);
+    expect(await count("from public.path_lessons l join public.path_steps s on s.id = l.step_id where s.path_id = $1", [pathId])).toBe(300);
   });
 
-  it("replaces the previous path, and v2 steps go with it", async () => {
+  it("keeps the previous paths and makes the new one the active one", async () => {
     await db.query("delete from public.paths where user_id = $1", [userB]);
-    const v2 = (await db.query<{ id: string }>("insert into public.paths (user_id, dream) values ($1, 'old dream') returning id", [userB])).rows[0].id;
+    const v2 = (await db.query<{ id: string }>("insert into public.paths (user_id, dream, is_active) values ($1, 'old dream', true) returning id", [userB])).rows[0].id;
     await db.query("insert into public.path_steps (path_id, position, title) values ($1, 1, 'old step')", [v2]);
 
     const first = crypto.randomUUID();
@@ -204,10 +204,11 @@ describe("save_v3_path() in Postgres", () => {
     const rows = skeletonToRows(fallbackSkeleton(target, "en"), { pathId: second, userId: userB, lang: "en" });
     await save(userB, second, rows);
 
-    expect((await db.query<{ id: string }>("select id from public.paths where user_id = $1", [userB])).rows).toEqual([{ id: second }]);
-    expect(await count("from public.path_steps where path_id in ($1, $2)", [v2, first])).toBe(0);
-    expect(await count("from public.path_chapters where user_id = $1", [userB])).toBe(rows.chapters.length);
-    expect(await count("from public.path_lessons where user_id = $1", [userB])).toBe(rows.lessons.length);
+    const paths = (await db.query<{ id: string; is_active: boolean }>("select id, is_active from public.paths where user_id = $1 order by id", [userB])).rows;
+    expect(paths.map((p) => p.id).sort()).toEqual([v2, first, second].sort());
+    expect(paths.filter((p) => p.is_active).map((p) => p.id)).toEqual([second]);
+    expect(await count("from public.path_steps where path_id = $1", [v2])).toBe(1);
+    expect(await count("from public.path_lessons l join public.path_steps s on s.id = l.step_id where s.path_id = $1", [second])).toBe(rows.lessons.length);
   });
 
   it("skips steps and lessons that point outside the new path", async () => {
@@ -219,7 +220,7 @@ describe("save_v3_path() in Postgres", () => {
     expect(await count("from public.path_steps where path_id = $1", [pathId])).toBe(rows.steps.length - 1);
     expect(await count("from public.path_steps where chapter_id = $1 and path_id = $2", [otherChapter, pathId])).toBe(0);
     // the step's lessons are skipped with it
-    expect(await count("from public.path_lessons where user_id = $1", [userA])).toBe(rows.lessons.filter((l) => l.step_id !== rows.steps[0].id).length);
+    expect(await count("from public.path_lessons l join public.path_steps s on s.id = l.step_id where s.path_id = $1", [pathId])).toBe(rows.lessons.filter((l) => l.step_id !== rows.steps[0].id).length);
   });
 
   it("can only be called by the server (service role)", async () => {

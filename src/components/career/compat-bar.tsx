@@ -37,6 +37,7 @@ export function CompatBar({
   maxStrengths = 3,
   strengthNotes,
   className = "",
+  view = "full",
 }: {
   compat: Compat | null;
   sinceStart?: number | null;
@@ -44,6 +45,11 @@ export function CompatBar({
   maxStrengths?: number;
   strengthNotes?: Record<string, string>;
   className?: string;
+  /**
+   * "full": everything (the job pages). "summary": the % and the bar with the first gaps, the short card. "details":
+   * the strengths and the gaps only, for a "More info" part under the summary.
+   */
+  view?: "full" | "summary" | "details";
 } & ({ labels: CompatBarLabels; lang?: Lang } | { labels?: never; lang: Lang })) {
   if (!compat || compat.strengths.length + compat.gaps.length === 0) return null;
 
@@ -53,9 +59,35 @@ export function CompatBar({
   const gaps = compat.gaps.slice(0, Math.max(0, maxGaps));
   const rise = typeof sinceStart === "number" && Number.isFinite(sinceStart) && sinceStart > 0 ? Math.round(sinceStart) : null;
 
+  if (view === "summary") {
+    // the pocket version: the % with its change, a thin bar, and the next things to learn on one line
+    return (
+      <div role="group" aria-label={labels.title} className={`space-y-2 ${className}`}>
+        <div className="flex items-baseline justify-between gap-3">
+          <p aria-hidden="true" className="font-heading text-3xl leading-none font-bold text-heading">
+            {percent}
+            <span className="text-base">%</span>
+          </p>
+          {rise !== null && <p className="rounded-full bg-success-soft px-2.5 py-0.5 text-xs font-bold text-success">{labels.sinceStart(rise)}</p>}
+        </div>
+        <div role="meter" aria-label={labels.title} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}
+          aria-valuetext={`${percent}%`} className="h-1.5 overflow-hidden rounded-full bg-sand-soft">
+          <div className="h-full rounded-full bg-linear-to-r from-accent via-accent-2 to-sand" style={{ width: `${percent}%` }} />
+        </div>
+        {gaps.length > 0 && (
+          <p className="text-xs text-muted">
+            {labels.gaps}: <span className="font-semibold text-sun-ink">{gaps.map((g) => g.label).join(", ")}</span>
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  const showHead = view !== "details";
+
   return (
     <div role="group" aria-label={labels.title} className={`space-y-4 ${className}`}>
-      <div className="flex items-end justify-between gap-3">
+      {showHead && <div className="flex items-end justify-between gap-3">
         <div>
           <p className="text-xs font-bold text-muted">{labels.title}</p>
           <p aria-hidden="true" className="mt-1 font-heading text-4xl leading-none font-bold text-heading">
@@ -64,9 +96,9 @@ export function CompatBar({
           </p>
         </div>
         {rise !== null && <p className="rounded-full bg-success-soft px-3 py-1 text-xs font-bold text-success">{labels.sinceStart(rise)}</p>}
-      </div>
+      </div>}
 
-      <div
+      {showHead && <div
         role="meter"
         aria-label={labels.title}
         aria-valuemin={0}
@@ -76,9 +108,9 @@ export function CompatBar({
         className="h-2.5 overflow-hidden rounded-full bg-sand-soft"
       >
         <div className="h-full rounded-full bg-linear-to-r from-accent via-accent-2 to-sand" style={{ width: `${percent}%` }} />
-      </div>
+      </div>}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={view === "full" ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"}>
         <div>
           <p className="text-xs font-bold text-muted">{labels.strengths}</p>
           {strengths.length === 0 ? (

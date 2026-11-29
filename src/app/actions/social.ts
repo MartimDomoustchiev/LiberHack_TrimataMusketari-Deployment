@@ -45,14 +45,16 @@ export async function sendMessage(_prev: ActionState, formData: FormData): Promi
   const recipient = str(formData, "recipient_id", 60);
   const body = str(formData, "body", 2000);
   const listing = str(formData, "listing_id", 60);
+  const company = str(formData, "company_id", 60);
   if (!body) return { error: t.social.errEmpty };
   if (recipient.toLowerCase() === user.id) return { error: t.social.errSelf };
-  if (!UUID.test(recipient) || (listing && !UUID.test(listing))) return { error: t.social.errReply };
+  if (!UUID.test(recipient) || (listing && !UUID.test(listing)) || (company && !UUID.test(company))) return { error: t.social.errReply };
   const blockedBody = await moderationError(t, [body]);
   if (blockedBody) return { error: blockedBody };
 
   const sent = await insertJobMessage(supabase, profile, {
     sender_id: user.id, recipient_id: recipient.toLowerCase(), body, listing_id: listing.toLowerCase() || null,
+    company_id: company.toLowerCase() || null,
   });
   if (!sent) return { error: t.social.errReply };
   revalidatePath("/messages");

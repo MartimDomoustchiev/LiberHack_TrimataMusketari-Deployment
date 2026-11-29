@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, BadgeCheck, ClipboardList, MessageCircle, ShieldCheck, TrendingUp } from "lucide-react";
 import { btnLg, type IconType } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
-import { hasCompany } from "@/lib/types";
+import { listMyCompanies } from "@/lib/companies";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata() {
@@ -13,10 +13,11 @@ export async function generateMetadata() {
 const STEP_ICONS: IconType[] = [ShieldCheck, ClipboardList, TrendingUp, MessageCircle];
 
 export default async function EmployersPage() {
-  const [{ t }, { profile }] = await Promise.all([getT(), getOptionalUser()]);
+  const [{ t }, { profile, supabase }] = await Promise.all([getT(), getOptionalUser()]);
   const E = t.jobs.emp;
-  // signed out -> sign up; signed in without a company -> add it in Settings; with a company -> My company
-  const cta = !profile ? { href: "/signup", label: E.cardCta } : hasCompany(profile) ? { href: "/company", label: E.cardCtaSignedIn } : { href: "/settings", label: E.cardCtaAddCompany };
+  // signed out -> sign up; signed in without a company -> add one in Companies; with companies -> Companies
+  const hasOne = profile && supabase ? (await listMyCompanies(supabase)).length > 0 : false;
+  const cta = !profile ? { href: "/signup", label: E.cardCta } : hasOne ? { href: "/companies", label: E.cardCtaSignedIn } : { href: "/companies", label: E.cardCtaAddCompany };
 
   return (
     <div className="mx-auto max-w-3xl">

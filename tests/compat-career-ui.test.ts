@@ -3,6 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/app/actions/career-careers", () => ({ chooseCareer: vi.fn(), addDreamCareer: vi.fn() }));
+vi.mock("@/app/actions/learn", () => ({ createLearningPath: vi.fn() }));
+vi.mock("@/app/actions/path", () => ({ deletePath: vi.fn(), activatePath: vi.fn() }));
 
 import { CareerCard } from "@/components/career/career-card";
 import { CareerChosen } from "@/components/career/career-chosen";
@@ -52,7 +54,7 @@ describe("career UI", () => {
   });
 
   it("the dream form has a labelled field", () => {
-    const html = renderToStaticMarkup(createElement(CareerDreamForm, { c: careerEn }));
+    const html = renderToStaticMarkup(createElement(CareerDreamForm, { labels: careerEn.careers.dream, maxLength: 120 }));
     expect(html).toContain('for="career-dream"');
     expect(html).toContain('id="career-dream"');
     expect(html).toContain('name="dream"');

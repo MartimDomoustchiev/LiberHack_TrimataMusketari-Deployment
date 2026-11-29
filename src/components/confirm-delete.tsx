@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { Trash } from "lucide-react";
 import { iconBtn } from "@/components/ui";
 
-function ConfirmButton({ label, block }: { label: string; block?: boolean }) {
+function ConfirmButton({ label, block, fill }: { label: string; block?: boolean; fill?: boolean }) {
   const { pending } = useFormStatus();
   return (
     <button
@@ -15,7 +15,9 @@ function ConfirmButton({ label, block }: { label: string; block?: boolean }) {
       className={
         block
           ? "inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface ring-4 ring-danger/30 disabled:opacity-60"
-          : "inline-flex min-h-11 items-center rounded-full bg-danger px-3 text-xs font-bold text-white disabled:opacity-60 lg:min-h-10"
+          : fill
+            ? "inline-flex min-h-11 w-full items-center justify-center rounded-full bg-danger px-5 text-sm font-bold text-white disabled:opacity-60"
+            : "inline-flex min-h-11 items-center rounded-full bg-danger px-3 text-xs font-bold text-white disabled:opacity-60 lg:min-h-10"
       }
     >
       {label}
@@ -33,6 +35,7 @@ export function ConfirmDelete({
   confirmLabel,
   text,
   block = false,
+  fill = false,
 }: {
   action: () => Promise<void>;
   label: string;
@@ -40,6 +43,8 @@ export function ConfirmDelete({
   text?: string;
   /** A wide, fully red rectangle (for deleting an account) instead of the small button. */
   block?: boolean;
+  /** Takes the whole width of its cell, the same height as a button next to it (a row of buttons). */
+  fill?: boolean;
 }) {
   const [armed, setArmed] = useState(false);
   useEffect(() => {
@@ -50,9 +55,9 @@ export function ConfirmDelete({
 
   return (
     // (no reset on blur: Safari doesn't focus tapped buttons, so it would cancel the confirmation)
-    <form action={action}>
+    <form action={action} className={fill ? "w-full" : undefined}>
       {armed ? (
-        <ConfirmButton label={confirmLabel} block={block} />
+        <ConfirmButton label={confirmLabel} block={block} fill={fill} />
       ) : text ? (
         <button
           type="button"
@@ -60,7 +65,9 @@ export function ConfirmDelete({
           className={
             block
               ? "inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface transition hover:brightness-110 active:scale-[.98]"
-              : "inline-flex min-h-11 items-center rounded-full border border-border px-3.5 text-xs font-bold text-muted transition hover:border-danger hover:text-danger lg:min-h-10"
+              : fill
+                ? "inline-flex min-h-11 w-full items-center justify-center rounded-full border border-border bg-surface px-5 text-sm font-bold text-muted transition hover:border-danger hover:text-danger"
+                : "inline-flex min-h-11 items-center rounded-full border border-border px-3.5 text-xs font-bold text-muted transition hover:border-danger hover:text-danger lg:min-h-10"
           }
         >
           {text}
@@ -71,5 +78,55 @@ export function ConfirmDelete({
         </button>
       )}
     </form>
+  );
+}
+
+/**
+ * Delete that asks in a window in the middle of the screen: a question, the red confirm button and a cancel. For the
+ * deletions that cannot be undone (an account). The trigger is a wide red button, like the block variant of ConfirmDelete.
+ */
+export function ConfirmDialog({ action, label, confirmLabel, cancelLabel, question }: {
+  action: () => Promise<void>;
+  label: string;
+  confirmLabel: string;
+  cancelLabel: string;
+  question: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const close = () => dialogRef.current?.close();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => dialogRef.current?.showModal()}
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-danger px-5 text-sm font-bold text-surface transition hover:brightness-110 active:scale-[.98]"
+      >
+        {label}
+      </button>
+      <dialog
+        ref={dialogRef}
+        onClick={(event) => {
+          if (event.target === dialogRef.current) close();
+        }}
+        aria-labelledby="confirm-dialog-question"
+        className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-surface p-0 text-foreground shadow-lift backdrop:bg-black/50"
+      >
+        <div className="space-y-5 p-6">
+          <h2 id="confirm-dialog-question" className="font-heading text-xl font-bold text-heading">{question}</h2>
+          <div className="flex flex-col gap-2">
+            <form action={action}>
+              <ConfirmButton label={confirmLabel} block />
+            </form>
+            <button
+              type="button"
+              onClick={close}
+              className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl border border-border bg-surface px-5 text-sm font-bold text-heading transition hover:bg-surface-2"
+            >
+              {cancelLabel}
+            </button>
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }

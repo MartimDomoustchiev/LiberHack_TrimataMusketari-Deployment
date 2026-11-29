@@ -13,6 +13,7 @@ export const PROTECTED = [
   "/pitch",
   "/profile",
   "/applications",
+  "/companies",
   "/company",
   "/messages",
   ...V3_ROUTES,

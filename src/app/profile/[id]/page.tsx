@@ -14,6 +14,11 @@ import { isVerified, needsVerification, type Achievement, type Endorsement, type
 import { ReportButton } from "@/components/report-button";
 import { PROFILE_COLUMNS } from "@/lib/profile-columns";
 import { formatDate, getT } from "@/lib/i18n/server";
+import { linkedinStrings } from "@/lib/i18n/linkedin";
+import { LinkedinLink } from "@/components/linkedin/linkedin-link";
+
+// the LinkedIn check runs an Apify actor for up to two minutes (server actions take the page limit)
+export const maxDuration = 150;
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -39,12 +44,16 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   if (!UUID.test(id)) notFound();
 
   const { supabase, user, profile: viewer } = await requireOnboarded();
-  const { t } = await getT();
+  const { lang, t } = await getT();
   const P = t.profile;
   const p = await loadProfile(id);
   if (!p) notFound();
 
   const isOwner = p.id === user.id;
+  // the owner's LinkedIn link (only the owner reads it: my_linkedin() is the one place it is read)
+  const linkedinRows = isOwner ? (await supabase.rpc("my_linkedin")).data : null;
+  const linkedin = (linkedinRows as { username: string | null; verified_at: string | null }[] | null)?.[0];
+  const linkedinState = { username: linkedin?.username ?? null, verified: Boolean(linkedin?.verified_at) };
   const viewerPending = needsVerification(viewer);
   const isExperiencedViewer = viewer.role === "experienced" && !isOwner && p.role !== "employer";
   const canEndorse = isExperiencedViewer && !viewerPending;
@@ -55,7 +64,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
   // steps, and each achievement with its endorsements and the people who gave them, come back in one
   // query each (PostgREST embedding) instead of one query after another.
   const [pathRes, achievementsRes, rolesRes] = await Promise.all([
-    supabase.from("paths").select("id, dream, path_steps(id, done)").eq("user_id", p.id).maybeSingle<PathRow>(),
+    supabase.from("paths").select("id, dream, path_steps(id, done)").eq("user_id", p.id).eq("is_active", true).maybeSingle<PathRow>(),
     supabase
       .from("achievements")
       .select("*, endorsements(*, endorser:profiles!endorser_id(id, role, full_name, headline, avatar_path, is_anonymous))")
@@ -121,6 +130,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[id]">
               </p>
             )}
           </div>
+          {isOwner && <LinkedinLink state={linkedinState} L={linkedinStrings(lang)} />}
           {p.bio && <p className="leading-relaxed">{p.bio}</p>}
           {p.skills.length > 0 && (
             <div className="flex flex-wrap gap-1.5">

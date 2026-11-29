@@ -71,7 +71,12 @@ const ofType = (tree: ReactNode, type: unknown) => elements(tree).filter((e) => 
 
 beforeEach(() => {
   vi.stubEnv("FEATURE_V3", "1");
-  const supabase = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { dream: "game developer" } }) }) }) }) };
+  // every query the page makes is a chain of eq / limit / order that ends in maybeSingle
+  const chain: () => unknown = () => {
+    const q: Record<string, unknown> = { eq: () => q, limit: () => q, order: () => q, maybeSingle: async () => ({ data: { dream: "game developer", id: "p1" } }) };
+    return q;
+  };
+  const supabase = { from: () => ({ select: () => chain() }) };
   m.notFound.mockClear();
   m.redirect.mockClear();
   m.requireOnboarded.mockReset().mockResolvedValue({ supabase, user: { id: USER }, profile: { role: "youth", headline: "Dev", declared_skills: ["React"], skills: ["React"] } });

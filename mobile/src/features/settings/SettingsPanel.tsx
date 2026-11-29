@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { OwnerCodeCard } from '@/features/company/OwnerCode';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Action, Card, styles } from '@/components';
@@ -204,12 +204,7 @@ export function SettingsPanel({ profile, reload }: PanelProps) {
         <Heading sub={s.profileSub}>{s.profile}</Heading>
         <ProfileEditor section="profile" profile={profile} reload={reload} />
       </Card>
-      <Card>
-        <Heading sub={s.companyLinkSub}>{s.company}</Heading>
-        <ValueRow label={s.companyLabel} value={displayValue((profile.company_name ?? '').trim(), s.notSet)} />
-        <Action secondary label={(profile.company_name ?? '').trim() ? s.manageCompany : s.addCompany}
-          onPress={() => router.push('/company/settings')} />
-      </Card>
+      <OwnerCodeCard />
       <Account profile={profile} reload={reload} />
       <Appearance profile={profile} reload={reload} />
       <Session />

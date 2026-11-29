@@ -69,11 +69,14 @@ export default function Apply() {
   }
   function submit() {
     const recipient = read.data?.listing.employer_id;
+    const companyId = read.data?.listing.company_id ?? '';
     if (!recipient) return;
     void action.run(async current => {
       setFormError(undefined);
       setSending(true);
-      const res = await callAction('sendMessage', { recipient_id: recipient, listing_id: String(id), body: letter.trim() }, language);
+      const fields: Record<string, string> = { recipient_id: recipient, listing_id: String(id), body: letter.trim() };
+      if (companyId) fields.company_id = companyId;
+      const res = await callAction('sendMessage', fields, language);
       setSending(false);
       const ok = res.kind === 'ok';
       if (ok) void refresh();
@@ -83,7 +86,9 @@ export default function Apply() {
         return;
       }
       setSent(true);
-      setTimeout(() => router.replace({ pathname: '/messages/[id]', params: { id: recipient, listing: String(id) } }), 900);
+      setTimeout(() => router.replace(companyId
+        ? { pathname: '/messages/c/[companyId]', params: { companyId } }
+        : { pathname: '/messages/[id]', params: { id: recipient, listing: String(id) } }), 900);
     });
   }
 

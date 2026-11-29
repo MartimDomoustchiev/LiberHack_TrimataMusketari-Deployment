@@ -30,7 +30,7 @@ export async function generateCvAction(_prev: ActionState, _formData: FormData):
   const quota = await takeAiQuota(supabase, user.id, "cv", t);
   if (!quota.ok) return { error: quota.message };
 
-  const { data: path } = await supabase.from("paths").select("dream").eq("user_id", user.id).maybeSingle();
+  const { data: path } = await supabase.from("paths").select("dream").eq("user_id", user.id).eq("is_active", true).maybeSingle();
   const { cv, usedFallback } = await generateCv(profile, path?.dream ?? null, achievements, t);
   if (usedFallback) {
     // the AI is busy: keep the CV the person already has

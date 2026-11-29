@@ -85,7 +85,7 @@ export function canApplyNow(input: { level: JobLevel; percent: number; hasRequir
 export async function loadChapterProgress(supabase: SupabaseClient, userId: string): Promise<ChapterProgress[]> {
   try {
     const { data: path, error: pathError } = await supabase.from("paths")
-      .select("id").eq("user_id", userId).maybeSingle();
+      .select("id").eq("user_id", userId).eq("is_active", true).maybeSingle();
     if (pathError || !path) return [];
     const { data: chapters, error: chaptersError } = await supabase
       .from("path_chapters")

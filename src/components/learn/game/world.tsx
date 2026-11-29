@@ -1,10 +1,11 @@
 "use client";
 
-import { Castle, Check, Flame, Lock, MapPin, Play, Route, Star, Trophy, Zap } from "lucide-react";
+import { Castle, Check, Flame, Lock, MapPin, Play, Star, Trophy, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DICTS, type Lang } from "@/lib/i18n/dictionaries";
 import { regionFor, trailX, type PlayerStats, type Theme } from "@/lib/learn/game";
+import { PathSwitcher, type PathChoice } from "./path-switcher";
 import { Fox } from "./fox";
 import { Scenery } from "./scenery";
 import { play } from "./sound";
@@ -62,7 +63,7 @@ function road(points: { x: number; y: number }[]) {
   return d;
 }
 
-export function World({ lang, chapters, stats, theme, dream, currentId, fromId }: {
+export function World({ lang, chapters, stats, theme, dream, currentId, fromId, paths = [] }: {
   lang: Lang;
   chapters: WorldChapter[];
   stats: PlayerStats;
@@ -70,6 +71,8 @@ export function World({ lang, chapters, stats, theme, dream, currentId, fromId }
   dream: string;
   currentId: string | null;
   fromId: string | null;
+  /** All the person's paths, for the switcher in the bar (shown from two paths on). */
+  paths?: PathChoice[];
 }) {
   const copy = DICTS[lang].learn.game;
   const current = useRef<HTMLAnchorElement>(null);
@@ -109,10 +112,7 @@ export function World({ lang, chapters, stats, theme, dream, currentId, fromId }
             <span className="sr-only">{copy.xp}</span>
           </span>
           <span className="hidden whitespace-nowrap text-sm font-bold text-muted sm:inline">{copy.today(stats.todayXp)}</span>
-          {/* the dream, its certificates and "change the dream" are under the map (src/app/path/page.tsx) */}
-          <a href="#path-more" className="ml-auto inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-sm font-bold text-heading hover:bg-surface-2">
-            <Route size={16} aria-hidden="true" /> {copy.fullPath}
-          </a>
+          {paths.length > 1 && <PathSwitcher label={copy.switchPath} paths={paths} />}
         </div>
       </div>
 
@@ -247,7 +247,7 @@ export function EmptyWorld({ lang, theme, children }: { lang: Lang; theme: Theme
         <Fox theme={theme} standing size={150} className="g-anim-bob" />
         <h1 className="text-3xl font-extrabold text-heading sm:text-4xl">{copy.emptyTitle}</h1>
         <p className="max-w-md text-lg text-foreground">{copy.emptyBody}</p>
-        {children ?? <Link href="/path#create-learning-path" className="g-btn mt-2">{copy.emptyCta}</Link>}
+        {children ?? <Link href="/career" className="g-btn mt-2">{copy.emptyCta}</Link>}
       </div>
     </section>
   );

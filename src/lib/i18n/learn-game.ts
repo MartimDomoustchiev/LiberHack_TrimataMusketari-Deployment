@@ -108,11 +108,10 @@ export const learnGameEn = {
   bossDone: "Stage boss: the interview. Passed",
   skippedStage: "You tested out of this stage",
   unlocked: "New level unlocked!",
-  fullPath: "My dream",
-  dreamTitle: "Dream job",
   emptyTitle: "Your world is waiting",
-  emptyBody: "Tell us your dream job and we'll build your world of levels: short lessons, quick questions and a boss at the end of every stage.",
-  emptyCta: "Build my world",
+  emptyBody: "Pick a career on the Career page and we'll build your world of levels: short lessons, quick questions and a boss at the end of every stage.",
+  emptyCta: "Choose a career",
+  switchPath: "Switch path",
 };
 
 export const learnGameBg: typeof learnGameEn = {
@@ -216,9 +215,8 @@ export const learnGameBg: typeof learnGameEn = {
   bossDone: "Финал на етапа: интервюто. Минато",
   skippedStage: "Мина този етап с тест",
   unlocked: "Отключи ново ниво!",
-  fullPath: "Мечтата",
-  dreamTitle: "Мечтана работа",
   emptyTitle: "Твоят свят те чака",
-  emptyBody: "Кажи ни мечтаната си работа и ще построим твоя свят от нива: кратки уроци, бързи въпроси и финал в края на всеки етап.",
-  emptyCta: "Построй моя свят",
+  emptyBody: "Избери кариера от „Кариера“ и ще построим твоя свят от нива: кратки уроци, бързи въпроси и финал в края на всеки етап.",
+  emptyCta: "Избери кариера",
+  switchPath: "Превключи път",
 };

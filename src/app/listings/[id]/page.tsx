@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** The old applicants page: candidates now write to the company from the listing, the conversations are in Messages. */
-export default function ListingPage() {
-  redirect("/messages");
+/** Applicants moved to the company's conversations (Companies -> Messages). */
+export default function ListingApplicantsPage() {
+  redirect("/companies");
 }

@@ -115,7 +115,7 @@ export default function ListingDetail() {
       <View style={{ alignSelf: 'center' }}><StatusBadge status={detail.application.status} /></View>
     </Pressable>;
   } else if (l.employer_id === userId) {
-    bar = <Pressable accessibilityRole="button" accessibilityLabel={s.myCompany} onPress={() => router.push('/company')} style={{
+    bar = <Pressable accessibilityRole="button" accessibilityLabel={s.myCompany} onPress={() => router.push(l.company_id ? { pathname: '/companies/[id]', params: { id: l.company_id } } : '/companies')} style={{
       minHeight: 52, borderRadius: 14, backgroundColor: theme.brand, alignItems: 'center', justifyContent: 'center',
       paddingHorizontal: 14,
     }}>

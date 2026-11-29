@@ -23,7 +23,7 @@ export type AppData = {
 export async function loadData(userId: string): Promise<AppData> {
   const [profile, path, achievements, applications, quiz] = await Promise.all([
     supabase.from('profiles').select('first_name, role, onboarded, company_name').eq('id', userId).single(),
-    supabase.from('paths').select('id, dream').eq('user_id', userId).maybeSingle(),
+    supabase.from('paths').select('id, dream').eq('user_id', userId).eq('is_active', true).maybeSingle(),
     supabase.from('achievements').select('id, title, achieved_on').eq('user_id', userId),
     supabase.from('applications').select('id, status, created_at, updated_at').eq('applicant_id', userId),
     loadQuiz(userId),
