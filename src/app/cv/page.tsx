@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronDown, Download, FileText, Link2, MessageCircleQuestionMark, NotebookPen, Printer, WandSparkles } from "lucide-react";
+import { ChevronDown, Download, FileText, MessageCircleQuestionMark, NotebookPen, Printer, WandSparkles } from "lucide-react";
 import { requireOnboarded } from "@/lib/session";
 import { ActionForm } from "@/components/action-form";
 import { ClearNotice } from "@/components/clear-notice";
-import { deleteCvUpload, generateCvAction, guidedAnswersAction, importCvFromLinkedin, uploadCvFile } from "@/app/actions/cv";
+import { deleteCvUpload, generateCvAction, guidedAnswersAction, uploadCvFile } from "@/app/actions/cv";
 import { ConfirmDelete } from "@/components/confirm-delete";
 import { Card, IconTile, PageHeader, btn, input, label, hint } from "@/components/ui";
 import type { Achievement, Cv } from "@/lib/types";
@@ -35,9 +35,6 @@ export default async function CvPage({ searchParams }: PageProps<"/cv">) {
   ]);
   const { data: uploadRows } = await supabase.from("cv_uploads").select("id, file_name, kind, size_bytes").eq("user_id", user.id).order("created_at");
   const uploads = uploadRows ?? [];
-  const { data: linkedinRows } = await supabase.rpc("my_linkedin");
-  const linkedin = (linkedinRows as { username: string | null; verified_at: string | null }[] | null)?.[0];
-  const linkedinVerified = Boolean(linkedin?.username && linkedin.verified_at);
   const titleById = new Map((achievements ?? []).map((a) => [a.id, a.title]));
   // lines whose achievement was deleted are dropped: every line must point at something real
   if (cv) cv.bullets = cv.bullets.filter((b) => titleById.has(b.achievement_id));
@@ -104,28 +101,6 @@ export default async function CvPage({ searchParams }: PageProps<"/cv">) {
               {C.orLogLink}
             </Link>
             .
-          </p>
-        </Card>
-      )}
-
-      {linkedinVerified ? (
-        <Card className="space-y-3">
-          <div className="flex items-center gap-3">
-            <IconTile icon={Link2} tone="lagoon" size="sm" />
-            <h2 className="text-lg font-bold">{C.linkedinTitle}</h2>
-          </div>
-          <p className="text-sm text-muted">{C.linkedinBody}</p>
-          <ActionForm action={importCvFromLinkedin} submitLabel={C.linkedinButton} pendingLabel={t.common.saving} className="space-y-4">
-            <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" name="consent" required className="mt-1 h-4 w-4 accent-brand" />
-              <span>{C.linkedinConsent}</span>
-            </label>
-          </ActionForm>
-        </Card>
-      ) : (
-        <Card className="space-y-2">
-          <p className="text-sm text-muted">
-            <Link href="/settings#linkedin-title" className="font-semibold text-brand">{C.linkedinNotLinked}</Link>
           </p>
         </Card>
       )}
