@@ -116,7 +116,7 @@ export async function listingForThread(
 }
 
 
-type NewMessage = Pick<Message, "sender_id" | "recipient_id" | "body"> & { listing_id: string | null };
+type NewMessage = Pick<Message, "sender_id" | "recipient_id" | "body"> & { listing_id: string | null; company_id?: string | null };
 
 /** Migration 71 enforces eligibility and rate limits in the database. */
 export async function insertJobMessage(supabase: SupabaseClient, profile: Profile, message: NewMessage): Promise<boolean> {

@@ -25,7 +25,8 @@ const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export type EducateMeForJobResult = { ok: true; addedSteps: number } | { ok: false; error: string; confirmReplace?: true };
 
 /** Start the learner's v3 path for a job, or add a chapter for their current skill gaps. */
-export async function educateMeForJob(jobProfileId: string, options?: { replace?: boolean }): Promise<EducateMeForJobResult> {
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- callers still pass { replace }; a new path never replaces one now
+export async function educateMeForJob(jobProfileId: string, _options?: { replace?: boolean }): Promise<EducateMeForJobResult> {
   const { supabase, user, profile } = await requireUser();
   const { lang, t } = await getT();
   const fail = (error: string): EducateMeForJobResult => ({ ok: false, error });
@@ -43,19 +44,14 @@ export async function educateMeForJob(jobProfileId: string, options?: { replace?
   if (!row || !target) return fail(t.learn.create.jobNotFound);
 
   const { data: path, error: pathError } = await supabase.from("paths")
-    .select("id").eq("user_id", user.id).maybeSingle();
+    .select("id").eq("user_id", user.id).eq("is_active", true).maybeSingle();
   if (pathError) return fail(isNotReady(pathError.code) ? t.learn.create.notReady : t.learn.voice.job.saveError);
 
   const chaptersQuery = supabase.from("path_chapters").select("id").eq("user_id", user.id).limit(1);
   const { data: chapters, error: chaptersError } = await (path ? chaptersQuery.eq("path_id", path.id) : chaptersQuery);
   if (chaptersError) return fail(isNotReady(chaptersError.code) ? t.learn.create.notReady : t.learn.voice.job.saveError);
   if (!path || !chapters?.length) {
-    // A v2 path (steps, no chapters) would be replaced with its progress: ask first (FOLLOWUPS.md #16).
-    if (path && options?.replace !== true) {
-      const { count, error: stepsError } = await supabase.from("path_steps").select("id", { count: "exact", head: true }).eq("path_id", path.id);
-      if (stepsError) return fail(isNotReady(stepsError.code) ? t.learn.create.notReady : t.learn.voice.job.saveError);
-      if (count) return { ok: false, error: t.learn.voice.job.confirmReplace, confirmReplace: true };
-    }
+    // A v2 path (steps, no chapters) stays as it is: the new path is added next to it (several paths per person).
     const result = await createPathForTarget({ supabase, user, lang, t }, target, jobProfileId);
     return result.ok ? { ok: true, addedSteps: result.addedSteps } : fail(result.error);
   }
@@ -161,12 +157,6 @@ async function createPathForTarget(
   const levels = levelsFromEvidence(evidence as EvidenceRow[] | null);
 
   const result = await generatePathSkeleton({ target, levels, lang }, { openAlex: getOpenAlex(), generate: generateStructured, englishTitle: englishSearchTitle });
-  if (result.via === "fallback") {
-    // the AI is busy: keep the current path instead of replacing it with the generic one
-    const { count } = await supabase.from("paths").select("id", { count: "exact", head: true }).eq("user_id", user.id);
-    if (count) return { ok: false, error: t.path.err.aiBusy };
-  }
-
   const pathId = crypto.randomUUID();
   const rows = skeletonToRows(result.skeleton, { pathId, userId: user.id, lang });
   const admin = createAdminClient();

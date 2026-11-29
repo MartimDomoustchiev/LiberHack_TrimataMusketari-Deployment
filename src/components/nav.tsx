@@ -11,7 +11,6 @@ import { BottomTabs, HeaderSections, SectionTabs } from "@/components/section-na
 import { buildSections, type SectionLabels } from "@/lib/sections";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
-import { hasCompany } from "@/lib/types";
 
 const menuLink = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-sm font-bold text-heading hover:bg-surface-2";
 const pillOutline =
@@ -38,17 +37,17 @@ function BellPlaceholder() {
 /** Section labels from the dictionaries. */
 function sectionLabels(t: Dict): SectionLabels {
   return {
-    home: t.nav.home, path: t.nav.path, work: t.nav.work, cv: t.nav.cv,
+    home: t.nav.home, path: t.nav.path, career: t.nav.career, work: t.nav.work, cv: t.nav.cv,
     allJobs: t.nav.allJobs, company: t.nav.company, cvBuilder: t.nav.cvBuilder, log: t.nav.log,
   };
 }
 
-/** Render the menu: four sections for a signed-in account (header on desktop, tab bar on phones), links for visitors. */
+/** Render the menu: five sections for a signed-in account (header on desktop, tab bar on phones), links for visitors. */
 export async function Nav() {
   const [{ user, profile }, { t }] = await Promise.all([getOptionalUser(), getT()]);
   const sections = user && profile?.onboarded
     ? buildSections({
-      role: profile.role, hasCompany: hasCompany(profile), labels: sectionLabels(t),
+      role: profile.role, labels: sectionLabels(t),
     })
     : [];
   const pub = user ? [] : publicLinks(t);

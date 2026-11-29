@@ -27,14 +27,14 @@ type Labels = {
  * The first message to the company of a listing (no applications any more). The AI can suggest a start; it only fills
  * the box when it succeeds, otherwise the text stays. After sending, the conversation opens.
  */
-export function ApplyForm({ listingId, recipientId, labels, max }: { listingId: string; recipientId: string; labels: Labels; max: number }) {
+export function ApplyForm({ listingId, recipientId, companyId, labels, max }: { listingId: string; recipientId: string; companyId: string; labels: Labels; max: number }) {
   const router = useRouter();
   const [letter, setLetter] = useState("");
   const [aiNote, setAiNote] = useState<{ ok: boolean; text: string } | null>(null);
   const [drafting, startDraft] = useTransition();
   const [state, formAction, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
     const res = await sendMessage(prev, fd);
-    if (res?.ok) router.push(`/messages/${recipientId}?listing=${listingId}`);
+    if (res?.ok) router.push(`/messages/c/${companyId}`);
     return res;
   }, undefined as ActionState);
 

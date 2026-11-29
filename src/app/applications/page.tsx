@@ -45,7 +45,7 @@ function Pipeline({ status, labels }: { status: ApplicationStatus; labels: Recor
 
 export default async function ApplicationsPage({ searchParams }: PageProps<"/applications">) {
   const [sp, { t }, { supabase, user, profile }] = await Promise.all([searchParams, getT(), requireOnboarded()]);
-  if (profile.role === "employer") redirect("/company");
+  if (profile.role === "employer") redirect("/companies");
   const J = t.jobs;
   const tab = sp.tab === "saved" ? "saved" : "applied";
   const notice = typeof sp.notice === "string" ? sp.notice : "";

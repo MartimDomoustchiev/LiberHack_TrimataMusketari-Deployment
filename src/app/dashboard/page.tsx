@@ -5,7 +5,8 @@ import { LISTING_CARD_COLUMNS, skillMatch, type ListingCard } from "@/lib/listin
 import { todayInSofia } from "@/lib/dates";
 import { requireOnboarded } from "@/lib/session";
 import { Avatar, Card, IconTile, ProgressRing, StatTile, Tag, btn, textLink, type Tone } from "@/components/ui";
-import { hasCompany, needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
+import { needsVerification, type Achievement, type PathStep, type Profile } from "@/lib/types";
+import { listMyCompanies } from "@/lib/companies";
 import { getT } from "@/lib/i18n/server";
 import type { Dict } from "@/lib/i18n/dictionaries";
 
@@ -20,17 +21,12 @@ export default async function DashboardPage() {
   const d = t.dashboard;
   const firstName = profile.full_name.split(" ")[0] || "";
 
-  // a person who added a company (Settings) sees how many listings are live; the rest is in "My company"
-  let company: { name: string; live: number } | null = null;
-  if (hasCompany(profile)) {
-    const { data: mine } = await supabase.from("listings").select("status, closes_at").eq("employer_id", user.id);
-    const today = todayInSofia();
-    const live = (mine ?? []).filter((l) => l.status === "open" && (!l.closes_at || (l.closes_at as string) >= today)).length;
-    company = { name: profile.company_name, live };
-  }
+  // the person's companies (several per person, migration 75): their names and the live listings in all of them
+  const myCompanies = await listMyCompanies(supabase);
+  const liveAll = myCompanies.reduce((n, c) => n + c.live, 0);
 
   const [{ data: path }, { data: achievements }] = await Promise.all([
-    supabase.from("paths").select("id, dream").eq("user_id", user.id).maybeSingle(),
+    supabase.from("paths").select("id, dream").eq("user_id", user.id).eq("is_active", true).maybeSingle(),
     supabase.from("achievements").select("*").eq("user_id", user.id).order("achieved_on", { ascending: false }).returns<Achievement[]>(),
   ]);
   const { data: steps } = path
@@ -74,15 +70,15 @@ export default async function DashboardPage() {
 
       {needsVerification(profile) && <PendingVerification profile={profile} t={t} />}
 
-      {company && (
+      {myCompanies.length > 0 && (
         <Link
-          href="/company"
+          href="/companies"
           className="flex flex-wrap items-center gap-4 rounded-2xl border border-border bg-surface p-4 transition hover:border-brand hover:shadow-lift"
         >
           <IconTile icon={Building2} tone="flame" />
           <div className="min-w-0 flex-[1_1_14rem]">
-            <p className="font-bold text-heading">{company.name}</p>
-            <p className="text-sm text-muted">{t.jobs.dashListings}: {company.live}</p>
+            <p className="font-bold text-heading">{t.companies.yourCompanies}: {myCompanies.map((c) => c.name).join(", ")}</p>
+            <p className="text-sm text-muted">{t.jobs.dashListings}: {liveAll}</p>
           </div>
           <span className="inline-flex items-center gap-1.5 text-sm font-bold text-brand">
             {t.nav.company} <ArrowRight size={16} aria-hidden="true" />

@@ -26,7 +26,7 @@ export default async function LogPage({ searchParams }: PageProps<"/log">) {
 
   const [{ data: achievements }, { data: path }] = await Promise.all([
     supabase.from("achievements").select("*").eq("user_id", user.id).order("achieved_on", { ascending: false }).returns<Achievement[]>(),
-    supabase.from("paths").select("id").eq("user_id", user.id).maybeSingle(),
+    supabase.from("paths").select("id").eq("user_id", user.id).eq("is_active", true).maybeSingle(),
   ]);
   const { data: steps } = path
     ? await supabase.from("path_steps").select("*").eq("path_id", path.id).order("position").returns<PathStep[]>()

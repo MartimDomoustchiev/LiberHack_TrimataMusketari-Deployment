@@ -37,6 +37,8 @@ export const EMPLOYER_STATUSES = ["viewed", "interview", "offer", "rejected"] as
 export type Listing = {
   id: string;
   employer_id: string;
+  /** The company that posts it (migration 75); null only for listings from before companies. */
+  company_id?: string | null;
   company: string;
   title: string;
   category: Category;
@@ -62,9 +64,9 @@ export type ListingCard = Pick<
 >;
 
 export const LISTING_COLUMNS =
-  "id, employer_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, term, who_can_apply, description, skills, status, closes_at, created_at";
+  "id, employer_id, company_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, term, who_can_apply, description, skills, status, closes_at, created_at";
 export const LISTING_CARD_COLUMNS =
-  "id, employer_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, skills, created_at";
+  "id, employer_id, company_id, company, title, category, kind, city, workplace, schedule, is_summer, paid, pay_text, skills, created_at";
 
 export type Application = {
   id: string;

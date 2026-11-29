@@ -10,6 +10,7 @@ import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
 import { loadCompanyCard, websiteLabel } from "@/lib/company";
+import { getCompany } from "@/lib/companies";
 import { LISTING_COLUMNS, formatPay, isLive, skillMatch, type ApplicationStatus, type Listing } from "@/lib/listings";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,7 +37,9 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   const l = await loadListing(id);
   if (!l) notFound();
 
-  const isOwner = user?.id === l.employer_id;
+  // an owner of the listing's company (or whoever posted it, for listings from before companies)
+  const ownCompany = user && l.company_id ? await getCompany(supabase, l.company_id) : null;
+  const isOwner = Boolean(ownCompany) || user?.id === l.employer_id;
   const candidate = Boolean(profile && profile.role !== "employer");
   const live = isLive(l);
   const [appRes, savedRes, companyRes, pathRes, stepsRes] = await Promise.all([
@@ -47,7 +50,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
       ? supabase.from("saved_listings").select("listing_id").eq("listing_id", l.id).eq("user_id", user.id).maybeSingle()
       : Promise.resolve({ data: null }),
     supabase.from("listings").select("id", { count: "exact", head: true }).eq("employer_id", l.employer_id).eq("status", "open"),
-    candidate && user ? supabase.from("paths").select("id").eq("user_id", user.id).maybeSingle() : Promise.resolve({ data: null }),
+    candidate && user ? supabase.from("paths").select("id").eq("user_id", user.id).eq("is_active", true).maybeSingle() : Promise.resolve({ data: null }),
     candidate && user
       ? supabase.from("path_steps").select("title, paths!inner(user_id)").eq("paths.user_id", user.id)
       : Promise.resolve({ data: null }),
@@ -56,7 +59,7 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   const saved = Boolean(savedRes.data);
   const openRoles = companyRes.count ?? 0;
   // what the company says about itself (about and website); nothing before migration 74 or for a company that is not hiring
-  const company = await loadCompanyCard(supabase, l.employer_id);
+  const company = l.company_id ? await loadCompanyCard(supabase, l.company_id) : null;
   const match = candidate && profile ? skillMatch(l.skills, profile.skills) : null;
   const notice = typeof sp.notice === "string" ? sp.notice : "";
   // true when every missing skill already has its "learn …" step, so the button gives way to a link to the path
@@ -71,8 +74,8 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
 
   const applyArea = isOwner ? (
     <>
-      <Link href="/company" className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-bold text-brand-fg hover:brightness-110">{t.nav.company}</Link>
-      <Link href={`/listings/${l.id}/edit`} className="inline-flex min-h-11 items-center rounded-full border border-border px-5 font-semibold text-heading hover:border-heading/40">{J.editListing}</Link>
+      <Link href={`/companies/${l.company_id ?? ""}/messages`} className="inline-flex min-h-11 items-center rounded-full bg-brand px-6 font-bold text-brand-fg hover:brightness-110">{t.companies.messages}</Link>
+      <Link href={`/companies/${l.company_id ?? ""}/listings/${l.id}/edit`} className="inline-flex min-h-11 items-center rounded-full border border-border px-5 font-semibold text-heading hover:border-heading/40">{J.editListing}</Link>
     </>
   ) : application ? (
     <Link href="/applications" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-success-soft px-5 font-bold text-success">

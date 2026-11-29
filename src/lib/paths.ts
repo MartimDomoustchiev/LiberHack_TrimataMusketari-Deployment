@@ -67,13 +67,19 @@ export async function replacePath(
   const missing = rpcError.code === "PGRST202" || rpcError.code === "42883";
   if (!missing) return { ok: false, message: rpcError.message };
 
-  // before migration 7: step by step
-  const { error: delError } = await supabase.from("paths").delete().eq("user_id", userId);
-  if (delError) return { ok: false, message: "Could not replace your path. Try again." };
+  // before migration 7: step by step. The old active row is deactivated first, so deleting it does not promote another
+  // path that the new active one would then clash with.
+  const { data: old } = await supabase.from("paths").select("id").eq("user_id", userId).eq("is_active", true).maybeSingle();
+  if (old) {
+    const { error: deactivateError } = await supabase.from("paths").update({ is_active: false }).eq("id", old.id);
+    if (deactivateError) return { ok: false, message: "Could not replace your path. Try again." };
+    const { error: delError } = await supabase.from("paths").delete().eq("id", old.id);
+    if (delError) return { ok: false, message: "Could not replace your path. Try again." };
+  }
 
   const { data: path, error } = await supabase
     .from("paths")
-    .insert({ user_id: userId, dream })
+    .insert({ user_id: userId, dream, is_active: true })
     .select("id")
     .single();
   if (error || !path) return { ok: false, message: "Could not save your path. Try again." };

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-/** The old "My listings" tab: listings now live in "My company". */
+/** Listings are in their company now (Companies). */
 export default function ListingsPage() {
-  redirect("/company");
+  redirect("/companies");
 }

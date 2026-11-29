@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { Compass } from "lucide-react";
 import { PageHeader } from "@/components/ui";
 import { CareerCard } from "@/components/career/career-card";
-import { CareerChosen } from "@/components/career/career-chosen";
 import { CareerDreamForm } from "@/components/career/career-dream-form";
+import { MAX_DREAM_LENGTH } from "@/lib/ai/path";
+import { CareerChosen } from "@/components/career/career-chosen";
 import { RecommendedCareers } from "@/components/career/career-list";
 import { CertificatesSection } from "@/components/career/certificates-section";
 import { LinkedInImportCard } from "@/components/career/linkedin-import-card";
@@ -32,7 +33,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** The person's own dream, if they have one: the dream of their current path (their own row). */
 async function pathDream(supabase: SupabaseClient, userId: string): Promise<string> {
   try {
-    const { data } = await supabase.from("paths").select("dream").eq("user_id", userId).maybeSingle();
+    const { data } = await supabase.from("paths").select("dream").eq("user_id", userId).eq("is_active", true).maybeSingle();
     return typeof data?.dream === "string" ? data.dream : "";
   } catch {
     return "";
@@ -70,15 +71,21 @@ export default async function CareerPage() {
     { levels, origins, evidenceLabels: c.careers.evidence, deltas: ownDeltas, experience: { facts, format: c.careers.evidenceExperience } },
   );
   const { chosen: chosenCard, goals: goalCards } = splitOwnCards(ownCards, own.chosen?.id ?? null);
+  // the path built for the chosen career (if there is one): the chosen card can delete it
+  const chosenPathId = chosenCard?.id
+    ? ((await supabase.from("paths").select("id").eq("user_id", user.id).eq("target_job_id", chosenCard.id).limit(1).maybeSingle()).data?.id ?? null)
+    : null;
   const noData = needsProfileData(facts, levels);
 
   return (
     <div className="space-y-8">
       <PageHeader icon={Compass} tone="lagoon" title={c.careers.title} subtitle={c.careers.sub} />
 
+      <CareerDreamForm labels={c.careers.dream} maxLength={MAX_DREAM_LENGTH} />
+
       {noData && <LinkedInImportCard compact />}
 
-      {chosenCard && <CareerChosen career={chosenCard} c={c} showPath={profile.role === "youth"} />}
+      {chosenCard && <CareerChosen career={chosenCard} c={c} showPath={profile.role === "youth"} pathId={chosenPathId} />}
 
       {goalCards.length > 0 && (
         <section aria-labelledby="career-goals" className="space-y-4">
@@ -121,8 +128,6 @@ export default async function CareerPage() {
           />
         </Suspense>
       </section>
-
-      <CareerDreamForm c={c} />
 
       <Suspense fallback={null}>
         <PositionsSection userId={user.id} />

@@ -180,7 +180,7 @@ describe("append_v3_chapter() in Postgres", () => {
       .map((step_id) => ({ ...added.lessons[0], step_id, id: crypto.randomUUID() })));
     await append(pathId, added);
     expect(await stepOrder(pathId)).toHaveLength(rows.steps.length + 2);
-    expect((await db.query("select id from public.path_lessons where user_id = $1", [userA])).rows).toHaveLength(rows.lessons.length + 2);
+    expect((await db.query("select l.id from public.path_lessons l join public.path_steps s on s.id = l.step_id where s.path_id = $1", [pathId])).rows).toHaveLength(rows.lessons.length + 2);
     expect(await stepOrder(foreign.pathId)).toHaveLength(foreign.rows.steps.length);
   });
 

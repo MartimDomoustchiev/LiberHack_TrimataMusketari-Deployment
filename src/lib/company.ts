@@ -54,9 +54,9 @@ export async function loadCompanyExtras(supabase: SupabaseClient, userId: string
   return { about: String(data.company_about ?? ""), website: String(data.company_website ?? "") };
 }
 
-/** What the public listing page shows about a hiring company (company_card in migration 74); null when there is nothing. */
-export async function loadCompanyCard(supabase: SupabaseClient, employerId: string): Promise<CompanyExtras | null> {
-  const { data, error } = await supabase.rpc("company_card", { uid: employerId });
+/** What the public listing page shows about a company (company_card_by_id, migration 75); null when there is nothing. */
+export async function loadCompanyCard(supabase: SupabaseClient, companyId: string): Promise<CompanyExtras | null> {
+  const { data, error } = await supabase.rpc("company_card_by_id", { cid: companyId });
   const row = Array.isArray(data) ? data[0] : null;
   if (error || !row) return null;
   const about = String(row.about ?? "").trim();

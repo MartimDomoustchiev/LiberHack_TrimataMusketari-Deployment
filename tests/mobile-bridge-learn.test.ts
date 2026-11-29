@@ -35,6 +35,9 @@ vi.mock("@/app/actions/cv", () => ({ generateCvAction: vi.fn(), guidedAnswersAct
 vi.mock("@/app/actions/network", () => ({ removeConnection: vi.fn(), respondToRequest: vi.fn(), sendConnectionRequest: vi.fn() }));
 vi.mock("@/app/actions/social", () => ({ sendMessage: vi.fn() }));
 vi.mock("@/app/actions/reports", () => ({ submitReport: vi.fn() }));
+vi.mock("@/app/actions/companies", () => ({
+  createCompany: vi.fn(), updateCompany: vi.fn(), addCompanyOwner: vi.fn(), removeCompanyOwner: vi.fn(), leaveCompany: vi.fn(),
+}));
 vi.mock("@/app/actions/profile", () => ({ changeCompany: m.changeCompany, changeName: vi.fn(), completeOnboarding: vi.fn(), updateDiscoverable: vi.fn(), updateSettings: vi.fn() }));
 vi.mock("@/app/actions/account", () => ({ removeAvatar: vi.fn(), uploadAvatar: vi.fn() }));
 vi.mock("@/app/actions/quiz", () => ({ finishLesson: vi.fn(), startLesson: vi.fn() }));

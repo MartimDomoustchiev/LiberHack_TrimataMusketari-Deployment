@@ -8,13 +8,15 @@ import type { Dict } from "@/lib/i18n/dictionaries";
 const box = "rounded-xl border border-border bg-surface-2 p-3.5";
 
 /** Create or edit a listing. */
-export function ListingForm({ t, listing }: { t: Dict; listing?: Listing }) {
+export function ListingForm({ t, listing, companyId }: { t: Dict; listing?: Listing; companyId: string }) {
   const J = t.jobs;
   const F = J.form;
   const l = listing;
   return (
     <ActionForm action={saveListing} submitLabel={l ? F.saveChanges : F.publish} pendingLabel={F.publishing} className="space-y-5">
       {l && <input type="hidden" name="id" value={l.id} />}
+      {/* the company the listing is posted for (its owners only; the server checks it) */}
+      <input type="hidden" name="company_id" value={companyId} />
       <div>
         <label htmlFor="title" className={label}>{F.title}</label>
         <input id="title" name="title" required minLength={3} maxLength={120} defaultValue={l?.title} placeholder={F.titlePh} className={input} />

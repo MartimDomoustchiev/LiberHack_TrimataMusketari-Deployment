@@ -48,15 +48,15 @@ beforeEach(() => {
 });
 
 describe("educateMeForJob with a v2 path (FOLLOWUPS.md #16)", () => {
-  it("asks for confirmation before replacing a v2 path that has steps", async () => {
+  it("does not ask before a v2 path that has steps: the new path is added next to it", async () => {
     useUser(client({
       job_profiles: [{ data: job }],
       paths: [{ data: { id: "path-1" } }],
       path_chapters: [{ data: [] }],
       path_steps: [{ count: 4 }],
     }));
-    await expect(educateMeForJob(jobId)).resolves.toEqual({ ok: false, error: DICTS.en.learn.voice.job.confirmReplace, confirmReplace: true });
-    expect(takeAiQuota).not.toHaveBeenCalled();
+    await expect(educateMeForJob(jobId)).resolves.toEqual({ ok: false, error: "quota used up" });
+    expect(takeAiQuota).toHaveBeenCalledOnce();
   });
 
   it("goes ahead after the user confirms", async () => {

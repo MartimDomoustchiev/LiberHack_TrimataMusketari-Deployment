@@ -94,7 +94,7 @@ export default async function DiscoverPage({
           .in("user_id", ids)
           .order("achieved_on", { ascending: false })
           .limit(1000),
-        supabase.from("paths").select("user_id, dream").in("user_id", ids),
+        supabase.from("paths").select("user_id, dream").in("user_id", ids).eq("is_active", true),
       ])
     : [{ data: [] }, { data: [] }];
   const achievementIds = (achievements ?? []).map((a) => a.id as string);

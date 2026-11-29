@@ -8,14 +8,15 @@ import { requestEmailChange, signOut } from "@/app/actions/auth";
 import { setLang } from "@/app/actions/lang";
 import { setTheme } from "@/app/actions/preferences";
 import { ClearNotice } from "@/components/clear-notice";
-import { ConfirmDelete } from "@/components/confirm-delete";
+import { ConfirmDialog } from "@/components/confirm-delete";
 import { InlineEditor } from "@/components/inline-editor";
 import { PasswordInput } from "@/components/password-input";
 import { AvatarEditor } from "@/components/avatar-editor";
 import { DiscoverableSwitch } from "@/components/discoverable-switch";
 import { Card, PageHeader, btnGhost, chip, hint, input, label, textLink } from "@/components/ui";
 import { avatarUrl } from "@/lib/anonymous";
-import { OPEN_TO_OPTIONS, hasCompany } from "@/lib/types";
+import { OPEN_TO_OPTIONS } from "@/lib/types";
+import { getOwnerCode, listMyCompanies } from "@/lib/companies";
 import { requireOnboarded } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { getTheme, type Theme } from "@/lib/theme";
@@ -77,13 +78,14 @@ function themeOptions(S: Dict["settings"]): [Theme, string][] {
 }
 
 export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
-  const [{ user, profile }, { lang, t }, theme, sp] = await Promise.all([
+  const [{ supabase, user, profile }, { lang, t }, theme, sp] = await Promise.all([
     requireOnboarded(),
     getT(),
     getTheme(),
     searchParams,
   ]);
   const S = t.settings;
+  const [ownerCode, myCompanyCount] = await Promise.all([getOwnerCode(supabase), listMyCompanies(supabase).then((c) => c.length)]);
   const deleteFailed = sp.deleteFailed === "1";
   const nameParts = [
     { id: "first_name", label: t.common.firstName, value: profile.first_name ?? "", autoComplete: "given-name", optional: false },
@@ -243,10 +245,14 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
         </section>
       </Card>
 
-      <Section id="company-title" title={S.company} sub={S.companyLinkSub}>
-        {/* the company is changed in "My company -> Company settings", not here; this only leads there */}
-        <Link href="/company/settings" className={btnGhost}>
-          {hasCompany(profile) ? `${S.companyLinkManage}: ${profile.company_name}` : S.addCompany}
+      <Section id="owner-code-title" title={t.companies.ownerCodeTitle} sub={t.companies.ownerCodeSub}>
+        {/* the code other owners type to add you to their company; only you see it */}
+        <p className="font-heading text-2xl font-bold tracking-widest text-heading">{ownerCode ?? "—"}</p>
+      </Section>
+
+      <Section id="company-title" title={t.companies.title} sub={t.companies.sub}>
+        <Link href="/companies" className={btnGhost}>
+          {myCompanyCount > 0 ? `${t.companies.yourCompanies}: ${myCompanyCount}` : t.companies.add}
         </Link>
       </Section>
 
@@ -384,7 +390,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
       </Section>
 
       <Section id="danger-title" title={S.danger} sub={S.dangerBody}>
-        <ConfirmDelete action={deleteAccount} label={S.deleteBtn} confirmLabel={S.deleteConfirm} text={S.deleteBtn} block />
+        <ConfirmDialog action={deleteAccount} label={S.deleteBtn} confirmLabel={S.deleteConfirm} cancelLabel={t.common.cancel} question={S.deleteQuestion} />
       </Section>
     </div>
   );

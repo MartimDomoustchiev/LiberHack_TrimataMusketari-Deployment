@@ -10,6 +10,8 @@ import { generatePath, MAX_DREAM_LENGTH, translateSteps } from "@/lib/ai/path";
 import { replacePath, stepsToTranslate } from "@/lib/paths";
 import { moderationError } from "@/lib/moderation";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function regeneratePath(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
   const { t } = await getT();
@@ -24,7 +26,7 @@ export async function regeneratePath(_prev: ActionState, formData: FormData): Pr
   const { steps, usedFallback } = await generatePath(dream, t);
   if (usedFallback) {
     // the AI is busy: keep the current path instead of replacing it with the generic one
-    const { count } = await supabase.from("paths").select("id", { count: "exact", head: true }).eq("user_id", user.id);
+    const { count } = await supabase.from("paths").select("id", { count: "exact", head: true }).eq("user_id", user.id).eq("is_active", true);
     if (count) return { error: t.path.err.aiBusy };
   }
   const saved = await replacePath(supabase, user.id, dream, steps);
@@ -43,7 +45,7 @@ export async function regeneratePath(_prev: ActionState, formData: FormData): Pr
 export async function translatePathAction(_prev: ActionState, _formData: FormData): Promise<ActionState> {
   const { supabase, user } = await requireUser();
   const { lang, t } = await getT();
-  const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).maybeSingle();
+  const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).eq("is_active", true).maybeSingle();
   if (!path) return { error: t.path.err.noPath };
   const { data: steps } = await supabase.from("path_steps").select("id, title, description").eq("path_id", path.id);
   const todo = stepsToTranslate(steps ?? [], lang).slice(0, 12);
@@ -112,7 +114,7 @@ export async function addStep(_prev: ActionState, formData: FormData): Promise<A
   if (title.length < 2) return { error: t.path.err.title };
   const blockedAdd = await moderationError(t, [title, str(formData, "description", 400)]);
   if (blockedAdd) return { error: blockedAdd };
-  const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).single();
+  const { data: path } = await supabase.from("paths").select("id").eq("user_id", user.id).eq("is_active", true).single();
   if (!path) return { error: t.path.err.noPath };
   const { data: last } = await supabase
     .from("path_steps")
@@ -156,4 +158,25 @@ export async function moveStep(stepId: string, direction: "up" | "down") {
   await supabase.from("path_steps").update({ position: swapWith.position }).eq("id", mine.id);
   await supabase.from("path_steps").update({ position: mine.position }).eq("id", swapWith.id);
   revalidatePath("/path");
+}
+
+/** Makes one of the person's paths the active one: the path page, Work, the dashboard and the profile show it. */
+export async function activatePath(pathId: string) {
+  const { supabase } = await requireUser();
+  if (!UUID.test(pathId)) return;
+  const { error } = await supabase.rpc("activate_path", { p_path: pathId });
+  if (error) return;
+  revalidatePath("/path");
+  revalidatePath("/career");
+  revalidatePath("/dashboard");
+}
+
+/** Deletes one of the person's paths, with its steps, chapters and lessons. The newest other path becomes the active one. */
+export async function deletePath(pathId: string) {
+  const { supabase, user } = await requireUser();
+  if (!UUID.test(pathId)) return;
+  await supabase.from("paths").delete().eq("id", pathId).eq("user_id", user.id);
+  revalidatePath("/path");
+  revalidatePath("/career");
+  revalidatePath("/dashboard");
 }

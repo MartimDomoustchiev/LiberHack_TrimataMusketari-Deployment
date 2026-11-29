@@ -60,6 +60,7 @@ export default async function ApplyPage({ params }: PageProps<"/internships/[id]
         <ApplyForm
           listingId={l.id}
           recipientId={l.employer_id}
+          companyId={l.company_id ?? ""}
           labels={{
             coverLetter: J.coverLetter,
             coverPh: J.coverPh,
