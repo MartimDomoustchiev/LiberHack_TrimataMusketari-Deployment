@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { Bell, LogOut, Settings, UserPlus } from "lucide-react";
+import { Bell, LogOut, Settings, ShieldCheck, UserPlus } from "lucide-react";
 import { avatarUrl } from "@/lib/anonymous";
 import { getOptionalUser } from "@/lib/session";
 import { signOut } from "@/app/actions/auth";
@@ -38,19 +38,17 @@ function BellPlaceholder() {
 /** Section labels from the dictionaries. */
 function sectionLabels(t: Dict): SectionLabels {
   return {
-    home: t.nav.home, path: t.nav.path, work: t.nav.work, cv: t.nav.cv, profile: t.nav.profile,
-    allJobs: t.nav.allJobs, company: t.nav.company, cvBuilder: t.nav.cvBuilder, log: t.nav.log, publicProfile: t.nav.publicProfile,
-    settings: t.common.settings, admin: t.nav.admin,
+    home: t.nav.home, path: t.nav.path, work: t.nav.work, cv: t.nav.cv,
+    allJobs: t.nav.allJobs, company: t.nav.company, cvBuilder: t.nav.cvBuilder, log: t.nav.log,
   };
 }
 
-/** Render the menu: five sections for a signed-in account (header on desktop, tab bar on phones), links for visitors. */
+/** Render the menu: four sections for a signed-in account (header on desktop, tab bar on phones), links for visitors. */
 export async function Nav() {
   const [{ user, profile }, { t }] = await Promise.all([getOptionalUser(), getT()]);
   const sections = user && profile?.onboarded
     ? buildSections({
-      role: profile.role, hasCompany: hasCompany(profile), isAdmin: Boolean(profile.is_admin),
-      userId: profile.id, labels: sectionLabels(t),
+      role: profile.role, hasCompany: hasCompany(profile), labels: sectionLabels(t),
     })
     : [];
   const pub = user ? [] : publicLinks(t);
@@ -88,15 +86,28 @@ export async function Nav() {
                 </Link>
               </>
             )}
-            <form action={signOut}>
-              <button
-                className="inline-flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-danger"
-                aria-label={t.common.signOut}
-                title={t.common.signOut}
+            {profile?.onboarded && profile.is_admin && (
+              <Link
+                href="/admin"
+                className="inline-flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-heading"
+                aria-label={t.nav.admin}
+                title={t.nav.admin}
               >
-                <LogOut size={18} aria-hidden="true" />
-              </button>
-            </form>
+                <ShieldCheck size={18} aria-hidden="true" />
+              </Link>
+            )}
+            {/* signing out is in Settings (the avatar opens it); only an account that has not finished onboarding has no Settings, so it keeps this button */}
+            {!profile?.onboarded && (
+              <form action={signOut}>
+                <button
+                  className="inline-flex size-11 items-center justify-center rounded-full text-muted transition hover:bg-surface-2 hover:text-danger"
+                  aria-label={t.common.signOut}
+                  title={t.common.signOut}
+                >
+                  <LogOut size={18} aria-hidden="true" />
+                </button>
+              </form>
+            )}
           </div>
         ) : (
           <div className="ml-auto hidden shrink-0 items-center gap-2 md:flex">
@@ -116,6 +127,11 @@ export async function Nav() {
             <Suspense fallback={<BellPlaceholder />}>
               <Notifications />
             </Suspense>
+          )}
+          {user && profile?.onboarded && profile.is_admin && (
+            <Link href="/admin" className="flex size-11 items-center justify-center rounded-full text-muted hover:text-heading" aria-label={t.nav.admin}>
+              <ShieldCheck size={18} aria-hidden="true" />
+            </Link>
           )}
           {user && profile?.onboarded && (
             <Link href="/settings" className="flex size-11 items-center justify-center rounded-full" aria-label={t.common.settings}>

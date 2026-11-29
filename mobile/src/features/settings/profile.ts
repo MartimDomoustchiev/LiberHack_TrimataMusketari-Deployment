@@ -28,6 +28,8 @@ export const nameKeys = ['first_name', 'middle_name', 'last_name'] as const;
 export const profileKeys = ['headline', 'city', 'bio', 'skills'] as const;
 /** The company name is saved on its own (changeCompany); the website cuts it at 100 characters. */
 export const COMPANY_MAX = 100;
+export const COMPANY_ABOUT_MAX = 1000;
+export const COMPANY_WEBSITE_MAX = 200;
 export type NameKey = (typeof nameKeys)[number];
 export type ProfileKey = (typeof profileKeys)[number];
 export type FieldKey = NameKey | ProfileKey | 'dream';

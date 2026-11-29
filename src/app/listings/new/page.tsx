@@ -14,7 +14,7 @@ export async function generateMetadata() {
 
 export default async function NewListingPage() {
   const [{ t }, { profile }] = await Promise.all([getT(), requireOnboarded()]);
-  if (!hasCompany(profile)) redirect("/settings"); // add a company first
+  if (!hasCompany(profile)) redirect("/company/settings"); // add a company first
   return (
     <div className="mx-auto max-w-3xl">
       <Link href="/company" className={`${textLink} gap-1.5 text-sm font-semibold text-muted hover:text-heading`}>

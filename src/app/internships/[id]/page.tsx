@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import { BadgeCheck, Banknote, Bookmark, BriefcaseBusiness, Check, ChevronRight, MapPin, Sparkles } from "lucide-react";
+import { Banknote, Bookmark, BriefcaseBusiness, Check, ChevronRight, ExternalLink, MapPin, Sparkles } from "lucide-react";
 import { CompanyLogo, StatusBadge, postedLabel } from "@/components/listing-ui";
 import { AddSkillsButton, BarLink, CopyLinkButton, SaveToggle, StickyApplyBar } from "@/components/listing-client";
 import { ClearNotice } from "@/components/clear-notice";
@@ -9,6 +9,7 @@ import { btnLg, roundIcon, textLink } from "@/components/ui";
 import { getOptionalUser } from "@/lib/session";
 import { getT } from "@/lib/i18n/server";
 import { formatDay } from "@/lib/dates";
+import { loadCompanyCard, websiteLabel } from "@/lib/company";
 import { LISTING_COLUMNS, formatPay, isLive, skillMatch, type ApplicationStatus, type Listing } from "@/lib/listings";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -54,6 +55,8 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
   const application = appRes.data as { id: string; status: ApplicationStatus } | null;
   const saved = Boolean(savedRes.data);
   const openRoles = companyRes.count ?? 0;
+  // what the company says about itself (about and website); nothing before migration 74 or for a company that is not hiring
+  const company = await loadCompanyCard(supabase, l.employer_id);
   const match = candidate && profile ? skillMatch(l.skills, profile.skills) : null;
   const notice = typeof sp.notice === "string" ? sp.notice : "";
   // true when every missing skill already has its "learn …" step, so the button gives way to a link to the path
@@ -182,9 +185,17 @@ export default async function ListingPage({ params, searchParams }: PageProps<"/
             <div className="p-6">
               <p className="eyebrow text-heading">{J.companyProfile}</p>
               <p className="mt-2 font-heading text-2xl font-bold text-heading">{l.company}</p>
-              <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-lagoon-ink">
-                <BadgeCheck size={18} aria-hidden="true" /> {J.verifiedEmployer}
-              </p>
+              {company?.about && (
+                <div className="mt-3">
+                  <p className="eyebrow text-heading">{J.aboutCompany}</p>
+                  <p className="mt-1 whitespace-pre-line wrap-anywhere text-sm text-foreground">{company.about}</p>
+                </div>
+              )}
+              {company?.website && (
+                <a href={company.website} target="_blank" rel="noopener noreferrer" className={`${textLink} mt-3 gap-1.5 text-sm font-bold text-brand underline-offset-2 hover:underline`}>
+                  <ExternalLink size={14} aria-hidden="true" /> {websiteLabel(company.website)}
+                </a>
+              )}
               <p className="mt-2 text-foreground"><strong className="text-heading">{J.openRoles(openRoles)}</strong></p>
               {user && (
                 <Link href={`/profile/${l.employer_id}`} className={`${textLink} mt-3 text-sm font-bold text-brand underline-offset-2 hover:underline`}>

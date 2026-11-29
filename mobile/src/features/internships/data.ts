@@ -55,6 +55,9 @@ export type Detail = {
   application: { id: string; status: ApplicationStatus } | null;
   saved: boolean;
   openRoles: number;
+  /** What the company says about itself (company_card, migration 74); empty before it or when it is not hiring. */
+  about: string;
+  website: string;
 };
 
 /** A listing with the person's application, saved state and the company's open roles (website: /internships/[id]). */
@@ -64,20 +67,25 @@ export async function loadDetail(id: string, userId: string): Promise<Detail | n
     await supabase.from('listings').select(LISTING_COLUMNS).eq('id', id).maybeSingle<Listing>(),
   );
   if (!listing) return null;
-  const [application, saved, roles] = await Promise.all([
+  const [application, saved, roles, card] = await Promise.all([
     supabase.from('applications').select('id, status').eq('listing_id', id).eq('applicant_id', userId)
       .maybeSingle<{ id: string; status: ApplicationStatus }>(),
     supabase.from('saved_listings').select('listing_id').eq('listing_id', id).eq('user_id', userId)
       .maybeSingle(),
     supabase.from('listings').select('id', { count: 'exact', head: true })
       .eq('employer_id', listing.employer_id).eq('status', 'open'),
+    supabase.rpc('company_card', { uid: listing.employer_id }),
   ]);
   if (roles.error) throw roles.error;
+  // the card is optional: no function yet, or nothing written, just shows nothing
+  const cardRow = Array.isArray(card.data) ? card.data[0] : null;
   return {
     listing,
     application: checked(application),
     saved: Boolean(checked(saved)),
     openRoles: roles.count ?? 0,
+    about: String(cardRow?.about ?? '').trim(),
+    website: String(cardRow?.website ?? '').trim(),
   };
 }
 

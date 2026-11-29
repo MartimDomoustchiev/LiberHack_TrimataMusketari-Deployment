@@ -892,6 +892,35 @@ if (existsSync(companyMigration)) {
   check(r.rows.length === 0, "company: removing the company hides its listings from everybody else");
   check(await fails(() => msg(CC, CA, CL)), "company: nobody can start a conversation about the listing of a removed company");
   check(await fails(() => newListing(CA, "After removing")), "company: with the company removed, no new listing");
+
+  // about and website (migration 74)
+  const aboutMigration = new URL("../supabase/migrations/20261129000074_company_about.sql", import.meta.url);
+  if (existsSync(aboutMigration)) {
+    const aboutSql = readFileSync(aboutMigration, "utf8");
+    await db.exec(aboutSql);
+    await db.exec(aboutSql);
+    console.log("✓ migration 74 applied (twice)");
+    await as(CA, `update public.profiles set company_name = 'Acme Studio', company_about = 'We design things', company_website = 'https://acme.example' where id = '${CA}'`);
+    r = await as(CA, `select company_about, company_website from public.profiles where id = '${CA}'`);
+    check(r.rows[0]?.company_about === "We design things" && r.rows[0]?.company_website === "https://acme.example", "company about: the owner saves and reads their about and website");
+    check(await fails(() => as(CA, `update public.profiles set company_about = '${"x".repeat(1001)}' where id = '${CA}'`)), "company about: more than 1000 characters is refused");
+    check(await fails(() => as(CA, `update public.profiles set company_website = 'https://${"x".repeat(200)}.example' where id = '${CA}'`)), "company about: a website longer than 200 characters is refused");
+    r = await as(CA, `update public.profiles set company_about = 'hack' where id = '${CB}'`);
+    check(r.affectedRows === 0, "company about: nobody else can change it");
+    const card = `select about, website from public.company_card('${CA}')`;
+    await as(CA, `update public.listings set status = 'closed' where id = '${CL}'`);
+    r = await as(CC, card);
+    check(r.rows.length === 0, "company about: a company with no live listing shows no card");
+    const CL2 = (await newListing(CA, "Live role")).rows[0].id;
+    r = await as(CC, card);
+    check(r.rows[0]?.about === "We design things" && r.rows[0]?.website === "https://acme.example" && !!CL2, "company about: with a live listing anybody signed in sees the card");
+    await db.exec("reset role");
+    await db.exec("set role anon");
+    r = await db.query(card);
+    await db.exec("reset role");
+    check(r.rows[0]?.about === "We design things", "company about: a signed-out visitor sees the card of a hiring company");
+    check(await fails(() => as(CC, `select company_about from public.profiles where id = '${CB}'`)) === false, "company about: the columns can be selected (own and visible profiles)");
+  }
 }
 await db.exec("reset role");
 

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Action, Card, styles } from '@/components';
@@ -7,8 +8,7 @@ import type { Language } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { theme } from '@/theme';
 import { Choice, Divider, Feedback, Heading, local as controls, ValueRow, WebsiteLink } from './controls';
-import { avatarUrl, discoverableFields, initials, type SettingsProfile } from './profile';
-import { CompanyEditor } from './CompanyEditor';
+import { avatarUrl, discoverableFields, displayValue, initials, type SettingsProfile } from './profile';
 import { ProfileEditor } from './ProfileEditor';
 import { strings } from './strings';
 import { useProfileAction } from './useProfileAction';
@@ -205,8 +205,10 @@ export function SettingsPanel({ profile, reload }: PanelProps) {
         <ProfileEditor section="profile" profile={profile} reload={reload} />
       </Card>
       <Card>
-        <Heading sub={s.companySub}>{s.company}</Heading>
-        <CompanyEditor profile={profile} reload={reload} />
+        <Heading sub={s.companyLinkSub}>{s.company}</Heading>
+        <ValueRow label={s.companyLabel} value={displayValue((profile.company_name ?? '').trim(), s.notSet)} />
+        <Action secondary label={(profile.company_name ?? '').trim() ? s.manageCompany : s.addCompany}
+          onPress={() => router.push('/company/settings')} />
       </Card>
       <Account profile={profile} reload={reload} />
       <Appearance profile={profile} reload={reload} />

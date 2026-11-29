@@ -24,7 +24,7 @@ export async function generateMetadata() {
  */
 export default async function CompanyPage({ searchParams }: PageProps<"/company">) {
   const [sp, { t }, { supabase, user, profile }] = await Promise.all([searchParams, getT(), requireOnboarded()]);
-  if (!hasCompany(profile)) redirect("/settings");
+  if (!hasCompany(profile)) redirect("/company/settings"); // add the company first
   const J = t.jobs;
   const notice = typeof sp.notice === "string" ? sp.notice : "";
   const err = typeof sp.error === "string" ? sp.error : "";
@@ -66,7 +66,7 @@ export default async function CompanyPage({ searchParams }: PageProps<"/company"
         action={
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/listings/new" className={btn}><Plus size={18} aria-hidden="true" /> {J.newListing}</Link>
-            <Link href="/settings#company-title" className={listingAction}><Pencil size={14} aria-hidden="true" /> {J.companyEdit}</Link>
+            <Link href="/company/settings" className={listingAction}><Pencil size={14} aria-hidden="true" /> {J.companyEdit}</Link>
           </div>
         }
       />
@@ -77,7 +77,7 @@ export default async function CompanyPage({ searchParams }: PageProps<"/company"
       {isMissingTable(error) ? (
         <p className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center text-muted">{J.notReady}</p>
       ) : rows.length === 0 ? (
-        <EmptyState icon={Building2} tone="flame" title={J.listingsEmpty} body={J.listingsEmptyBody} href="/listings/new" cta={J.newListing} />
+        <EmptyState icon={Building2} tone="flame" title={J.listingsEmpty} body={J.listingsEmptyBody} />
       ) : (
         <ul className="space-y-3">
           {rows.map((l) => {

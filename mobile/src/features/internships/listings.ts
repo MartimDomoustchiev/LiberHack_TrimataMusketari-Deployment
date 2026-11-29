@@ -86,6 +86,15 @@ export function isLive(listing: Pick<Listing, 'status' | 'closes_at'>, now = new
   return listing.status === 'open' && (!listing.closes_at || listing.closes_at >= sofiaDate(now));
 }
 
+/** The host of a company's website without "www.", for the text of the link. */
+export function websiteHost(link: string): string {
+  try {
+    return new URL(link).hostname.replace(/^www\./, '');
+  } catch {
+    return link;
+  }
+}
+
 export function isFresh(iso: string, now = Date.now()): boolean {
   return now - Date.parse(iso) < NEW_HOURS * 3_600_000;
 }

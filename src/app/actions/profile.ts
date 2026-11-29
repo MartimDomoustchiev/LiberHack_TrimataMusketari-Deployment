@@ -11,6 +11,7 @@ import { replacePath } from "@/lib/paths";
 import { OPEN_TO_OPTIONS, type Profile } from "@/lib/types";
 import { getT, type Dict } from "@/lib/i18n/server";
 import { moderationError } from "@/lib/moderation";
+import { COMPANY_ABOUT_MAX, isMissingColumn, loadCompanyExtras, normalizeWebsite } from "@/lib/company";
 import { NAME_PART_MAX, checkNameParts, joinName, type NamePart } from "@/lib/names";
 
 function openTo(formData: FormData): string[] {
@@ -174,19 +175,49 @@ export async function updateSettings(_prev: ActionState, formData: FormData): Pr
 }
 
 /**
- * Adds, changes or removes the person's company (Settings). A company is only a name: with it the person gets
- * "My company" and can post listings (the database checks the same, see employer_ok). Empty = no company.
+ * Adds, changes or removes the person's company (Settings). With a name the person gets "My company" and can post
+ * listings (the database checks the same, see employer_ok). Empty name = no company, and its about and website go too.
+ * `company_about` and `company_website` are optional and only touched when the form sends them (the phone app's
+ * older versions send the name alone). The website must be a plain http(s) link.
  */
 export async function changeCompany(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const { supabase, user, profile } = await requireUser();
   const { t } = await getT();
   const company = str(formData, "company_name", 100);
-  if (company === (profile.company_name ?? "").trim()) return { ok: true, message: t.settings.companySaved };
-  const blocked = company ? await moderationError(t, [company]) : null;
+  const sendsAbout = formData.has("company_about");
+  const sendsWebsite = formData.has("company_website");
+
+  const about = company && sendsAbout ? str(formData, "company_about", COMPANY_ABOUT_MAX) : "";
+  const rawWebsite = company && sendsWebsite ? str(formData, "company_website", 400) : "";
+  const website = rawWebsite ? normalizeWebsite(rawWebsite) : "";
+  if (website === null) return { error: t.settings.companyErrWebsite };
+
+  const update: Record<string, string> = { company_name: company };
+  if (!company) {
+    // removing the company removes what was said about it
+    if (sendsAbout) update.company_about = "";
+    if (sendsWebsite) update.company_website = "";
+  } else {
+    if (sendsAbout) update.company_about = about;
+    if (sendsWebsite) update.company_website = website;
+  }
+
+  // nothing to do when nothing changed: no moderation call and no database write
+  const extras = sendsAbout || sendsWebsite || !company ? await loadCompanyExtras(supabase, user.id) : null;
+  const unchanged =
+    company === (profile.company_name ?? "").trim() &&
+    (!("company_about" in update) || update.company_about === (extras?.about ?? "")) &&
+    (!("company_website" in update) || update.company_website === (extras?.website ?? ""));
+  if (unchanged) return { ok: true, message: t.settings.companySaved };
+
+  const texts = [company, update.company_about ?? ""].filter(Boolean);
+  const blocked = texts.length ? await moderationError(t, texts) : null;
   if (blocked) return { error: blocked };
-  const { error } = await supabase.from("profiles").update({ company_name: company }).eq("id", user.id);
-  if (error) return { error: t.profileActions.errSettings };
+
+  const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
+  if (error) return { error: isMissingColumn(error) ? t.settings.companyNotReady : t.profileActions.errSettings };
   revalidatePath("/", "layout"); // the menu shows or hides "My company"
+  revalidatePath("/internships");
   return { ok: true, message: company ? t.settings.companySaved : t.settings.companyRemoved };
 }
 
