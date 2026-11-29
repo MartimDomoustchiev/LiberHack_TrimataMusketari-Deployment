@@ -7,8 +7,8 @@
 --   * save_v3_path (a new path from a career or a dream) keeps the old paths and makes the new one active.
 --   * replace_path (regenerating the active path) still replaces the active path: it deletes that one, then inserts.
 --
--- Run after 20261129000075_companies.sql. The website code that filters on is_active needs this file; run it before
--- deploying that code. Safe to run again.
+-- Independent of the companies migration (78): run after 74. The website code that filters on is_active needs this
+-- file; run it before deploying that code. Safe to run again.
 
 alter table public.paths drop constraint if exists paths_user_id_key;
 alter table public.paths add column if not exists is_active boolean not null default false;

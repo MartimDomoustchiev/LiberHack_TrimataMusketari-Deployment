@@ -21,7 +21,7 @@ export default async function DashboardPage() {
   const d = t.dashboard;
   const firstName = profile.full_name.split(" ")[0] || "";
 
-  // the person's companies (several per person, migration 75): their names and the live listings in all of them
+  // the person's companies (several per person, migration 78): their names and the live listings in all of them
   const myCompanies = await listMyCompanies(supabase);
   const liveAll = myCompanies.reduce((n, c) => n + c.live, 0);
 

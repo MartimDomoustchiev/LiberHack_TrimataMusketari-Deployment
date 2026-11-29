@@ -48,7 +48,7 @@ export async function saveListing(_prev: ActionState, formData: FormData): Promi
   const { supabase, user } = await requireOnboarded();
   const { t } = await getT();
   const E = t.jobs.formErr;
-  // a listing is posted for one of the person's companies (migration 75); the database checks the membership too
+  // a listing is posted for one of the person's companies (migration 78); the database checks the membership too
   const companyId = str(formData, "company_id", 40);
   if (!UUID.test(companyId)) return { error: E.verify };
   const { data: company } = await supabase.from("companies").select("id").eq("id", companyId).maybeSingle();

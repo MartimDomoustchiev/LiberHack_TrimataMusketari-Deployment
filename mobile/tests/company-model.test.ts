@@ -123,7 +123,7 @@ describe('company settings checks', () => {
     expect(websiteProblem('not a site')).toBe(true);
   });
 
-  it('takes exactly 8 English letters or digits (migration 75)', () => {
+  it('takes exactly 8 English letters or digits (migration 78)', () => {
     expect(OWNER_CODE.test('ABCD2345')).toBe(true);
     expect(OWNER_CODE.test('ABCD23L0')).toBe(true);
     expect(OWNER_CODE.test('ABCD234')).toBe(false);

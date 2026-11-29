@@ -97,7 +97,7 @@ const ACTIONS: Record<string, Adapter> = {
   changeName: (form) => changeName(undefined, form),
   changeCompany: (form) => changeCompany(undefined, form),
 
-  // several companies per person (migration 75): the company, its owners
+  // several companies per person (migration 78): the company, its owners
   createCompany: (form) => createCompany(undefined, form),
   updateCompany: (form) => updateCompany(undefined, form),
   addCompanyOwner: (form) => addCompanyOwner(undefined, form),

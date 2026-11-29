@@ -38,7 +38,7 @@ export const NEW_HOURS = 48;
 export type Listing = {
   id: string;
   employer_id: string;
-  /** The company that posts it (migration 75); the employer is who posted it. */
+  /** The company that posts it (migration 78); the employer is who posted it. */
   company_id?: string | null;
   company: string;
   title: string;

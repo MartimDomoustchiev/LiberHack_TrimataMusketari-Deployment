@@ -37,7 +37,7 @@ export const EMPLOYER_STATUSES = ["viewed", "interview", "offer", "rejected"] as
 export type Listing = {
   id: string;
   employer_id: string;
-  /** The company that posts it (migration 75); null only for listings from before companies. */
+  /** The company that posts it (migration 78); null only for listings from before companies. */
   company_id?: string | null;
   company: string;
   title: string;

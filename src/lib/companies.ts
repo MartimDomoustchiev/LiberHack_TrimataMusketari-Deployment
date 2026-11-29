@@ -2,7 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /**
- * Companies of the signed-in person (migration 75). Reads go through row security: a person sees only the companies
+ * Companies of the signed-in person (migration 78). Reads go through row security: a person sees only the companies
  * they own, and only their own listings and conversations. Changes go through the functions in that migration.
  */
 export type Company = { id: string; name: string; about: string; website: string; created_by: string; created_at: string };
@@ -40,7 +40,7 @@ export async function getOwners(supabase: SupabaseClient, companyId: string): Pr
   return data as Owner[];
 }
 
-/** The person's own owner code, shown in Settings -> Account (null before migration 75). */
+/** The person's own owner code, shown in Settings -> Account (null before migration 78). */
 export async function getOwnerCode(supabase: SupabaseClient): Promise<string | null> {
   const { data, error } = await supabase.rpc("my_owner_code");
   if (error || typeof data !== "string" || !data) return null;

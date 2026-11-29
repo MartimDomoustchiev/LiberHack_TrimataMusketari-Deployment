@@ -922,13 +922,13 @@ if (existsSync(companyMigration)) {
     check(await fails(() => as(CC, `select company_about from public.profiles where id = '${CB}'`)) === false, "company about: the columns can be selected (own and visible profiles)");
   }
 
-  // several companies and owners (migration 75)
-  const companiesMigration = new URL("../supabase/migrations/20261129000075_companies.sql", import.meta.url);
+  // several companies and owners (migration 78)
+  const companiesMigration = new URL("../supabase/migrations/20261129000078_companies.sql", import.meta.url);
   if (existsSync(companiesMigration)) {
     const sql75 = readFileSync(companiesMigration, "utf8");
     await db.exec(sql75);
     await db.exec(sql75);
-    console.log("✓ migration 75 applied (twice)");
+    console.log("✓ migration 78 applied (twice)");
 
     const OA = await user("youth", "Owner Alpha"), OB = await user("youth", "Owner Beta"), OC = await user("youth", "Outsider");
     const OD = await user("youth", "Candidate");

@@ -1,5 +1,5 @@
 /**
- * Companies in the app (several per person, migration 75): website src/lib/companies.ts, src/app/companies/*.
+ * Companies in the app (several per person, migration 78): website src/lib/companies.ts, src/app/companies/*.
  * Pure logic, unit-tested in tests/company-model.test.ts. The website's server actions do the real checks; the app checks
  * the same limits first so the problem shows next to the box.
  */
@@ -12,7 +12,7 @@ export const MIN_DESCRIPTION = 30;
 export const COMPANY_NAME_MAX = 100;
 export const COMPANY_ABOUT_MAX = 1000;
 export const COMPANY_WEBSITE_MAX = 200;
-export const OWNER_CODE = /^[A-Z0-9]{8}$/; // 8 English letters or digits (migration 75)
+export const OWNER_CODE = /^[A-Z0-9]{8}$/; // 8 English letters or digits (migration 78)
 
 export type ListingDraft = {
   title: string; category: Category | ''; kind: Kind; city: string; workplace: Workplace; schedule: Schedule;
