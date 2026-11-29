@@ -20,7 +20,7 @@ function Endorsements({ item, viewerId }: { item: Achievement; viewerId: string 
   return <View style={{ gap: 8 }}>
     <View style={[styles.row, { gap: 6 }]}>
       <Glyph name="star" size={16} color={theme.orange} />
-      <Text style={[styles.bold, { fontSize: 14 }]}>{l.endorsements(list.length)}</Text>
+      <Text style={[styles.bold, { fontSize: 14, flexShrink: 1 }]}>{l.endorsements(list.length)}</Text>
     </View>
     {list.map(endorsement => <View key={endorsement.id} style={{
       backgroundColor: theme.cream, borderRadius: 14, padding: 12, gap: 6,

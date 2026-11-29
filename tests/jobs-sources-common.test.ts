@@ -37,6 +37,7 @@ function isOnSite(source: JobSource, link: string): boolean {
   return url.protocol === "https:" && url.username === "" && url.password === "" && url.port === "" && source.matches(url) && sourceForUrl(link)?.id === source.id;
 }
 
+const OPTIONAL_JOB_KEYS = new Set(["closed", "validThrough", "remote"]);
 const JOB_KEYS = ["city", "company", "description", "postedAt", "salaryText", "source", "sourceJobId", "techStack", "title", "url"];
 
 describe.each(JOB_SOURCES.map((s) => [s.id, s] as const))("%s", (id, source) => {
@@ -49,7 +50,7 @@ describe.each(JOB_SOURCES.map((s) => [s.id, s] as const))("%s", (id, source) => 
     const jobs = mapDataset(source, fixture.items);
     expect(jobs).toHaveLength(3);
     for (const job of jobs) {
-      expect(Object.keys(job).sort()).toEqual(JOB_KEYS);
+      expect(Object.keys(job).filter(key => !OPTIONAL_JOB_KEYS.has(key)).sort()).toEqual(JOB_KEYS);
       expect(job.source).toBe(id);
       expect(job.title.length).toBeGreaterThan(0);
       expect(job.sourceJobId.length).toBeGreaterThan(0);

@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
+import { supabase } from '@/lib/supabase';
 import { theme } from '@/theme';
 import { Choice, Feedback, Field, Fields, local } from './controls';
 import { onboardingFields, onboardingOutcome, onboardingProblem } from './onboarding';
@@ -83,6 +84,7 @@ export function OnboardingForm({ profile }: { profile: SettingsProfile }) {
         )}
         <Action label={busy ? s.building : s.createPath} disabled={busy} onPress={submit} />
       </Card>
+      <Action secondary label={s.signOut} disabled={busy} onPress={() => void supabase.auth.signOut()} />
     </>
   );
 }

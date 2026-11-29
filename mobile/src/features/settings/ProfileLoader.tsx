@@ -1,7 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, ScrollView, Text, View } from 'react-native';
-import { Action, styles } from '@/components';
+import { ActivityIndicator, AppState, Text, View } from 'react-native';
+import { Action, Screen, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { useFeatureStrings } from '@/lib/feature-strings';
 import { supabase } from '@/lib/supabase';
@@ -12,9 +12,10 @@ import { strings } from './strings';
 
 type Props = {
   children: (profile: SettingsProfile, reload: () => Promise<void>) => ReactNode;
+  fallbackAction?: ReactNode;
 };
 
-function UserProfile({ userId, children }: Props & { userId: string }) {
+function UserProfile({ userId, children, fallbackAction }: Props & { userId: string }) {
   const s = useFeatureStrings(strings);
   const [profile, setProfile] = useState<SettingsProfile | null>(null);
   const [failed, setFailed] = useState(false);
@@ -46,9 +47,7 @@ function UserProfile({ userId, children }: Props & { userId: string }) {
   }, [reload]));
 
   return (
-    // taps on chips and buttons work while the keyboard is open; the keyboard never covers the field
-    <ScrollView contentContainerStyle={styles.screen} keyboardShouldPersistTaps="handled"
-      automaticallyAdjustKeyboardInsets>
+    <Screen keyboardInsets>
       {failed && (
         <View style={{ gap: 8 }}>
           <Feedback error message={s.loadError} />
@@ -61,12 +60,12 @@ function UserProfile({ userId, children }: Props & { userId: string }) {
           <Text style={styles.muted}>{s.loading}</Text>
         </View>
       )}
-      {profile && children(profile, reload)}
-    </ScrollView>
+      {profile ? children(profile, reload) : fallbackAction}
+    </Screen>
   );
 }
 
-export function ProfileLoader({ children }: Props) {
+export function ProfileLoader({ children, fallbackAction }: Props) {
   const { session } = useApp();
-  return session ? <UserProfile key={session.user.id} userId={session.user.id}>{children}</UserProfile> : null;
+  return session ? <UserProfile key={session.user.id} userId={session.user.id} fallbackAction={fallbackAction}>{children}</UserProfile> : null;
 }

@@ -1,5 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { apifyConfigured, getItems, getRun, startRun } from "@/lib/apify/client";
 import { findCurrentJobs } from "@/lib/jobs/research";
 import { takeAiQuota } from "@/lib/ai/usage";
 import { moderationError } from "@/lib/moderation";
@@ -8,11 +9,11 @@ import { loadJobProfile, saveJobProfile } from "@/lib/compat/job-profiles";
 import { extractRequirements } from "@/lib/compat/requirements";
 import type { Dict } from "@/lib/i18n/server";
 import { maxRunsPerDay } from "@/lib/jobs/limits";
-import { JOB_SOURCES, sourceById, sourceForUrl } from "@/lib/jobs/registry";
+import { activeSources, isSourceEnabled, JOB_SOURCES, sourceById, sourceForUrl } from "@/lib/jobs/registry";
 import { searchOwnListings } from "@/lib/jobs/own-listings";
 import { supabaseJobsStore } from "@/lib/jobs/store-supabase";
 import type { ApiDeps } from "@/lib/jobs/api";
-import type { PageDeps, RunDeps } from "@/lib/jobs/types";
+import type { ApifyApi, PageDeps, RunDeps } from "@/lib/jobs/types";
 import { siteUrl } from "@/lib/site-url";
 
 /**
@@ -20,21 +21,33 @@ import { siteUrl } from "@/lib/site-url";
  * service-role store and the compat placeholders. Route handlers, pages and actions call these and nothing else.
  */
 
+const realApify: ApifyApi = {
+  configured: () => apifyConfigured(),
+  startRun: (actor, input, opts) => startRun(actor, input, opts),
+  getRun: (runId) => getRun(runId),
+  getItems: (datasetId, opts) => getItems(datasetId, opts),
+};
+
+/**
+ * Where posts from other job sites come from. With an Apify token, the site scrapers (real individual posts; the shared
+ * daily cap and 6-hour cache in migration 70). Without one, Claude Haiku web search. Checked 2026-11-29: web search
+ * reaches only the boards' search pages, never single posts, so on its own it found nothing for "Web dev".
+ */
 export function runDeps(supabase: SupabaseClient, userId: string, t: Dict): RunDeps {
+  const base = { store: supabaseJobsStore(), now: () => new Date(), maxRunsPerDay: maxRunsPerDay(), sourceById, sourceForUrl };
+  if (apifyConfigured()) {
+    return { ...base, apify: realApify, sources: () => activeSources(), isSourceEnabled: (source) => isSourceEnabled(source) };
+  }
   const unavailable = async (): Promise<never> => { throw new Error("scrapers-disabled"); };
   return {
-    store: supabaseJobsStore(),
+    ...base,
     apify: { configured: () => false, startRun: unavailable, getRun: unavailable, getItems: unavailable },
     research: {
       configured: () => Boolean(process.env.ANTHROPIC_API_KEY),
       takeQuota: async () => (await takeAiQuota(supabase, userId, "job_research", t)).ok,
       find: query => findCurrentJobs(query),
     },
-    now: () => new Date(),
-    maxRunsPerDay: maxRunsPerDay(),
     sources: () => [...JOB_SOURCES],
-    sourceById,
-    sourceForUrl,
     isSourceEnabled: () => true,
   };
 }

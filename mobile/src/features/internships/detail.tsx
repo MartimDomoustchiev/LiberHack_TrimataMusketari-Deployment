@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Action, Card, styles } from '@/components';
 import { useApp } from '@/lib/app-context';
 import { callAction, type BridgeResponse } from '@/lib/bridge';
@@ -33,6 +33,8 @@ function Glance({ label, value }: { label: string; value: string }) {
 
 /** One listing (website: src/app/internships/[id]/page.tsx). */
 export default function ListingDetail() {
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width / fontScale < 320;
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, data: app, language, refresh } = useApp();
   const s = useFeatureStrings(strings);
@@ -125,12 +127,12 @@ export default function ListingDetail() {
       <Text style={[styles.bold, { color: theme.muted, textAlign: 'center' }]}>{s.closedNotice}</Text>
     </View>;
   } else {
-    bar = <View style={[styles.row, { gap: 12 }]}>
-      <Logo name={l.company} size={40} />
-      <View style={{ flex: 1 }}>
+    bar = <View style={[styles.row, { gap: 12 }, compact && { flexDirection: 'column', alignItems: 'stretch' }]}>
+      {!compact && <Logo name={l.company} size={40} />}
+      {!compact && <View style={{ flex: 1 }}>
         <Text numberOfLines={1} style={[styles.bold, { fontSize: 14 }]}>{l.company}</Text>
         <Text numberOfLines={1} style={styles.muted}>{l.title}</Text>
-      </View>
+      </View>}
       <Pressable accessibilityRole="button" accessibilityLabel={s.apply}
         onPress={() => router.push({ pathname: '/internships/[id]/apply', params: { id: l.id } })} style={{
           minHeight: 48, paddingHorizontal: 22, borderRadius: 14, backgroundColor: theme.brand,
@@ -143,7 +145,7 @@ export default function ListingDetail() {
 
   return <View style={{ flex: 1, backgroundColor: theme.background }}>
     {title}
-    <ScrollView contentContainerStyle={[styles.screen, { paddingBottom: 28 }]}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={[styles.screen, { paddingBottom: 28 }]}>
       <Card style={{ gap: 14 }}>
         <View style={[styles.row, { alignItems: 'flex-start', gap: 14 }]}>
           <Logo name={l.company} size={60} />

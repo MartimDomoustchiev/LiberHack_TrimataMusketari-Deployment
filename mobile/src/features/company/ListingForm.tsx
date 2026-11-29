@@ -31,8 +31,10 @@ export function ListingForm({ id }: { id?: string }) {
   const existing = id ? read.data?.listings.find(l => l.id === id) : undefined;
   const current = draft ?? (id ? (existing ? draftFromListing(existing) : null) : emptyDraft());
 
-  if (id && !read.data && !read.error) return <Loading />;
-  if (id && read.error && !read.data) return <Page><LoadFailure retry={() => void read.reload()} /></Page>;
+  if (id && !read.data && !read.error) return <Page><Stack.Screen options={{ title: s.editTitle }} /><Loading /></Page>;
+  if (id && read.error && !read.data) return <Page>
+    <Stack.Screen options={{ title: s.editTitle }} /><LoadFailure retry={() => void read.reload()} />
+  </Page>;
   if (!current) {
     return <Page><Stack.Screen options={{ title: s.editTitle }} />
       <Card><Text style={styles.bold}>{s.notFound}</Text>
@@ -118,7 +120,7 @@ export function ListingForm({ id }: { id?: string }) {
       <Field label={s.fTerm} value={current.term} onChangeText={v => change('term', v)} maxLength={LIMITS.term} editable={!sending} />
 
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
-        <Text style={styles.bold}>{s.fPaid}</Text>
+        <Text style={[styles.bold, { flex: 1 }]}>{s.fPaid}</Text>
         <Switch accessibilityLabel={s.fPaid} value={current.paid} onValueChange={v => change('paid', v)}
           trackColor={{ true: theme.brand }} />
       </View>
@@ -126,7 +128,7 @@ export function ListingForm({ id }: { id?: string }) {
         maxLength={LIMITS.payText} editable={!sending} />}
 
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
-        <Text style={styles.bold}>{s.fSummer}</Text>
+        <Text style={[styles.bold, { flex: 1 }]}>{s.fSummer}</Text>
         <Switch accessibilityLabel={s.fSummer} value={current.isSummer} onValueChange={v => change('isSummer', v)}
           trackColor={{ true: theme.brand }} />
       </View>

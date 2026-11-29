@@ -14,6 +14,7 @@ export type MobileAction =
   | 'sendConnectionRequest' | 'respondToRequest' | 'removeConnection' | 'sendMessage' | 'submitReport'
   | 'completeOnboarding' | 'changeName' | 'changeCompany' | 'updateSettings' | 'updateDiscoverable'
   | 'saveListing' | 'setListingStatus' | 'deleteListing'
+  | 'jobsFeed' | 'startJobSearch' | 'jobRun'
   | 'uploadAvatar' | 'removeAvatar'
   | 'startLesson' | 'finishLesson'
   | 'openLesson' | 'finishExercise' | 'gradeTask' | 'markLessonRead' | 'reviewAttempt' | 'createLearningPath'

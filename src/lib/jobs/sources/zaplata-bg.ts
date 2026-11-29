@@ -15,10 +15,13 @@ import { buildExternalJob, fieldSpec } from "@/lib/jobs/map-job";
  */
 const matches = (url: URL): boolean => hostMatches(url.hostname, "zaplata.bg");
 
+export const isZaplataAdPath = (url: URL): boolean => /\/job\/\d+\/?$/.test(url.pathname);
+
 const SPEC = fieldSpec({
   title: ["title"],
   company: ["company"],
   city: ["location"],
+  workMode: ["workMode"],
   url: ["url"],
   postedAt: ["publishDate"],
 });

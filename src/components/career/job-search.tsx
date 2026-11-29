@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Search } from "lucide-react";
+import { ExternalJobFilterControls } from "@/components/career/external-job-filters";
 import { JobCard } from "@/components/career/job-card";
 import { Card, btn, input, label as labelClass } from "@/components/ui";
 import type { JobsLabels } from "@/lib/i18n/career/jobs";
 import type { JobCardData } from "@/lib/jobs/cards";
+import { DEFAULT_EXTERNAL_FILTERS, filterExternalJobs, hasExternalFilters } from "@/lib/jobs/filters";
 import { fill } from "@/lib/jobs/format";
 import { mergeAndRank } from "@/lib/jobs/merge";
 import { pollRun, type RunResponse } from "@/lib/jobs/poll";
@@ -44,6 +46,8 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
   const [sites, setSites] = useState<Site[]>([]);
   const [own, setOwn] = useState<JobCardData[]>([]);
   const [byRun, setByRun] = useState<Record<string, JobCardData[]>>({});
+  const [filters, setFilters] = useState(DEFAULT_EXTERNAL_FILTERS);
+  const [filterTime, setFilterTime] = useState(0);
   /** The run ids of the current search (a new array for every search): the effect below polls them. */
   const [runIds, setRunIds] = useState<string[]>([]);
 
@@ -75,8 +79,14 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
     await startSearch(keyword);
   }
 
+  function changeFilters(next: typeof filters) {
+    setFilters(next);
+    setFilterTime(Date.now());
+  }
+
   async function startSearch(word: string) {
     if (starting || sites.some((s) => s.status === "running")) return;
+    changeFilters(DEFAULT_EXTERNAL_FILTERS);
     setStarting(true);
     setError(null);
     try {
@@ -128,8 +138,26 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
 
   const running = sites.some((s) => s.status === "running");
   const answered = sites.filter((s) => s.status !== "running").length;
-  const cards = useMemo(() => mergeAndRank([...own, ...Object.values(byRun).flat()], ["listing", ...sites.map((s) => s.source)]), [own, byRun, sites]);
   const searched = sites.length > 0 || own.length > 0;
+  const external = useMemo(() => searched ? Object.values(byRun).flat() : stored, [byRun, searched, stored]);
+  const filtered = hasExternalFilters(filters);
+  const matching = filterExternalJobs(external, filters, filterTime);
+  const order = ["listing", ...sites.map(site => site.source)];
+  const cards = searched
+    ? filtered
+      ? [...filterExternalJobs(mergeAndRank(matching, order), filters, filterTime), ...mergeAndRank(own)]
+      : mergeAndRank([...own, ...external], order)
+    : matching;
+  const filterControls = external.length > 0 && (
+    <ExternalJobFilterControls cards={external} filters={filters} change={changeFilters} labels={labels} locale={locale} />
+  );
+  const filterEmpty = filtered && external.length > 0 && matching.length === 0 && (
+    <div className="flex flex-wrap items-center gap-2 rounded-2xl bg-surface-2 px-4 py-2 text-sm text-heading">
+      <p role="status">{labels.filterNone}</p>
+      <button type="button" className="min-h-11 font-bold text-brand underline underline-offset-4"
+        onClick={() => changeFilters(DEFAULT_EXTERNAL_FILTERS)}>{labels.filterClear}</button>
+    </div>
+  );
   const allFailed = sites.length > 0 && !running && sites.every((s) => s.status === "failed");
 
   function siteLine(site: Site): string {
@@ -178,9 +206,11 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
         <section aria-labelledby="job-stored-title" className="space-y-3">
           <h2 id="job-stored-title" className="font-heading text-lg font-bold text-heading">{labels.storedTitle}</h2>
           <p className="text-sm text-muted">{fill(labels.storedNote, { dream })}</p>
-          <ul className="space-y-3">
-            {stored.map((card) => <JobCard key={card.key} card={card} labels={labels} locale={locale} />)}
-          </ul>
+          {filterControls}
+          {filterEmpty}
+          {cards.length > 0 && <ul className="space-y-3">
+            {cards.map((card) => <JobCard key={card.key} card={card} labels={labels} locale={locale} />)}
+          </ul>}
         </section>
       )}
 
@@ -208,6 +238,8 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
               {fill(labels.summary, { n: cards.length, done: answered, total: sites.length })}
             </p>
           )}
+          {filterControls}
+          {filterEmpty}
           {cards.length > 0 ? (
             <ul className="space-y-3">
               {cards.map((card) => (
@@ -215,7 +247,7 @@ export function JobSearch({ labels, locale, dream = null, stored = [] }: {
               ))}
             </ul>
           ) : (
-            !running && <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-heading">{allFailed ? labels.resultsAllFailed : labels.resultsNone}</p>
+            !running && !filterEmpty && <p className="rounded-2xl bg-surface-2 px-4 py-3 text-sm text-heading">{allFailed ? labels.resultsAllFailed : labels.resultsNone}</p>
           )}
         </section>
       )}

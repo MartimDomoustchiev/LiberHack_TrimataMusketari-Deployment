@@ -65,9 +65,9 @@ export const TrailStop = memo(function TrailStop({ lesson, milestone, index, cou
   return <View pointerEvents="box-none" style={{ height, justifyContent: 'center' }}>
     <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[ui.caption, { left: captionLeft, width: captionWidth, top: 16, bottom: 0 }]}>
-      {active && <Mascot theme={career} size={Math.min(70, captionWidth)} standing />}
+      {active && <Mascot theme={career} size={Math.min(54, captionWidth)} standing />}
       {!active && lesson && <Text style={ui.captionNo}>{soon ? s.state.soon : s.lesson(lesson.number)}</Text>}
-      <Text numberOfLines={learnLesson ? active ? 2 : 3 : undefined}
+      <Text numberOfLines={learnLesson ? 3 : undefined}
         style={[styles.bold, ui.captionText, { color: captionColor }]}>{focus}</Text>
     </View>
     <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ expanded: selected }}

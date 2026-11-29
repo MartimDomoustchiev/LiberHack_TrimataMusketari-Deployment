@@ -14,6 +14,7 @@ const paths: Record<string, string> = {
   briefcase: 'M3 7 H21 V20 H3 Z M8 7 V4 H16 V7 M3 12 H21',
   flash: 'M13 2 L5 14 H11 L10 22 L19 10 H13 Z',
   'arrow-up': 'M12 20 V4 M5 11 L12 4 L19 11',
+  'chevron-back': 'M15 4 L7 12 L15 20',
   'arrow-down': 'M12 4 V20 M5 13 L12 20 L19 13',
   footsteps: 'M8 3 C5 3 4 6 5 9 L7 12 L10 11 L11 7 C11 5 10 3 8 3 M15 12 C12 12 12 15 13 18 L15 21 L18 20 L19 16 C19 14 17 12 15 12',
   flag: 'M5 21 V3 M5 4 H18 L15 8 L18 12 H5',

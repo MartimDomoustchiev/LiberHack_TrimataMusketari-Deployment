@@ -122,7 +122,7 @@ function StepRow({ step, index, last, isNext, linked, busy, feedback, actions }:
         }} />
         : <>
           <View style={[styles.row, { alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }]}>
-            <Text style={[styles.title, { flex: 1, minWidth: 140, fontSize: 17, lineHeight: 23 },
+            <Text style={[styles.title, { flexGrow: 1, flexShrink: 1, flexBasis: 140, fontSize: 17, lineHeight: 23 },
               step.done && { color: theme.muted }]}>{step.title}</Text>
             {isNext ? <Badge text={l.nextUp} tone="next" /> : null}
             {step.done ? <Badge text={l.done} tone="done" /> : null}
@@ -137,7 +137,7 @@ function StepRow({ step, index, last, isNext, linked, busy, feedback, actions }:
                 maxWidth: '100%',
               }]}>
                 <Glyph name="award" size={14} color={theme.success} />
-                <Text numberOfLines={1} style={{
+                <Text style={{
                   fontFamily: 'Onest_600SemiBold', fontSize: 13, color: theme.success, flexShrink: 1,
                 }}>{item.title}</Text>
               </View>)}

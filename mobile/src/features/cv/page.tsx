@@ -1,7 +1,7 @@
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, RefreshControl, ScrollView, Text, View,
+  ActivityIndicator, RefreshControl, ScrollView, Text, View,
   type ScrollViewInstance,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -146,14 +146,16 @@ export function CvPage({ title, topSignal, children }: PageProps) {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <>
       <Stack.Screen options={{ title }} />
-      <ScrollView ref={scroller} keyboardShouldPersistTaps="handled"
+      <ScrollView ref={scroller} style={{ flex: 1 }} keyboardShouldPersistTaps="handled"
+        contentInsetAdjustmentBehavior="never" automaticallyAdjustContentInsets={false} automaticallyAdjustKeyboardInsets
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void pull()}
           tintColor={theme.brand} colors={[theme.brand]} />}
-        contentContainerStyle={[styles.screen, { paddingBottom: insets.bottom + 24 }]}>
+        contentContainerStyle={[styles.screen, { paddingLeft: 20 + insets.left, paddingRight: 20 + insets.right,
+          paddingBottom: insets.bottom + 24 }]}>
         {content}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </>
   );
 }

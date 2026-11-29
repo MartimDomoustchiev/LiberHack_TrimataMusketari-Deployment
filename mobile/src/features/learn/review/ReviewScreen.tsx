@@ -82,7 +82,7 @@ function ReviewFeedbackPanel({ feedback, followUpNext, bottomInset, s, onContinu
     backgroundColor: correct ? theme.successBg : theme.goldSoft, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     maxHeight: '60%', paddingHorizontal: 20, paddingTop: 16, paddingBottom: Math.max(bottomInset, 16) + 4, gap: 12,
   }}>
-    <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
+    <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ gap: 10 }}>
       <View style={{ ...styles.row, gap: 12 }}>
         <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: ink }}>
           <QuizIcon name={correct ? 'check' : 'target'} size={20} color="#fff" strokeWidth={2.6} />
@@ -217,7 +217,8 @@ function Review({ attemptId }: { attemptId: string }) {
     </>;
   }
 
-  return <View style={{ flex: 1, backgroundColor: theme.background, overflow: 'hidden' }}>
+  return <View style={{ flex: 1, backgroundColor: theme.background, overflow: 'hidden',
+    paddingLeft: insets.left, paddingRight: insets.right }}>
     <Stack.Screen options={{ headerShown: false, title: s.title }} />
     <View style={{ ...styles.row, gap: 12, paddingHorizontal: 12, paddingTop: insets.top + 8, paddingBottom: 6, minHeight: 56 }}>
       <CloseButton label={s.close} onPress={leave} />

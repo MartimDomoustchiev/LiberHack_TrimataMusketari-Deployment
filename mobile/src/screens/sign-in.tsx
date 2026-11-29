@@ -22,7 +22,7 @@ export default function SignIn() {
   }
   const inputStyle = { borderWidth: 1, borderColor: theme.border, borderRadius: 14, minHeight: 50,
     paddingHorizontal: 14, color: theme.ink, fontFamily: 'Onest_400Regular' };
-  return <Screen><View style={{ paddingTop: 50, gap: 14 }}>
+  return <Screen standalone><View style={{ gap: 14 }}>
     <Mark size={48} /><Text style={styles.heading}>OneForAll</Text>
     <Text style={styles.text}>{language === 'bg' ? 'От първия стаж до мечтаната работа' :
       'From your first internship to your dream job'}</Text>

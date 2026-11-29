@@ -76,8 +76,10 @@ export function Sheet({ visible, onClose, children }: {
     <View style={local.backdrop}>
       <Pressable accessibilityRole="button" accessibilityLabel={s.close} onPress={onClose}
         style={{ flex: 1 }} />
-      <View style={[local.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 14 }}>
+      <View style={[local.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 16,
+        marginLeft: insets.left, marginRight: insets.right }]}>
+        <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled"
+          automaticallyAdjustKeyboardInsets contentContainerStyle={{ gap: 14 }}>
           {children}
         </ScrollView>
       </View>

@@ -32,7 +32,7 @@ function LineButton({ label, icon, text, danger = false, disabled, onPress }: Li
         backgroundColor: pressed ? theme.softOrange : 'transparent',
       })}>
       <CvIcon name={icon} color={color} />
-      {!!text && <Text style={[styles.bold, { fontSize: 14, color }]}>{text}</Text>}
+      {!!text && <Text style={[styles.bold, { fontSize: 14, color, flexShrink: 1 }]}>{text}</Text>}
     </Pressable>
   );
 }
@@ -70,10 +70,10 @@ function EditForm({ cv, achievements }: { cv: Cv; achievements: Source[] }) {
             <View key={id} style={{
               gap: 6, paddingTop: 12, borderTopWidth: index === 0 ? 0 : 1, borderColor: theme.border,
             }}>
-              <Text style={[styles.muted, { fontFamily: 'Onest_600SemiBold' }]} numberOfLines={2}>{source}</Text>
+              <Text style={[styles.muted, { fontFamily: 'Onest_600SemiBold' }]}>{source}</Text>
               <Field accessibilityLabel={source} value={bullet.text} maxLength={limits.bullet} editable={!pending}
                 onChangeText={text => setBullets(previous => updateBullet(previous, id, text))} />
-              <View style={[styles.row, { gap: 4 }]}>
+              <View style={[styles.row, { gap: 4, flexWrap: 'wrap' }]}>
                 <LineButton label={`${s.up}: ${source}`} icon="up" disabled={pending || index === 0}
                   onPress={() => setBullets(previous => moveBullet(previous, index, -1))} />
                 <LineButton label={`${s.down}: ${source}`} icon="down"

@@ -21,6 +21,7 @@ import { addStep, deleteStep, moveStep, regeneratePath, translatePathAction, upd
 import { generateCvAction, guidedAnswersAction, saveCvAction } from "@/app/actions/cv";
 import { removeConnection, respondToRequest, sendConnectionRequest } from "@/app/actions/network";
 import { sendMessage } from "@/app/actions/social";
+import { jobRun, jobsFeed, startJobSearch } from "@/app/actions/jobs-feed";
 import { submitReport } from "@/app/actions/reports";
 import { changeCompany, changeName, completeOnboarding, updateDiscoverable, updateSettings } from "@/app/actions/profile";
 import { removeAvatar, uploadAvatar } from "@/app/actions/account";
@@ -62,6 +63,11 @@ const ACTIONS: Record<string, Adapter> = {
   withdrawApplication: (form) => withdrawApplication(id(form)),
   toggleSaved: (form) => toggleSaved(id(form, "listing_id"), str(form, "save", 1) === "1"),
   addSkillsToPath: (form) => addSkillsToPath(id(form, "listing_id"), undefined, form),
+
+  // posts from other job sites (LinkedIn, dev.bg, …): stored ones for the dream job, a new search, and its progress
+  jobsFeed: () => jobsFeed(),
+  startJobSearch: (form) => startJobSearch(str(form, "keyword", 80)),
+  jobRun: (form) => jobRun(id(form)),
 
   // "My company": listings of the person's own company
   saveListing: (form) => saveListing(undefined, form),
