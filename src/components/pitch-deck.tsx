@@ -1,8 +1,7 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, ArrowUpRight, Expand, Filter, Map, MessageSquare, Sparkles, Star, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Expand, Filter, Map, MessageSquare, Sparkles, Star, X } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PITCH_SCREENSHOTS, type PhoneScreenshot, type PitchScreenshot, type PitchSlide, type WebScreenshot } from "@/lib/pitch";
@@ -23,6 +22,9 @@ export function PitchDeck({ slides }: { slides: PitchSlide[] }) {
     else router.push("/dashboard");
   }, [router]);
 
+  // after the last slide the deck closes and the site itself is on screen, ready for the live demo
+  const next = useCallback(() => (index === last ? close() : go(index + 1)), [index, last, go, close]);
+
   const fullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     else void document.documentElement.requestFullscreen?.().catch(() => {});
@@ -40,7 +42,7 @@ export function PitchDeck({ slides }: { slides: PitchSlide[] }) {
         case " ":
         case "PageDown":
           event.preventDefault();
-          go(index + 1);
+          next();
           break;
         case "ArrowLeft":
         case "PageUp":
@@ -66,7 +68,7 @@ export function PitchDeck({ slides }: { slides: PitchSlide[] }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [index, last, go, close, fullscreen]);
+  }, [index, last, go, next, close, fullscreen]);
 
   const slide = slides[index];
   const control = "flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-surface-2 hover:text-heading disabled:opacity-35";
@@ -88,7 +90,7 @@ export function PitchDeck({ slides }: { slides: PitchSlide[] }) {
         if (!start || !finger) return;
         const dx = finger.clientX - start.x;
         const dy = finger.clientY - start.y;
-        if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)) go(index + (dx < 0 ? 1 : -1));
+        if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)) (dx < 0 ? next() : go(index - 1));
       }}
     >
       <div aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-border/50">
@@ -128,7 +130,7 @@ export function PitchDeck({ slides }: { slides: PitchSlide[] }) {
             />
           ))}
         </div>
-        <button type="button" onClick={() => go(index + 1)} disabled={index === last} className={control} aria-label="Напред">
+        <button type="button" onClick={next} className={control} aria-label={index === last ? "Към сайта" : "Напред"} title={index === last ? "Към сайта" : undefined}>
           <ArrowRight size={21} aria-hidden="true" />
         </button>
       </nav>
@@ -323,42 +325,6 @@ function Slide({ slide }: { slide: PitchSlide }) {
           <ul className="pd-tech">
             {slide.badges.map((badge) => <li key={badge}>{badge}</li>)}
           </ul>
-        </>
-      );
-    case "model":
-      return (
-        <>
-          {heading}
-          <dl className="pd-modelPrice">
-            <dt>{slide.price.value}</dt>
-            <dd>{slide.price.label}</dd>
-          </dl>
-          <dl className="pd-modelCosts">
-            {slide.costs.map(({ value, label }) => (
-              <div key={label}>
-                <dt>{value}</dt>
-                <dd>{label}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="pd-modelNote">{slide.note}</p>
-          <div className="pd-modelScreen"><Phone image={slide.shots[0]} /></div>
-        </>
-      );
-    case "close":
-      return (
-        <>
-          {heading}
-          <div className="pd-fan">
-            {slide.shots.map((image) => <Phone key={image} image={image} />)}
-          </div>
-          <div className="pd-links">
-            {slide.links.map(({ label, href }) => (
-              <Link key={href} href={href}>
-                {label}<ArrowUpRight size={20} aria-hidden="true" />
-              </Link>
-            ))}
-          </div>
         </>
       );
   }
